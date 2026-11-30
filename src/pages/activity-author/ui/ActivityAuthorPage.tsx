@@ -1,10 +1,10 @@
 import { useEffect, useReducer, type ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
-import { useSaveStoryActivity } from '@/features/save-story-activity';
+import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor, useKidScale } from '@/shared/ui';
 
 import { authorPayload, authorReducer, initialAuthorState, isWorkStep, type AuthorState } from '../model/flow';
@@ -47,15 +47,19 @@ export type ActivityAuthorPageProps = {
 export function ActivityAuthorPage({ childName: childNameProp, sceneImages }: ActivityAuthorPageProps) {
   const navigate = useNavigate();
   const { state: auth } = useAuth();
-  const { selectedChild } = useChildren();
-  const childName = childNameProp ?? selectedChild?.name ?? DEFAULT_CHILD_NAME;
+  const { search } = useLocation();
+  const requestedChildId = new URLSearchParams(search).get('childId');
+  const { children, selectedChild } = useChildren();
+  const activityChild = requestedChildId ? children.find((child) => child.id === requestedChildId) : selectedChild;
+  const childName = childNameProp ?? activityChild?.name ?? DEFAULT_CHILD_NAME;
   const { k, border } = useKidScale();
   const [state, dispatch] = useReducer(authorReducer, START_STATE);
   const { step } = state;
 
-  // 활동을 마치면 지은 장면을 서버에 한 번 남긴다. 보호자와 고른 아이가 없으면 보내지 않고 실패해도 화면은 그대로다.
+  // 활동을 마치면 선택한 아이가 지은 장면을 저장하고 실패 시 다시 시도할 수 있게 한다.
   const { storyId } = useParams<{ storyId: string }>();
-  const saveActivity = useSaveStoryActivity(storyId, 'AUTHOR');
+  const activitySave = useSaveStoryActivity(storyId, 'AUTHOR', requestedChildId);
+  const { save: saveActivity } = activitySave;
   useEffect(() => {
     if (step === 'done') saveActivity(authorPayload(state));
   }, [step, state, saveActivity]);
@@ -259,6 +263,7 @@ export function ActivityAuthorPage({ childName: childNameProp, sceneImages }: Ac
 
   return (
     <KidScope style={styles.root}>
+      <ActivitySaveError result={activitySave} />
       {step === 'generating' ? <WavePattern /> : null}
       {renderScreen()}
 

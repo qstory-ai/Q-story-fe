@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useReducer } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
-import { useSaveStoryActivity } from '@/features/save-story-activity';
+import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidChoiceButton, KidScope, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 import { licenseScript, passScript, reporterArt, requestScript, thoughtScript } from '../model/script';
@@ -35,9 +35,11 @@ export function ActivityReporterPage() {
 
   const { screen, passIssued, writingDone, paused } = state;
 
-  // 취재를 마치면 물은 질문과 신문 글을 서버에 한 번 남긴다. 보호자와 고른 아이가 없으면 보내지 않고 실패해도 화면은 그대로다.
+  // 취재를 마치면 선택한 아이의 기록으로 저장하고 실패 시 다시 시도할 수 있게 한다.
   const { storyId } = useParams<{ storyId: string }>();
-  const saveActivity = useSaveStoryActivity(storyId, 'REPORTER');
+  const { search } = useLocation();
+  const activitySave = useSaveStoryActivity(storyId, 'REPORTER', new URLSearchParams(search).get('childId'));
+  const { save: saveActivity } = activitySave;
   useEffect(() => {
     if (screen === 'done') saveActivity(reporterPayload(state));
   }, [screen, state, saveActivity]);
@@ -123,6 +125,7 @@ export function ActivityReporterPage() {
 
   return (
     <View style={styles.root}>
+      <ActivitySaveError result={activitySave} />
       {content}
       {paused ? (
         <KidScope style={[fill, styles.pauseLayer]} accessibilityLabel="일시정지">

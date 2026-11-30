@@ -7,7 +7,7 @@ import { useChildren } from '@/entities/child';
 import { fetchStoryEntry, type StoryCatalogEntry } from '@/entities/story';
 import { KidChoiceButton, KidCircleButton, KidScope, KidTopBar, kidColor, useKidScale } from '@/shared/ui';
 
-import { useSaveStoryActivity } from '@/features/save-story-activity';
+import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 
 import { autoAdvanceMs, chatMessages, initialPreReadingState, isChatStage, preReadingPayload, preReadingReducer } from '../model/flow';
 import { askLine, preReadingScript as script } from '../model/script';
@@ -24,7 +24,9 @@ export function PreReadingPage() {
   const { search } = useLocation();
   const { k } = useKidScale();
   const { state: auth } = useAuth();
-  const { selectedChild } = useChildren();
+  const { children, selectedChild } = useChildren();
+  const requestedChildId = new URLSearchParams(search).get('childId');
+  const activityChild = requestedChildId ? children.find((child) => child.id === requestedChildId) : selectedChild;
   const [state, dispatch] = useReducer(preReadingReducer, initialPreReadingState);
   const [loaded, setLoaded] = useState<StoryCatalogEntry | null>(null);
   const { stage, paused } = state;
@@ -55,9 +57,10 @@ export function PreReadingPage() {
     return () => clearTimeout(timer);
   }, [stage, paused]);
 
-  // 활동이 끝나면 나눈 대화를 서버에 한 번 남긴다. 보호자와 고른 아이가 없으면 보내지 않고 실패해도 화면은 그대로다.
+  // 활동이 끝나면 선택한 아이와 나눈 대화를 저장하고 실패 시 다시 시도할 수 있게 한다.
   // 상세에서 고른 아이는 주소의 childId로 실려 온다.
-  const saveActivity = useSaveStoryActivity(storyId, 'PRE_READING', new URLSearchParams(search).get('childId'));
+  const activitySave = useSaveStoryActivity(storyId, 'PRE_READING', requestedChildId);
+  const { save: saveActivity } = activitySave;
   useEffect(() => {
     if (stage === 'done') saveActivity(preReadingPayload(state));
   }, [stage, state, saveActivity]);
@@ -68,6 +71,7 @@ export function PreReadingPage() {
 
   return (
     <KidScope style={styles.root}>
+      <ActivitySaveError result={activitySave} />
       <Backdrop kind={backdrop} />
       {/* 화면이 시안 비율보다 넓으면 가운데 1920 폭 안에 장면을 둔다. */}
       <View style={[styles.stage, { maxWidth: k(1920) }]}>
@@ -85,7 +89,7 @@ export function PreReadingPage() {
         ) : null}
 
         {stage === 'ask' ? (
-          <TalkScene line={askLine(selectedChild?.name)} mic="idle" onMic={() => dispatch({ type: 'mic' })} {...cover} />
+          <TalkScene line={askLine(activityChild?.name)} mic="idle" onMic={() => dispatch({ type: 'mic' })} {...cover} />
         ) : null}
         {stage === 'prompt' ? (
           <TalkScene line={script.prompt} mic="idle" micHint={script.micHint} onMic={() => dispatch({ type: 'mic' })} {...cover} />

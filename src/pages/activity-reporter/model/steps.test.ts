@@ -5,11 +5,13 @@ import { test } from 'node:test';
 import { canAskMore, initialReporterState, reporterPayload, reporterReducer, TURN_COUNT, WRITING_STEP_COUNT } from './steps';
 
 const run = (state, ...types) => types.reduce((acc, type) => reporterReducer(acc, { type }), state);
-const atInterview = () => run(initialReporterState, 'next', 'next', 'next', 'next');
+const atInterview = () => run(initialReporterState, 'next', 'next', 'next');
 
-test('버튼만 누르면 활동 고르기에서 인터뷰까지 간다', () => {
-  assert.equal(run(initialReporterState, 'next').screen, 'request');
-  assert.equal(run(initialReporterState, 'next', 'next').screen, 'pass');
+test('활동 선택 뒤 취재 요청부터 시작하고 동의한 뒤에만 기자증으로 넘어간다', () => {
+  assert.equal(initialReporterState.screen, 'request');
+  assert.equal(run(initialReporterState, 'issuePass', 'tick').screen, 'request');
+  assert.equal(run(initialReporterState, 'next').screen, 'pass');
+  assert.equal(run(initialReporterState, 'next', 'next').screen, 'who');
   const state = atInterview();
   assert.equal(state.screen, 'interview');
   assert.equal(state.phase, 'greet');
@@ -17,7 +19,7 @@ test('버튼만 누르면 활동 고르기에서 인터뷰까지 간다', () => 
 
 test('기자증은 발급 신호가 와야 보라로 바뀌고 다른 화면에서는 무시한다', () => {
   assert.equal(run(initialReporterState, 'issuePass').passIssued, false);
-  assert.equal(run(initialReporterState, 'next', 'next', 'issuePass').passIssued, true);
+  assert.equal(run(initialReporterState, 'next', 'issuePass').passIssued, true);
 });
 
 test('마이크를 두 번 누르면 질문이 들어가고 노트가 하나 늘어난다', () => {

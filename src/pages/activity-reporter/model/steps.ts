@@ -2,9 +2,9 @@ import { interviewScript, oneLine, paperScript, writingScript } from './script';
 
 /**
  * 꼬마 기자단 화면 단계. 화면은 이 상태만 보고 그린다.
- * 흐름: 활동 고르기 → 취재 요청 → 기자증 → 인터뷰 대상 → 인터뷰 → 생각 한마디 → 기사 만드는 중 → 신문 → 자격증 → 완료.
+ * 독서 후 화면에서 활동을 고른 뒤 취재 요청 → 기자증 → 인터뷰 대상 → 인터뷰 → 생각 한마디 → 기사 만드는 중 → 신문 → 자격증 → 완료.
  */
-export type ReporterScreen = 'pick' | 'request' | 'pass' | 'who' | 'interview' | 'thought' | 'writing' | 'paper' | 'license' | 'done';
+export type ReporterScreen = 'request' | 'pass' | 'who' | 'interview' | 'thought' | 'writing' | 'paper' | 'license' | 'done';
 /** greet: 두두 인사와 마이크. listening: 아이가 묻는 중. answer: 두두가 답한 뒤. */
 export type InterviewPhase = 'greet' | 'listening' | 'answer';
 export type ReporterOverlay = 'hint' | 'note' | 'finish' | null;
@@ -42,7 +42,7 @@ export const TURN_COUNT = interviewScript.turns.length;
 export const WRITING_STEP_COUNT = writingScript.steps.length;
 
 export const initialReporterState: ReporterState = {
-  screen: 'pick',
+  screen: 'request',
   passIssued: false,
   phase: 'greet',
   turn: 0,
@@ -54,7 +54,6 @@ export const initialReporterState: ReporterState = {
 
 /** 버튼 하나로 넘어가는 화면의 다음 화면. 인터뷰와 기사 만드는 중은 따로 넘긴다. */
 const NEXT_SCREEN: Partial<Record<ReporterScreen, ReporterScreen>> = {
-  pick: 'request',
   request: 'pass',
   pass: 'who',
   who: 'interview',

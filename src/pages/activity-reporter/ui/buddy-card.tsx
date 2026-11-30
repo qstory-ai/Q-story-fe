@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { KID_BUDDY_NAME, KidTag, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
@@ -26,37 +26,39 @@ export function BuddyCard({
   children?: ReactNode;
 }) {
   const { k, border } = useKidScale();
+  const { width } = useWindowDimensions();
+  const compact = width < k(1182);
   const line = border(6);
   return (
     <View
       style={[
         styles.card,
         {
-          width: k(1102),
+          width: Math.min(k(1102), width - k(80)),
           borderRadius: k(48),
           borderWidth: line,
-          paddingHorizontal: k(56) - line,
-          paddingVertical: k(44) - line,
+          paddingHorizontal: k(56),
+          paddingVertical: k(44),
           gap: k(12),
         },
         hardShadow(k),
       ]}
     >
-      <Text style={kidText(k, 26, '700', kidColor.purple500)}>{eyebrow}</Text>
-      <View style={[styles.row, { gap: k(32) }]}>
+      <Text style={[kidText(k, 26, '700', kidColor.purple500), styles.centerText]}>{eyebrow}</Text>
+      <View style={[styles.row, { gap: k(32), flexDirection: compact ? 'column' : 'row' }]}>
         <Image
           source={{ uri: kidAsset(reporterArt.buddyReporter) }}
           accessibilityLabel={KID_BUDDY_NAME}
           resizeMode="contain"
           style={{ width: k(240), height: k(240) }}
         />
-        <View style={[styles.texts, { gap: k(16) }]}>
+        <View style={[styles.texts, { gap: k(16) }, compact && { flex: undefined, width: '100%' }]}>
           <Text style={kidText(k, textSize, '800')}>{text}</Text>
           {children}
         </View>
       </View>
       {tag ? (
-        <View style={{ position: 'absolute', left: k(44) - line, top: -k(40) - line }}>
+        <View style={{ position: 'absolute', left: k(44), top: -k(40) }}>
           <KidTag label={tag} />
         </View>
       ) : null}
@@ -70,7 +72,7 @@ export function BuddyCardLayer({ top = 309, children, actions }: { top?: number;
   return (
     <View style={[styles.layer, { paddingTop: k(top), gap: k(56) }]} pointerEvents="box-none">
       {children}
-      {actions ? <View style={[styles.actions, { gap: k(24) }]}>{actions}</View> : null}
+      {actions ? <View style={[styles.actions, { gap: k(48) }]}>{actions}</View> : null}
     </View>
   );
 }
@@ -97,5 +99,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
   row: { flexDirection: 'row', alignItems: 'center' },
   texts: { flex: 1, alignItems: 'flex-start' },
+  centerText: { textAlign: 'center' },
   actions: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' },
 });

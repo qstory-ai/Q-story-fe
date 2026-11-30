@@ -3,12 +3,11 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { KidCtaButton, KidIcon, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
-import { oneLine, pickScript, reporterArt, whoScript } from '../model/script';
+import { reporterArt, whoScript } from '../model/script';
 import { CroppedArt, PatternBackdrop, ReporterShell, SelectedBadge, fill, hardShadow, kidText, reporterColor } from './reporter-parts';
 
 /**
- * 고르는 화면 두 장(피그마 독서 후 02 활동 고르기 1196:5461 · 독서 후 06 누구를 인터뷰할까 1193:3070).
- * 둘 다 카드 줄 + 아래 큰 버튼이고, 고른 카드만 분홍 테두리와 체크 배지를 단다.
+ * 인터뷰 대상 선택(피그마 1193:3070). 활동 선택은 공통 독서 후 화면에서 처리한다.
  */
 
 type Chrome = { onHome: () => void; onPause: () => void };
@@ -35,36 +34,6 @@ function SelectCard({ width, gap, selected, label, children }: { width: number; 
       {children}
       {selected ? <SelectedBadge /> : null}
     </View>
-  );
-}
-
-export function ActivityPickScreen({ onStart, ...chrome }: Chrome & { onStart: () => void }) {
-  const { k } = useKidScale();
-  return (
-    <ReporterShell
-      label={pickScript.title}
-      background={reporterColor.pink100}
-      title={pickScript.title}
-      subtitle={pickScript.subtitle}
-      footer={<KidCtaButton label={pickScript.cta} onPress={onStart} />}
-      {...chrome}
-    >
-      <View style={[styles.row, { gap: k(40) }]}>
-        {pickScript.options.map((option, index) => (
-          <SelectCard key={option.key} width={553} gap={30} selected={index === 0} label={`${option.title}. ${oneLine(option.description)}`}>
-            <Image
-              source={{ uri: kidAsset(option.image) }}
-              resizeMode="cover"
-              style={{ width: k(493), height: k(260), borderRadius: k(32) }}
-            />
-            <View style={[styles.texts, { gap: k(12) }]}>
-              <Text style={[kidText(k, 46, '800'), styles.centerText]}>{option.title}</Text>
-              <Text style={[kidText(k, 26, '700', kidColor.neutral700), styles.centerText]}>{option.description}</Text>
-            </View>
-          </SelectCard>
-        ))}
-      </View>
-    </ReporterShell>
   );
 }
 

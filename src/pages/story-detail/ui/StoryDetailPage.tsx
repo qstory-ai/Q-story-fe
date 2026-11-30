@@ -132,8 +132,8 @@ export function StoryDetailPage() {
         setClassPickerOpen(true);
         return;
       }
-      // 중간 장을 골라 시작하면 독서 전 활동은 건너뛴다. 이미 읽던 책이다.
-      navigate(startPath(storyPlayPath(targetStoryId, { childId: isParent ? children[0]?.id : null, sceneId }), preReading && !sceneId));
+      // 같은 시작 버튼은 챕터 선택 여부와 관계없이 독서 전 활동을 거친다. 고른 장은 쿼리에 유지한다.
+      navigate(startPath(storyPlayPath(targetStoryId, { childId: isParent ? children[0]?.id : null, sceneId }), preReading));
     },
     [isParent, isTutor, children, navigate, preReading],
   );
@@ -269,7 +269,7 @@ export function StoryDetailPage() {
           onClose={() => setChildPickerOpen(false)}
           onSelected={(child) => {
             setChildPickerOpen(false);
-            navigate(startPath(storyPlayPath(story.storyId, { childId: child.id, sceneId: startSceneId }), preReading && !startSceneId));
+            navigate(startPath(storyPlayPath(story.storyId, { childId: child.id, sceneId: startSceneId }), preReading));
           }}
         />
       ) : null}
@@ -284,7 +284,7 @@ export function StoryDetailPage() {
           sceneId={startSceneId}
           onStarted={(playPath) => {
             setClassPickerOpen(false);
-            navigate(startPath(playPath, preReading && !startSceneId));
+            navigate(startPath(playPath, preReading));
           }}
           onClose={() => setClassPickerOpen(false)}
         />

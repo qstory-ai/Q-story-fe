@@ -30,7 +30,12 @@ export function Backdrop({ kind }: { kind: BackdropKind }) {
       <Image
         source={{ uri: asset(file) }}
         resizeMode="cover"
-        style={[fill, kind === 'room' ? ({ filter: `blur(${k(2.5)}px)` } as never) : null]}
+        style={[
+          fill,
+          // 독서 전01의 책상 그림은 화면 중앙에서 아래로 90만큼 내려 놓는다.
+          kind === 'start' ? { transform: [{ translateY: k(90) }] } : null,
+          kind === 'room' ? ({ filter: `blur(${k(2.5)}px)` } as never) : null,
+        ]}
       />
     </View>
   );

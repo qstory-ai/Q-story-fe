@@ -2,7 +2,7 @@ import { useEffect, useReducer, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { useAuth } from '@/entities/auth';
+import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { fetchStoryEntry, type StoryCatalogEntry } from '@/entities/story';
 import { KidChoiceButton, KidCircleButton, KidScope, KidTopBar, kidColor, useKidScale } from '@/shared/ui';
@@ -62,7 +62,7 @@ export function PreReadingPage() {
     if (stage === 'done') saveActivity(preReadingPayload(state));
   }, [stage, state, saveActivity]);
 
-  const goLibrary = () => navigate('/library');
+  const goLibrary = () => navigate(libraryPathForAuth(auth));
   const cover ={ coverUrl: story?.coverImageUrl ?? null, title: story?.title ?? null };
   const backdrop = stage === 'intro' ? 'start' : stage === 'done' ? 'done' : 'room';
 

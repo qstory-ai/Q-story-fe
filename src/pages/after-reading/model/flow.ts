@@ -65,6 +65,6 @@ export function ctaLabel(state: AfterReadingState, allowed: AllowedActivities = 
   return target === 'reporter' ? COPY.reporterCta : COPY.startCta;
 }
 
-export function activityPath(storyId: string, id: ActivityId): string {
-  return `/stories/${storyId}/activities/${id}`;
+export function activityPath(storyId: string, id: ActivityId, search = ''): string {
+  return `/stories/${storyId}/activities/${id}${search}`;
 }

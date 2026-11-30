@@ -1,6 +1,7 @@
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { ViewProps } from 'react-native';
+import type { GestureResponderEvent, LayoutChangeEvent, ViewProps } from 'react-native';
 
 import { primitives } from '../design-tokens';
 import { useKidScale } from './use-kid-scale';
@@ -57,12 +58,14 @@ export function KidBuddyImage({ size }: { size: number }) {
 
 const pressedStyle = { opacity: 0.9, transform: [{ scale: 0.97 }] };
 
-/** 상단 바 원형 버튼(88, 보라 바탕 · 흰 테두리 3 · 아이콘 44). */
+/** 상단 바 원형 버튼(88, 아이콘 44). 메뉴가 열리면 흰 테두리 6과 아래 그림자 5를 쓴다. */
 export function KidCircleButton({
   icon,
   label,
   onPress,
   tone = 'purple',
+  raised = false,
+  expanded,
   size = 88,
   children,
   style,
@@ -71,6 +74,8 @@ export function KidCircleButton({
   label: string;
   onPress: () => void;
   tone?: 'purple' | 'neutral';
+  raised?: boolean;
+  expanded?: boolean;
   size?: number;
   /** 아이콘 파일 대신 직접 그릴 때(장면 목록의 세 줄). */
   children?: ReactNode;
@@ -82,6 +87,7 @@ export function KidCircleButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      aria-expanded={expanded}
       onPress={onPress}
       style={({ pressed }) => [
         styles.center,
@@ -89,10 +95,11 @@ export function KidCircleButton({
           width: box,
           height: box,
           borderRadius: box / 2,
-          borderWidth: border(3),
+          borderWidth: border(raised ? 6 : 3),
           borderColor: kidColor.white,
           backgroundColor: tone === 'neutral' ? kidColor.neutral500 : kidColor.purple500,
         },
+        raised && ({ boxShadow: `0px ${k(5)}px 0px ${kidColor.hardShadow}` } as never),
         pressed && pressedStyle,
         style,
       ]}
@@ -103,28 +110,130 @@ export function KidCircleButton({
 }
 
 /** 진행 바(400×60 흰 알약, 트랙 332×18). */
-export function KidProgressBar({ progress, label }: { progress: number; label: string }) {
+/** 흰 알약 안에서 보라 막대가 차지하는 폭 비율(시안 값). 끌 때 손가락 위치를 진행률로 바꾸는 데도 쓴다. */
+const PROGRESS_TRACK_RATIO = 0.83;
+
+/**
+ * 진행 막대. onSeek을 주면 끌거나 눌러서 자리를 옮길 수 있다.
+ * - 끄는 동안에는 손가락 자리를 그대로 따라가고(0~1), 손을 떼는 순간 onSeek(자리)을 한 번 부른다.
+ * - 손을 뗀 뒤 바깥 progress가 그 자리로 따라올 때까지 놓은 자리를 잠깐 붙들어 둔다. 안 그러면
+ *   막대가 옛 자리로 한 번 튀었다가 돌아온다.
+ */
+export function KidProgressBar({
+  progress,
+  label,
+  onSeek,
+  seekHandle = 'always',
+}: {
+  progress: number;
+  label: string;
+  onSeek?: (fraction: number) => void;
+  /** 기본 독서 화면은 시안처럼 막대만 보이고, 끄는 동안에만 손잡이를 표시할 수 있다. */
+  seekHandle?: 'always' | 'dragging';
+}) {
   const { k } = useKidScale();
-  const clamped = Math.max(0, Math.min(1, progress));
+  const [width, setWidth] = useState(0);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [settling, setSettling] = useState<number | null>(null);
+  const grab = useRef({ locationX: 0, pageX: 0 });
+  const live = Math.max(0, Math.min(1, progress));
+
+  // 실제 진행률이 놓은 자리에 닿으면 임시 위치를 바로 해제한다.
+  if (settling !== null && Math.abs(live - settling) < 0.02) {
+    setSettling(null);
+  }
+
+  useEffect(() => {
+    if (settling === null) return;
+    const timer = setTimeout(() => setSettling(null), 1500);
+    return () => clearTimeout(timer);
+  }, [settling]);
+
+  const clamped = dragging ?? settling ?? live;
+  const fractionAt = (x: number) => {
+    if (width <= 0) return 0;
+    const trackWidth = width * PROGRESS_TRACK_RATIO;
+    return Math.max(0, Math.min(1, (x - (width - trackWidth) / 2) / trackWidth));
+  };
+  // 처음 닿은 자리(알약 안 x)에 그 뒤 손가락이 움직인 거리(pageX 차이)를 더한다. 자식은 pointerEvents="none"
+  // 이라 locationX가 항상 알약 기준이다.
+  const positionOf = (event: GestureResponderEvent) =>
+    fractionAt(grab.current.locationX + (event.nativeEvent.pageX - grab.current.pageX));
+  const seekHandlers = onSeek
+    ? {
+        onStartShouldSetResponder: () => true,
+        onMoveShouldSetResponder: () => true,
+        onResponderTerminationRequest: () => false,
+        onResponderGrant: (event: GestureResponderEvent) => {
+          grab.current = { locationX: event.nativeEvent.locationX, pageX: event.nativeEvent.pageX };
+          setSettling(null);
+          setDragging(fractionAt(event.nativeEvent.locationX));
+        },
+        onResponderMove: (event: GestureResponderEvent) => setDragging(positionOf(event)),
+        onResponderRelease: (event: GestureResponderEvent) => {
+          const at = positionOf(event);
+          setDragging(null);
+          setSettling(at);
+          onSeek(at);
+        },
+        onResponderTerminate: () => setDragging(null),
+      }
+    : null;
+  const knob = k(30);
+
   return (
     <View
-      accessibilityRole="progressbar"
+      accessibilityRole={onSeek ? 'adjustable' : 'progressbar'}
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}
-      style={[styles.center, { width: k(400), height: k(60), borderRadius: k(30), backgroundColor: kidColor.white, flexShrink: 1 }]}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(clamped * 100)}
+      onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
+      {...seekHandlers}
+      style={[
+        styles.center,
+        { width: k(400), height: k(60), borderRadius: k(30), backgroundColor: kidColor.white, flexShrink: 1 },
+        onSeek ? seekable : null,
+      ]}
     >
-      <View style={{ width: '83%', height: k(18), borderRadius: k(9), backgroundColor: kidColor.purple50, overflow: 'hidden' }}>
-        <View
-          style={[
-            { height: '100%', width: `${clamped * 100}%`, borderRadius: k(9), backgroundColor: kidColor.purple500 },
-            widthTransition,
-          ]}
-        />
+      <View pointerEvents="none" style={{ width: `${PROGRESS_TRACK_RATIO * 100}%`, height: k(18), justifyContent: 'center' }}>
+        <View style={{ height: '100%', borderRadius: k(9), backgroundColor: kidColor.purple50, overflow: 'hidden' }}>
+          <View
+            style={[
+              { height: '100%', width: `${clamped * 100}%`, borderRadius: k(9), backgroundColor: kidColor.purple500 },
+              dragging === null ? widthTransition : null,
+            ]}
+          />
+        </View>
+        {onSeek && (seekHandle === 'always' || dragging !== null) && (
+          <View
+            style={[
+              {
+                position: 'absolute',
+                left: `${clamped * 100}%`,
+                width: knob,
+                height: knob,
+                marginLeft: -knob / 2,
+                borderRadius: knob / 2,
+                borderWidth: Math.max(2, k(4)),
+                borderColor: kidColor.white,
+                backgroundColor: kidColor.purple500,
+              },
+              knobShadow,
+              dragging === null ? leftTransition : knobGrabbed,
+            ]}
+          />
+        )}
       </View>
     </View>
   );
 }
 
+const leftTransition = { transitionProperty: 'left', transitionDuration: '280ms', transitionTimingFunction: 'linear' } as never;
+const seekable = { cursor: 'pointer', touchAction: 'none', userSelect: 'none' } as never;
+const knobShadow = { boxShadow: '0 1px 4px rgba(0, 0, 0, 0.25)' } as never;
+const knobGrabbed = { transform: [{ scale: 1.2 }] };
 const widthTransition = { transitionProperty: 'width', transitionDuration: '280ms', transitionTimingFunction: 'linear' } as never;
 
 /** 상단 바(화면 x90 · y90). 가운데는 독서 중에만 진행 바를 넣는다. */

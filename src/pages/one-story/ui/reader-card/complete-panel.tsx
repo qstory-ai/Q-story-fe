@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { ActionButton } from '@/shared/ui';
 import { hasKoreanBatchim } from '@/entities/narration';
@@ -24,14 +24,15 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
     liveTurns,
   } = runtime;
   const navigate = useNavigate();
+  const location = useLocation();
   const { storyId } = useParams<{ storyId: string }>();
   const [searchParams] = useSearchParams();
-  // 독서 후 활동은 집에서 읽은 회차에만 잇는다. 데모(/demo)에는 storyId가 없고, 반 수업·체험 모드는 선생님 흐름이라 뺀다.
-  const afterReadingEligible = Boolean(storyId && !isClassLesson && !searchParams.get('tutorStudentId') && !searchParams.get('kiosk'));
+  // 집·선생님·반 수업에서 독서 후 활동으로 잇는다. 데모는 storyId가 없고, 체험 모드는 다음 친구 흐름이라 뺀다.
+  const afterReadingEligible = Boolean(storyId && !searchParams.get('kiosk'));
   // 서버가 이 이야기의 독서 후 활동을 비워 두었으면 버튼을 숨긴다. 못 받았거나 필드가 없으면 예전처럼 보여 준다.
   const storyEntry = useStoryEntryQuietly(afterReadingEligible ? storyId : null);
   const noAfterReading = afterReadingKinds(storyEntry)?.length === 0;
-  const afterReadingPath = afterReadingEligible && !noAfterReading ? `/stories/${storyId}/after` : null;
+  const afterReadingPath = afterReadingEligible && !noAfterReading ? `/stories/${storyId}/after${location.search}` : null;
   // 오늘 아이가 한 말 - 끝나는 순간 "내가 한 생각"을 한 번 돌아보게 한다(10/19 QA). 도와줘 버튼 말은 뺀다.
   const childLines = liveTurns
     .filter((turn) => turn.role === 'CHILD' && turn.text && !HELP_LABELS.has(turn.text.trim()))

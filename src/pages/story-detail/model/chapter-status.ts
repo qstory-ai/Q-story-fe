@@ -1,4 +1,8 @@
-/** 챕터 보기 탭의 장 상태. 지난 장은 완료, 지금 장은 이어 읽을 곳, 뒤는 잠김이다. */
+/**
+ * 챕터 보기 탭의 장 상태. 지난 장은 완료(체크), 지금 장은 이어 읽을 곳, 뒤는 잠김이다.
+ * 화면에서는 체크가 "다 읽음", 자물쇠가 "아직 안 읽음"이다. 이어 읽을 곳도 아직 안 읽은 장이라
+ * 고르기 전에는 자물쇠로 보인다.
+ */
 
 export type ChapterStatus = 'done' | 'current' | 'locked';
 export type ChapterRow = { id: string; number: number; title: string; status: ChapterStatus };
@@ -18,6 +22,24 @@ export function chapterRows(
     title: scene.title,
     status: index < currentIndex ? 'done' : index === currentIndex ? 'current' : 'locked',
   }));
+}
+
+/**
+ * 고를 수 있는 장인지. 다 읽은 장과 이어 읽을 장만 고를 수 있다.
+ * 그 뒤의 장은 아직 읽지 않은 곳이라 건너뛰어 갈 수 없다(플레이어의 장 목록과 같은 규칙).
+ */
+export function canPickChapter(row: Pick<ChapterRow, 'status'>): boolean {
+  return row.status !== 'locked';
+}
+
+/**
+ * 고른 장으로 시작할 때 플레이어에 실어 보낼 장면 id. 고른 장이 없거나 고를 수 없는 장이면 null,
+ * 첫 장이면 처음부터 읽는 것과 같으니 역시 null이다.
+ */
+export function pickedSceneId(rows: readonly ChapterRow[], pickedId: string | null): string | null {
+  const index = pickedId ? rows.findIndex((row) => row.id === pickedId) : -1;
+  if (index <= 0 || !canPickChapter(rows[index])) return null;
+  return rows[index].id;
 }
 
 /** 시안처럼 두 열로 나눈다. 왼쪽 열이 하나 더 길 수 있다. */

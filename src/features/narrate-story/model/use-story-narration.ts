@@ -12,10 +12,10 @@ import { getLineNarration } from './line-narration';
 import { playResponseAudio, pauseActivePlayback, resumeActivePlayback } from '@/shared/lib';
 
 /**
- * 녹음된 낭독을 트는 속도. 아이가 따라 듣기에 원본이 빨라서 0.8배로 늦춘다(음높이는 브라우저가 그대로 지킨다).
+ * 녹음된 낭독을 트는 속도. 아이가 따라 듣기에 원본이 빨라서 0.9배로 늦춘다(음높이는 브라우저가 그대로 지킨다).
  * 자막은 재생 위치 비율로 움직여서 속도를 바꿔도 낭독과 어긋나지 않는다.
  */
-export const FIXED_NARRATION_RATE = 0.8;
+export const FIXED_NARRATION_RATE = 0.9;
 
 type FixedPlayback = {
   generation: number;

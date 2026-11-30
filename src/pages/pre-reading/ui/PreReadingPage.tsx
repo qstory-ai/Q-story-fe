@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
@@ -9,16 +9,23 @@ import { KidChoiceButton, KidCircleButton, KidScope, KidTopBar, kidColor, useKid
 
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 
-import { autoAdvanceMs, chatMessages, initialPreReadingState, isChatStage, preReadingPayload, preReadingReducer } from '../model/flow';
+import { autoAdvanceMs, chatMessages, initialPreReadingState, isChatStage, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer } from '../model/flow';
+import { usePreReadingConversation } from '../model/use-pre-reading-conversation';
 import { askLine, preReadingScript as script } from '../model/script';
 import { ChatWindow } from './chat-window';
 import { Backdrop, ClosingScene, DoneSparkles, PauseOverlay, TalkScene, TitleScene } from './scenes';
 
 /**
  * 독서 전 활동(피그마 「수정안」 독서 전01~10). 표지를 보며 큐돌이와 한마디 나눈 뒤 책 읽기로 넘어간다.
- * 대본은 고정이고 음성 인식·TTS는 아직 붙이지 않았다.
+ * 아이가 실제로 말한 내용을 확인한 뒤 표지와 앞 대화를 아는 큐돌이에게 보낸다.
  */
 export function PreReadingPage() {
+  const { storyId } = useParams<{ storyId: string }>();
+  const { search } = useLocation();
+  return <PreReadingActivity key={(storyId ?? '') + search} />;
+}
+
+function PreReadingActivity() {
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
   const { search } = useLocation();
@@ -30,6 +37,16 @@ export function PreReadingPage() {
   const [state, dispatch] = useReducer(preReadingReducer, initialPreReadingState);
   const [loaded, setLoaded] = useState<StoryCatalogEntry | null>(null);
   const { stage, paused } = state;
+  const question = askLine(activityChild?.name).replace(/\n/g, ' ');
+  const params = new URLSearchParams(search);
+  const conversation = usePreReadingConversation({
+    storyId, question, state, dispatch,
+    attribution: {
+      childId: auth.status === 'authenticated' && auth.user.role === 'PARENT' ? activityChild?.id : undefined,
+      lessonId: params.get('lessonId') ?? undefined,
+      tutorStudentId: params.get('tutorStudentId') ?? undefined,
+    },
+  });
 
   const authReady = auth.status !== 'loading';
   useEffect(() => {
@@ -62,10 +79,10 @@ export function PreReadingPage() {
   const activitySave = useSaveStoryActivity(storyId, 'PRE_READING', requestedChildId);
   const { save: saveActivity } = activitySave;
   useEffect(() => {
-    if (stage === 'done') saveActivity(preReadingPayload(state));
-  }, [stage, state, saveActivity]);
+    if (stage === 'done') saveActivity(preReadingPayload(state, question));
+  }, [stage, state, saveActivity, question]);
 
-  const goLibrary = () => navigate(libraryPathForAuth(auth));
+  const goLibrary = () => { conversation.cancel(); navigate(libraryPathForAuth(auth)); };
   const cover ={ coverUrl: story?.coverImageUrl ?? null, title: story?.title ?? null };
   const backdrop = stage === 'intro' ? 'start' : stage === 'done' ? 'done' : 'room';
 
@@ -89,13 +106,16 @@ export function PreReadingPage() {
         ) : null}
 
         {stage === 'ask' ? (
-          <TalkScene line={askLine(activityChild?.name)} mic="idle" onMic={() => dispatch({ type: 'mic' })} {...cover} />
+          <TalkScene line={askLine(activityChild?.name)} mic="idle" onMic={() => void conversation.startMic()} {...cover} />
         ) : null}
         {stage === 'prompt' ? (
-          <TalkScene line={script.prompt} mic="idle" micHint={script.micHint} onMic={() => dispatch({ type: 'mic' })} {...cover} />
+          <TalkScene line={script.prompt} mic="idle" micHint={script.micHint} onMic={() => void conversation.startMic()} {...cover} />
         ) : null}
+        {stage === 'requesting' ? <TalkScene line="마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘." {...cover} /> : null}
         {stage === 'listening' ? (
-          <TalkScene line={script.prompt} mic="listening" micHint={script.listeningHint} onMic={() => dispatch({ type: 'mic' })} {...cover} />
+          <TalkScene line={conversation.partial || script.prompt} mic="listening"
+            micHint={conversation.reprompted ? '준비되면 편하게 이야기해 줘!' : script.listeningHint}
+            onMic={() => void conversation.finishMic()} {...cover} />
         ) : null}
         {isChatStage(stage) ? <TalkScene {...cover} /> : null}
 
@@ -119,8 +139,14 @@ export function PreReadingPage() {
 
         <KidTopBar
           left={<KidCircleButton icon="home" label="서재로 가기" onPress={goLibrary} />}
-          right={<KidCircleButton icon="pause" label="잠깐 멈추기" onPress={() => dispatch({ type: 'pause' })} />}
+          right={<KidCircleButton icon="pause" label="잠깐 멈추기" onPress={conversation.pause} />}
         />
+        {['ask', 'prompt', 'requesting', 'listening'].includes(stage) ? (
+          <View style={styles.alternatives}>
+            {stage === 'ask' || stage === 'prompt' ? <KidChoiceButton label="글로 쓰기" onPress={conversation.type} /> : null}
+            <KidChoiceButton label="책 읽으러 가기" tone="white" onPress={conversation.stop} />
+          </View>
+        ) : null}
       </View>
 
       {isChatStage(stage) ? (
@@ -128,16 +154,30 @@ export function PreReadingPage() {
           subtitle={script.prompt}
           messages={chatMessages(state)}
           footer={
-            <>
-              <KidChoiceButton
-                label={script.speakLabel}
-                icon="choice-speak"
-                // 큐돌이가 대답하기 전에는 다시 말할 수 없다.
-                disabled={stage !== 'reply'}
-                onPress={() => dispatch({ type: 'speak' })}
-              />
-              <KidChoiceButton label={script.stopLabel} icon="choice-stop" tone="orange" onPress={() => dispatch({ type: 'stop' })} />
-            </>
+            <View style={styles.chatActions}>
+              {state.error ? <Text accessibilityLiveRegion="assertive" style={styles.error}>{state.error}</Text> : null}
+              {stage === 'heard' || (stage === 'error' && state.draft) ? (
+                <View style={styles.draft}>
+                  <Text style={styles.hint}>{state.inputMode === 'VOICE' ? '이렇게 들었어. 맞으면 보내 줘! 틀린 말은 고칠 수 있어.' : '큐돌이에게 하고 싶은 말을 적어 줘.'}</Text>
+                  <TextInput accessibilityLabel="큐돌이에게 보낼 말" value={state.draft}
+                    onChangeText={text => dispatch({ type: 'edit', text })}
+                    multiline maxLength={MAX_PRE_READING_TEXT} style={styles.input} />
+                </View>
+              ) : null}
+              {state.turns.length >= MAX_PRE_READING_TURNS ? <Text style={styles.hint}>이제 책 속 이야기를 만나러 가 볼까?</Text> : null}
+              <View style={styles.buttons}>
+                {stage === 'heard' || (stage === 'error' && state.draft) ? (
+                  <KidChoiceButton label={stage === 'error' ? '다시 보내기' : '보내기'} disabled={!state.draft.trim()} onPress={() => void conversation.submit()} />
+                ) : null}
+                {['heard', 'reply', 'error'].includes(stage) && !state.wantsToEnd && state.turns.length < MAX_PRE_READING_TURNS ? (
+                  <>
+                    <KidChoiceButton label={stage === 'reply' ? script.speakLabel : '다시 말하기'} icon="choice-speak" onPress={() => void conversation.startMic()} />
+                    {stage !== 'heard' && !state.draft ? <KidChoiceButton label="글로 쓰기" onPress={conversation.type} /> : null}
+                  </>
+                ) : null}
+                <KidChoiceButton label={state.wantsToEnd ? '책 읽으러 가기' : script.stopLabel} icon="choice-stop" tone="orange" onPress={conversation.stop} />
+              </View>
+            </View>
           }
         />
       ) : null}
@@ -155,4 +195,11 @@ export function PreReadingPage() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: kidColor.ivory, overflow: 'hidden' },
   stage: { flex: 1, width: '100%', alignSelf: 'center' },
+  alternatives: { position: 'absolute', bottom: 16, left: 16, right: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
+  chatActions: { width: '100%', gap: 12 },
+  draft: { gap: 8 },
+  hint: { fontSize: 16, lineHeight: 24, fontWeight: '600', color: kidColor.neutral700, textAlign: 'center' },
+  error: { fontSize: 16, lineHeight: 24, color: kidColor.neutral900, textAlign: 'center' },
+  input: { minHeight: 60, maxHeight: 120, borderWidth: 2, borderColor: kidColor.purple300, borderRadius: 12, padding: 12, fontSize: 18, lineHeight: 26, color: kidColor.neutral900 },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
 });

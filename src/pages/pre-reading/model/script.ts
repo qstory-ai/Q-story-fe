@@ -1,5 +1,5 @@
 /**
- * 독서 전 활동 고정 대본(피그마 「수정안」 독서 전01~10). 백엔드 연동 전이라 시안 글을 그대로 둔다.
+ * 독서 전 활동 안내 문구(피그마 「수정안」 독서 전01~10). 대화 내용은 실제 인식·응답으로 채운다.
  * react-native를 import하지 않는다(테스트가 그대로 읽는다).
  */
 export const preReadingScript = {
@@ -9,11 +9,9 @@ export const preReadingScript = {
   prompt: '표지를 보니 어떤 생각이 들어?',
   micHint: '눌러서 이야기해 줘!',
   listeningHint: '이야기를 듣는 중이야',
-  childAnswer: '아이가 왜 바다에서 헤엄치고 있을까?',
-  buddyReply: '그게 궁금했구나!',
   speakLabel: '말하기',
   stopLabel: '그만하기',
-  closing1: '좋은 생각이야!\n동화 속 진짜 이야기는 어떨까?',
+  closing1: '동화 속에서는\n어떤 이야기가 펼쳐질까?',
   closing2: '한 번 만나러 가보자!',
   doneTitle: '책 읽기 전 활동 완료',
   // 시안 10번 화면의 안내 글은 1번과 같다.

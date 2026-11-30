@@ -1,139 +1,104 @@
 import { preReadingScript } from './script';
 
-/**
- * 독서 전 활동 화면 단계. 괄호는 피그마 프레임 번호다.
- * intro(01) → ask(02) → prompt(03) → listening(04) → heard(05) → thinking(06) → reply(07)
- * → closing1(08) → closing2(09) → done(10)
- */
 export type PreReadingStage =
-  | 'intro'
-  | 'ask'
-  | 'prompt'
-  | 'listening'
-  | 'heard'
-  | 'thinking'
-  | 'reply'
-  | 'closing1'
-  | 'closing2'
-  | 'done';
-
+  | 'intro' | 'ask' | 'prompt' | 'requesting' | 'listening' | 'transcribing'
+  | 'heard' | 'thinking' | 'reply' | 'error' | 'closing1' | 'closing2' | 'done';
+export type PreReadingTurn = { child: string; buddy: string; inputMode: 'VOICE' | 'TEXT' };
 export type PreReadingState = {
   stage: PreReadingStage;
-  /** 큐돌이 대답까지 끝난 대화 횟수. 말하기를 다시 누르면 늘어난다. */
-  turns: number;
+  turns: PreReadingTurn[];
+  draft: string;
+  inputMode: 'VOICE' | 'TEXT';
+  error: string | null;
   paused: boolean;
+  wantsToEnd: boolean;
 };
-
 export type PreReadingAction =
-  | { type: 'start' }
-  /** 시간이 지나 저절로 넘어감(큐돌이 말이 끝난 것으로 본다). */
-  | { type: 'tick' }
-  | { type: 'mic' }
-  | { type: 'speak' }
-  | { type: 'stop' }
-  | { type: 'next' }
-  | { type: 'pause' }
-  | { type: 'resume' };
+  | { type: 'start' | 'tick' | 'request-mic' | 'listening' | 'transcribing' | 'submit' | 'type' | 'stop' | 'next' | 'pause' | 'resume' }
+  | { type: 'transcribed' | 'edit' | 'failure'; text: string }
+  | { type: 'reply'; text: string; wantsToEnd?: boolean };
 
-export const initialPreReadingState: PreReadingState = { stage: 'intro', turns: 0, paused: false };
-
-const TICK_NEXT: Partial<Record<PreReadingStage, PreReadingStage>> = {
-  ask: 'prompt',
-  heard: 'thinking',
-  thinking: 'reply',
-  closing1: 'closing2',
-  closing2: 'done',
+export const MAX_PRE_READING_TEXT = 240;
+// 활동 저장 payload(16KB)에 실제 대화를 온전히 담을 수 있는 범위.
+export const MAX_PRE_READING_TURNS = 10;
+export const initialPreReadingState: PreReadingState = {
+  stage: 'intro', turns: [], draft: '', inputMode: 'VOICE', error: null, paused: false, wantsToEnd: false,
 };
-
-const AUTO_ADVANCE_MS: Partial<Record<PreReadingStage, number>> = {
-  ask: 4000,
-  heard: 1200,
-  thinking: 1600,
-  closing1: 3500,
-  closing2: 3000,
-};
-
-/** 이 단계에 머무는 시간(ms). 아이가 눌러야 넘어가는 단계는 null. */
-export function autoAdvanceMs(stage: PreReadingStage): number | null {
-  return AUTO_ADVANCE_MS[stage] ?? null;
-}
-
-const CHAT_STAGES: PreReadingStage[] = ['heard', 'thinking', 'reply'];
-
+const TICK_NEXT: Partial<Record<PreReadingStage, PreReadingStage>> = { ask: 'prompt', closing1: 'closing2', closing2: 'done' };
+const AUTO_ADVANCE_MS: Partial<Record<PreReadingStage, number>> = { ask: 4000, closing1: 3500, closing2: 3000 };
+export function autoAdvanceMs(stage: PreReadingStage): number | null { return AUTO_ADVANCE_MS[stage] ?? null; }
 export function isChatStage(stage: PreReadingStage): boolean {
-  return CHAT_STAGES.includes(stage);
+  return ['transcribing', 'heard', 'thinking', 'reply', 'error'].includes(stage);
 }
-
 export function preReadingReducer(state: PreReadingState, action: PreReadingAction): PreReadingState {
-  if (action.type === 'resume') return state.paused ? { ...state, paused: false } : state;
-  // 멈춘 동안에는 아무것도 넘어가지 않는다.
+  if (action.type === 'resume') return { ...state, paused: false };
   if (state.paused) return state;
-  const go = (stage: PreReadingStage): PreReadingState => ({ ...state, stage });
-
   switch (action.type) {
     case 'pause':
-      return { ...state, paused: true };
-    case 'start':
-      return state.stage === 'intro' ? go('ask') : state;
-    case 'tick': {
-      const next = TICK_NEXT[state.stage];
-      if (!next) return state;
-      return next === 'reply' ? { ...state, stage: next, turns: state.turns + 1 } : go(next);
-    }
-    case 'mic':
-      if (state.stage === 'ask' || state.stage === 'prompt') return go('listening');
-      if (state.stage === 'listening') return go('heard');
-      return state;
-    case 'speak':
-      return state.stage === 'reply' ? go('listening') : state;
-    case 'stop':
-      return isChatStage(state.stage) ? go('closing1') : state;
+      return {
+        ...state, paused: true,
+        stage: ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage)
+          ? (state.draft ? 'heard' : 'prompt') : state.stage,
+      };
+    case 'start': return state.stage === 'intro' ? { ...state, stage: 'ask' } : state;
+    case 'tick': return TICK_NEXT[state.stage] ? { ...state, stage: TICK_NEXT[state.stage]! } : state;
+    case 'request-mic':
+      if (!['ask', 'prompt', 'heard', 'reply', 'error'].includes(state.stage) || state.wantsToEnd || state.turns.length >= MAX_PRE_READING_TURNS) return state;
+      return { ...state, stage: 'requesting', draft: '', inputMode: 'VOICE', error: null };
+    case 'listening': return state.stage === 'requesting' ? { ...state, stage: 'listening' } : state;
+    case 'transcribing': return state.stage === 'listening' ? { ...state, stage: 'transcribing' } : state;
+    case 'transcribed':
+      if (state.stage !== 'transcribing') return state;
+      return action.text.trim()
+        ? { ...state, stage: 'heard', draft: action.text.trim().slice(0, MAX_PRE_READING_TEXT), error: null }
+        : { ...state, stage: 'error', error: '잘 안 들렸어. 다시 말하거나 글로 적어 줄래?' };
+    case 'type':
+      return ['prompt', 'ask', 'heard', 'reply', 'error'].includes(state.stage) && !state.wantsToEnd && state.turns.length < MAX_PRE_READING_TURNS
+        ? { ...state, stage: 'heard', inputMode: 'TEXT', error: null } : state;
+    case 'edit':
+      return state.stage === 'heard' || state.stage === 'error'
+        ? { ...state, stage: 'heard', draft: action.text.slice(0, MAX_PRE_READING_TEXT), inputMode: 'TEXT', error: null } : state;
+    case 'submit':
+      return (state.stage === 'heard' || state.stage === 'error') && state.draft.trim()
+        ? { ...state, stage: 'thinking', draft: state.draft.trim(), error: null } : state;
+    case 'reply':
+      if (state.stage !== 'thinking' || !action.text.trim()) return state;
+      return {
+        ...state, stage: 'reply', draft: '', error: null, wantsToEnd: action.wantsToEnd === true,
+        turns: [...state.turns, { child: state.draft, buddy: action.text.trim(), inputMode: state.inputMode }],
+      };
+    case 'failure':
+      return ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage)
+        ? { ...state, stage: 'error', error: action.text } : state;
+    case 'stop': return state.stage !== 'intro' && state.stage !== 'done' ? { ...state, stage: 'closing1', draft: '', error: null } : state;
     case 'next':
-      if (state.stage === 'closing1') return go('closing2');
-      if (state.stage === 'closing2') return go('done');
-      return state;
-    default:
-      return state;
+      return state.stage === 'closing1' ? { ...state, stage: 'closing2' }
+        : state.stage === 'closing2' ? { ...state, stage: 'done' } : state;
   }
 }
 
-/**
- * 활동이 끝났을 때 서버에 남길 내용. 큐돌이 질문과 끝까지 주고받은 대화다.
- * 지금은 고정 대본의 예시 답이 들어가므로 scripted로 표시해 둔다. 음성 인식이 붙으면 아이 말로 바꾼다.
- */
-export function preReadingPayload(state: PreReadingState) {
-  return {
-    scripted: true,
-    question: preReadingScript.prompt,
-    turns: Array.from({ length: state.turns }, () => ({
-      child: preReadingScript.childAnswer,
-      buddy: preReadingScript.buddyReply,
-    })),
-  };
+export function preReadingPayload(state: PreReadingState, question = preReadingScript.prompt as string) {
+  return { scripted: false, question, turns: state.turns };
 }
-
-export type PreReadingMessage = {
-  key: string;
-  role: 'buddy' | 'me';
-  text: string;
-  /** 아직 받아 적는 중인 말(점선 말풍선). */
-  pending?: boolean;
-  /** 큐돌이가 생각하는 중(점 세 개). */
-  thinking?: boolean;
-};
-
-/** 대화창에 보일 말풍선 목록. 끝난 대화 뒤에 지금 진행 중인 말을 붙인다. */
+export type PreReadingMessage = { key: string; role: 'buddy' | 'me'; text: string; pending?: boolean; thinking?: boolean };
 export function chatMessages(state: PreReadingState): PreReadingMessage[] {
-  const messages: PreReadingMessage[] = [];
-  for (let turn = 0; turn < state.turns; turn += 1) {
-    messages.push({ key: `me-${turn}`, role: 'me', text: preReadingScript.childAnswer });
-    messages.push({ key: `buddy-${turn}`, role: 'buddy', text: preReadingScript.buddyReply });
-  }
-  if (state.stage === 'heard' || state.stage === 'thinking') {
-    messages.push({ key: `me-${state.turns}`, role: 'me', text: preReadingScript.childAnswer, pending: state.stage === 'heard' });
-  }
-  if (state.stage === 'thinking') {
-    messages.push({ key: `buddy-${state.turns}`, role: 'buddy', text: '', thinking: true });
-  }
+  const messages: PreReadingMessage[] = state.turns.flatMap((turn, index) => [
+    { key: 'me-' + index, role: 'me', text: turn.child },
+    { key: 'buddy-' + index, role: 'buddy', text: turn.buddy },
+  ]);
+  if (state.draft.trim()) messages.push({ key: 'draft', role: 'me', text: state.draft, pending: state.stage === 'heard' });
+  if (state.stage === 'transcribing') messages.push({ key: 'transcribing', role: 'me', text: '받아 적는 중…', pending: true });
+  if (state.stage === 'thinking') messages.push({ key: 'thinking', role: 'buddy', text: '', thinking: true });
   return messages;
+}
+
+/** 이미 끝난 대화만 맥락에 넣는다. 이번 발화는 transcript 필드로 한 번만 보낸다. */
+export function preReadingHistory(state: PreReadingState, question: string) {
+  return [
+    { role: 'CHARACTER' as const, text: question },
+    ...state.turns.flatMap(turn => [
+      { role: 'CHILD' as const, text: turn.child },
+      { role: 'CHARACTER' as const, text: turn.buddy },
+    ]),
+  ].slice(-12);
 }

@@ -59,7 +59,7 @@ function Bubble({ message }: { message: PreReadingMessage }) {
             accessibilityLabel={`${KID_BUDDY_NAME}가 생각하는 중`}
           />
         ) : (
-          <Text style={[styles.bubbleText, { fontSize: k(36), lineHeight: k(52.2), letterSpacing: k(-0.72) }]}>{message.text}</Text>
+          <Text style={[styles.bubbleText, { fontSize: Math.max(16, k(36)), lineHeight: Math.max(24, k(52.2)), letterSpacing: k(-0.72) }]}>{message.text}</Text>
         )}
       </View>
       {me ? <Avatar role="me" size={56} /> : null}
@@ -71,8 +71,8 @@ export function ChatWindow({ subtitle, messages, footer }: { subtitle: string; m
   const { k, border } = useKidScale();
   const { width, height } = useWindowDimensions();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const windowWidth = Math.min(k(1340), width - 32);
-  const windowHeight = Math.min(k(770), height - 32);
+  const windowWidth = Math.min(Math.max(k(1340), 560), width - 32);
+  const windowHeight = Math.min(Math.max(k(770), 600), height - 32);
 
   return (
     <View style={[fill, styles.layer]} pointerEvents="box-none">
@@ -83,11 +83,11 @@ export function ChatWindow({ subtitle, messages, footer }: { subtitle: string; m
           { width: windowWidth, height: windowHeight, borderRadius: k(48), borderWidth: border(6), boxShadow: `0px ${k(10)}px 0px ${kidColor.hardShadow}` } as never,
         ]}
       >
-        <View style={[styles.header, { gap: k(20), paddingHorizontal: k(40), paddingVertical: k(22) }]}>
+        <View style={[styles.header, { gap: Math.max(12, k(20)), paddingHorizontal: Math.max(16, k(40)), paddingVertical: Math.max(12, k(22)) }]}>
           <Avatar role="buddy" size={72} />
           <View style={[styles.headerTitle, { gap: k(2) }]}>
-            <Text style={[styles.title, { fontSize: k(30), lineHeight: k(43.5), letterSpacing: k(-0.6) }]}>{KID_BUDDY_NAME}랑 이야기 중</Text>
-            <Text style={[styles.subtitle, { fontSize: k(24), lineHeight: k(34.8), letterSpacing: k(-0.48) }]} numberOfLines={1}>
+            <Text style={[styles.title, { fontSize: Math.max(18, k(30)), lineHeight: Math.max(27, k(43.5)), letterSpacing: k(-0.6) }]}>{KID_BUDDY_NAME}랑 이야기 중</Text>
+            <Text style={[styles.subtitle, { fontSize: Math.max(14, k(24)), lineHeight: Math.max(21, k(34.8)), letterSpacing: k(-0.48) }]} numberOfLines={1}>
               {subtitle}
             </Text>
           </View>
@@ -106,7 +106,7 @@ export function ChatWindow({ subtitle, messages, footer }: { subtitle: string; m
           ))}
         </ScrollView>
 
-        <View style={[styles.footer, { minHeight: k(152), gap: k(48), paddingHorizontal: k(40), paddingVertical: k(12), borderTopWidth: border(3) }]}>
+        <View style={[styles.footer, { minHeight: k(152), paddingHorizontal: Math.max(16, k(40)), paddingVertical: Math.max(12, k(12)), borderTopWidth: border(3) }]}>
           {footer}
         </View>
       </View>

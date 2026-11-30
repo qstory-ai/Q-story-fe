@@ -67,6 +67,17 @@ test('반 수업의 독서 전 진입에서도 수업과 진행 형태·녹화 �
   }
 });
 
+test('SLEEP의 챕터를 골라도 독서 전 활동으로 가며 아이와 선택한 장을 유지한다', () => {
+  const query = '?childId=child-2&scene=SLEEP-F02';
+  assert.equal(startPath(`/stories/SLEEP/play${query}`, true), `/stories/SLEEP/before${query}`);
+});
+
+test('챕터 선택과 반 수업 설정을 함께 독서 전 활동에 넘긴다', () => {
+  const query = '?lessonId=lesson-1&setting=SMALL_GROUP&rec=1&scene=SLEEP-F02';
+  assert.equal(startPath(`/stories/SLEEP/play${query}`, true), `/stories/SLEEP/before${query}`);
+  assert.equal(startPath(`/stories/HG/play${query}`, false), `/stories/HG/play${query}`);
+});
+
 test('키워드는 서버 값이 있으면 그걸, 없으면 갈래 하나를 쓴다', () => {
   assert.deepEqual(keywordChips({ keywords: ['용기', ' 남매 ', ''], category: '옛이야기' }), ['용기', '남매']);
   assert.deepEqual(keywordChips({ keywords: [], category: '옛이야기' }), ['옛이야기']);

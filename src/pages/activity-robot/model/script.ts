@@ -1,6 +1,8 @@
+import { hasKoreanBatchim } from '@/shared/lib';
+
 /**
  * 로봇 만들기 활동의 고정 대본(피그마 「로봇 만들기」 1193:4490).
- * 백엔드와 음성 인식이 붙기 전이라 시안에 적힌 글을 그대로 둔다.
+ * 질문·응답은 백엔드와 음성 인식이 붙기 전이라 시안의 글을 쓴다. 소개의 호칭은 실제 활동 대상에 맞춘다.
  */
 
 export type ActivityId = 'reporter' | 'author' | 'robot';
@@ -60,7 +62,11 @@ export const COPY = {
   start: '시작하기',
 
   introHeading: '큐돌이의 특별 부탁!',
-  introText: '단이의 옆에 있는 로봇 "두두" 처럼 00이도 나만의 로봇을 만들어보고 싶지 않아?',
+  introText: (childName: string | null, isGroup = false) => {
+    const name = childName?.trim();
+    const subject = isGroup ? '친구들도' : name ? `${name}${hasKoreanBatchim(name) ? '이' : ''}도` : '너도';
+    return `단이의 옆에 있는 로봇 "두두"처럼 ${subject} 나만의 로봇을 만들어보고 싶지 않아?`;
+  },
   labTag: '로봇 연구소',
 
   designing: '설계 중',

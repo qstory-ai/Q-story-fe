@@ -8,6 +8,7 @@ import { KidCircleButton, KidCtaButton, KidScope, KidTopBar } from '@/shared/ui'
 
 import { activityPath, createRobotState, isInterviewStep, robotPayload, robotReducer, type RobotStart } from '../model/flow';
 import { CERT_FIELDS, COPY } from '../model/script';
+import { useRobotChildName } from '../model/use-robot-child-name';
 import { InterviewScreen, ReviewChip } from './interview-screen';
 import { PauseOverlay } from './pause-overlay';
 import { BuildingScreen, CertificateScreen, ConfirmButtons, DoneScreen, LabCardScreen, PickScreen, SheetScreen } from './screens';
@@ -33,6 +34,7 @@ export function ActivityRobotPage({ startAt = 'intro', onHelp, onReadAloud }: Ac
   const navigate = useNavigate();
   const location = useLocation();
   const { state: auth } = useAuth();
+  const { name: childName, isGroup } = useRobotChildName(location.search);
   const [state, dispatch] = useReducer(robotReducer, startAt, createRobotState);
   const { step, paused } = state;
 
@@ -71,7 +73,7 @@ export function ActivityRobotPage({ startAt = 'intro', onHelp, onReadAloud }: Ac
       {step === 'intro' ? (
         <LabCardScreen
           heading={COPY.introHeading}
-          text={COPY.introText}
+          text={COPY.introText(childName, isGroup)}
           textSize={44}
           tag={COPY.labTag}
           cta={<KidCtaButton label={COPY.start} onPress={() => dispatch({ type: 'start' })} />}

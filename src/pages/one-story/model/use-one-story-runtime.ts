@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 
 import { openExternalUrl, playResponseAudio, primeResponseAudio } from '@/shared/lib';
@@ -46,6 +46,7 @@ import {
   preloadQuestionNarration,
 } from '@/features/narrate-story';
 import { primeRecorderAudio, useAudioRecorderAdapter } from '@/features/record-question';
+import { storyChaptersPath, type ChapterNavigation } from '@/features/story-library';
 
 import {
   FIXED_AUDIO_FAILURE_RECOVERY_MS,
@@ -147,6 +148,7 @@ export function useOneStoryRuntime(
   );
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { width, height } = useWindowDimensions();
   const isWide = width >= 900;
   const isShort = height < 720;
@@ -345,9 +347,13 @@ export function useOneStoryRuntime(
     return () => window.removeEventListener('online', runCompletionSave);
   }, [completionSaveStatus, runCompletionSave]);
   const [resumeCandidate, setResumeCandidate] =
-    useState<LocalStoryProgress | null>(() =>
-      kiosk ? null : resumableProgressFor(loadLocalStoryProgress(), storyPackage.storyId, selectedChild?.id),
-    );
+    useState<LocalStoryProgress | null>(() => {
+      const saved = loadLocalStoryProgress();
+      const chapterSessionId = (location.state as { chapterReturnSessionId?: string } | null)?.chapterReturnSessionId;
+      // 같은 아이가 챕터를 고르고 돌아온 체험은 이어 간다. 다음 아이의 새 체험은 여전히 처음부터 시작한다.
+      if (chapterSessionId && saved?.sessionId === chapterSessionId && saved.storyId === storyPackage.storyId) return saved;
+      return kiosk ? null : resumableProgressFor(saved, storyPackage.storyId, selectedChild?.id);
+    });
   const [homeMenuVisible, setHomeMenuVisible] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
   const parentReport = useMemo(
@@ -1608,7 +1614,7 @@ export function useOneStoryRuntime(
       // 장을 골라 들어왔으면 이어 들을지 묻지 않는다. 읽던 회차를 이어 받은 뒤 아래 effect가 고른 장으로 옮긴다.
       if ((entry === 'resume' || startSceneId) && resumeCandidate) {
         void resumeStory();
-      } else if (entry === 'start' && !resumeCandidate) {
+      } else if (!resumeCandidate) {
         startStory();
       }
     }, 0);
@@ -1670,6 +1676,26 @@ export function useOneStoryRuntime(
       .then(() => recordStoryCompletion(token, input))
       .catch(() => {});
   }, [authState, completionInput, elapsedStorySeconds, getTurnRecorder]);
+
+  const openStoryChapters = useCallback(async () => {
+    persistCurrentProgress();
+    const current = runtimeRef.current;
+    const chapterNavigation: ChapterNavigation = {
+      storyId: storyPackage.storyId,
+      position: current.status === 'complete' ? 'complete' : 'sceneId' in current ? String(current.sceneId) : null,
+      sessionId,
+      playerPath: location.pathname + location.search,
+      playerState: location.state,
+      discardedQuestionsByScene: Object.fromEntries(storyManifest.scenes.map((candidate) => [
+        candidate.id,
+        // 같은 장으로 돌아오면 읽던 대사를 이어 가므로 질문을 지우지 않는다.
+        'sceneId' in current && current.sceneId === candidate.id ? 0 :
+          splitQuestionOutcomesAtScene(questionOutcomes, storyManifest, candidate.id).discarded.length,
+      ])),
+    };
+    await stopNarration();
+    navigate(storyChaptersPath(storyPackage.storyId, location.search), { state: { chapterNavigation } });
+  }, [location, navigate, persistCurrentProgress, questionOutcomes, sessionId, stopNarration, storyManifest, storyPackage.storyId]);
 
   // Q-34: 나가기는 한 길 - 도중이면 진행을 저장하고(돌아오면 이어 듣기), 완주 후 로그인 상태면
   // 기록을 정리한 뒤 홈(homePathForAuth)으로 간다. 비로그인 체험은 어디서 나가든 메인 홈페이지(qstory.ai.kr)로 간다.
@@ -1876,6 +1902,7 @@ export function useOneStoryRuntime(
     resumeStory,
     dismissResumeAndRestart,
     openHomeMenu,
+    openStoryChapters,
     continueFromHomeMenu,
     // onPress가 넘기는 이벤트 객체가 옵션으로 들어가지 않게 감싼다. 완주 화면·리포트의 "홈으로"도 같은 길이다.
     leaveStory: () => leaveStory(),

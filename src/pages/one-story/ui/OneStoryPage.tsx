@@ -162,7 +162,7 @@ export function OneStoryPage({
               runtime={runtime}
               menuOpen={playerMenuOpen}
               onMenuOpenChange={setPlayerMenuOpen}
-              onOpenChapters={() => setChaptersOpen(true)}
+              onOpenChapters={() => void runtime.openStoryChapters()}
               // 대화창·질문 카드가 떠 있는 동안은 상단 바가 어두운 바탕 뒤에 그림처럼 남는다.
               inert={dialogue.open || runtime.isQuestionInvitePlayback || runtime.runtimeState.status === 'awaiting-question'}
             />

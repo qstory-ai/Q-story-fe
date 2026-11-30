@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { KID_BUDDY_NAME, KidCtaButton, KidIcon, kidColor, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidCtaButton, KidIcon, kidColor, kidModalSurface, useKidScale } from '@/shared/ui';
 
 import { ACTIVITIES, COPY, robotName, type ActivityId } from '../model/script';
 import { CenteredPattern, CoverBackground, LabTag, PillButton } from './parts';
@@ -10,15 +10,17 @@ import { hardShadow, kidType, robotAsset, robotColor, robotIcon } from './tokens
 /** 제목(위 92)과 아래 버튼(아래 90) 사이에 내용을 세로로 쌓는 틀 */
 function TitledColumn({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
   const { k } = useKidScale();
+  const { width, height } = useWindowDimensions();
+  const compact = width < 900 || height < 600;
   return (
-    <View style={[styles.column, { paddingTop: k(92), paddingBottom: k(90) }]}>
-      <Text accessibilityRole="header" style={[styles.title, kidType(k, 56), { paddingHorizontal: k(200) }]}>
+    <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={[styles.column, { paddingTop: compact ? 110 : k(92), paddingBottom: compact ? 32 : k(90), paddingHorizontal: compact ? 16 : 0 }]}>
+      <Text accessibilityRole="header" style={[styles.title, kidType(k, 56), { paddingHorizontal: compact ? 20 : k(200) }]}>
         {title}
       </Text>
       {children}
-      <View style={[styles.spacer, { minHeight: k(16) }]} />
+      <View style={[styles.spacer, { minHeight: 24 }]} />
       {footer}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -90,6 +92,24 @@ export function LabCardScreen({
   children?: ReactNode;
 }) {
   const { k, border } = useKidScale();
+  const { width, height } = useWindowDimensions();
+  if (width < 900 || height < 600) {
+    return (
+      <View style={[styles.fill, { backgroundColor: robotColor.skyblue50 }]}>
+        <CoverBackground image="bg-room.png" blur={2.5} />
+        <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={styles.compactLab} keyboardShouldPersistTaps="handled">
+          <View style={[kidModalSurface(k, border), styles.compactLabCard]}>
+            {tag ? <View style={styles.compactLabTag}><LabTag label={tag} /></View> : null}
+            <Text style={[styles.labHeading, { fontSize: 16, lineHeight: 24 }]}>{heading}</Text>
+            <Image source={{ uri: robotAsset('qdori-scholar.png') }} style={{ width: 130, height: 130 }} resizeMode="contain" accessibilityLabel={KID_BUDDY_NAME} />
+            <Text style={[styles.labText, { flex: 0, fontSize: 22, lineHeight: 34, textAlign: 'center' }]}>{text}</Text>
+          </View>
+          {children}
+          {cta}
+        </ScrollView>
+      </View>
+    );
+  }
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.skyblue50 }]}>
       <CoverBackground image="bg-room.png" blur={2.5} />
@@ -232,6 +252,8 @@ export function SheetScreen({ onRead, onDone, designer, answers, imageUrl, image
 /** 12 자격증. 사진 자리는 시안처럼 비워 둔다(사람 아이콘). */
 export function CertificateScreen({ fields, onReceive }: { fields: Array<{ label: string; value: string }>; onReceive: () => void }) {
   const { k, border } = useKidScale();
+  const { width, height } = useWindowDimensions();
+  const compact = width < 900 || height < 600;
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.yellow50 }]}>
       <CenteredPattern image="bg-sunburst-yellow.svg" size={4968.56} />
@@ -253,8 +275,8 @@ export function CertificateScreen({ fields, onReceive }: { fields: Array<{ label
               <View style={[styles.shrink, { gap: k(16) }]}>
                 {fields.map((field) => (
                   <View key={field.label}>
-                    <Text style={[styles.bold, kidType(k, 26), { color: kidColor.neutral500 }]}>{field.label}</Text>
-                    <Text style={[styles.extra, kidType(k, 32)]}>{field.value}</Text>
+                    <Text style={[styles.bold, kidType(k, 26), { color: kidColor.neutral500, fontSize: Math.max(14, k(26)), lineHeight: Math.max(21, k(39)) }]}>{field.label}</Text>
+                    <Text style={[styles.extra, kidType(k, 32), { fontSize: Math.max(16, k(32)), lineHeight: Math.max(24, k(48)) }]}>{field.value}</Text>
                   </View>
                 ))}
               </View>
@@ -262,7 +284,9 @@ export function CertificateScreen({ fields, onReceive }: { fields: Array<{ label
             {/* 도장은 12도 기울어 있다. 시안 좌표는 기울인 뒤의 바깥 상자(201.63) 기준이라 원(170) 자리로 옮겼다. */}
             <View
               pointerEvents="none"
-              style={[styles.stamp, { left: k(684 + 15.815) - border(6), top: k(309.66 + 15.815) - border(6), width: k(170), height: k(170) }]}
+              style={[styles.stamp, { width: k(170), height: k(170) }, compact
+                ? { position: 'relative', alignSelf: 'flex-end', marginRight: 16, marginBottom: 16 }
+                : { left: k(684 + 15.815) - border(6), top: k(309.66 + 15.815) - border(6) }]}
             >
               <Image source={{ uri: robotAsset('stamp-outer.svg') }} style={[styles.abs, { width: k(170), height: k(170) }]} />
               <Image
@@ -273,12 +297,13 @@ export function CertificateScreen({ fields, onReceive }: { fields: Array<{ label
             </View>
           </View>
         </View>
+        {compact ? <Image source={{ uri: robotAsset('qdori-cheer.png') }} style={{ marginTop: 24, width: 128, height: 128 }} accessibilityLabel={KID_BUDDY_NAME} /> : null}
       </TitledColumn>
-      <Image
+      {!compact ? <Image
         source={{ uri: robotAsset('qdori-cheer.png') }}
         style={{ position: 'absolute', right: k(90), bottom: k(140), width: k(380), height: k(380) }}
         accessibilityLabel={KID_BUDDY_NAME}
-      />
+      /> : null}
     </View>
   );
 }
@@ -298,7 +323,7 @@ export function DoneScreen({ onLibrary, designer }: { onLibrary: () => void; des
           <Image source={{ uri: robotAsset('qdori-cheer.png') }} style={styles.full} accessibilityLabel={KID_BUDDY_NAME} />
         </View>
         {/* 시안에서 글이 그림 아래쪽 빈 곳에 겹쳐 있다. */}
-        <Text style={[styles.subtitle, kidType(k, 26), { marginTop: k(-35), paddingHorizontal: k(90) }]}>{COPY.doneText(designer)}</Text>
+        <Text style={[styles.subtitle, kidType(k, 26), { fontSize: Math.max(16, k(26)), lineHeight: Math.max(24, k(39)), marginTop: k(-35), paddingHorizontal: 16 }]}>{COPY.doneText(designer)}</Text>
       </TitledColumn>
     </View>
   );
@@ -306,7 +331,7 @@ export function DoneScreen({ onLibrary, designer }: { onLibrary: () => void; des
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  column: { flex: 1, alignItems: 'center' },
+  column: { flexGrow: 1, alignItems: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   spacer: { flex: 1 },
   full: { width: '100%', height: '100%' },
@@ -329,6 +354,9 @@ const styles = StyleSheet.create({
   cardTitle: { fontWeight: '800', color: kidColor.neutral900 },
   cardDesc: { fontWeight: '700', color: kidColor.neutral700 },
 
+  compactLab: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 120, paddingBottom: 32, paddingHorizontal: 20, gap: 24 },
+  compactLabCard: { width: '100%', maxWidth: 640, alignItems: 'center', padding: 24, gap: 12 },
+  compactLabTag: { position: 'absolute', top: -16, left: 20 },
   labCard: { maxWidth: '100%', backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
   labHeading: { fontWeight: '700', textAlign: 'center', color: kidColor.purple500 },
   labText: { flex: 1, fontWeight: '800', color: kidColor.neutral900 },

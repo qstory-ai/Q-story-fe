@@ -18,13 +18,13 @@ export function FieldLabel({ children, disabled }: { children: string; disabled?
   return <Text style={[styles.label, disabled && styles.labelDisabled]}>{children}</Text>;
 }
 
-export function FieldDescription({ children, disabled }: { children: string; disabled?: boolean }) {
-  return <Text style={[styles.description, disabled && styles.descriptionDisabled]}>{children}</Text>;
+export function FieldDescription({ children, disabled, nativeID }: { children: string; disabled?: boolean; nativeID?: string }) {
+  return <Text nativeID={nativeID} style={[styles.description, disabled && styles.descriptionDisabled]}>{children}</Text>;
 }
 
-export function FieldError({ children }: { children: string }) {
+export function FieldError({ children, nativeID }: { children: string; nativeID?: string }) {
   return (
-    <Text style={styles.error} accessibilityLiveRegion="polite">
+    <Text nativeID={nativeID} style={styles.error} accessibilityLiveRegion="polite">
       {children}
     </Text>
   );

@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ReactNode } from 'react';
 
-import { Icon, storybookTheme } from '@/shared/ui';
+import { Icon, minTouchTarget, storybookTheme } from '@/shared/ui';
 
 type HomeSectionProps = {
   title: string;
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 4,
   },
-  headerText: { flex: 1, gap: 2 },
+  headerText: { flex: 1, minWidth: 0, gap: 2 },
   listContent: { gap: 8 },
   title: {
     color: storybookTheme.color.onContent,
@@ -73,6 +73,8 @@ const styles = StyleSheet.create({
     fontSize: storybookTheme.type.xs,
   },
   seeAll: {
+    minHeight: minTouchTarget,
+    minWidth: minTouchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,

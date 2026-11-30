@@ -1,7 +1,7 @@
 import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { KID_BUDDY_NAME, KidBuddyImage, KidIcon, kidAsset, kidColor, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidBuddyImage, KidIcon, kidAsset, kidColor, kidModalSurface, modalBackdropStyle, useKidScale } from '@/shared/ui';
 
 import type { PreReadingMessage } from '../model/flow';
 
@@ -80,7 +80,7 @@ export function ChatWindow({ subtitle, messages, footer }: { subtitle: string; m
       <View
         style={[
           styles.window,
-          { width: windowWidth, height: windowHeight, borderRadius: k(48), borderWidth: border(6), boxShadow: `0px ${k(10)}px 0px ${kidColor.hardShadow}` } as never,
+          { width: windowWidth, height: windowHeight, ...kidModalSurface(k, border) },
         ]}
       >
         <View style={[styles.header, { gap: Math.max(12, k(20)), paddingHorizontal: Math.max(16, k(40)), paddingVertical: Math.max(12, k(22)) }]}>
@@ -116,8 +116,8 @@ export function ChatWindow({ subtitle, messages, footer }: { subtitle: string; m
 
 const styles = StyleSheet.create({
   layer: { zIndex: 40, alignItems: 'center', justifyContent: 'center' },
-  dim: { backgroundColor: 'rgba(39, 34, 45, 0.25)' },
-  window: { overflow: 'hidden', backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
+  dim: modalBackdropStyle,
+  window: { overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', backgroundColor: kidColor.purple50 },
   headerTitle: { flex: 1 },
   title: { fontWeight: '800', color: kidColor.neutral900 },

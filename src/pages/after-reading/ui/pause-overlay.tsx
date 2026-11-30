@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { KidChoiceButton, useKidScale } from '@/shared/ui';
+import { KidChoiceButton, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 import { COPY } from '../model/script';
 
@@ -8,19 +8,9 @@ import { COPY } from '../model/script';
 export function PauseOverlay({ onResume, onLibrary }: { onResume: () => void; onLibrary: () => void }) {
   const { k } = useKidScale();
   return (
-    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, styles.dim, { gap: k(32), padding: k(40) }]}>
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, kidPauseOverlayStyle, { gap: k(32), padding: k(40) }]}>
       <KidChoiceButton label={COPY.resume} tone="purple" onPress={onResume} />
       <KidChoiceButton label={COPY.toLibrary} tone="white" onPress={onLibrary} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  dim: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-  },
-});

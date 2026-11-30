@@ -1,12 +1,12 @@
 import { Fragment } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { KidChoiceButton, KidIcon, kidColor, useKidScale } from '@/shared/ui';
+import { KidChoiceButton, KidIcon, kidColor, kidModalSurface, useKidScale } from '@/shared/ui';
 
 import type { NoteItem } from '../model/flow';
 import { COPY, QUESTIONS } from '../model/script';
 import { LabTag } from './parts';
-import { hardShadow, kidType, robotColor, robotIcon } from './tokens';
+import { kidType, robotColor, robotIcon } from './tokens';
 
 const RINGS = Array.from({ length: 12 }, (_, index) => index);
 
@@ -16,16 +16,14 @@ export function NoteCard({ items, complete, designer, onEdit }: { items: NoteIte
   return (
     <View
       style={[
+        kidModalSurface(k, border),
         styles.card,
-        hardShadow(k),
         {
           width: k(1400),
           gap: k(24),
           paddingTop: k(48),
           paddingBottom: k(44),
           paddingHorizontal: k(60),
-          borderRadius: k(36),
-          borderWidth: border(6),
         },
       ]}
     >
@@ -79,7 +77,7 @@ export function NoteCard({ items, complete, designer, onEdit }: { items: NoteIte
 }
 
 const styles = StyleSheet.create({
-  card: { maxWidth: '100%', backgroundColor: kidColor.ivory, borderColor: kidColor.purple500 },
+  card: { maxWidth: '100%', backgroundColor: kidColor.ivory },
   header: { flexDirection: 'row', alignItems: 'center' },
   title: { fontWeight: '800', color: kidColor.neutral900, flexShrink: 1 },
   question: { fontWeight: '700', color: robotColor.neutral600 },

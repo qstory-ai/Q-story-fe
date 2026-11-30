@@ -10,6 +10,7 @@ import {
   ModalBody,
   kidAsset,
   kidColor,
+  modalBackdropStyle,
   useKidScale,
 } from '@/shared/ui';
 import { useState } from 'react';
@@ -322,7 +323,7 @@ const chrome = StyleSheet.create({
   topBar: { zIndex: 3 },
   fan: { position: 'absolute', zIndex: 3 },
   backdrop: { ...fill, zIndex: 1 },
-  dim: { backgroundColor: 'rgba(39, 34, 45, 0.25)' },
+  dim: modalBackdropStyle,
   centerLayer: { ...fill, zIndex: 2, alignItems: 'center', justifyContent: 'center' },
   bigPlay: {
     alignItems: 'center',

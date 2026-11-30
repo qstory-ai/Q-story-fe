@@ -1,6 +1,6 @@
 import type { Dispatch } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { KidChoiceButton, KidIcon, KidMicButton, kidColor, useKidScale } from '@/shared/ui';
+import { KidChoiceButton, KidIcon, KidMicButton, kidColor, modalBackdropStyle, useKidScale } from '@/shared/ui';
 import type { useActivityQuestion } from '@/features/activity-question';
 import type { useActivityConversation } from '@/features/record-question';
 import { blueprintRobot, blueprintRows, hasRobotIdeas, canSpeak, isNoteComplete, MAX_ROBOT_TEXT, noteItems, robotAnswers, type RobotAction, type RobotState } from '../model/flow';
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     borderColor: kidColor.white,
   },
   badgeText: { fontWeight: '800', color: kidColor.white },
-  dim: { backgroundColor: robotColor.dim, opacity: 0.25 },
+  dim: modalBackdropStyle,
   noteLayer: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' },
   chipSlot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', backgroundColor: kidColor.white, borderColor: kidColor.purple500 },

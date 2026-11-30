@@ -4,9 +4,10 @@ import { createPortal } from 'react-dom';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { ActionButton } from './action-button';
+import { modalBackdropStyle, modalSurfaceStyle } from './modal-appearance';
 import { EASE_IN_SINE, EASE_OUT_SINE, usePresenceAnimation } from './motion';
 import { storybookTheme } from './theme';
-import { borderWidth, radius, semanticColors, shadow, space } from './tokens';
+import { borderWidth, radius, semanticColors, space } from './tokens';
 
 const L = semanticColors.light;
 
@@ -266,7 +267,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     zIndex: storybookTheme.zIndex.overlay,
-    backgroundColor: storybookTheme.color.scrim,
+    ...modalBackdropStyle,
   },
   scrimScroll: {
     flex: 1,
@@ -280,14 +281,9 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 520,
-    // 랜딩의 큰 카드처럼 넉넉히 둥글게(32) + 가장 높은 그림자.
-    borderRadius: radius[32],
-    borderWidth: borderWidth[1],
-    borderColor: L.border.secondary,
-    backgroundColor: L.bg.primary,
+    ...modalSurfaceStyle,
     padding: space[24],
     gap: space[12],
-    ...shadow(5),
   },
   eyebrow: {
     alignSelf: 'center',

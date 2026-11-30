@@ -13,6 +13,7 @@ export * from './pill';
 export * from './section-header';
 export * from './story-card';
 export * from './modal';
+export * from './modal-appearance';
 export * from './status-banner';
 export * from './checkbox';
 export * from './radio';

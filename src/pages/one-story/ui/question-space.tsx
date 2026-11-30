@@ -48,7 +48,11 @@ export function BuddyQuestionCard({
   const textStyle = { fontSize: k(44), lineHeight: k(66), letterSpacing: k(-0.88) };
 
   return (
-    <View style={[styles.cardLayer, { paddingTop: k(220), gap: k(44) }]} pointerEvents="box-none">
+    <ScrollView
+      style={fill}
+      contentContainerStyle={[styles.cardLayer, { paddingTop: k(220), paddingBottom: Math.max(24, k(60)), gap: Math.max(20, k(44)) }]}
+      keyboardShouldPersistTaps="handled"
+    >
       <View
         style={[
           styles.card,
@@ -73,8 +77,8 @@ export function BuddyQuestionCard({
         </View>
       </View>
       {actions ? <View style={[styles.actions, { gap: k(48) }]}>{actions}</View> : null}
-      {footer ? <View style={[styles.cardFooter, { bottom: k(60) }]}>{footer}</View> : null}
-    </View>
+      {footer ? <View style={styles.cardFooter}>{footer}</View> : null}
+    </ScrollView>
   );
 }
 
@@ -233,14 +237,14 @@ const styles = StyleSheet.create({
   root: { ...fill, zIndex: 40 },
   dim: { ...fill, ...modalBackdropStyle },
   dimmed: { opacity: 0.7 },
-  cardLayer: { ...fill, alignItems: 'center' },
-  card: { alignItems: 'center' },
+  cardLayer: { flexGrow: 1, alignItems: 'center' },
+  card: { flexShrink: 0, alignItems: 'center' },
   eyebrow: { fontWeight: '700', color: kidColor.purple500, textAlign: 'center' },
   cardBody: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
   cardBodyStacked: { flexDirection: 'column' },
-  cardText: { flex: 1, fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' },
+  cardText: { flexShrink: 1, minWidth: 0, fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
-  cardFooter: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  cardFooter: { flexShrink: 0, marginTop: 'auto', alignItems: 'center' },
   windowLayer: { ...fill, alignItems: 'center', justifyContent: 'center' },
   window: { overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', backgroundColor: kidColor.purple50 },

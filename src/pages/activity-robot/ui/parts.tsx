@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { KidIcon, kidColor, useKidScale } from '@/shared/ui';
+import { KidIcon, kidColor, minTouchTarget, useKidScale } from '@/shared/ui';
 
 import { kidType, robotAsset, robotIcon } from './tokens';
 
@@ -107,7 +107,10 @@ export function PillButton({
       style={({ pressed }) => [
         styles.row,
         {
-          height: k(72),
+          minHeight: Math.max(minTouchTarget, k(72)),
+          maxWidth: '100%',
+          flexShrink: 1,
+          paddingVertical: 6,
           minWidth: minWidth ? k(minWidth) : undefined,
           gap: k(14),
           paddingLeft: k(12),
@@ -123,7 +126,7 @@ export function PillButton({
       <View style={[styles.center, { width: k(48), height: k(48), borderRadius: k(24), backgroundColor: colors.iconBg }]}>
         <KidIcon name={robotIcon(icon)} size={k(iconSize)} />
       </View>
-      <Text numberOfLines={1} style={[styles.pillText, kidType(k, 36)]}>
+      <Text style={[styles.pillText, kidType(k, 36)]}>
         {label}
       </Text>
       {children}
@@ -136,5 +139,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
   tagText: { fontWeight: '800', color: kidColor.white },
-  pillText: { fontWeight: '700', color: kidColor.neutral900 },
+  pillText: { flexShrink: 1, textAlign: 'center', fontWeight: '700', color: kidColor.neutral900 },
 });

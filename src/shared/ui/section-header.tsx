@@ -44,6 +44,7 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
+    minWidth: 0,
     gap: space[4],
   },
   title: {
@@ -59,6 +60,8 @@ const styles = StyleSheet.create({
     fontWeight: storybookTheme.type.weight.regular,
   },
   action: {
+    flexShrink: 0,
+    maxWidth: '40%',
     minHeight: minTouchTarget,
     minWidth: minTouchTarget,
     justifyContent: 'center',
@@ -66,6 +69,7 @@ const styles = StyleSheet.create({
   },
   actionPressed: { opacity: 0.7 },
   actionLabel: {
+    textAlign: 'right',
     color: L.text.interactive.selected,
     fontSize: storybookTheme.type.sm,
     fontWeight: storybookTheme.type.weight.bold,

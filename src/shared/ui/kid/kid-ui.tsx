@@ -295,6 +295,7 @@ export function KidChoiceButton({
         const active = (state as { hovered?: boolean }).hovered || state.pressed;
         return [
           styles.row,
+          styles.button,
           {
             minHeight: Math.max(minTouchTarget, k(72)),
             borderRadius: k(36),
@@ -352,6 +353,7 @@ export function KidCtaButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        styles.button,
         {
           minHeight: Math.max(minTouchTarget, k(88)),
           borderRadius: 999,
@@ -365,7 +367,7 @@ export function KidCtaButton({
       ]}
     >
       {speaker ? <KidIcon name="speaker" size={k(30.6)} /> : null}
-      <Text style={[styles.choiceText, { fontSize: k(34), lineHeight: k(51), letterSpacing: k(-0.68), color: kidColor.white }]}>{label}</Text>
+      <Text style={[styles.choiceText, { fontSize: Math.max(16, k(34)), lineHeight: Math.max(24, k(51)), letterSpacing: k(-0.68), color: kidColor.white }]}>{label}</Text>
       {speaker ? null : (
         <Image
           source={{ uri: kidAsset('cta-arrow.svg') }}
@@ -388,8 +390,9 @@ export function KidHintButton({ label, onPress }: { label: string; onPress: () =
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        styles.button,
         {
-          minHeight: k(80),
+          minHeight: Math.max(minTouchTarget, k(80)),
           borderRadius: 999,
           borderWidth: border(3),
           borderColor: kidColor.purple500,
@@ -399,7 +402,7 @@ export function KidHintButton({ label, onPress }: { label: string; onPress: () =
         pressed && pressedStyle,
       ]}
     >
-      <Text style={[styles.choiceText, { fontSize: k(32), lineHeight: k(48), letterSpacing: k(-0.64), color: kidColor.neutral900 }]}>{label}</Text>
+      <Text style={[styles.choiceText, { fontSize: Math.max(16, k(32)), lineHeight: Math.max(24, k(48)), letterSpacing: k(-0.64), color: kidColor.neutral900 }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -422,7 +425,7 @@ export function KidMicButton({
   label?: string;
 }) {
   const { k, border } = useKidScale();
-  const button = k(size);
+  const button = Math.max(minTouchTarget, k(size));
   const area = listening ? k((size * 248) / 144) : button;
   const inner = k((size * 196) / 144);
   return (
@@ -589,6 +592,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  choiceText: { fontWeight: '700', textAlign: 'center' },
+  button: { maxWidth: '100%', flexShrink: 1, paddingVertical: 6 },
+  choiceText: { minWidth: 0, flexShrink: 1, fontWeight: '700', textAlign: 'center' },
   tagText: { fontWeight: '800', color: kidColor.white },
 });

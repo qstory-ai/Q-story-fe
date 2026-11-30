@@ -185,7 +185,9 @@ export function StoryDetailPage() {
   const cardWidth = Math.min(k(1194), width - 32);
   const stacked = cardWidth < 560;
   // 탭을 바꿔도 카드와 버튼 자리가 움직이지 않게 높이를 고정한다(시안 660). 화면이 낮으면 줄이고 안에서 스크롤한다.
-  const cardHeight = Math.max(260, Math.min(k(660), height - k(262) - k(110)));
+  const cardHeight = stacked
+    ? Math.max(160, height - k(184) - Math.max(44, k(78)) - 80)
+    : Math.max(180, Math.min(k(660), height - k(262) - k(110)));
 
   return (
     <KidScope style={styles.root}>
@@ -343,7 +345,7 @@ function CardTab({ label, selected, onPress }: { label: string; selected: boolea
     {
       width: k(166.957),
       minWidth: 72,
-      height: selected ? k(78) : k(63),
+      height: Math.max(44, selected ? k(78) : k(63)),
       borderTopLeftRadius: k(36),
       borderTopRightRadius: k(36),
     },
@@ -478,7 +480,7 @@ const styles = StyleSheet.create({
   card: { overflow: 'hidden', backgroundColor: kidColor.white, borderColor: kidColor.purple500, zIndex: 1 },
   info: { flexDirection: 'row', alignItems: 'flex-start' },
   infoStacked: { flexDirection: 'column', alignItems: 'center' },
-  infoText: { flex: 1, alignSelf: 'stretch' },
+  infoText: { flex: 1, minWidth: 0, alignSelf: 'stretch' },
   cover: { overflow: 'hidden', backgroundColor: NEUTRAL_100, flexShrink: 0 },
   sectionTitle: { fontWeight: '700', color: kidColor.neutral900 },
   sectionBody: { fontWeight: '400', color: kidColor.neutral700 },

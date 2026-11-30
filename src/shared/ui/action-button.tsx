@@ -162,6 +162,9 @@ const styles = StyleSheet.create({
     gap: space[8],
     paddingHorizontal: space[20],
     minWidth: minTouchTarget,
+    maxWidth: '100%',
+    flexShrink: 1,
+    paddingVertical: space[8],
   },
   primary: {
     backgroundColor: L.bg.interactive.primary.default,
@@ -212,6 +215,9 @@ const styles = StyleSheet.create({
     fontSize: storybookTheme.type.xs,
   },
   label: {
+    minWidth: 0,
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: storybookTheme.type.md,
     fontWeight: storybookTheme.type.weight.bold,
     letterSpacing: -0.2,

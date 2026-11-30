@@ -60,3 +60,10 @@ export function listStoryActivities(
   const query = storyId ? `?storyId=${encodeURIComponent(storyId)}` : '';
   return request(`${basePath(childId)}${query}`, { method: 'GET' }, token, options);
 }
+
+export function createTutorStoryActivity(token: string, input: CreateStoryActivityInput & { lessonId?: string; tutorStudentId?: string }): Promise<StoryActivityRecord> {
+  return request('/v1/tutor/story-activities', { method: 'POST', body: JSON.stringify(input) }, token);
+}
+export function listTutorStoryActivities(token: string, storyId: string): Promise<(StoryActivityRecord & { lessonId?: string; tutorStudentId?: string })[]> {
+  return request(`/v1/tutor/story-activities?storyId=${encodeURIComponent(storyId)}`, { method: 'GET' }, token);
+}

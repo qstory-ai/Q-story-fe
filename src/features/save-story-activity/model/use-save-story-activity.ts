@@ -1,8 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
 
+import { useLocation } from 'react-router-dom';
+
 import { useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
-import { createStoryActivity, fitsStoryActivityPayload, type StoryActivityPayload, type StoryActivityType } from '@/entities/story-activity';
+import { createStoryActivity, createTutorStoryActivity, fitsStoryActivityPayload, type StoryActivityPayload, type StoryActivityType } from '@/entities/story-activity';
 
 import { activityChildId } from '../lib/activity-child';
 
@@ -18,6 +20,11 @@ export function useSaveStoryActivity(
   requestedChildId?: string | null,
 ) {
   const { state } = useAuth();
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  const lessonId = params.get('lessonId') ?? undefined;
+  const tutorStudentId = params.get('tutorStudentId') ?? undefined;
+  const isTutor = state.status === 'authenticated' && state.user.role === 'TUTOR';
   const { children, selectedChild } = useChildren();
   const attempts = useRef(new Map<string, { payload: StoryActivityPayload; pending: boolean }>());
   const [results, setResults] = useState<Record<string, { status: 'saving' | 'saved' | 'error'; showError: boolean }>>({});
@@ -30,11 +37,11 @@ export function useSaveStoryActivity(
     selectedChildId: selectedChild?.id,
     requestedChildId,
   });
-  const scope = JSON.stringify([state.status === 'authenticated' ? state.user.id : null, childId, storyId, activityType]);
+  const scope = JSON.stringify([state.status === 'authenticated' ? state.user.id : null, childId, lessonId, tutorStudentId, storyId, activityType]);
 
   const send = useCallback(
     (payload: StoryActivityPayload) => {
-      if (!token || !childId || !storyId || attempts.current.get(scope)?.pending) return;
+      if (!token || (!childId && !isTutor) || !storyId || attempts.current.get(scope)?.pending) return;
       const update = (status: 'saving' | 'saved' | 'error') => setResults((previous) => ({
         ...previous, [scope]: { status, showError: status === 'error' || (status === 'saving' && Boolean(previous[scope]?.showError)) },
       }));
@@ -46,12 +53,13 @@ export function useSaveStoryActivity(
       }
       update('saving');
       attempt.pending = true;
-      void createStoryActivity(token, childId, { storyId, activityType, payload }).then(
+      void (isTutor ? createTutorStoryActivity(token, { storyId, activityType, payload, lessonId, tutorStudentId })
+        : createStoryActivity(token, childId!, { storyId, activityType, payload })).then(
         () => { attempt.pending = false; update('saved'); },
         () => { attempt.pending = false; update('error'); },
       );
     },
-    [token, childId, storyId, activityType, scope],
+    [token, childId, isTutor, lessonId, tutorStudentId, storyId, activityType, scope, setResults],
   );
   const save = useCallback((payload: StoryActivityPayload) => {
     if (!attempts.current.has(scope)) send(payload);

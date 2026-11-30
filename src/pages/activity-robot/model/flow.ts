@@ -1,7 +1,7 @@
 import type { ActivityConversationAction } from '@/features/record-question';
 import { QUESTIONS, robotName, type ActivityId } from './script';
 
-export type RobotStep = 'pick' | 'intro' | 'ask' | 'requesting' | 'listening' | 'transcribing' | 'heard' | 'thinking' | 'reply' | 'error' | 'review' | 'sheet' | 'confirm' | 'certificate' | 'done';
+export type RobotStep = 'pick' | 'intro' | 'ask' | 'requesting' | 'listening' | 'transcribing' | 'heard' | 'thinking' | 'reply' | 'error' | 'review' | 'sheet' | 'confirm' | 'certificate' | 'done' | 'saved';
 export type RobotTurn = { question: number; child: string; buddy: string; inputMode: 'VOICE' | 'TEXT'; ignored: boolean };
 export type RobotState = {
   stage: RobotStep; question: number; turns: RobotTurn[]; draft: string; inputMode: 'VOICE' | 'TEXT';
@@ -11,7 +11,7 @@ export type RobotAction = ActivityConversationAction
   | { type: 'select'; id: ActivityId }
   | { type: 'edit'; text: string }
   | { type: 'editQuestion'; question: number }
-  | { type: 'start' | 'nextQuestion' | 'build' | 'sheetDone' | 'keep' | 'fix' | 'receive' | 'openNote' | 'closeNote' | 'resume' };
+  | { type: 'viewSaved' | 'start' | 'nextQuestion' | 'build' | 'sheetDone' | 'keep' | 'fix' | 'receive' | 'openNote' | 'closeNote' | 'resume' };
 export type RobotStart = 'pick' | 'intro';
 export const MAX_ROBOT_TEXT = 240;
 export const MAX_TOPIC_TURNS = 3;
@@ -66,6 +66,7 @@ export function robotReducer(state: RobotState, action: RobotAction): RobotState
     case 'editQuestion':
       return (state.stage === 'review' || state.noteOpen) && QUESTIONS[action.question]
         ? { ...state, stage: 'ask', question: action.question, replacing: true, wantsToEnd: false, noteOpen: false, draft: '', error: null } : state;
+    case 'viewSaved': return { ...state, stage: 'saved' };
     case 'build': return state.stage === 'review' && isNoteComplete(state) ? { ...state, stage: 'sheet' } : state;
     case 'sheetDone': return state.stage === 'sheet' ? { ...state, stage: 'confirm' } : state;
     case 'keep': return state.stage === 'confirm' ? { ...state, stage: 'certificate' } : state;

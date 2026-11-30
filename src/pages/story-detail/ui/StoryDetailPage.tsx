@@ -117,7 +117,7 @@ export function StoryDetailPage() {
 
   /**
    * 부모: 아이가 한 명이 아니면 누구와 읽을지 먼저 고른다.
-   * 선생님: 언제나 반을 고르고 그 반의 수업으로 시작한다(독서 전 활동은 거치지 않는다).
+   * 선생님: 반을 고르고 수업 정보를 유지한 채 독서 전 활동부터 시작한다.
    */
   const preReading = hasPreReading(load.requestKey === requestKey && load.status === 'ready' ? load.story : null);
   const startPlay = useCallback(
@@ -282,6 +282,10 @@ export function StoryDetailPage() {
           storyId={story.storyId}
           storyTitle={story.title}
           sceneId={startSceneId}
+          onStarted={(playPath) => {
+            setClassPickerOpen(false);
+            navigate(startPath(playPath, preReading && !startSceneId));
+          }}
           onClose={() => setClassPickerOpen(false)}
         />
       ) : null}

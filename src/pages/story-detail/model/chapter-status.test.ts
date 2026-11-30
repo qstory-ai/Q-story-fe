@@ -59,6 +59,14 @@ test('독서 전 활동이 없는 이야기는 바로 플레이어로 간다', (
   assert.equal(startPath('/stories/HG/play?childId=c1', false), '/stories/HG/play?childId=c1');
 });
 
+test('반 수업의 독서 전 진입에서도 수업과 진행 형태·녹화 설정을 유지한다', () => {
+  for (const setting of ['WHOLE_CLASS', 'SMALL_GROUP', 'INDIVIDUAL']) {
+    const query = `?lessonId=lesson-1&setting=${setting}&rec=1`;
+    assert.equal(startPath(`/stories/HG/play${query}`, true), `/stories/HG/before${query}`);
+    assert.equal(startPath(`/stories/HG/play${query}`, false), `/stories/HG/play${query}`);
+  }
+});
+
 test('키워드는 서버 값이 있으면 그걸, 없으면 갈래 하나를 쓴다', () => {
   assert.deepEqual(keywordChips({ keywords: ['용기', ' 남매 ', ''], category: '옛이야기' }), ['용기', '남매']);
   assert.deepEqual(keywordChips({ keywords: [], category: '옛이야기' }), ['옛이야기']);

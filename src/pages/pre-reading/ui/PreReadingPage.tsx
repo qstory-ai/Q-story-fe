@@ -7,11 +7,12 @@ import { useChildren } from '@/entities/child';
 import { fetchStoryEntry, type StoryCatalogEntry } from '@/entities/story';
 import { KidChoiceButton, KidCircleButton, KidScope, KidTopBar, kidColor, useKidScale } from '@/shared/ui';
 
+import { useActivityQuestion } from '@/features/activity-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 
 import { autoAdvanceMs, chatMessages, initialPreReadingState, isChatStage, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer } from '../model/flow';
 import { usePreReadingConversation } from '../model/use-pre-reading-conversation';
-import { askLine, preReadingScript as script } from '../model/script';
+import { preReadingScript as script } from '../model/script';
 import { ChatWindow } from './chat-window';
 import { Backdrop, ClosingScene, DoneSparkles, PauseOverlay, TalkScene, TitleScene } from './scenes';
 
@@ -22,7 +23,8 @@ import { Backdrop, ClosingScene, DoneSparkles, PauseOverlay, TalkScene, TitleSce
 export function PreReadingPage() {
   const { storyId } = useParams<{ storyId: string }>();
   const { search } = useLocation();
-  return <PreReadingActivity key={(storyId ?? '') + search} />;
+  const { state: auth } = useAuth(); const { selectedChild } = useChildren();
+  return <PreReadingActivity key={[storyId, search, auth.status === 'authenticated' ? auth.user.id : auth.status, selectedChild?.id].join(':')} />;
 }
 
 function PreReadingActivity() {
@@ -37,7 +39,13 @@ function PreReadingActivity() {
   const [state, dispatch] = useReducer(preReadingReducer, initialPreReadingState);
   const [loaded, setLoaded] = useState<StoryCatalogEntry | null>(null);
   const { stage, paused } = state;
-  const question = askLine(activityChild?.name).replace(/\n/g, ' ');
+  const question = state.question;
+  const generatedQuestion = useActivityQuestion({ storyId, activity: 'PRE_READING', topic: '', notes: [], slot: 'cover',
+    participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, activityChild?.id, search].join(':'),
+    enabled: auth.status !== 'loading' && !paused && ['ask', 'prompt'].includes(stage),
+    onQuestion: text => dispatch({ type: 'question', text }),
+  });
+  const opening = question || generatedQuestion.error || '표지를 살펴보며 이야깃거리를 찾고 있어…';
   const params = new URLSearchParams(search);
   const conversation = usePreReadingConversation({
     storyId, question, state, dispatch,
@@ -106,14 +114,14 @@ function PreReadingActivity() {
         ) : null}
 
         {stage === 'ask' ? (
-          <TalkScene line={askLine(activityChild?.name)} mic="idle" onMic={() => void conversation.startMic()} {...cover} />
+          <TalkScene line={opening} mic="idle" onMic={() => void conversation.startMic()} {...cover} />
         ) : null}
         {stage === 'prompt' ? (
-          <TalkScene line={script.prompt} mic="idle" micHint={script.micHint} onMic={() => void conversation.startMic()} {...cover} />
+          <TalkScene line={opening} mic="idle" micHint={script.micHint} onMic={() => void conversation.startMic()} {...cover} />
         ) : null}
         {stage === 'requesting' ? <TalkScene line="마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘." {...cover} /> : null}
         {stage === 'listening' ? (
-          <TalkScene line={conversation.partial || script.prompt} mic="listening"
+          <TalkScene line={conversation.partial || question || '네 말을 듣고 있어…'} mic="listening"
             micHint={conversation.reprompted ? '준비되면 편하게 이야기해 줘!' : script.listeningHint}
             onMic={() => void conversation.finishMic()} {...cover} />
         ) : null}
@@ -143,6 +151,7 @@ function PreReadingActivity() {
         />
         {['ask', 'prompt', 'requesting', 'listening'].includes(stage) ? (
           <View style={styles.alternatives}>
+            {['ask', 'prompt'].includes(stage) ? <KidChoiceButton label={generatedQuestion.error ? '질문 다시 준비하기' : '다른 질문 보기'} disabled={generatedQuestion.loading} tone="white" onPress={generatedQuestion.regenerate} /> : null}
             {stage === 'ask' || stage === 'prompt' ? <KidChoiceButton label="글로 쓰기" onPress={conversation.type} /> : null}
             <KidChoiceButton label="책 읽으러 가기" tone="white" onPress={conversation.stop} />
           </View>
@@ -151,7 +160,7 @@ function PreReadingActivity() {
 
       {isChatStage(stage) ? (
         <ChatWindow
-          subtitle={script.prompt}
+          subtitle={question || '하고 싶은 이야기를 들려줘!'}
           messages={chatMessages(state)}
           footer={
             <View style={styles.chatActions}>

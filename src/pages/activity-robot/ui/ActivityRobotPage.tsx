@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
+import { useActivityQuestion } from '@/features/activity-question';
 import { useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
@@ -54,13 +55,19 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   useEffect(() => {
     if (step !== 'sheet' || generatedNotes.current === answersKey) return;
     generatedNotes.current = answersKey;
-    void generate(JSON.parse(answersKey));
+    void generate((JSON.parse(answersKey) as string[]).filter(Boolean));
   }, [step, answersKey, generate]);
   const designer = robotDesigner(childName, isGroup);
   const { children, selectedChild } = useChildren();
   const params = new URLSearchParams(location.search);
   const requestedChildId = params.get('childId');
   const child = requestedChildId ? children.find(value => value.id === requestedChildId) : selectedChild;
+  const question = useActivityQuestion({ storyId, activity: 'ROBOT', topic: QUESTIONS[state.question].topic,
+    notes: robotAnswers(state), slot: `${state.question}:${state.promptRound}`,
+    participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, location.search].join(':'),
+    enabled: step === 'ask' && !paused && !state.noteOpen,
+    onQuestion: text => dispatch({ type: 'question', text }),
+  });
   const conversation = useActivityConversation({
     storyId, activity: 'ROBOT', history: robotHistory(state),
     robot: { topic: QUESTIONS[state.question].topic, notes: robotAnswers(state) },
@@ -106,12 +113,12 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
           cta={<View style={{ gap: 16 }}><KidCtaButton label={COPY.start} onPress={() => dispatch({ type: 'start' })} /><SavedActivities storyId={storyId} activity="ROBOT" onOpen={value => { work.open(value); dispatch({ type: 'viewSaved' }); }} /></View>}
         />
       ) : null}
-      {isInterviewStep(step) ? <InterviewScreen state={state} dispatch={dispatch} designer={designer} conversation={conversation} onHelp={onHelp} /> : null}
+      {isInterviewStep(step) ? <InterviewScreen question={question} state={state} dispatch={dispatch} designer={designer} conversation={conversation} onHelp={onHelp} /> : null}
       {step === 'sheet' ? <SheetScreen designer={designer} answers={robotAnswers(state)}
         imageUrl={generatedWork?.imageUrl} imageMessage={work.status === 'generating' ? '네 생각으로 로봇을 만들고 있어…' : work.imageStatus || work.error}
         onRead={onReadAloud ?? (() => void work.read(`${designer}의 로봇. ${robotAnswers(state).join('. ')}`))}
         readLabel={work.reading ? '읽기 멈추기' : COPY.sheetRead}
-        onGenerate={() => void work.generate(robotAnswers(state))}
+        onGenerate={() => void work.generate(robotAnswers(state).filter(Boolean))}
         onDownload={() => downloadActivityWork(generatedWork ?? { title: `${designer}의 로봇`, body: robotAnswers(state).join('\n\n'), imageJobId: null }, designer)} generating={work.status === 'generating'}
         onCheckImage={generatedWork?.imageJobId && !generatedWork.imageUrl ? work.retryImage : undefined}
         onDone={() => { work.pause(); dispatch({ type: 'sheetDone' }); }} /> : null}

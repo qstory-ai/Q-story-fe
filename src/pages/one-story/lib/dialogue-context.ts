@@ -73,19 +73,8 @@ export function buildDialogueScene(
   return { title: scene.title, storySoFar, recentLines, visual: visualText };
 }
 
-/** 긴 대화 정리 - 3왕복 뒤 복귀 제안, 원하면 2왕복 더, 그다음 마무리(Q-31 초기값). */
-export const DIALOGUE_TURN_BUDGET = { suggestReturnAfter: 3, extraTurns: 2 } as const;
-
+/** 복귀는 한 번 제안하되 아이가 계속하기를 고르면 횟수로 끝내지 않는다. */
 export type WrapUpSignal = 'NONE' | 'SUGGEST_RETURN' | 'CLOSE';
-
-/**
- * 이번에 보낼 아이 말이 몇 번째 왕복인지로 정리 신호를 정한다.
- * extended: 복귀 제안 뒤 아이가 "더 이야기하기"를 골랐는지.
- */
 export function wrapUpFor(childTurnNumber: number, extended: boolean): WrapUpSignal {
-  const { suggestReturnAfter, extraTurns } = DIALOGUE_TURN_BUDGET;
-  if (!extended) {
-    return childTurnNumber >= suggestReturnAfter ? 'SUGGEST_RETURN' : 'NONE';
-  }
-  return childTurnNumber >= suggestReturnAfter + extraTurns ? 'CLOSE' : 'NONE';
+  return !extended && childTurnNumber === 3 ? 'SUGGEST_RETURN' : 'NONE';
 }

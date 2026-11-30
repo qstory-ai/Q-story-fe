@@ -3,6 +3,7 @@ import { Image, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensio
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
+import { useActivityQuestion } from '@/features/activity-question';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useActivityConversation } from '@/features/record-question';
@@ -52,7 +53,13 @@ function Workshop({ activity, childName }: Props) {
   const begin = () => { dispatch({ type: 'topic', topic: topicLabel }); setPhase('talk'); };
   const intro = reporter ? `「${context?.title ?? ''}」 속 친구에게 궁금한 것을 물어보고, 우리만의 신문을 만들어 볼까?`
     : `「${context?.title ?? ''}」 다음에는 어떤 일이 생길까? 네 생각으로 새 장면을 만들어 보자!`;
-  const prompt = reporter ? '궁금한 것을 물어봐! 네 질문을 듣고 답해 줄게.' : `어떤 일이 생기면 좋겠어? ${theme}을 상상해서 이야기해 줘.`;
+  const question = useActivityQuestion({ storyId, activity, topic: reporter ? topicLabel : theme, selection,
+    notes: workshopNotes(state), slot: `${selection}:${state.round}`,
+    participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, search].join(':'),
+    enabled: phase === 'talk' && state.stage === 'ask' && !state.paused,
+    onQuestion: text => dispatch({ type: 'question', text }),
+  });
+  const prompt = state.question || question.error || '네 생각과 이어지는 이야깃거리를 찾고 있어…';
   useEffect(() => {
     if (phase === 'done' && !savedView && work.work) saveActivity({ version: 2, scripted: false, owner, selection, theme,
       notes: completed, work: work.work });
@@ -83,6 +90,7 @@ function Workshop({ activity, childName }: Props) {
           {phase === 'talk' ? <View style={styles.card}>
             <Text style={styles.label}>{topicLabel}</Text>
             <Text style={styles.text}>{state.stage === 'ask' ? prompt : state.stage === 'requesting' ? '마이크를 준비하고 있어. 권한을 허용해 줘.' : state.stage === 'listening' ? '네 말을 듣고 있어…' : state.stage === 'transcribing' ? '네 말을 받아 적고 있어…' : state.stage === 'thinking' ? '네 말을 읽고 답을 준비하고 있어…' : ''}</Text>
+            {state.stage === 'ask' ? <KidChoiceButton label={question.error ? '질문 다시 준비하기' : '다른 질문 보기'} tone="white" disabled={question.loading} onPress={question.regenerate} /> : null}
             {state.stage === 'reply' && last ? <><Text style={styles.label}>{owner}의 {reporter ? '질문' : '생각'}</Text><Text style={styles.text}>{last.child}</Text>
               <Text style={styles.label}>{reporter && selected && 'name' in selected ? selected.name : '큐돌이'}</Text><Text style={styles.text}>{last.buddy}</Text></> : null}
             {state.stage === 'listening' && conversation.partial ? <Text style={styles.text}>{conversation.partial}</Text> : null}

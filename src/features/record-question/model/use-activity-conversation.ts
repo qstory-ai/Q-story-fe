@@ -20,7 +20,9 @@ export type ActivityConversationState = {
 };
 type Props = {
   storyId: string | undefined;
-  activity: 'PRE_READING' | 'ROBOT';
+  activity: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
+  workshop?: CompanionDialogueContext['workshop'];
+  speakerId?: string;
   history: NonNullable<CompanionDialogueContext['history']>;
   robot?: CompanionDialogueContext['robot'];
   canSpeak: boolean;
@@ -30,8 +32,8 @@ type Props = {
 };
 
 /** 실제 녹음/STT → 아이의 확인 → 활동 대화. 취소한 결과는 버린다. */
-export function useActivityConversation({ storyId, activity, history, robot, canSpeak, attribution, state, dispatch }: Props) {
-  const sceneId = activity === 'ROBOT' ? 'ROBOT' : PRE_READING_SCENE_ID;
+export function useActivityConversation({ storyId, activity, history, robot, workshop, speakerId, canSpeak, attribution, state, dispatch }: Props) {
+  const sceneId = activity === 'PRE_READING' ? PRE_READING_SCENE_ID : activity;
   const recorder = useAudioRecorderAdapter();
   const { requestPermission, startRecording, stopRecording, finishPcmCapture } = recorder;
   const { childId, tutorStudentId, lessonId } = attribution;
@@ -153,7 +155,7 @@ export function useActivityConversation({ storyId, activity, history, robot, can
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 45_000);
     try {
       const reply = await sendCompanionChatMessage({
-        activity, robot, storyId, sceneId, conversationId,
+        activity, robot, workshop, speakerId, storyId, sceneId, conversationId,
         transcript: state.draft.trim(), inputMode: state.inputMode, history,
         childId, tutorStudentId, lessonId,
       }, controller.signal);
@@ -180,7 +182,7 @@ export function useActivityConversation({ storyId, activity, history, robot, can
         if (timedOut) dispatch({ type: 'failure', text: '답을 준비하는 데 오래 걸리고 있어. 잠시 뒤 다시 보내 줘.' });
       }
     }
-  }, [storyId, state, canSpeak, cancel, dispatch, conversationId, activity, history, robot, sceneId, childId, tutorStudentId, lessonId]);
+  }, [storyId, state, canSpeak, cancel, dispatch, conversationId, activity, history, robot, workshop, speakerId, sceneId, childId, tutorStudentId, lessonId]);
 
   const giveUp = useCallback(() => {
     cancel();

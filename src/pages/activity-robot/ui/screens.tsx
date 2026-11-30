@@ -148,8 +148,11 @@ function SheetBox({ label, quote, color, labelColor }: { label: string; quote: s
   );
 }
 
-/** 10 활동지. 로봇 그림 자리는 시안의 자리 표시 그림을 쓴다. */
-export function SheetScreen({ onRead, onDone, designer, answers }: { onRead?: () => void; onDone: () => void; designer: string; answers: string[] }) {
+/** 10 활동지. 실제 설계 노트와 비동기로 생성한 로봇 그림을 보여 준다. */
+export function SheetScreen({ onRead, onDone, designer, answers, imageUrl, imageMessage, onGenerate, generating, onCheckImage, onDownload, readLabel }: {
+  onRead?: () => void; onDone: () => void; designer: string; answers: string[];
+  imageUrl?: string; imageMessage?: string; onGenerate?: () => void; generating?: boolean; onCheckImage?: () => void; readLabel?: string; onDownload?: () => void;
+}) {
   const { k, border } = useKidScale();
   const compact = useWindowDimensions().width < 700;
   const sheetType = (size: number, lineHeight = 1.4) => ({ fontSize: Math.max(compact ? 14 : 0, k(size)), lineHeight: Math.max(compact ? 14 : 0, k(size)) * lineHeight });
@@ -196,9 +199,9 @@ export function SheetScreen({ onRead, onDone, designer, answers }: { onRead?: ()
               </View>
               <Text style={[styles.extra, sheetType(44, 1.3)]}>{robotName(designer)}</Text>
               <View style={[styles.sheetImage, { height: k(210), borderRadius: k(12) }]}>
-                <Image source={{ uri: robotAsset('robot-sheet.svg') }} style={{ width: k(224), height: k(168) }} />
+                {imageUrl ? <Image accessibilityLabel="내 생각으로 만든 로봇" source={{ uri: imageUrl }} style={{ width: '100%', height: '100%' }} resizeMode="contain" /> : <Text style={small}>네가 상상한 로봇</Text>}
               </View>
-              <Text style={[styles.bold, sheetType(18), { color: kidColor.neutral500 }]}>{COPY.sheetCaption}</Text>
+              <Text style={[styles.bold, sheetType(18), { color: kidColor.neutral500 }]}>{imageUrl ? '내가 말한 생각으로 만든 그림' : imageMessage || '그림은 완성되면 여기에 나타나.'}</Text>
             </View>
             <View style={[styles.sheetRight, { gap: k(12), width: compact ? '100%' : undefined }]}>
               <Text style={[styles.extra, sheetType(22), { color: kidColor.purple500 }]}>{COPY.sheetIntroLabel}</Text>
@@ -215,8 +218,11 @@ export function SheetScreen({ onRead, onDone, designer, answers }: { onRead?: ()
         </View>
         <View style={[styles.spacer, { minHeight: k(16) }]} />
         <View style={[styles.rowCenter, styles.wrap, { gap: k(24) }]}>
-          {onRead ? <KidCtaButton label={COPY.sheetRead} tone="orange" onPress={onRead} /> : null}
-          <KidCtaButton label={COPY.sheetDone} onPress={onDone} />
+          {onRead ? <KidCtaButton label={readLabel ?? COPY.sheetRead} tone="orange" onPress={onRead} /> : null}
+          <KidCtaButton label={COPY.sheetDone} disabled={generating} onPress={onDone} />
+          {onGenerate ? <KidCtaButton label={imageUrl ? "그림 다시 만들기" : "그림 만들기"} disabled={generating} onPress={onGenerate} /> : null}
+          {onDownload ? <KidCtaButton label="결과 내려받기" onPress={onDownload} /> : null}
+          {onCheckImage ? <KidCtaButton label="그림 다시 확인하기" onPress={onCheckImage} /> : null}
         </View>
       </ScrollView>
     </View>

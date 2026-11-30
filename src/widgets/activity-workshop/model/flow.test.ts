@@ -1,0 +1,39 @@
+// @ts-nocheck -- Node test runner.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { confirmedTurns, initialWorkshopState, workshopNotes, workshopReducer } from './flow';
+const run = (actions, state = initialWorkshopState) => actions.reduce(workshopReducer, state);
+const say = text => [{ type: 'type' }, { type: 'edit', text }, { type: 'submit' }, { type: 'reply', text: `${text}에 대한 실제 답` }];
+test('microphone and transcription do not invent notes or send before child confirmation', () => {
+  const state = run([{ type: 'request-mic' }, { type: 'listening' }, { type: 'transcribing' }, { type: 'transcribed', text: ' 초록 날개 ' }]);
+  assert.equal(state.stage, 'heard'); assert.equal(state.draft, '초록 날개'); assert.deepEqual(confirmedTurns(state), []);
+  const sent = run([{ type: 'edit', text: '파란 날개' }, { type: 'submit' }, { type: 'reply', text: '파란 날개로 날아가고 싶구나.' }], state);
+  assert.equal(confirmedTurns(sent)[0].child, '파란 날개'); assert.equal(confirmedTurns(sent)[0].inputMode, 'VOICE');
+});
+test('failures retain the input and retries commit a single note', () => {
+  const failed = run([...say('왜 잠을 안 자?').slice(0, 3), { type: 'failure', text: '잠시 뒤 다시 보내 줘.' }]);
+  assert.equal(failed.draft, '왜 잠을 안 자?'); assert.equal(failed.turns.length, 0);
+  const retried = run([{ type: 'submit' }, { type: 'reply', text: '나는 로봇이라 잠을 안 자.' }, { type: 'reply', text: '중복' }], failed);
+  assert.equal(retried.turns.length, 1); assert.match(workshopNotes(retried)[0], /로봇이라/);
+});
+test('pausing invalidates late replies and preserves an unsent thought', () => {
+  const state = run([...say('달에 갈래').slice(0, 3), { type: 'pause' }, { type: 'reply', text: '늦은 응답' }, { type: 'resume' }]);
+  assert.equal(state.draft, '달에 갈래'); assert.equal(state.stage, 'heard'); assert.equal(state.turns.length, 0);
+});
+test('editing replaces only the chosen thought after a successful reply', () => {
+  const state = run([...say('노란 꽃'), { type: 'more' }, ...say('빨간 달'), { type: 'replace', index: 0 }, { type: 'edit', text: '보라 꽃' }, { type: 'submit' }]);
+  assert.equal(state.turns[0].child, '노란 꽃');
+  const updated = workshopReducer(state, { type: 'reply', text: '보라 꽃이 피었구나.' });
+  assert.deepEqual(updated.turns.map(turn => turn.child), ['보라 꽃', '빨간 달']);
+});
+test('help, safety redirects and closing requests are not fabricated article material', () => {
+  for (const flag of ['asksForHelp', 'redirected', 'wantsToEnd']) {
+    const state = run([...say('도와줘').slice(0, 3), { type: 'reply', text: '함께 생각해 보자.', [flag]: true }]);
+    assert.deepEqual(workshopNotes(state), []);
+  }
+});
+test('generation uses selected scene context and actual confirmed dialogue', () => {
+  const state = run([{ type: 'topic', topic: '마지막 장면 뒤 · 새로운 친구' }, ...say('별 모양 친구를 만나')]);
+  const notes = workshopNotes(state).join('\n');
+  assert.match(notes, /새로운 친구/); assert.match(notes, /별 모양 친구/); assert.doesNotMatch(notes, /아름|양말 깃발|쿠키 배/);
+});

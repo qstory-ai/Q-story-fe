@@ -55,7 +55,7 @@ export type CompanionDialogueSignal = {
 
 export type CompanionChatReply = {
   /** 독서 전 전용 응답인지 확인한다. 구버전 서버의 등장인물 답은 사용하지 않는다. */
-  activity?: 'PRE_READING' | 'ROBOT';
+  activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   responseText: string;
   safetyMode: CompanionChatSafetyMode;
   audio: BufferedResponseAudio | null;
@@ -86,8 +86,9 @@ export function textOnlyCompanionReply(responseText: string): CompanionChatReply
 
 /** 그레텔 대화가 한 턴마다 같이 보내는 맥락(BE DialogueInput). 모두 선택. */
 export type CompanionDialogueContext = {
+  workshop?: { topic: string; notes: string[] };
   robot?: { topic: 'APPEARANCE' | 'JOB' | 'REASON'; notes: string[] };
-  activity?: 'PRE_READING' | 'ROBOT';
+  activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   history?: { role: 'CHILD' | 'CHARACTER'; text: string }[];
   scene?: { title: string; storySoFar: string[]; recentLines: string[]; visual: string } | null;
   executedActions?: string[];
@@ -238,7 +239,7 @@ export async function transcribeCompanionChatAudio(
 }
 
 type CompanionChatBody = FailureEnvelope & {
-  activity?: 'PRE_READING' | 'ROBOT';
+  activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   responseText: string;
   safety: { mode: CompanionChatSafetyMode };
   audio?: { mimeType: string; dataBase64: string };
@@ -344,7 +345,7 @@ export async function readCompanionReply(
     ? await readStreamedBody(response, onText)
     : await readBody<CompanionChatBody>(response, REPLY_FAILED_COPY);
   return {
-    ...(body.activity === 'PRE_READING' || body.activity === 'ROBOT' ? { activity: body.activity } : {}),
+    ...(body.activity === 'PRE_READING' || body.activity === 'ROBOT' || body.activity === 'REPORTER' || body.activity === 'AUTHOR' ? { activity: body.activity } : {}),
     responseText: body.responseText,
     safetyMode: body.safety.mode,
     audio: body.audio ? { mimeType: body.audio.mimeType, dataBase64: body.audio.dataBase64 } : null,

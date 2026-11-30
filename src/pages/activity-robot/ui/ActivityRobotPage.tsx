@@ -1,12 +1,13 @@
-import { useEffect, useReducer } from 'react';
-import { StyleSheet } from 'react-native';
+import { useEffect, useReducer, useRef } from 'react';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
+import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
-import { KidCircleButton, KidCtaButton, KidScope, KidTopBar } from '@/shared/ui';
+import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
 
 import { activityPath, canSpeak, createRobotState, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
 import { certificateFields, COPY, QUESTIONS, robotDesigner } from '../model/script';
@@ -20,7 +21,7 @@ export type ActivityRobotPageProps = {
   startAt?: RobotStart;
   /** "도와줘!" 큐돌이를 눌렀을 때. 시안에 도움말 화면이 없어 밖에서 받는다. */
   onHelp?: () => void;
-  /** "활동지 읽어줘"를 눌렀을 때. 읽어 주기(TTS)는 아직 붙이지 않았다. */
+  /** 활동지 낭독을 별도로 제공할 때. 기본은 실제 TTS API를 사용한다. */
   onReadAloud?: () => void;
 };
 
@@ -45,6 +46,16 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const { name: childName, isGroup } = useRobotChildName(location.search);
   const [state, dispatch] = useReducer(robotReducer, startAt, createRobotState);
   const { stage: step, paused } = state;
+  const work = useActivityWork(storyId, 'ROBOT');
+  const generatedNotes = useRef('');
+  const answersKey = JSON.stringify(robotAnswers(state));
+  const generatedWork = work.work;
+  const { generate } = work;
+  useEffect(() => {
+    if (step !== 'sheet' || generatedNotes.current === answersKey) return;
+    generatedNotes.current = answersKey;
+    void generate(JSON.parse(answersKey));
+  }, [step, answersKey, generate]);
   const designer = robotDesigner(childName, isGroup);
   const { children, selectedChild } = useChildren();
   const params = new URLSearchParams(location.search);
@@ -65,10 +76,10 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const activitySave = useSaveStoryActivity(storyId, 'ROBOT', new URLSearchParams(location.search).get('childId'));
   const { save: saveActivity } = activitySave;
   useEffect(() => {
-    if (step === 'done') saveActivity(robotPayload(state, designer));
-  }, [step, state, designer, saveActivity]);
+    if (step === 'done') saveActivity({ ...robotPayload(state, designer), work: generatedWork });
+  }, [step, state, designer, generatedWork, saveActivity]);
 
-  const goLibrary = () => { conversation.cancel(); navigate(libraryPathForAuth(auth)); };
+  const goLibrary = () => { conversation.cancel(); work.cancel(); navigate(libraryPathForAuth(auth)); };
 
   const onPickStart = () => {
     if (state.selected === 'robot') {
@@ -92,11 +103,23 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
           text={COPY.introText(childName, isGroup)}
           textSize={44}
           tag={COPY.labTag}
-          cta={<KidCtaButton label={COPY.start} onPress={() => dispatch({ type: 'start' })} />}
+          cta={<View style={{ gap: 16 }}><KidCtaButton label={COPY.start} onPress={() => dispatch({ type: 'start' })} /><SavedActivities storyId={storyId} activity="ROBOT" onOpen={value => { work.open(value); dispatch({ type: 'viewSaved' }); }} /></View>}
         />
       ) : null}
       {isInterviewStep(step) ? <InterviewScreen state={state} dispatch={dispatch} designer={designer} conversation={conversation} onHelp={onHelp} /> : null}
-      {step === 'sheet' ? <SheetScreen designer={designer} answers={robotAnswers(state)} onRead={onReadAloud} onDone={() => dispatch({ type: 'sheetDone' })} /> : null}
+      {step === 'sheet' ? <SheetScreen designer={designer} answers={robotAnswers(state)}
+        imageUrl={generatedWork?.imageUrl} imageMessage={work.status === 'generating' ? '네 생각으로 로봇을 만들고 있어…' : work.imageStatus || work.error}
+        onRead={onReadAloud ?? (() => void work.read(`${designer}의 로봇. ${robotAnswers(state).join('. ')}`))}
+        readLabel={work.reading ? '읽기 멈추기' : COPY.sheetRead}
+        onGenerate={() => void work.generate(robotAnswers(state))}
+        onDownload={() => downloadActivityWork(generatedWork ?? { title: `${designer}의 로봇`, body: robotAnswers(state).join('\n\n'), imageJobId: null }, designer)} generating={work.status === 'generating'}
+        onCheckImage={generatedWork?.imageJobId && !generatedWork.imageUrl ? work.retryImage : undefined}
+        onDone={() => { work.pause(); dispatch({ type: 'sheetDone' }); }} /> : null}
+      {step === 'saved' && generatedWork ? <ScrollView contentContainerStyle={{ padding: 30, paddingTop: 130, gap: 20, backgroundColor: kidColor.ivory }}>
+        {generatedWork.imageUrl ? <Image source={{ uri: generatedWork.imageUrl }} accessibilityLabel="저장한 로봇 그림" style={{ width: '100%', height: 300 }} resizeMode="contain" /> : null}
+        <Text style={{ fontSize: 28, fontWeight: '800' }}>{generatedWork.title}</Text><Text style={{ fontSize: 20, lineHeight: 32 }}>{generatedWork.body}</Text>
+        <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(generatedWork.body)} /><KidChoiceButton label="결과 내려받기" tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label="서재로" onPress={goLibrary} />
+      </ScrollView> : null}
       {step === 'confirm' ? (
         <LabCardScreen heading={COPY.labTag} text={COPY.confirmText} textSize={46}>
           <ConfirmButtons onKeep={() => dispatch({ type: 'keep' })} onFix={() => dispatch({ type: 'fix' })} />
@@ -108,7 +131,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       <KidTopBar
         left={<KidCircleButton icon="home" label="서재로 가기" onPress={goLibrary} />}
         center={step === 'review' ? <ReviewChip /> : undefined}
-        right={<KidCircleButton icon="pause" label="일시정지" onPress={conversation.pause} />}
+        right={<KidCircleButton icon="pause" label="일시정지" onPress={() => { work.pause(); conversation.pause(); }} />}
       />
 
       {paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={goLibrary} /> : null}

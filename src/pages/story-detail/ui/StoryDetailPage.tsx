@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { ErrorState, KidCtaButton, KidScope, LoadingState, kidAsset, kidColor, useKidScale } from '@/shared/ui';
+import { ErrorState, KidCtaButton, KidScope, LoadingState, Modal, ModalBody, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 import { fetchStoryChapters, fetchStoryEntry, hasPreReading, loadStoryPackage, orderedChapters, type StoryCatalogEntry } from '@/entities/story';
 import { messageForError } from '@/shared/api';
 import { useBackOr, withParticle, primeResponseAudio } from '@/shared/lib';
@@ -12,7 +12,7 @@ import { useChildren } from '@/entities/child';
 import { chapterPosition, readingProgressFor, useChildReadingProgress } from '@/entities/reading-progress';
 import { ChildPickerModal } from '@/features/child-selector';
 import { ClassLessonStartModal } from '@/features/class-lesson-start';
-import { storyPlayPath } from '@/features/story-library';
+import { chapterNavigationFor, chapterPlaybackPath, storyPlayPath } from '@/features/story-library';
 
 import { canPickChapter, chapterRows, keywordChips, pickedSceneId, splitColumns, startPath, type ChapterRow } from '../model/chapter-status';
 
@@ -39,6 +39,9 @@ const NEUTRAL_600 = '#766b80';
 export function StoryDetailPage() {
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const chapterNavigation = chapterNavigationFor(location.state, storyId);
   const { state } = useAuth();
   const goBack = useBackOr(state.status === 'authenticated' ? libraryPathFor(state.user) : '/');
   const { k, border } = useKidScale();
@@ -48,16 +51,31 @@ export function StoryDetailPage() {
   const [attempt, setAttempt] = useState(0);
   const requestKey = `${storyId ?? ''}:${attempt}`;
   const [load, setLoad] = useState<LoadState>({ requestKey, status: 'loading' });
-  const [tab, setTab] = useState<DetailTab>('info');
+  const tab: DetailTab = searchParams.get('tab') === 'chapters' ? 'chapters' : 'info';
   // 챕터 보기에서 고른 장. 탭을 옮기면 푼다.
   const [pickedChapterId, setPickedChapterId] = useState<string | null>(null);
   const selectTab = useCallback((next: DetailTab) => {
-    setTab(next);
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current);
+      if (next === 'chapters') params.set('tab', 'chapters');
+      else params.delete('tab');
+      return params;
+    }, { replace: true, state: location.state });
     setPickedChapterId(null);
-  }, []);
+  }, [location.state, setSearchParams]);
   const [scenes, setScenes] = useState<{ storyId: string; list: Scenes } | null>(null);
   const [childPickerOpen, setChildPickerOpen] = useState(false);
   const [classPickerOpen, setClassPickerOpen] = useState(false);
+  const [rewindSceneId, setRewindSceneId] = useState<string | null>(null);
+  const continueFromChapters = useCallback((sceneId: string | null) => {
+    if (!chapterNavigation) return;
+    navigate(chapterPlaybackPath(chapterNavigation, sceneId), {
+      state: {
+        ...(chapterNavigation.playerState as Record<string, unknown> | null),
+        chapterReturnSessionId: chapterNavigation.sessionId,
+      },
+    });
+  }, [chapterNavigation, navigate]);
 
   const isAuthenticated = state.status === 'authenticated';
   const isTutor = isAuthenticated && state.user.role === 'TUTOR';
@@ -124,6 +142,11 @@ export function StoryDetailPage() {
     (targetStoryId: string, sceneId: string | null) => {
       // 시작을 누르는 순간 소리를 준비한다(iOS 자동재생 제한).
       primeResponseAudio();
+      if (chapterNavigation) {
+        if (sceneId && (chapterNavigation.discardedQuestionsByScene?.[sceneId] ?? 0) > 0) setRewindSceneId(sceneId);
+        else continueFromChapters(sceneId);
+        return;
+      }
       if (isParent && children.length !== 1) {
         setChildPickerOpen(true);
         return;
@@ -135,7 +158,7 @@ export function StoryDetailPage() {
       // 같은 시작 버튼은 챕터 선택 여부와 관계없이 독서 전 활동을 거친다. 고른 장은 쿼리에 유지한다.
       navigate(startPath(storyPlayPath(targetStoryId, { childId: isParent ? children[0]?.id : null, sceneId }), preReading));
     },
-    [isParent, isTutor, children, navigate, preReading],
+    [isParent, isTutor, children, navigate, preReading, chapterNavigation, continueFromChapters],
   );
 
   // 이 기기에 남은 진행이 이 이야기 것이면 장 목록에 어디까지 읽었는지 표시한다.
@@ -149,14 +172,14 @@ export function StoryDetailPage() {
   }, [isParent, children, selectedChild?.id, storyId]);
   // 고른 아이의 서버 진행이 있으면 그걸 먼저 쓴다. 못 받으면 null이라 기기 기록 그대로다.
   const serverProgress = useChildReadingProgress(isParent ? state.token : null, isParent ? (selectedChild?.id ?? null) : null);
-  const position = chapterPosition(readingProgressFor(serverProgress, storyId), localPosition);
+  const position = chapterNavigation?.position ?? chapterPosition(readingProgressFor(serverProgress, storyId), localPosition);
 
   const effectiveLoad: LoadState = load.requestKey === requestKey ? load : { requestKey, status: 'loading' };
   const story = effectiveLoad.status === 'ready' ? effectiveLoad.story : null;
   const sceneList = scenes && scenes.storyId === storyId ? scenes.list : null;
   const rows = useMemo(() => (sceneList ? chapterRows(sceneList, position) : null), [sceneList, position]);
   const pickedRow = tab === 'chapters' && rows ? (rows.find((row) => row.id === pickedChapterId && canPickChapter(row)) ?? null) : null;
-  const startSceneId = pickedRow && rows ? pickedSceneId(rows, pickedRow.id) : null;
+  const startSceneId = pickedRow && rows ? (chapterNavigation ? pickedRow.id : pickedSceneId(rows, pickedRow.id)) : null;
   const keywords = story ? keywordChips(story) : [];
 
   const cardWidth = Math.min(k(1194), width - 32);
@@ -262,6 +285,19 @@ export function StoryDetailPage() {
         </View>
       ) : null}
 
+      <Modal
+        visible={rewindSceneId !== null}
+        eyebrow="자리 옮기기"
+        title="여기부터 다시 들을까요?"
+        accessibilityLabel="챕터 이동 확인"
+        positiveAction={{ label: '여기부터 듣기', onPress: () => { primeResponseAudio(); continueFromChapters(rewindSceneId); } }}
+        negativeAction={{ label: '취소', onPress: () => setRewindSceneId(null) }}
+      >
+        <ModalBody>
+          {`옮긴 자리 뒤에서 한 질문 ${rewindSceneId ? (chapterNavigation?.discardedQuestionsByScene?.[rewindSceneId] ?? 0) : 0}개의 기록은 사라지고, 다시 들으면서 새로 쌓여요.`}
+        </ModalBody>
+      </Modal>
+
       {story && isParent ? (
         <ChildPickerModal
           visible={childPickerOpen}
@@ -326,7 +362,7 @@ function CardTab({ label, selected, onPress }: { label: string; selected: boolea
     );
   }
   return (
-    <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={box}>
+    <Pressable accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected} onPress={onPress} style={box}>
       {text}
       {bar}
     </Pressable>
@@ -382,7 +418,8 @@ function ChapterItem({ row, picked, onPick }: { row: ChapterRow; picked: boolean
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`제 ${row.number}장 ${row.title}, ${STATUS_LABEL[row.status]}`}
-      accessibilityState={{ selected: picked, disabled: !pickable }}
+      aria-pressed={picked}
+      aria-disabled={!pickable}
       disabled={!pickable}
       onPress={() => onPick(row.id)}
       style={({ pressed }) => [

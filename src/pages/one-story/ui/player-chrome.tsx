@@ -26,6 +26,7 @@ import { splitQuestionOutcomesAtClip, timelineClipAt, timelineFraction, type Tim
  * - 상단 바: 왼쪽 홈, 가운데 진행 바, 오른쪽 일시정지. 화면 x90 · y90(1920 기준)에 둔다.
  * - 홈을 누르면 낭독을 멈추고 메뉴를 편다. 홈 자리가 닫기(회색 X)로 바뀌고 그 둘레에
  *   장면 고르기 · 다음 장면 · 처음부터 다시가 부채꼴로 놓인다. 진행 바는 숨기고 오른쪽은 재생으로 바뀐다.
+ * - 메뉴가 열린 동안 배경은 neutral900 25%로 어둡게 덮는다(피그마 삽화 딤 1184:3867).
  * - 오른쪽 일시정지 버튼은 메뉴를 열지 않고 낭독만 멈춘다.
  * - 아래 자막 카드와 큐돌이 버튼. 큐돌이를 누르면 대화를 연다.
  * 치수는 shared/ui/kid 의 useKidScale이 화면에 맞게 줄인다. 아이콘은 public/kid/*.svg 를 그대로 쓴다.
@@ -145,7 +146,7 @@ export function PlayerChrome({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={menuOpen ? '홈 메뉴 닫기' : '이어 듣기'}
-          style={[chrome.backdrop, showPausedOverlay && chrome.dim]}
+          style={[chrome.backdrop, chrome.dim]}
           onPress={resume}
         />
       )}

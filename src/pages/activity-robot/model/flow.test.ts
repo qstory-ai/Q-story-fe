@@ -73,3 +73,18 @@ test('all designer labels follow the child or group and never invent a name', ()
   assert.equal(robotDesigner(' 민서 '), '민서 박사'); assert.equal(robotDesigner('민서', true), '우리'); assert.equal(robotDesigner(null), '나');
   assert.equal(certificateFields('하늘 박사')[0].value, '하늘 박사');
 });
+
+test('a child can create from one complete idea without filling every topic', () => {
+  const state = run([{ type: 'start' }, { type: 'question', text: '어떤 로봇 친구를 상상했어?' }, ...say('파란 팔로 장난감을 꺼내 줘. 내가 작아서 그래.'), { type: 'stop' }, { type: 'build' }]);
+  assert.equal(state.stage, 'sheet');
+  assert.equal(robotAnswers(state)[0], '파란 팔로 장난감을 꺼내 줘. 내가 작아서 그래.');
+  assert.equal(robotAnswers(state)[1], '');
+});
+test('next topic clears the old live question and records only what was shown', () => {
+  const state = run([{ type: 'start' }, { type: 'question', text: '무슨 모양이 떠올라?' }, ...say('별 모양'), { type: 'nextQuestion' }]);
+  assert.equal(state.prompt, ''); assert.equal(state.promptRound, 1);
+  const next = robotReducer(state, { type: 'question', text: '별 모양 친구와 무엇을 할까?' });
+  assert.equal(robotHistory(next).at(-1).text, '별 모양 친구와 무엇을 할까?');
+  const typing = robotReducer(next, { type: 'type' });
+  assert.equal(robotReducer(typing, { type: 'question', text: '늦은 질문' }).prompt, next.prompt);
+});

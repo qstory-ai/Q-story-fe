@@ -98,3 +98,17 @@ test('책을 읽고 싶다는 실제 응답 신호를 받으면 새 대화 대�
   assert.equal(run(['request-mic', 'type'], result).stage, 'reply');
   assert.equal(run(['stop'], result).stage, 'closing1');
 });
+
+test('generated cover questions stay with the actual turn and late responses cannot replace a draft', () => {
+  let state = run(['start', { type: 'question', text: '이 표지에서 어떤 모험이 떠올라?' }, 'type', { type: 'edit', text: '달 여행' }]);
+  state = preReadingReducer(state, { type: 'question', text: '늦게 온 질문' });
+  assert.equal(state.question, '이 표지에서 어떤 모험이 떠올라?');
+  state = run(['submit', { type: 'reply', text: '달로 가는 모험을 상상했구나.' }], state);
+  assert.equal(preReadingPayload(state).turns[0].question, state.question);
+  assert.deepEqual(preReadingHistory(state, state.question).map(x => x.text), [state.question, '달 여행', '달로 가는 모험을 상상했구나.']);
+});
+
+test('the first generated question is sent exactly once', () => {
+  const state = run(['start', { type: 'question', text: '어떤 모험을 상상했어?' }]);
+  assert.deepEqual(preReadingHistory(state, state.question), [{ role: 'CHARACTER', text: state.question }]);
+});

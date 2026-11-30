@@ -1,8 +1,9 @@
 import type { Dispatch } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { KidChoiceButton, KidIcon, KidMicButton, kidColor, useKidScale } from '@/shared/ui';
+import type { useActivityQuestion } from '@/features/activity-question';
 import type { useActivityConversation } from '@/features/record-question';
-import { blueprintRobot, blueprintRows, canSpeak, isNoteComplete, MAX_ROBOT_TEXT, noteItems, robotAnswers, type RobotAction, type RobotState } from '../model/flow';
+import { blueprintRobot, blueprintRows, hasRobotIdeas, canSpeak, isNoteComplete, MAX_ROBOT_TEXT, noteItems, robotAnswers, type RobotAction, type RobotState } from '../model/flow';
 import { COPY, QUESTIONS } from '../model/script';
 import { BlueprintPanel } from './blueprint-panel';
 import { BuddyBubble, ListeningBubble, PastAnswerBubble, ThoughtBubble } from './bubbles';
@@ -11,10 +12,11 @@ import { CoverBackground } from './parts';
 import { kidType, robotColor, robotIcon } from './tokens';
 
 type Props = {
+  question: ReturnType<typeof useActivityQuestion>;
   state: RobotState; dispatch: Dispatch<RobotAction>; designer: string;
   conversation: ReturnType<typeof useActivityConversation>; onHelp?: () => void;
 };
-export function InterviewScreen({ state, dispatch, designer, conversation, onHelp }: Props) {
+export function InterviewScreen({ state, dispatch, designer, conversation, onHelp, question }: Props) {
   const { k } = useKidScale();
   const compact = useWindowDimensions().width < 700;
   const step = state.stage;
@@ -34,7 +36,7 @@ export function InterviewScreen({ state, dispatch, designer, conversation, onHel
         <View style={[styles.body, { gap: k(30), flexDirection: compact ? 'column' : 'row' }]}>
           <View style={compact ? { width: '100%' } : undefined}>{compact ? <Text style={{ fontSize: 18, fontWeight: '700', color: kidColor.purple500 }}>{state.question + 1} / 3 · {QUESTIONS[state.question].stepLabel}</Text> : <BlueprintPanel rows={blueprintRows(state)} robot={blueprintRobot(state)} />}</View>
           <View style={[styles.talk, { gap: k(20), width: compact ? '100%' : undefined }]}>
-            {step === 'ask' ? <BuddyBubble text={QUESTIONS[state.question].ask} /> : null}
+            {step === 'ask' ? <BuddyBubble text={state.prompt || question.error || '네 로봇을 함께 상상할 이야깃거리를 찾고 있어…'} /> : null}
             {step === 'requesting' ? <BuddyBubble text="마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘." /> : null}
             {listening ? <ListeningBubble /> : null}
             {listening && conversation.partial ? <ThoughtBubble designer={designer} text={conversation.partial} /> : null}
@@ -58,9 +60,11 @@ export function InterviewScreen({ state, dispatch, designer, conversation, onHel
       <View style={[styles.bottomCenter, { bottom: k(45), gap: k(18) }]}>
         {step === 'ask' || listening ? <KidMicButton listening={listening} onPress={() => void (listening ? conversation.finishMic() : conversation.startMic())} /> : null}
         <View style={[styles.row, { flexWrap: 'wrap', gap: Math.max(8, k(18)) }]}>
+          {step === 'ask' ? <KidChoiceButton label={question.error ? '질문 다시 준비하기' : '다른 질문 보기'} tone="white" disabled={question.loading} onPress={question.regenerate} /> : null}
           {showDraft ? <KidChoiceButton label={step === 'error' ? '다시 보내기' : '보내기'} disabled={!state.draft.trim()} onPress={() => void conversation.submit()} /> : null}
           {['heard', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton label={step === 'reply' ? COPY.speakMore : '다시 말하기'} onPress={() => void conversation.startMic()} /> : null}
           {['ask', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton label="글로 쓰기" onPress={conversation.type} /> : null}
+          {step === 'reply' && hasRobotIdeas(state) ? <KidChoiceButton label="이 생각으로 만들기" tone="white" onPress={conversation.stop} /> : null}
           {step === 'reply' ? <KidChoiceButton label={isNoteComplete(state) || state.wantsToEnd || (!canInput && !robotAnswers(state)[state.question]) ? '설계 노트 보기' : COPY.nextQuestion} tone="orange" onPress={next} /> : null}
           {!review ? <KidChoiceButton label={COPY.note + (noteCount ? ` (${noteCount})` : '')} tone="white" onPress={openNote} /> : null}
           {onHelp && step === 'ask' ? <KidChoiceButton label={COPY.help} onPress={onHelp} /> : null}
@@ -72,7 +76,7 @@ export function InterviewScreen({ state, dispatch, designer, conversation, onHel
           <NoteCard designer={designer} items={noteItems(state)} complete={isNoteComplete(state)} onEdit={question => dispatch({ type: 'editQuestion', question })} />
         </ScrollView>
         <View style={[styles.bottomCenter, styles.row, { bottom: k(70), gap: k(24) }]}>
-          {review ? <KidChoiceButton label={COPY.build} disabled={!isNoteComplete(state)} tone="orange" onPress={() => dispatch({ type: 'build' })} />
+          {review ? <KidChoiceButton label={COPY.build} disabled={!hasRobotIdeas(state)} tone="orange" onPress={() => dispatch({ type: 'build' })} />
             : <KidChoiceButton label="닫기" onPress={() => dispatch({ type: 'closeNote' })} />}
         </View>
       </> : null}

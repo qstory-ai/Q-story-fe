@@ -29,3 +29,12 @@ export async function generateActivityWork(storyId: string, activity: WorkActivi
   if (!work.title?.trim() || !work.body?.trim()) throw new Error('활동 결과를 확인하지 못했어. 다시 만들어 줘.');
   return work;
 }
+
+export type QuestionActivity = WorkActivity | 'PRE_READING';
+export type ActivityQuestionInput = { activity: QuestionActivity; topic: string; selection?: string; notes: string[]; previousQuestions: string[] };
+export async function generateActivityQuestion(storyId: string, input: ActivityQuestionInput, signal: AbortSignal): Promise<string> {
+  const result = await activityRequest<{ question: string; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/activity-questions`, signal, input);
+  if (result.version !== 'QDORI_QUESTION_V1' || typeof result.question !== 'string' || !result.question.trim() || result.question.length > 240)
+    throw new Error('질문을 확인하지 못했어. 다시 해 보거나 하고 싶은 말을 먼저 들려줘.');
+  return result.question.trim();
+}

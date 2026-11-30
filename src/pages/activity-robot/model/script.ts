@@ -50,8 +50,8 @@ export const COPY = {
   speakMore: '더 말할래',
   nextQuestion: '다음 질문',
 
-  reviewChipLabel: '질문 3',
-  reviewChipText: '왜 그런 걸 했으면 해?',
+  reviewChipLabel: '설계 노트',
+  reviewChipText: '네 생각을 확인해 줘!',
   noteTitle: (designer: string) => `${designer}의 로봇 설계 노트`,
   noteDone: '설계 완료',
   build: '로봇 만들기',

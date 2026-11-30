@@ -2,12 +2,13 @@ import type { ActivityConversationAction } from '@/features/record-question';
 import { QUESTIONS, robotName, type ActivityId } from './script';
 
 export type RobotStep = 'pick' | 'intro' | 'ask' | 'requesting' | 'listening' | 'transcribing' | 'heard' | 'thinking' | 'reply' | 'error' | 'review' | 'sheet' | 'confirm' | 'certificate' | 'done' | 'saved';
-export type RobotTurn = { question: number; child: string; buddy: string; inputMode: 'VOICE' | 'TEXT'; ignored: boolean };
+export type RobotTurn = { question: number; prompt?: string; child: string; buddy: string; inputMode: 'VOICE' | 'TEXT'; ignored: boolean };
 export type RobotState = {
-  stage: RobotStep; question: number; turns: RobotTurn[]; draft: string; inputMode: 'VOICE' | 'TEXT';
+  stage: RobotStep; question: number; prompt: string; promptRound: number; turns: RobotTurn[]; draft: string; inputMode: 'VOICE' | 'TEXT';
   selected: ActivityId; noteOpen: boolean; paused: boolean; error: string | null; replacing: boolean; wantsToEnd: boolean;
 };
 export type RobotAction = ActivityConversationAction
+  | { type: 'question'; text: string }
   | { type: 'select'; id: ActivityId }
   | { type: 'edit'; text: string }
   | { type: 'editQuestion'; question: number }
@@ -16,7 +17,7 @@ export type RobotStart = 'pick' | 'intro';
 export const MAX_ROBOT_TEXT = 240;
 export const MAX_TOPIC_TURNS = 3;
 export const createRobotState = (start: RobotStart = 'intro'): RobotState => ({
-  stage: start, question: 0, turns: [], draft: '', inputMode: 'VOICE', selected: 'robot',
+  stage: start, question: 0, prompt: '', promptRound: 0, turns: [], draft: '', inputMode: 'VOICE', selected: 'robot',
   noteOpen: false, paused: false, error: null, replacing: false, wantsToEnd: false,
 });
 const inputStages = ['ask', 'heard', 'reply', 'error'];
@@ -31,6 +32,7 @@ export function robotReducer(state: RobotState, action: RobotAction): RobotState
   if (state.paused) return state;
   switch (action.type) {
     case 'pause': return { ...state, paused: true, stage: pendingStages.includes(state.stage) ? (state.draft ? 'heard' : 'ask') : state.stage };
+    case 'question': return state.stage === 'ask' ? { ...state, prompt: action.text } : state;
     case 'select': return state.stage === 'pick' ? { ...state, selected: action.id } : state;
     case 'start': return state.stage === 'pick' ? { ...state, stage: 'intro' } : state.stage === 'intro' ? { ...state, stage: 'ask' } : state;
     case 'request-mic': return inputStages.includes(state.stage) && canSpeak(state)
@@ -52,7 +54,7 @@ export function robotReducer(state: RobotState, action: RobotAction): RobotState
       return {
         ...state, stage: 'reply', draft: '', error: null, replacing: state.replacing && ignored, wantsToEnd: action.wantsToEnd === true,
         turns: [...state.turns.filter(turn => !state.replacing || ignored || turn.question !== state.question),
-          { question: state.question, child: state.draft, buddy: action.text.trim(), inputMode: state.inputMode,
+          { question: state.question, prompt: state.prompt, child: state.draft, buddy: action.text.trim(), inputMode: state.inputMode,
             ignored }],
       };
     }
@@ -61,13 +63,13 @@ export function robotReducer(state: RobotState, action: RobotAction): RobotState
       if (state.stage !== 'reply') return state;
       const next = robotAnswers(state).findIndex(answer => !answer);
       return { ...state, stage: next >= 0 && !state.wantsToEnd && (next !== state.question || canSpeak(state)) ? 'ask' : 'review',
-        question: next >= 0 && !state.wantsToEnd ? next : state.question };
+        prompt: '', promptRound: state.promptRound + 1, question: next >= 0 && !state.wantsToEnd ? next : state.question };
     }
     case 'editQuestion':
       return (state.stage === 'review' || state.noteOpen) && QUESTIONS[action.question]
-        ? { ...state, stage: 'ask', question: action.question, replacing: true, wantsToEnd: false, noteOpen: false, draft: '', error: null } : state;
+        ? { ...state, stage: 'ask', prompt: '', promptRound: state.promptRound + 1, question: action.question, replacing: true, wantsToEnd: false, noteOpen: false, draft: '', error: null } : state;
     case 'viewSaved': return { ...state, stage: 'saved' };
-    case 'build': return state.stage === 'review' && isNoteComplete(state) ? { ...state, stage: 'sheet' } : state;
+    case 'build': return state.stage === 'review' && hasRobotIdeas(state) ? { ...state, stage: 'sheet' } : state;
     case 'sheetDone': return state.stage === 'sheet' ? { ...state, stage: 'confirm' } : state;
     case 'keep': return state.stage === 'confirm' ? { ...state, stage: 'certificate' } : state;
     case 'fix': return state.stage === 'confirm' ? { ...state, stage: 'review' } : state;
@@ -93,17 +95,19 @@ export type NoteItem = { question: string; answer: string };
 export function noteItems(state: Pick<RobotState, 'turns'>): NoteItem[] {
   return robotAnswers(state).map((answer, index) => ({ question: QUESTIONS[index].noteQuestion, answer }));
 }
+export const hasRobotIdeas = (state: Pick<RobotState, 'turns'>) => robotAnswers(state).some(Boolean);
 export const isNoteComplete = (state: Pick<RobotState, 'turns'>) => robotAnswers(state).every(Boolean);
 export const activityPath = (storyId: string, id: ActivityId, search = '') => `/stories/${storyId}/activities/${id}${search}`;
 export const robotPayload = (state: RobotState, designer: string) => ({
   scripted: false, answers: noteItems(state), designer, robotName: robotName(designer),
 });
 export function robotHistory(state: RobotState) {
-  const history = state.turns.flatMap(turn => [
+  const history = state.turns.flatMap((turn, index) => [
+    ...(turn.prompt && state.turns[index - 1]?.prompt !== turn.prompt ? [{ role: 'CHARACTER' as const, text: turn.prompt }] : []),
     { role: 'CHILD' as const, text: turn.child }, { role: 'CHARACTER' as const, text: turn.buddy },
   ]);
-  if (state.turns.at(-1)?.question !== state.question || state.replacing) {
-    history.push({ role: 'CHARACTER', text: QUESTIONS[state.question].ask });
+  if (state.prompt && (state.turns.at(-1)?.prompt !== state.prompt || state.replacing)) {
+    history.push({ role: 'CHARACTER', text: state.prompt });
   }
   return history.slice(-12);
 }

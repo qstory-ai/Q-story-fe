@@ -1,0 +1,88 @@
+import { Fragment } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { KidIcon, kidColor, useKidScale } from '@/shared/ui';
+
+import type { NoteItem } from '../model/flow';
+import { COPY } from '../model/script';
+import { LabTag } from './parts';
+import { hardShadow, kidType, robotColor, robotIcon } from './tokens';
+
+const RINGS = Array.from({ length: 12 }, (_, index) => index);
+
+/** 스프링 공책 모양의 설계 노트(08, 너비 1400). 답이 다 모였을 때만 "설계 완료"가 붙는다. */
+export function NoteCard({ items, complete }: { items: NoteItem[]; complete: boolean }) {
+  const { k, border } = useKidScale();
+  return (
+    <View
+      style={[
+        styles.card,
+        hardShadow(k),
+        {
+          width: k(1400),
+          gap: k(24),
+          paddingTop: k(48),
+          paddingBottom: k(44),
+          paddingHorizontal: k(60),
+          borderRadius: k(36),
+          borderWidth: border(6),
+        },
+      ]}
+    >
+      <View style={[styles.header, { gap: k(20) }]}>
+        <Text accessibilityRole="header" style={[styles.title, kidType(k, 44)]}>
+          {COPY.noteTitle}
+        </Text>
+        {complete ? (
+          <LabTag label={COPY.noteDone} color={robotColor.yellow600} borderColor={kidColor.white} paddingLeft={20} />
+        ) : null}
+      </View>
+
+      <View style={{ gap: k(20) }}>
+        {items.map((item, index) => (
+          <Fragment key={item.question}>
+            {index > 0 ? <View style={{ height: k(3), backgroundColor: kidColor.orange100 }} /> : null}
+            <View style={{ gap: k(6) }}>
+              <Text style={[styles.question, kidType(k, 26)]}>{item.question}</Text>
+              <View style={[styles.header, { gap: k(14) }]}>
+                <View style={[styles.pencil, { width: k(28), height: k(28), borderRadius: k(14) }]}>
+                  <KidIcon name={robotIcon('icon-pencil')} size={k(16)} />
+                </View>
+                <Text style={[styles.answer, kidType(k, 30)]}>{item.answer}</Text>
+              </View>
+            </View>
+          </Fragment>
+        ))}
+      </View>
+
+      {RINGS.map((index) => (
+        <View
+          key={index}
+          pointerEvents="none"
+          style={[
+            styles.ring,
+            // 시안 좌표는 테두리 안쪽 기준이라 테두리만큼 당긴다.
+            {
+              left: k(74 + 112 * index) - border(6),
+              top: k(-32) - border(6),
+              width: k(26),
+              height: k(56),
+              borderRadius: k(24),
+              borderWidth: border(3),
+            },
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { maxWidth: '100%', backgroundColor: kidColor.ivory, borderColor: kidColor.purple500 },
+  header: { flexDirection: 'row', alignItems: 'center' },
+  title: { fontWeight: '800', color: kidColor.neutral900, flexShrink: 1 },
+  question: { fontWeight: '700', color: robotColor.neutral600 },
+  answer: { fontWeight: '800', color: kidColor.neutral900, flexShrink: 1 },
+  pencil: { alignItems: 'center', justifyContent: 'center', backgroundColor: robotColor.yellow500 },
+  ring: { position: 'absolute', backgroundColor: kidColor.white, borderColor: kidColor.neutral400 },
+});

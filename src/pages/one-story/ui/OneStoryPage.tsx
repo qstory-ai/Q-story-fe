@@ -64,7 +64,7 @@ export function OneStoryPage({
     illustration,
   } = runtime;
   const { chaptersOpen, setChaptersOpen } = runtime;
-  // 왼쪽 위 메뉴(player-chrome) - 여는 동안은 대화 음성도 멈춘다.
+  // 일시정지 메뉴(player-chrome) - 여는 동안은 대화 음성도 멈춘다.
   const [playerMenuOpen, setPlayerMenuOpen] = useState(false);
   const dialogue = useDialogue({ runtime, paused: runtime.homeMenuVisible || chaptersOpen || playerMenuOpen });
   // 이야기 중(시작 전·리포트 제외)에는 피그마 플레이어 틀을 쓴다. 시작 화면과 리포트는 예전 상단 바를 그대로 둔다.
@@ -92,7 +92,8 @@ export function OneStoryPage({
             illustration={illustration}
             attempt={runtime.attemptBackdrop}
             // 대화 패널이 아래를 덮는 동안 그림을 패널 위 영역에 맞추고 여백은 흐린 그림으로 채운다.
-            fitted={dialogue.open && !runtime.homeMenuVisible && !chaptersOpen}
+            // 대화창이 그림 위에 뜨므로 그림은 늘 화면을 채운다.
+            fitted={false}
             fitBottomInset={panelHeight}
             hidden={isParentReport}
             accessibilityLabel={`${scene?.title ?? runtime.storyPackage.manifest.title} 삽화`}
@@ -153,14 +154,14 @@ export function OneStoryPage({
           {!inStory && !dialogue.open && <PlaybackDock runtime={runtime} />}
           {inStory && !dialogue.open && <PlayerCaption runtime={runtime} dialogue={dialogue} />}
           {inStory && <QuestionInviteSpace runtime={runtime} dialogue={dialogue} />}
-          {inStory && !dialogue.open && (
+          {inStory && (
             <PlayerChrome
               runtime={runtime}
               menuOpen={playerMenuOpen}
               onMenuOpenChange={setPlayerMenuOpen}
-              textScaleKey={textScaleKey}
-              onCycleTextScale={cycleTextScale}
               onOpenChapters={() => setChaptersOpen(true)}
+              // 대화창·질문 카드가 떠 있는 동안은 상단 바가 어두운 바탕 뒤에 그림처럼 남는다.
+              inert={dialogue.open || runtime.isQuestionInvitePlayback || runtime.runtimeState.status === 'awaiting-question'}
             />
           )}
           <DialoguePanel

@@ -28,7 +28,7 @@ import {
 import type { PlayTurnInput } from '@/entities/play-session';
 import { STT_STREAMING_ENABLED } from '@/shared/config';
 
-import { GRETEL_COMPANION } from '../lib/companion-character';
+import { companionForStory } from '../lib/companion-character';
 import { buildDialogueScene, wrapUpFor, type WrapUpSignal } from '../lib/dialogue-context';
 import {
   NO_ATTEMPTS,
@@ -168,10 +168,9 @@ export function useDialogue({
   } = runtime;
   // 회차 id·선생님 세션·수업은 대화 원장 귀속(conversationAttribution)과 같은 값이다.
   const { sessionId: conversationId, tutorStudentId, lessonId } = conversationAttribution;
-  const character = GRETEL_COMPANION;
-  // 자동 전송 안내에 쓰는 이름 - 이야기 데이터의 화자 이름을 우선 쓰고, 없으면 '친구'.
-  const characterName =
-    storyPackage.manifest.speakers.find((speaker) => speaker.id === character.speakerId)?.displayName ?? '친구';
+  const character = companionForStory(storyPackage.manifest.storyId);
+  // 자동 전송 안내에 쓰는 이름 - 화면 이름은 큐돌이로 통일한다(lib/companion-character).
+  const characterName = character.displayName;
   const recorder = useAudioRecorderAdapter();
 
   const [open, setOpen] = useState(false);
@@ -971,7 +970,7 @@ export function useDialogue({
             ? RATE_LIMITED_CHILD_COPY
             : error instanceof CompanionChatError
               ? error.message
-              : '지금은 그레텔이 대답을 준비하지 못했어.',
+              : '지금은 대답을 준비하지 못했어.',
         );
         setPhase('error');
         const errorCode = error instanceof CompanionChatError ? (error.code ?? 'FAILED') : 'FAILED';

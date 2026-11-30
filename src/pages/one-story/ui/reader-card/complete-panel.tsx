@@ -1,8 +1,11 @@
 import { Text, View } from 'react-native';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { ActionButton } from '@/shared/ui';
 import { hasKoreanBatchim } from '@/entities/narration';
+import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
 
+import { companionForStory } from '../../lib/companion-character';
 import type { OneStoryRuntime } from '../../model';
 import { styles } from '../styles';
 import { ParentReportPanel } from './parent-report-panel';
@@ -20,6 +23,15 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
     retryCompletionSave,
     liveTurns,
   } = runtime;
+  const navigate = useNavigate();
+  const { storyId } = useParams<{ storyId: string }>();
+  const [searchParams] = useSearchParams();
+  // 독서 후 활동은 집에서 읽은 회차에만 잇는다. 데모(/demo)에는 storyId가 없고, 반 수업·체험 모드는 선생님 흐름이라 뺀다.
+  const afterReadingEligible = Boolean(storyId && !isClassLesson && !searchParams.get('tutorStudentId') && !searchParams.get('kiosk'));
+  // 서버가 이 이야기의 독서 후 활동을 비워 두었으면 버튼을 숨긴다. 못 받았거나 필드가 없으면 예전처럼 보여 준다.
+  const storyEntry = useStoryEntryQuietly(afterReadingEligible ? storyId : null);
+  const noAfterReading = afterReadingKinds(storyEntry)?.length === 0;
+  const afterReadingPath = afterReadingEligible && !noAfterReading ? `/stories/${storyId}/after` : null;
   // 오늘 아이가 한 말 - 끝나는 순간 "내가 한 생각"을 한 번 돌아보게 한다(10/19 QA). 도와줘 버튼 말은 뺀다.
   const childLines = liveTurns
     .filter((turn) => turn.role === 'CHILD' && turn.text && !HELP_LABELS.has(turn.text.trim()))
@@ -44,7 +56,7 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
           {childLines.length > 0 && (
             <View style={styles.completeThoughts}>
               <Text style={styles.completeThoughtsTitle}>
-                {`오늘 ${isClassLesson ? '우리 반이 ' : ''}그레텔에게 한 말 ${childLines.length}개`}
+                {`오늘 ${isClassLesson ? '우리 반이 ' : ''}${companionForStory(runtime.storyPackage.manifest.storyId).displayName}에게 한 말 ${childLines.length}개`}
               </Text>
               {childLines.slice(-3).map((line, index) => (
                 <Text key={`${index}-${line}`} style={styles.completeThoughtLine} numberOfLines={2}>
@@ -68,8 +80,11 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
               <ActionButton variant="secondaryFull" label="다시 저장하기" onPress={retryCompletionSave} />
             </View>
           )}
+          {afterReadingPath ? (
+            <ActionButton variant="primary" label="독서 후 활동 하러 가기" onPress={() => navigate(afterReadingPath)} />
+          ) : null}
           <ActionButton
-            variant="primary"
+            variant={afterReadingPath ? 'secondaryFull' : 'primary'}
             // 반 수업은 선생님이 보는 수업 기록 - 보호자 리포트는 연결된 보호자에게 따로 간다.
             label={isClassLesson ? '오늘 수업 기록 보기' : '보호자 리포트 보기'}
             onPress={openParentReport}

@@ -94,6 +94,11 @@ export const GA_ROUTE_TEMPLATES: readonly string[] = [
   '/staff/:storyId/scenes/:sceneId',
   '/stories/:storyId',
   '/stories/:storyId/play',
+  '/stories/:storyId/before',
+  '/stories/:storyId/after',
+  '/stories/:storyId/activities/author',
+  '/stories/:storyId/activities/robot',
+  '/stories/:storyId/activities/reporter',
   '/internal/replay',
   '/internal/ui-kit',
 ];

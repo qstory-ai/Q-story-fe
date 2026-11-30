@@ -16,6 +16,26 @@ export type StoryCatalogEntry = {
   category: string | null;
   /** 이 이야기가 entitlement로 제한되는지 - false면 (HG처럼) 누구나, 익명이라도 바로 볼 수 있다. */
   requiresEntitlement: boolean;
+  /** 아래 넷은 새 서버만 준다. 옛 서버 응답에는 없을 수 있다. */
+  author?: string | null;
+  keywords?: string[];
+  chapterCount?: number;
+  /** 이 이야기에 열린 활동. 없으면 예전처럼 전부 열린 것으로 본다(model/story-activities). */
+  activities?: StoryActivities;
+};
+
+export type StoryActivityKind = 'reporter' | 'author' | 'robot';
+
+export type StoryActivities = {
+  preReading: boolean;
+  afterReading: StoryActivityKind[];
+};
+
+/** 챕터 보기에 쓰는 장 하나. number는 1부터다. */
+export type StoryChapter = {
+  sceneId: string;
+  number: number;
+  title: string;
 };
 
 export class StoryApiError extends Error {
@@ -57,4 +77,12 @@ export function fetchStoryReportCopy(storyId: string, options?: PublicRequestOpt
 /** GET /v1/stories/{storyId} - 스토리 상세 페이지용으로, 단일 스토리의 카탈로그 메타데이터를 가져온다. */
 export function fetchStoryEntry(storyId: string, options?: PublicRequestOptions): Promise<StoryCatalogEntry> {
   return request(`/v1/stories/${storyId}`, options);
+}
+
+/**
+ * GET /v1/stories/{storyId}/chapters - 챕터 보기용 장 목록. 본문(/content)을 다 받지 않아도 된다.
+ * 인증 없이도 되고, 이야기 단건과 같은 404·402를 준다.
+ */
+export function fetchStoryChapters(storyId: string, options?: PublicRequestOptions): Promise<StoryChapter[]> {
+  return request(`/v1/stories/${encodeURIComponent(storyId)}/chapters`, options);
 }

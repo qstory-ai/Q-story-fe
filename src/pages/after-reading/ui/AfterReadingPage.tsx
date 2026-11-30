@@ -1,0 +1,113 @@
+import { useReducer } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { useNavigate, useParams } from 'react-router-dom';
+
+import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidColor, useKidScale } from '@/shared/ui';
+
+import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
+
+import { activityPath, activityToStart, afterReadingReducer, ctaLabel, initialAfterReadingState, visibleActivities } from '../model/flow';
+import { ACTIVITIES, COPY, activityById } from '../model/script';
+import { ActivityCard } from './activity-card';
+import { PauseOverlay } from './pause-overlay';
+
+/**
+ * 책을 다 읽은 뒤 독후활동으로 넘어가는 화면(피그마 「중-후 이동화면」 1196:7045).
+ * 완료 인사(01) 다음에 활동 고르기(02~05)가 나온다. 시안에 책 제목·표지가 없어 이야기는 화면에 쓰지 않는다.
+ * 이야기 정보는 이 이야기에 열린 활동을 알려고만 받는다. 못 받거나 서버가 정해 주지 않았으면 세 활동을 다 보여 준다.
+ */
+export function AfterReadingPage() {
+  const { storyId } = useParams<{ storyId: string }>();
+  const navigate = useNavigate();
+  const { k } = useKidScale();
+  const [state, dispatch] = useReducer(afterReadingReducer, initialAfterReadingState);
+
+  const goLibrary = () => navigate('/library');
+  const picking = state.step === 'pick';
+  const allowed = afterReadingKinds(useStoryEntryQuietly(storyId));
+  const activities = visibleActivities(ACTIVITIES, allowed);
+  const target = activityToStart(state, allowed);
+  // 고른 뒤에 목록이 도착해 그 활동이 닫힌 것으로 드러나면 바탕색도 되돌린다.
+  const selected = state.selected && (!allowed || allowed.includes(state.selected)) ? activityById(state.selected) : null;
+
+  const onCta = () => {
+    if (!picking) {
+      dispatch({ type: 'openPicker' });
+      return;
+    }
+    // 주소에 이야기 id가 없거나 열린 활동이 없으면 갈 곳이 없다. 서재로 돌려보낸다.
+    if (!storyId || !target) {
+      goLibrary();
+      return;
+    }
+    navigate(activityPath(storyId, target));
+  };
+
+  return (
+    <KidScope style={[styles.root, { backgroundColor: selected ? selected.tint : kidColor.purple100 }]}>
+      {picking ? null : (
+        <Image source={{ uri: kidAsset('after-reading/done-bg.png') }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      )}
+
+      <View style={[styles.column, { paddingTop: k(92), paddingBottom: k(90) }]}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { fontSize: k(56), lineHeight: k(84), letterSpacing: k(-1.12), paddingHorizontal: k(200) }]}
+        >
+          {picking ? COPY.pickTitle : COPY.doneTitle}
+        </Text>
+
+        {picking ? (
+          <>
+            <Text style={[styles.subtitle, { marginTop: k(8), fontSize: k(26), lineHeight: k(39), letterSpacing: k(-0.52) }]}>
+              {COPY.pickSubtitle}
+            </Text>
+            <View style={[styles.cards, { marginTop: k(40), paddingHorizontal: k(90), gap: k(41) }]}>
+              {activities.map((activity) => (
+                <ActivityCard
+                  key={activity.id}
+                  activity={activity}
+                  selected={selected?.id === activity.id}
+                  onPress={() => dispatch({ type: 'select', id: activity.id })}
+                />
+              ))}
+            </View>
+          </>
+        ) : (
+          <View style={{ marginTop: k(24), width: k(640), height: k(640) }}>
+            <Image
+              source={{ uri: kidAsset('after-reading/qdori-shadow.svg') }}
+              style={{ position: 'absolute', left: k(176), top: k(436), width: k(287.656), height: k(158.092) }}
+            />
+            <Image
+              source={{ uri: kidAsset('after-reading/qdori-celebrate.png') }}
+              style={styles.fill}
+              resizeMode="cover"
+              accessibilityLabel={KID_BUDDY_NAME}
+            />
+          </View>
+        )}
+
+        <View style={[styles.spacer, { minHeight: k(24) }]} />
+        <KidCtaButton label={ctaLabel(state, allowed)} onPress={onCta} />
+      </View>
+
+      <KidTopBar
+        left={<KidCircleButton icon="home" label="서재로 가기" onPress={goLibrary} />}
+        right={<KidCircleButton icon="pause" label="일시정지" onPress={() => dispatch({ type: 'pause' })} />}
+      />
+
+      {state.paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={goLibrary} /> : null}
+    </KidScope>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, overflow: 'hidden' },
+  column: { flex: 1, alignItems: 'center' },
+  title: { fontWeight: '800', textAlign: 'center', color: kidColor.neutral900 },
+  subtitle: { fontWeight: '700', textAlign: 'center', color: kidColor.neutral900 },
+  cards: { width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch' },
+  spacer: { flex: 1 },
+  fill: { width: '100%', height: '100%' },
+});

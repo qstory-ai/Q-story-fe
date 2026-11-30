@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Icon, storybookTheme } from '@/shared/ui';
+import { Icon, KID_BUDDY_NAME, KidChoiceButton, KidMicButton, kidColor, storybookTheme, useKidScale } from '@/shared/ui';
 
 import { countdownSeconds, createAutoConfirm } from '../lib/auto-confirm';
 import { AUTO_CONFIRM_MS } from '../lib/constants';
 import { punctuateChildQuestion } from '../lib/question-punctuation';
 import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
 import type { UseDialogue } from '../model/use-dialogue';
-import { QuestionSpace, type QuestionMenuAction, type QuestionMicState } from './question-space';
+import { BuddyChatWindow, BuddyOverlay, BuddyQuestionCard, type BuddyMessage } from './question-space';
 
 /**
- * Q-31 그레텔 대화 패널. 삽화를 가리지 않도록 화면 아래에만 붙는다 - 아이 말하기·그레텔 답·도움·
- * 행동 확인이 모두 이 패널 하나에서 이어진다. 버튼 묶음은 dialogue.phase 하나로 정해지고,
- * 어느 단계에서든 "이야기 계속 듣기"로 이야기에 돌아갈 수 있다(패널이 막혀 못 돌아가는 일이 없게).
+ * Q-31 대화 패널(피그마 「수정안」 독서 중 - 큐돌이 질문 카드와 대화창).
+ * 아이가 아직 한마디도 안 했으면 질문 카드(큐돌이 그림 + 한 줄 말)를, 그 뒤로는 대화창을 보여 준다.
+ * 버튼 묶음은 dialogue.phase 하나로 정해지고, 어느 단계에서든 [이어보기]로 이야기에 돌아갈 수 있다.
+ * 화면 이름은 큐돌이로 통일한다. 대화 상대의 말과 목소리는 서버가 정한 캐릭터 그대로다.
  */
 export function DialoguePanel({
   dialogue,
@@ -25,7 +26,8 @@ export function DialoguePanel({
   /** 예전 아래 패널이 그림 높이를 맞추던 값. 이제 화면 전체를 쓰므로 열릴 때 0을 알린다. */
   onHeightChange?: (height: number) => void;
 }) {
-  const { open, turns, phase, character } = dialogue;
+  const { open, turns, phase } = dialogue;
+  const { k } = useKidScale();
 
   useEffect(() => {
     if (open && !hidden) onHeightChange?.(0);
@@ -35,63 +37,128 @@ export function DialoguePanel({
 
   const continueStory = () => void dialogue.close('CONTINUE');
 
-  // 화면에는 마지막 그레텔 말과, 그 뒤에 아이가 한 말만 말풍선으로 보인다(피그마 질문 화면).
-  const lastCharacterIndex = turns.map((turn) => turn.role).lastIndexOf('CHARACTER');
-  const lastCharacter = lastCharacterIndex >= 0 ? turns[lastCharacterIndex] : null;
-  const lastTurn = turns[turns.length - 1];
-  const childAfter = lastTurn?.role === 'CHILD' && turns.length - 1 > lastCharacterIndex ? lastTurn.text : '';
-
   const recording = phase === 'recording';
   const busy = phase === 'thinking' || phase === 'transcribing';
   const childTurn = phase === 'ready' || phase === 'error' || phase === 'speaking';
-  const mic: QuestionMicState = recording
-    ? 'recording'
-    : busy
-      ? 'disabled'
-      : childTurn && !(phase === 'speaking' && dialogue.proposalLabel)
-        ? 'idle'
-        : 'hidden';
+  const canTalk = childTurn && !(phase === 'speaking' && dialogue.proposalLabel);
+  const childHasSpoken = turns.some((turn) => turn.role === 'CHILD');
+  const lastCharacterIndex = turns.map((turn) => turn.role).lastIndexOf('CHARACTER');
+  const lastCharacter = lastCharacterIndex >= 0 ? turns[lastCharacterIndex] : null;
 
-  const childText = recording
-    ? ''
-    : phase === 'confirm'
-      ? punctuateChildQuestion(dialogue.draft)
-      : childAfter;
-  const childPending = recording ? dialogue.livePartial || dialogue.listenPrompt : phase === 'transcribing' && !childText ? '…' : '';
+  const speakButton = (
+    <KidChoiceButton label="말하기" icon="choice-speak" disabled={busy} onPress={() => void dialogue.startTalking()} />
+  );
+  const continueButton = <KidChoiceButton label="이어보기" icon="choice-continue" tone="orange" onPress={continueStory} />;
+  const stopButton = <KidChoiceButton label="그만하기" icon="choice-stop" tone="orange" onPress={dialogue.cancelInput} />;
+  const errorRow =
+    dialogue.errorMessage && (phase === 'error' || phase === 'typing') ? (
+      <View style={panel.errorRow} accessibilityRole="alert">
+        <Icon name="alert" size={18} color={storybookTheme.color.error} />
+        <Text style={panel.error}>{dialogue.errorMessage}</Text>
+      </View>
+    ) : null;
 
-  const menuActions: QuestionMenuAction[] = [
-    { key: 'continue', label: '이야기 계속 듣기', onPress: continueStory },
-    ...(childTurn || phase === 'offer-help' ? [{ key: 'type', label: '글로 쓰기', onPress: dialogue.startTyping }] : []),
-    ...(dialogue.canAskHelp && childTurn ? [{ key: 'help', label: '도와줘', onPress: () => void dialogue.askHelp() }] : []),
-  ];
+  // 글로 쓰기 · 도와줘 - 카드에서는 버튼 줄 끝에, 대화창에서는 머리 오른쪽에 둔다.
+  const headerActions = (
+    <>
+      {childTurn || phase === 'offer-help' ? <HeaderLink label="글로 쓰기" onPress={dialogue.startTyping} /> : null}
+      {dialogue.canAskHelp && childTurn ? <HeaderLink label="도와줘!" onPress={() => void dialogue.askHelp()} /> : null}
+    </>
+  );
+
+  // 아이가 말하기 전 - 질문 카드. 듣는 중에는 카드 글이 받아 적는 말로 바뀌고 아래에 큰 마이크가 뜬다.
+  if (!childHasSpoken && (canTalk || recording)) {
+    return (
+      <BuddyOverlay label={`${KID_BUDDY_NAME}와 이야기하기`}>
+        <BuddyQuestionCard
+          eyebrow={lastCharacter ? undefined : `${KID_BUDDY_NAME}에게 뭐든 물어봐!`}
+          text={recording ? dialogue.livePartial || dialogue.listenPrompt : (lastCharacter?.text ?? '뭐가 궁금해?')}
+          actions={
+            recording ? (
+              stopButton
+            ) : (
+              <>
+                {speakButton}
+                {continueButton}
+                {headerActions}
+                {errorRow}
+                <PhaseControls dialogue={dialogue} onContinue={continueStory} />
+              </>
+            )
+          }
+          footer={recording ? <KidMicButton listening onPress={dialogue.stopTalking} /> : undefined}
+        />
+      </BuddyOverlay>
+    );
+  }
+
+  const messages: BuddyMessage[] = turns.map((turn, index) => ({
+    key: `turn-${index}`,
+    role: turn.role === 'CHILD' ? 'me' : 'buddy',
+    text: turn.text,
+  }));
+  if (recording) {
+    messages.push({
+      key: 'live',
+      role: 'me',
+      text: dialogue.livePartial,
+      pendingLabel: dialogue.livePartial ? '듣고 있어요…' : dialogue.listenPrompt,
+    });
+  } else if (phase === 'confirm') {
+    messages.push({ key: 'draft', role: 'me', text: punctuateChildQuestion(dialogue.draft) });
+  } else if (phase === 'transcribing') {
+    messages.push({ key: 'transcribing', role: 'me', text: '', pendingLabel: '받아 적는 중…' });
+  }
+  if (phase === 'thinking') messages.push({ key: 'thinking', role: 'buddy', text: '', thinking: true });
 
   return (
-    <QuestionSpace
-      characterName={character.displayName}
-      avatarUri={character.avatarImageUri}
-      bubbleText={lastCharacter?.text ?? dialogue.listenPrompt}
-      bubbleDim={phase === 'thinking'}
-      onReplay={lastCharacter && (phase === 'ready' || phase === 'error') ? () => void dialogue.replayLastLine() : undefined}
-      replayAccent={phase === 'ready'}
-      childText={childText}
-      childPending={childPending}
-      childListening={recording}
-      meterPercent={dialogue.meterPercent}
-      thinking={phase === 'thinking'}
-      mic={mic}
-      onMicPress={() => void dialogue.startTalking()}
-      onCancel={dialogue.cancelInput}
-      onDone={dialogue.stopTalking}
-      menuActions={menuActions}
+    <BuddyOverlay label={`${KID_BUDDY_NAME}와 이야기하기`}>
+      <BuddyChatWindow
+        subtitle="궁금한 건 언제든 물어봐!"
+        messages={messages}
+        headerActions={headerActions}
+        extras={
+          <>
+            {errorRow}
+            {!recording && !busy && <PhaseControls dialogue={dialogue} onContinue={continueStory} />}
+          </>
+        }
+        footer={
+          recording ? (
+            <>
+              <KidMicButton listening size={76.645} onPress={dialogue.stopTalking} />
+              <Text style={[panel.listenHint, { fontSize: k(26), lineHeight: k(38), letterSpacing: k(-0.52) }]}>
+                다 말하면 한 번 더 눌러줘
+              </Text>
+              {stopButton}
+            </>
+          ) : (
+            <>
+              {canTalk || busy ? speakButton : null}
+              {continueButton}
+            </>
+          )
+        }
+      />
+    </BuddyOverlay>
+  );
+}
+
+/** 대화창 머리 오른쪽 작은 버튼. */
+function HeaderLink({ label, onPress }: { label: string; onPress: () => void }) {
+  const { k, border } = useKidScale();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        panel.headerLink,
+        { minHeight: k(61), paddingHorizontal: k(24), borderWidth: border(3) },
+        pressed && panel.chipPressed,
+      ]}
     >
-      {dialogue.errorMessage && (phase === 'error' || phase === 'typing') && (
-        <View style={panel.errorRow} accessibilityRole="alert">
-          <Icon name="alert" size={18} color={storybookTheme.color.error} />
-          <Text style={panel.error}>{dialogue.errorMessage}</Text>
-        </View>
-      )}
-      {!recording && !busy && <PhaseControls dialogue={dialogue} onContinue={continueStory} />}
-    </QuestionSpace>
+      <Text style={[panel.headerLinkText, { fontSize: k(26), lineHeight: k(39), letterSpacing: k(-0.52) }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -109,9 +176,9 @@ function PhaseControls({ dialogue, onContinue }: { dialogue: UseDialogue; onCont
         <TextInput
           value={dialogue.draft}
           onChangeText={dialogue.setDraft}
-          placeholder="그레텔에게 하고 싶은 말"
+          placeholder={`${KID_BUDDY_NAME}에게 하고 싶은 말`}
           placeholderTextColor={storybookTheme.color.onCardMuted}
-          accessibilityLabel="그레텔에게 할 말을 써 주세요"
+          accessibilityLabel={`${KID_BUDDY_NAME}에게 할 말을 써 주세요`}
           maxLength={160}
           autoFocus
           returnKeyType="send"
@@ -252,7 +319,7 @@ function ConfirmControls({ dialogue }: { dialogue: UseDialogue }) {
         {counting ? (
           <View style={panel.countdownRow}>
             <Text style={[panel.status, scaledText(panel.status, textScale)]} accessibilityLiveRegion="polite">
-              {secondsLeft}초 뒤에 {dialogue.characterName}에게 보낼게
+              {secondsLeft}초 뒤에 {KID_BUDDY_NAME}에게 보낼게
             </Text>
             <View style={panel.countdownTrack}>
               <View style={[panel.countdownFill, { width: `${(remainingMs / AUTO_CONFIRM_MS) * 100}%` }]} />
@@ -291,39 +358,14 @@ function Chip({
 }: {
   label: string;
   onPress: () => void;
-  /** 단계의 주 버튼 - 크기는 다른 버튼과 같고 색만 강조한다. */
+  /** 단계의 주 버튼 - 보라. 나머지는 흰 바탕에 연보라 테두리. */
   primary?: boolean;
   disabled?: boolean;
 }) {
-  const textScale = useReaderTextScale();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        panel.chip,
-        primary && panel.chipPrimary,
-        disabled && panel.chipDisabled,
-        pressed && panel.chipPressed,
-      ]}
-    >
-      <Text
-        style={[
-          panel.chipText,
-          primary && panel.chipTextPrimary,
-          scaledText(primary ? panel.chipTextPrimary : panel.chipText, textScale),
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
+  return <KidChoiceButton label={label} tone={primary ? 'purple' : 'white'} disabled={disabled} onPress={onPress} />;
 }
 
-
-/** 하늘색 「그레텔의 공간」 위 단계 버튼 - 흰 알약 버튼, 주 버튼은 보라. */
+/** 대화창 안 단계 버튼 둘레의 작은 글과 입력칸. */
 const INK = '#2a1f45';
 const MUTED = '#6b6178';
 
@@ -367,21 +409,15 @@ const panel = StyleSheet.create({
     color: INK,
     fontSize: 20,
   },
-  // 한 줄 버튼은 높이·글자 크기를 모두 같게 - 주 버튼은 색으로만 구분한다(10/25 PM).
-  chip: {
-    minHeight: 56,
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: '#e8e2ee',
-    backgroundColor: '#ffffff',
-  },
-  chipPrimary: { backgroundColor: '#7550d3', borderColor: '#7550d3' },
-  chipDisabled: { opacity: 0.5 },
   chipPressed: { opacity: 0.8 },
-  chipText: { color: INK, fontSize: 18, fontWeight: '700' },
-  chipTextPrimary: { color: '#ffffff', fontSize: 18, fontWeight: '700' },
+  listenHint: { fontWeight: '700', color: kidColor.neutral700 },
+  headerLink: {
+    justifyContent: 'center',
+    borderRadius: 999,
+    borderColor: kidColor.purple200,
+    backgroundColor: kidColor.white,
+  },
+  headerLinkText: { fontWeight: '800', color: kidColor.purple500 },
   proxyRow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   proxyBox: {
     width: 20,

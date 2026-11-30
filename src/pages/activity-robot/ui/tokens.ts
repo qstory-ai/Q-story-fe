@@ -1,4 +1,4 @@
-import { kidAsset, kidColor } from '@/shared/ui';
+import { kidAsset, kidCardShadow } from '@/shared/ui';
 
 /** 공통 색에 없는 시안 색 */
 export const robotColor = {
@@ -16,7 +16,6 @@ export const robotColor = {
   yellow800: '#967415',
   pink100: '#ffe0e8',
   pink500: '#ff6685',
-  dim: '#27222d',
 } as const;
 
 export const robotAsset = (name: string) => kidAsset(`activity-robot/${name}`);
@@ -32,4 +31,4 @@ export const kidType = (k: Scale, size: number, lineHeight = 1.5) => ({
   letterSpacing: k(size * -0.02),
 });
 
-export const hardShadow = (k: Scale) => ({ boxShadow: `0px ${k(10)}px 0px ${kidColor.hardShadow}` }) as never;
+export const hardShadow = kidCardShadow;

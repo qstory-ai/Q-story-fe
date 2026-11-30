@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { KID_BUDDY_NAME, KidCtaButton, KidMicButton, kidAsset, kidColor, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidCtaButton, KidMicButton, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 /**
  * 독서 전 활동 장면(피그마 「수정안」 독서 전01~10, 1189:2373 등).
@@ -240,7 +240,7 @@ export function DoneSparkles() {
 export function PauseOverlay({ children }: { children: ReactNode }) {
   const { k } = useKidScale();
   return (
-    <View style={[fill, styles.pause, { gap: k(48), padding: k(40) }]} accessibilityViewIsModal>
+    <View style={[fill, styles.pause, { gap: k(32), padding: k(40) }]} accessibilityViewIsModal>
       {children}
     </View>
   );
@@ -268,5 +268,5 @@ const styles = StyleSheet.create({
   micSlot: { alignItems: 'center', justifyContent: 'center' },
   micHint: { position: 'absolute', fontWeight: '700', color: kidColor.neutral900, textAlign: 'center' },
   closingScene: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  pause: { zIndex: 60, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(39, 34, 45, 0.6)' },
+  pause: kidPauseOverlayStyle,
 });

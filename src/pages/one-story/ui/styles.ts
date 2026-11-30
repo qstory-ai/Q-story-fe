@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { storybookTheme } from '@/shared/ui';
+import { modalBackdropStyle, storybookTheme } from '@/shared/ui';
 
 // reader-card UI 전체가 공유하는 하나의 스타일시트. 컴포넌트별로 분리하지 않고 여기 한곳에
 // 모아둔다: 많은 키(contentGroup/questionEyebrow 등)가 여러 패널에서 재사용되고 있어, 나누면
@@ -766,7 +766,7 @@ export const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: storybookTheme.color.imageScrim,
+    ...modalBackdropStyle,
     zIndex: storybookTheme.zIndex.overlay - 1,
     opacity: 1,
     transitionProperty: 'opacity',

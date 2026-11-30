@@ -1,5 +1,5 @@
 import { primitives as p } from './design-tokens';
-import { alpha, radius as r, rawExtensions, semanticColors, space } from './tokens';
+import { alpha, overlay, radius as r, rawExtensions, semanticColors, shadow, space } from './tokens';
 
 const L = semanticColors.light;
 const D = semanticColors.dark;
@@ -109,7 +109,7 @@ export const storybookTheme = {
      */
     goldText: L.text.interactive.selected,
     /** 모달 뒤 배경 딤 처리. */
-    scrim: 'rgba(15, 8, 25, 0.72)',
+    scrim: overlay.backdrop,
     /** 모달 카드처럼 배경이 완전히 비쳐 보이면 안 되는 서피스용. 콘솔 세계에서는 순백. */
     surfaceCardOpaque: L.bg.primary,
     /** 입력창/체크박스 박스처럼 항상 순수한 흰색이어야 하는 서피스. */
@@ -281,13 +281,8 @@ export const storybookTheme = {
       shadowRadius: 30,
       shadowOffset: { width: 0, height: 14 },
     },
-    /** 모달 카드 - low/high보다 진하다. */
-    modal: {
-      shadowColor: INK,
-      shadowOpacity: 0.22,
-      shadowRadius: 40,
-      shadowOffset: { width: 0, height: 18 },
-    },
+    /** 일반 모달 표면과 같은 elevation 5의 호환 별칭. */
+    modal: shadow(5),
   },
   /** 4px 배수 스페이싱 스케일. */
   spacing: {

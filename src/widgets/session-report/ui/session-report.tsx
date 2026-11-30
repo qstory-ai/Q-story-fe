@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { Icon, storybookTheme } from '@/shared/ui';
+import { Icon, modalBackdropStyle, modalSurfaceStyle, storybookTheme } from '@/shared/ui';
 import type { QuestionOutcome } from '@/entities/report';
 import type { PlayTurn } from '@/entities/play-session';
 import type { StoryRuntimePackage } from '@/entities/story';
@@ -932,7 +932,7 @@ const sr = StyleSheet.create({
     top: 0,
     bottom: 0,
     zIndex: storybookTheme.zIndex.overlay,
-    backgroundColor: storybookTheme.color.scrim,
+    ...modalBackdropStyle,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
@@ -942,10 +942,8 @@ const sr = StyleSheet.create({
     width: '100%',
     maxWidth: 760,
     maxHeight: '90%',
-    borderRadius: 24,
-    backgroundColor: storybookTheme.color.surfaceWhite,
+    ...modalSurfaceStyle,
     overflow: 'hidden',
-    ...storybookTheme.elevation.modal,
   },
   sheetNarrow: { maxHeight: '92%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   sheetHeader: {

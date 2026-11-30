@@ -1,7 +1,7 @@
 import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { KID_BUDDY_NAME, KidBuddyImage, KidIcon, KidScope, kidColor, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidBuddyImage, KidIcon, KidScope, kidColor, kidModalSurface, modalBackdropStyle, useKidScale } from '@/shared/ui';
 
 import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
 
@@ -54,13 +54,11 @@ export function BuddyQuestionCard({
           styles.card,
           {
             width: cardWidth,
-            borderRadius: k(48),
-            borderWidth: border(6),
+            ...kidModalSurface(k, border),
             paddingHorizontal: k(56),
             paddingVertical: k(44),
             gap: k(12),
-            boxShadow: `0px ${k(10)}px 0px ${kidColor.hardShadow}`,
-          } as never,
+          },
           dim && styles.dimmed,
         ]}
       >
@@ -192,10 +190,8 @@ export function BuddyChatWindow({
           {
             width: windowWidth,
             height: windowHeight,
-            borderRadius: k(48),
-            borderWidth: border(6),
-            boxShadow: `0px ${k(10)}px 0px ${kidColor.hardShadow}`,
-          } as never,
+            ...kidModalSurface(k, border),
+          },
         ]}
       >
         <View style={[styles.header, { gap: k(20), paddingHorizontal: k(40), paddingVertical: k(22) }]}>
@@ -235,10 +231,10 @@ export function BuddyChatWindow({
 
 const styles = StyleSheet.create({
   root: { ...fill, zIndex: 40 },
-  dim: { ...fill, backgroundColor: 'rgba(39, 34, 45, 0.25)' },
+  dim: { ...fill, ...modalBackdropStyle },
   dimmed: { opacity: 0.7 },
   cardLayer: { ...fill, alignItems: 'center' },
-  card: { alignItems: 'center', backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
+  card: { alignItems: 'center' },
   eyebrow: { fontWeight: '700', color: kidColor.purple500, textAlign: 'center' },
   cardBody: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
   cardBodyStacked: { flexDirection: 'column' },
@@ -246,7 +242,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
   cardFooter: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   windowLayer: { ...fill, alignItems: 'center', justifyContent: 'center' },
-  window: { overflow: 'hidden', backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
+  window: { overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', backgroundColor: kidColor.purple50 },
   headerTitle: { flex: 1 },
   headerActions: { flexDirection: 'row', alignItems: 'center' },

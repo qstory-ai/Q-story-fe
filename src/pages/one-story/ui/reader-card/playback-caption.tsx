@@ -80,7 +80,7 @@ export function PlaybackCaption({ runtime, dialogue }: { runtime: OneStoryRuntim
           />
           <Text style={[styles.playbackSpeaker, scaledText(flat(styles.playbackSpeaker), textScale)]}>
             {isBranchPlaybackState
-              ? branchCaptionSpeaker?.displayName ?? '그레텔'
+              ? branchCaptionSpeaker?.displayName ?? '큐돌이'
               : captionSpeaker?.displayName ?? '이야기꾼'}
           </Text>
         </View>

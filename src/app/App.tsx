@@ -52,6 +52,11 @@ const StaffScenePage = page(() => import('@/pages/staff'), 'StaffScenePage');
 const TutorHomePage = page(() => import('@/pages/tutor-home'), 'TutorHomePage');
 const TutorStudentsPage = page(() => import('@/pages/tutor-student'), 'TutorStudentsPage');
 const StoryDetailPage = page(() => import('@/pages/story-detail'), 'StoryDetailPage');
+const PreReadingPage = page(() => import('@/pages/pre-reading'), 'PreReadingPage');
+const AfterReadingPage = page(() => import('@/pages/after-reading'), 'AfterReadingPage');
+const ActivityAuthorPage = page(() => import('@/pages/activity-author'), 'ActivityAuthorPage');
+const ActivityRobotPage = page(() => import('@/pages/activity-robot'), 'ActivityRobotPage');
+const ActivityReporterPage = page(() => import('@/pages/activity-reporter'), 'ActivityReporterPage');
 const LibraryPage = page(() => import('@/pages/library'), 'LibraryPage');
 const TutorLibraryPage = page(() => import('@/pages/tutor-library'), 'TutorLibraryPage');
 const TutorLessonsPage = page(() => import('@/pages/tutor-lessons'), 'TutorLessonsPage');
@@ -173,7 +178,12 @@ export function App() {
             <Route path="/staff/:storyId" element={<StaffStoryPage />} />
             <Route path="/staff/:storyId/scenes/:sceneId" element={<StaffScenePage />} />
             <Route path="/stories/:storyId" element={<StoryDetailPage />} />
+            <Route path="/stories/:storyId/before" element={<PreReadingPage />} />
             <Route path="/stories/:storyId/play" element={<StoryPlayerRoute />} />
+            <Route path="/stories/:storyId/after" element={<AfterReadingPage />} />
+            <Route path="/stories/:storyId/activities/author" element={<ActivityAuthorPage />} />
+            <Route path="/stories/:storyId/activities/robot" element={<ActivityRobotPage />} />
+            <Route path="/stories/:storyId/activities/reporter" element={<ActivityReporterPage />} />
             <Route path="/internal/replay" element={<InternalReplayPage />} />
             <Route path="/internal/ui-kit" element={<InternalUiKitPage />} />
             {LEGACY_ROUTE_PATHS.map((path) => (

@@ -101,6 +101,8 @@ const DYNAMIC_ROUTES = [
   // 종합 리포트가 이야기별 전략 표(strategyByFamily)를 읽는 가벼운 경로(entities/story/api/story-api.ts).
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/report-copy$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}$`) },
+  // 책 상세의 장 목록(entities/story/api/story-api.ts fetchStoryChapters).
+  { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/chapters$`) },
   // NEW_CHOICES 실시간 생성 job 폴링(entities/live-branch/api/live-branch-api.ts) - jobId는 UUID.
   { method: 'GET', pattern: new RegExp(`^v1/live-branch/${UUID_SEGMENT}$`) },
   // 그레텔이 제안한 새 계획을 아이가 수락하면 실시간 분기 생성을 큐에 넣는다(같은 파일 enqueueLiveBranch).
@@ -175,6 +177,11 @@ const DYNAMIC_ROUTES = [
   // ---- 아이 프로필(부모)
   { method: 'PATCH', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}$`) },
   { method: 'DELETE', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}$`) },
+  // 아이별 읽기 진행(entities/reading-progress)과 독서 활동 기록(entities/story-activity).
+  { method: 'GET', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/reading-progress$`) },
+  { method: 'PUT', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/reading-progress/${STORY_ID_SEGMENT}$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/story-activities$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/story-activities$`) },
   // ---- 북마크
   { method: 'DELETE', pattern: new RegExp(`^v1/me/bookmarks/${STORY_ID_SEGMENT}$`) },
   // ---- 인앱 알림

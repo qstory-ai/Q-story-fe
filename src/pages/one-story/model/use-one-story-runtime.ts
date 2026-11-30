@@ -27,6 +27,7 @@ import { narrationUtteranceSlug, type StoryRuntimePackage } from '@/entities/sto
 import { useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { recordStoryCompletion } from '@/entities/story-completion';
+import { readingProgressReport, readingProgressSyncChildId, useReadingProgressSync } from '@/entities/reading-progress';
 import {
   TurnRecorder,
   appendPlaySessionTurns,
@@ -425,6 +426,22 @@ export function useOneStoryRuntime(
       persistCurrentProgress();
     }
   }, [authState.status, persistCurrentProgress, runtimeState]);
+
+  // 보호자가 고른 아이로 집에서 읽는 회차는 서버에도 진행을 남긴다. 다른 기기의 서재와 챕터 보기가 이걸 본다.
+  // 반 수업 · 체험 모드 · 선생님 세션 · /demo는 뺀다. 장면이나 완독 여부가 바뀔 때만 보내고 실패는 넘긴다.
+  useReadingProgressSync({
+    token: turnToken,
+    childId: readingProgressSyncChildId({
+      role: authState.status === 'authenticated' ? authState.user.role : null,
+      childId: conversationAttribution.childId,
+      lessonId,
+      tutorStudentId,
+      kiosk: Boolean(kiosk),
+      demo: entrySource === 'demo',
+    }),
+    storyId: storyManifest.storyId,
+    report: readingProgressReport(runtimeState),
+  });
 
   useEffect(() => {
     if (runtimeState.status !== 'playing-fixed') return;

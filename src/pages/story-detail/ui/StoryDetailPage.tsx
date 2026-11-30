@@ -1,46 +1,53 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useNavigate, useParams } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, ErrorState, Icon, LoadingState, Pill, radius, SafeAreaView, semanticColors, shadow, space, storybookTheme } from '@/shared/ui';
-import { fetchStoryEntry, type StoryCatalogEntry } from '@/entities/story';
+import { ErrorState, KidCtaButton, KidScope, LoadingState, kidAsset, kidColor, useKidScale } from '@/shared/ui';
+import { fetchStoryChapters, fetchStoryEntry, hasPreReading, loadStoryPackage, orderedChapters, type StoryCatalogEntry } from '@/entities/story';
 import { messageForError } from '@/shared/api';
 import { useBackOr, withParticle, primeResponseAudio } from '@/shared/lib';
-import { dashboardNavItems, libraryPathFor, useAuth } from '@/entities/auth';
-import { useBookmarks } from '@/entities/bookmark';
+import { libraryPathFor, useAuth } from '@/entities/auth';
+import { loadLocalStoryProgress, progressForSelectedChild } from '@/entities/analytics';
 import { useChildren } from '@/entities/child';
+import { chapterPosition, readingProgressFor, useChildReadingProgress } from '@/entities/reading-progress';
 import { ChildPickerModal } from '@/features/child-selector';
 import { ClassLessonStartModal } from '@/features/class-lesson-start';
 import { storyPlayPath } from '@/features/story-library';
+
+import { chapterRows, keywordChips, splitColumns, startPath, type ChapterRow } from '../model/chapter-status';
 
 type LoadState =
   | { requestKey: string; status: 'loading' }
   | { requestKey: string; status: 'ready'; story: StoryCatalogEntry }
   | { requestKey: string; status: 'error'; message: string };
 
-// 이 폭부터 표지+정보 카드를 나란히 배치한다 - 사이드바 셸 없이 뷰포트 전체 폭을 받으므로
-// AppNavShell의 WIDE_BREAKPOINT(860)와는 별개 값.
-const WIDE_BREAKPOINT = 760;
+type DetailTab = 'info' | 'chapters';
+type Scenes = ReadonlyArray<{ id: string; title: string; number?: number }>;
+
+const NEUTRAL_100 = '#f3f0f7';
+const NEUTRAL_300 = '#d6cedf';
+const NEUTRAL_600 = '#766b80';
 
 /**
- * 서재와 플레이어 사이의 이야기 상세. GET /v1/stories/{storyId}가 익명 접근을 지원하므로 로그인을
- * 강제하지 않는 공개 카탈로그 뷰다.
+ * 책 상세(피그마 「수정안」 서재 02 1188:1811 기본 정보 · 서재 03/04 1188:1847, 1188:1958 챕터 보기).
+ * 표지를 흐리게 깐 바탕 위에 탭 달린 흰 카드 하나와 [이야기 시작하기]가 있다.
+ * GET /v1/stories/{storyId}가 익명도 받으므로 로그인을 강제하지 않는다.
+ * 시작하면 독서 전 활동(/stories/:id/before)을 거쳐 플레이어로 간다. 서버가 이 이야기에 독서 전 활동이 없다고 하면 바로 플레이어로 간다.
  */
 export function StoryDetailPage() {
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const { state } = useAuth();
   const goBack = useBackOr(state.status === 'authenticated' ? libraryPathFor(state.user) : '/');
-  const { width } = useWindowDimensions();
-  const isWide = width >= WIDE_BREAKPOINT;
-  const bookmarks = useBookmarks();
-  const { children } = useChildren();
+  const { k, border } = useKidScale();
+  const { width, height } = useWindowDimensions();
+  const t = (px: number) => Math.max(13, k(px));
+  const { children, selectedChild } = useChildren();
   const [attempt, setAttempt] = useState(0);
   const requestKey = `${storyId ?? ''}:${attempt}`;
   const [load, setLoad] = useState<LoadState>({ requestKey, status: 'loading' });
-  const [bookmarkPending, setBookmarkPending] = useState(false);
-  const [bookmarkError, setBookmarkError] = useState<string | null>(null);
+  const [tab, setTab] = useState<DetailTab>('info');
+  const [scenes, setScenes] = useState<{ storyId: string; list: Scenes } | null>(null);
   const [childPickerOpen, setChildPickerOpen] = useState(false);
   const [classPickerOpen, setClassPickerOpen] = useState(false);
 
@@ -52,7 +59,7 @@ export function StoryDetailPage() {
 
   const authReady = state.status !== 'loading';
   useEffect(() => {
-    // 로그인 확인이 끝난 뒤에 불러온다 - 확인 중에 익명으로 먼저 불러 이용권 이야기가 막히지 않게(Q-33).
+    // 로그인 확인이 끝난 뒤에 불러온다. 확인 중에 익명으로 먼저 불러 이용권 이야기가 막히지 않게(Q-33).
     if (!storyId || !authReady) return;
     let cancelled = false;
     fetchStoryEntry(storyId)
@@ -72,260 +79,341 @@ export function StoryDetailPage() {
     };
   }, [storyId, requestKey, authReady]);
 
+  // 장 목록은 챕터 보기 탭을 처음 열 때 가져온다. 가벼운 장 목록 API를 먼저 부른다.
+  // 서버에 아직 없거나 비어 있으면 예전처럼 이야기 본문에서 꺼낸다(플레이어와 같은 캐시를 쓴다).
+  useEffect(() => {
+    if (tab !== 'chapters' || !storyId || !authReady) return;
+    let cancelled = false;
+    fetchStoryChapters(storyId)
+      .then((chapters): Scenes => {
+        const list = orderedChapters(chapters).map((chapter) => ({ id: chapter.sceneId, title: chapter.title, number: chapter.number }));
+        if (list.length === 0) throw new Error('장 목록이 비어 있다');
+        return list;
+      })
+      .catch(
+        (): Promise<Scenes> =>
+          loadStoryPackage(storyId).then((pack) => pack.presentation.scenes.map((scene) => ({ id: scene.id, title: scene.title }))),
+      )
+      .then((list) => {
+        if (!cancelled) setScenes({ storyId, list });
+      })
+      .catch(() => {
+        if (!cancelled) setScenes({ storyId, list: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, storyId, authReady]);
+
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
-  const toggleBookmark = useCallback(async () => {
-    if (!storyId) return;
-    if (!isAuthenticated) {
-      navigate(`/login?next=${encodeURIComponent(`/stories/${storyId}`)}`);
-      return;
-    }
-    setBookmarkPending(true);
-    setBookmarkError(null);
-    try {
-      await bookmarks.toggle(storyId);
-    } catch (failure: unknown) {
-      const message = messageForError(failure, '저장 상태를 바꾸지 못했어요.');
-      setBookmarkError(message);
-    } finally {
-      setBookmarkPending(false);
-    }
-  }, [storyId, isAuthenticated, bookmarks, navigate]);
-
   /**
-   * "이야기 시작하기"를 눌렀을 때 다중 프로필 상황이면 명시적으로 고르게 인터럽트한다 -
-   * 홈에서 selectedChild를 바꾸지 않고 시작해 다른 아이 세션으로 잘못 기록되는 걸 막는다.
-   *
-   * 부모: 아이 2+명이면 picker, 0명이면 picker의 등록 CTA, 1명이면 곧바로.
-   * 선생님: 언제나 반을 고르게 한다 - 고른 반으로 수업을 만들고 그 수업으로 시작한다
-   *   (선생님은 반 단위로만 일한다. 반이 하나여도 새 수업 기록이 생기므로 확인을 받는다).
+   * 부모: 아이가 한 명이 아니면 누구와 읽을지 먼저 고른다.
+   * 선생님: 언제나 반을 고르고 그 반의 수업으로 시작한다(독서 전 활동은 거치지 않는다).
    */
-  const startPlay = useCallback((targetStoryId: string) => {
-    // 시작 탭 순간에 응답 오디오를 준비한다(iOS 자동재생 제한).
-    primeResponseAudio();
-    if (isParent && children.length !== 1) {
-      setChildPickerOpen(true);
-      return;
-    }
-    if (isTutor) {
-      setClassPickerOpen(true);
-      return;
-    }
-    // 아이가 한 명이면 그 아이로 기록한다 - 경로에 실어 플레이어가 전역 선택을 그 아이로 맞추게 한다.
-    navigate(storyPlayPath(targetStoryId, { childId: isParent ? children[0]?.id : null }));
-  }, [isParent, isTutor, children, navigate]);
-
-  // 마지막으로 커밋된 로드 이후 storyId/attempt가 바뀌었다 - setState-in-effect 없이
-  // 로딩 중인 것처럼 렌더링한다 (react-hooks/set-state-in-effect 참고).
-  const effectiveLoad: LoadState = load.requestKey === requestKey ? load : { requestKey, status: 'loading' };
-
-  const body = (
-    <>
-        {effectiveLoad.status === 'loading' && <LoadingState label="이야기를 불러오는 중이에요…" />}
-
-        {effectiveLoad.status === 'error' && (
-          <ErrorState message={effectiveLoad.message} onRetry={retry} />
-        )}
-
-        {effectiveLoad.status === 'ready' && (
-          <View style={styles.content}>
-            <View style={[styles.heroCard, isWide && styles.heroCardWide]}>
-              <View style={isWide ? styles.coverFrameWide : styles.coverFrame}>
-                {effectiveLoad.story.coverImageUrl ? (
-                  <Image
-                    source={{ uri: effectiveLoad.story.coverImageUrl }}
-                    resizeMode="cover"
-                    style={styles.cover}
-                    accessibilityLabel={`${effectiveLoad.story.title} 표지 그림`}
-                  />
-                ) : (
-                  <View style={styles.coverFallback}>
-                    <Icon name="book" size={36} color={storybookTheme.color.onContentMuted} />
-                  </View>
-                )}
-              </View>
-              <View style={[styles.infoBody, isWide && styles.infoBodyWide]}>
-                {effectiveLoad.story.category ? <Pill label={effectiveLoad.story.category} /> : null}
-                <Text style={styles.title} accessibilityRole="header">{effectiveLoad.story.title}</Text>
-                {effectiveLoad.story.description ? (
-                  <Text style={styles.description}>{effectiveLoad.story.description}</Text>
-                ) : null}
-                <ActionButton
-                  label="이야기 시작하기"
-                  onPress={() => startPlay(effectiveLoad.story.storyId)}
-                />
-                <View style={styles.secondaryActions}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={bookmarks.isBookmarked(effectiveLoad.story.storyId) ? '저장됨, 누르면 저장 해제' : '저장하기'}
-                    onPress={toggleBookmark}
-                    disabled={bookmarkPending}
-                    style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-                  >
-                    <Icon
-                      name={bookmarks.isBookmarked(effectiveLoad.story.storyId) ? 'check' : 'plus'}
-                      size={16}
-                      color={storybookTheme.color.primary}
-                    />
-                    <Text style={styles.secondaryLabel}>
-                      {bookmarks.isBookmarked(effectiveLoad.story.storyId) ? '저장됨' : '저장하기'}
-                    </Text>
-                  </Pressable>
-                </View>
-                {bookmarkError ? <Text style={styles.actionError}>{bookmarkError}</Text> : null}
-              </View>
-            </View>
-          </View>
-        )}
-
-        {effectiveLoad.status === 'ready' && isParent ? (
-          <ChildPickerModal
-            visible={childPickerOpen}
-            subtitle={`${withParticle(effectiveLoad.story.title, '을/를')} 어떤 아이와 함께 볼까요?`}
-            onClose={() => setChildPickerOpen(false)}
-            onSelected={(child) => {
-              setChildPickerOpen(false);
-              navigate(storyPlayPath(effectiveLoad.story.storyId, { childId: child.id }));
-            }}
-          />
-        ) : null}
-
-        {effectiveLoad.status === 'ready' && tutorToken && tutorId ? (
-          <ClassLessonStartModal
-            visible={classPickerOpen}
-            token={tutorToken}
-            tutorId={tutorId}
-            storyId={effectiveLoad.story.storyId}
-            storyTitle={effectiveLoad.story.title}
-            onClose={() => setClassPickerOpen(false)}
-          />
-        ) : null}
-    </>
+  const preReading = hasPreReading(load.requestKey === requestKey && load.status === 'ready' ? load.story : null);
+  const startPlay = useCallback(
+    (targetStoryId: string) => {
+      // 시작을 누르는 순간 소리를 준비한다(iOS 자동재생 제한).
+      primeResponseAudio();
+      if (isParent && children.length !== 1) {
+        setChildPickerOpen(true);
+        return;
+      }
+      if (isTutor) {
+        setClassPickerOpen(true);
+        return;
+      }
+      navigate(startPath(storyPlayPath(targetStoryId, { childId: isParent ? children[0]?.id : null }), preReading));
+    },
+    [isParent, isTutor, children, navigate, preReading],
   );
 
-  if (state.status === 'authenticated') {
-    return (
-      <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={goBack}>
-        {body}
-      </AppNavShell>
-    );
-  }
+  // 이 기기에 남은 진행이 이 이야기 것이면 장 목록에 어디까지 읽었는지 표시한다.
+  const localPosition = useMemo(() => {
+    const saved = isParent
+      ? progressForSelectedChild(loadLocalStoryProgress(), children.map((child) => child.id), selectedChild?.id)
+      : null;
+    if (!saved || saved.storyId !== storyId) return null;
+    if (saved.state.status === 'complete') return 'complete';
+    return 'sceneId' in saved.state ? String(saved.state.sceneId) : null;
+  }, [isParent, children, selectedChild?.id, storyId]);
+  // 고른 아이의 서버 진행이 있으면 그걸 먼저 쓴다. 못 받으면 null이라 기기 기록 그대로다.
+  const serverProgress = useChildReadingProgress(isParent ? state.token : null, isParent ? (selectedChild?.id ?? null) : null);
+  const position = chapterPosition(readingProgressFor(serverProgress, storyId), localPosition);
+
+  const effectiveLoad: LoadState = load.requestKey === requestKey ? load : { requestKey, status: 'loading' };
+  const story = effectiveLoad.status === 'ready' ? effectiveLoad.story : null;
+  const sceneList = scenes && scenes.storyId === storyId ? scenes.list : null;
+  const author = story?.author?.trim() || null;
+  const keywords = story ? keywordChips(story) : [];
+
+  const cardWidth = Math.min(k(1194), width - 32);
+  const stacked = cardWidth < 560;
+  // 탭을 바꿔도 카드와 버튼 자리가 움직이지 않게 높이를 고정한다(시안 660). 화면이 낮으면 줄이고 안에서 스크롤한다.
+  const cardHeight = Math.max(260, Math.min(k(660), height - k(262) - k(110)));
+
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
-      <Pressable onPress={goBack} accessibilityRole="link" hitSlop={8} style={styles.backLink}>
-        <Text style={styles.backLinkText}>← 처음으로</Text>
-      </Pressable>
-      {body}
-    </SafeAreaView>
+    <KidScope style={styles.root}>
+      {story?.coverImageUrl ? (
+        <Image
+          source={{ uri: story.coverImageUrl }}
+          resizeMode="cover"
+          style={[styles.backdrop, { filter: 'blur(25px)' } as never]}
+          accessibilityElementsHidden
+          aria-hidden
+        />
+      ) : null}
+      <View style={styles.veil} pointerEvents="none" />
+
+      <View style={[styles.head, { height: k(184) }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="뒤로 가기"
+          hitSlop={12}
+          onPress={goBack}
+          style={({ pressed }) => [{ position: 'absolute', left: k(92.4), top: k(93.24) }, pressed && styles.pressed]}
+        >
+          <Image source={{ uri: kidAsset('library/back.svg') }} style={{ width: k(57.77), height: k(49.95) }} resizeMode="contain" />
+        </Pressable>
+        {story ? (
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={[styles.title, { top: k(87.21), left: k(170), right: k(170), fontSize: t(40), lineHeight: t(40) * 1.5 }]}
+          >
+            {story.title}
+          </Text>
+        ) : null}
+      </View>
+
+      {effectiveLoad.status === 'loading' && <LoadingState label="이야기를 불러오는 중이에요…" />}
+      {effectiveLoad.status === 'error' && <ErrorState message={effectiveLoad.message} onRetry={retry} />}
+
+      {story ? (
+        <View style={styles.body}>
+          <View style={{ width: cardWidth }}>
+            <View accessibilityRole="tablist" style={[styles.tabRow, { gap: k(25), paddingRight: k(63), marginBottom: -border(2) }]}>
+              <CardTab label="기본 정보" selected={tab === 'info'} onPress={() => setTab('info')} />
+              <CardTab label="챕터 보기" selected={tab === 'chapters'} onPress={() => setTab('chapters')} />
+              {/* 리뷰는 시안에 탭만 있고 화면이 없다. 자리만 두고 누를 수 없게 한다. */}
+              <CardTab label="리뷰" selected={false} />
+            </View>
+            <View style={[styles.card, { borderRadius: k(48), borderWidth: border(2), height: cardHeight }]}>
+              <ScrollView contentContainerStyle={{ paddingHorizontal: k(61), paddingTop: k(53), paddingBottom: k(64) }}>
+                {tab === 'info' ? (
+                  <View style={[styles.info, { gap: stacked ? k(40) : k(117), paddingLeft: stacked ? 0 : k(10) }, stacked && styles.infoStacked]}>
+                    <View style={[styles.cover, { width: k(415.588), height: k(554.118), borderRadius: k(24) }]}>
+                      {story.coverImageUrl ? (
+                        <Image source={{ uri: story.coverImageUrl }} resizeMode="cover" style={styles.fill} accessibilityLabel={`${story.title} 표지 그림`} />
+                      ) : null}
+                    </View>
+                    <View style={[styles.infoText, { gap: k(53) }]}>
+                      {story.description ? (
+                        <View style={{ gap: k(6) }}>
+                          <Text style={[styles.sectionTitle, { fontSize: t(35), lineHeight: t(35) * 1.7 }]}>어떤 이야기일까?</Text>
+                          <Text style={[styles.sectionBody, { fontSize: t(30), lineHeight: t(30) * 1.5 }]}>{story.description}</Text>
+                        </View>
+                      ) : null}
+                      {author ? (
+                        <View style={{ gap: k(6) }}>
+                          <Text style={[styles.sectionTitle, { fontSize: t(35), lineHeight: t(35) * 1.7 }]}>지은이</Text>
+                          <Text style={[styles.sectionBody, { fontSize: t(30), lineHeight: t(30) * 1.5 }]}>{author}</Text>
+                        </View>
+                      ) : null}
+                      {keywords.length > 0 ? (
+                        <View style={{ gap: k(6) }}>
+                          <Text style={[styles.sectionTitle, { fontSize: t(35), lineHeight: t(35) * 1.7 }]}>키워드</Text>
+                          <View style={[styles.chips, { gap: k(12) }]}>
+                            {keywords.map((keyword) => (
+                              <View key={keyword} style={[styles.chip, { minHeight: k(50), paddingHorizontal: k(24) }]}>
+                                <Text style={[styles.chipText, { fontSize: t(25), lineHeight: t(25) * 1.2 }]}>#{keyword}</Text>
+                              </View>
+                            ))}
+                          </View>
+                        </View>
+                      ) : null}
+                    </View>
+                  </View>
+                ) : sceneList === null ? (
+                  <LoadingState label="이야기를 불러오는 중이에요…" />
+                ) : (
+                  <ChapterList rows={chapterRows(sceneList, position)} stacked={stacked} />
+                )}
+              </ScrollView>
+            </View>
+            <View style={[styles.cta, { marginTop: -k(20) }]}>
+              <KidCtaButton label="이야기 시작하기" onPress={() => startPlay(story.storyId)} />
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      {story && isParent ? (
+        <ChildPickerModal
+          visible={childPickerOpen}
+          subtitle={`${withParticle(story.title, '을/를')} 어떤 아이와 함께 볼까요?`}
+          onClose={() => setChildPickerOpen(false)}
+          onSelected={(child) => {
+            setChildPickerOpen(false);
+            navigate(startPath(storyPlayPath(story.storyId, { childId: child.id }), preReading));
+          }}
+        />
+      ) : null}
+
+      {story && tutorToken && tutorId ? (
+        <ClassLessonStartModal
+          visible={classPickerOpen}
+          token={tutorToken}
+          tutorId={tutorId}
+          storyId={story.storyId}
+          storyTitle={story.title}
+          onClose={() => setClassPickerOpen(false)}
+        />
+      ) : null}
+    </KidScope>
   );
 }
 
+/** 카드 위 탭(167 너비). 고른 탭은 흰 바탕에 보라 테두리로 카드와 이어지고 아래에 보라 막대가 붙는다. */
+function CardTab({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
+  const { k, border } = useKidScale();
+  const t = (px: number) => Math.max(13, k(px));
+  const text = (
+    <Text style={{ fontSize: t(25), lineHeight: t(25) * 1.7, fontWeight: selected ? '800' : '400', color: selected ? kidColor.purple500 : kidColor.neutral700 }}>
+      {label}
+    </Text>
+  );
+  const box = [
+    styles.cardTab,
+    {
+      width: k(166.957),
+      minWidth: 72,
+      height: selected ? k(78) : k(63),
+      borderTopLeftRadius: k(36),
+      borderTopRightRadius: k(36),
+    },
+    selected
+      ? { backgroundColor: kidColor.white, borderColor: kidColor.purple500, borderWidth: border(2), borderBottomWidth: 0, zIndex: 2 }
+      : { backgroundColor: NEUTRAL_100, opacity: 0.8 },
+  ];
+  const bar = selected ? (
+    <View style={{ position: 'absolute', bottom: k(1), width: k(117), height: k(9.818), borderRadius: k(24), backgroundColor: kidColor.purple500 }} />
+  ) : null;
+  if (!onPress) {
+    return (
+      <View style={box} accessibilityElementsHidden aria-hidden>
+        {text}
+      </View>
+    );
+  }
+  return (
+    <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={box}>
+      {text}
+      {bar}
+    </Pressable>
+  );
+}
+
+function ChapterList({ rows, stacked }: { rows: ChapterRow[]; stacked: boolean }) {
+  const { k } = useKidScale();
+  const t = (px: number) => Math.max(13, k(px));
+  if (rows.length === 0) {
+    return (
+      <Text style={{ fontSize: t(25), lineHeight: t(25) * 1.5, fontWeight: '700', color: kidColor.neutral700, textAlign: 'center' }}>
+        장 목록을 불러오지 못했어요.
+      </Text>
+    );
+  }
+  const columns = stacked ? [rows] : splitColumns(rows);
+  return (
+    <View style={[styles.chapterColumns, { gap: k(40) }]}>
+      {columns.map((column, index) => (
+        <View key={index} style={[styles.chapterColumn, { gap: k(12) }]}>
+          {column.map((row) => (
+            <ChapterItem key={row.id} row={row} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const STATUS_LABEL = { done: '다 읽음', current: '이어 읽을 곳', locked: '아직 잠김' } as const;
+
+/** 장 한 줄(515×82, 테두리 2, radius 12). 이어 읽을 장만 연보라 바탕에 보라 테두리다. */
+function ChapterItem({ row }: { row: ChapterRow }) {
+  const { k, border } = useKidScale();
+  const t = (px: number) => Math.max(13, k(px));
+  const current = row.status === 'current';
+  const icon = k(38.3);
+  return (
+    <View
+      accessibilityLabel={`제 ${row.number}장 ${row.title}, ${STATUS_LABEL[row.status]}`}
+      style={[
+        styles.chapterRow,
+        {
+          minHeight: Math.max(44, k(82)),
+          borderRadius: k(12),
+          borderWidth: border(2),
+          paddingLeft: k(20),
+          paddingRight: k(21),
+          borderColor: current ? kidColor.purple500 : NEUTRAL_300,
+          backgroundColor: current ? kidColor.purple100 : kidColor.white,
+        },
+      ]}
+    >
+      <Text style={{ width: k(159), minWidth: 56, fontSize: t(25), lineHeight: t(25) * 1.7, fontWeight: '400', color: NEUTRAL_600 }}>
+        제 {row.number}장
+      </Text>
+      <Text numberOfLines={1} style={{ flex: 1, fontSize: t(25), lineHeight: t(25) * 1.5, fontWeight: '700', color: kidColor.neutral800 }}>
+        {row.title}
+      </Text>
+      <View style={{ width: icon, height: icon }}>
+        {row.status === 'done' ? (
+          <Image source={{ uri: kidAsset('library/chapter-done.svg') }} style={styles.fill} />
+        ) : current ? (
+          <Image source={{ uri: kidAsset('library/chapter-play.svg') }} style={styles.fill} />
+        ) : (
+          <>
+            <Image source={{ uri: kidAsset('library/chapter-lock-ring.svg') }} style={styles.fill} />
+            <Image
+              source={{ uri: kidAsset('library/lock.png') }}
+              style={{ position: 'absolute', left: k(6.02), top: k(5.87), width: k(26.266), height: k(26.266) }}
+            />
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: storybookTheme.color.background,
-  },
-  backLink: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  backLinkText: {
-    color: storybookTheme.color.onContentMuted,
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.medium,
-  },
-  // 보호자 홈 히어로(HomeHeroCard)와 같은 흰 카드 - 좁은 화면은 16:9 표지 위·정보 아래, 넓은 화면은 나란히.
-  content: {
-    flex: 1,
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    gap: 20,
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-  },
-  heroCard: {
-    width: '100%',
-    borderRadius: radius[24],
-    backgroundColor: semanticColors.light.bg.primary,
-    borderWidth: 1,
-    borderColor: semanticColors.light.border.secondary,
-    overflow: 'hidden',
-    ...shadow(2),
-  },
-  // WIDE_BREAKPOINT 이상에서는 표지+정보를 나란히 둔다. stretch로 표지 높이를 옆 정보 높이에 맞춘다.
-  heroCardWide: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-  },
-  coverFrame: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    backgroundColor: storybookTheme.color.coverFallback,
-  },
-  // aspectRatio 없이 폭만 고정해 부모(heroCardWide)의 stretch로 높이가 정해지게 한다.
-  coverFrameWide: {
-    width: 320,
-    flexShrink: 0,
-    alignSelf: 'stretch',
-    backgroundColor: storybookTheme.color.coverFallback,
-  },
-  cover: {
-    width: '100%',
-    height: '100%',
-  },
-  coverFallback: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  infoBody: {
-    padding: space[24],
-    gap: storybookTheme.spacing.ms,
-  },
-  infoBodyWide: {
-    flex: 1,
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    lineHeight: storybookTheme.type.xl * storybookTheme.lineHeight.tight,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onCardTitle,
-  },
-  description: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
-  secondaryActions: {
-    marginTop: 4,
-    flexDirection: 'row',
-    gap: 8,
-    flexWrap: 'wrap',
-  },
-  secondaryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: storybookTheme.radius.pill,
-    borderWidth: 1,
-    borderColor: storybookTheme.color.primary,
-    backgroundColor: 'transparent',
-  },
+  root: { flex: 1, overflow: 'hidden', backgroundColor: '#f1f9ff' },
+  // 흐림 가장자리가 비치지 않게 화면보다 조금 크게 깐다.
+  backdrop: { position: 'absolute', top: -40, left: -40, right: -40, bottom: -40 },
+  veil: { ...fill, backgroundColor: kidColor.white, opacity: 0.5 },
+  fill: { width: '100%', height: '100%' },
   pressed: { opacity: 0.7 },
-  secondaryLabel: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.primary,
-  },
-  actionError: {
-    fontSize: storybookTheme.type.xs,
-    color: storybookTheme.color.error,
-    textAlign: 'center',
-  },
+  head: { alignSelf: 'stretch' },
+  title: { position: 'absolute', textAlign: 'center', fontWeight: '800', color: kidColor.neutral900 },
+  body: { flex: 1, alignItems: 'center' },
+  tabRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'flex-end' },
+  cardTab: { alignItems: 'center', justifyContent: 'center' },
+  card: { overflow: 'hidden', backgroundColor: kidColor.white, borderColor: kidColor.purple500, zIndex: 1 },
+  info: { flexDirection: 'row', alignItems: 'flex-start' },
+  infoStacked: { flexDirection: 'column', alignItems: 'center' },
+  infoText: { flex: 1, alignSelf: 'stretch' },
+  cover: { overflow: 'hidden', backgroundColor: NEUTRAL_100, flexShrink: 0 },
+  sectionTitle: { fontWeight: '700', color: kidColor.neutral900 },
+  sectionBody: { fontWeight: '400', color: kidColor.neutral700 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap' },
+  chip: { alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: kidColor.purple50 },
+  chipText: { fontWeight: '700', color: kidColor.purple500, textAlign: 'center' },
+  chapterColumns: { flexDirection: 'row', alignItems: 'flex-start' },
+  chapterColumn: { flex: 1 },
+  chapterRow: { flexDirection: 'row', alignItems: 'center' },
+  cta: { alignItems: 'center', zIndex: 3 },
 });

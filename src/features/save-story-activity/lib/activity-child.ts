@@ -9,6 +9,7 @@ export function activityChildId(input: {
   requestedChildId?: string | null;
 }): string | null {
   if (!input.isParent) return null;
-  if (input.requestedChildId && input.childIds.includes(input.requestedChildId)) return input.requestedChildId;
+  // 명시한 아이를 찾지 못했다고 다른 아이의 기록으로 바꾸지는 않는다.
+  if (input.requestedChildId) return input.childIds.includes(input.requestedChildId) ? input.requestedChildId : null;
   return input.selectedChildId && input.childIds.includes(input.selectedChildId) ? input.selectedChildId : null;
 }

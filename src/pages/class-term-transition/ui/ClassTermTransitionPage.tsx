@@ -111,7 +111,7 @@ export function ClassTermTransitionPage() {
     };
   }, [token, classId, organizationId, requestKey]);
 
-  const effective: LoadState = load.requestKey === requestKey ? load : { requestKey, status: 'loading' };
+  const effective = useMemo<LoadState>(() => load.requestKey === requestKey ? load : { requestKey, status: 'loading' }, [load, requestKey]);
   const students = useMemo(() => (effective.status === 'ready' ? effective.students : []), [effective]);
   const studentIds = useMemo(() => students.map((student) => student.id), [students]);
   const nameById = useMemo(() => Object.fromEntries(students.map((student) => [student.id, student.name])), [students]);

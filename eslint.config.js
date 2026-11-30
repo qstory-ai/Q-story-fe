@@ -102,7 +102,7 @@ const BOUNDARY_ZONES = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'content/stories/*/generated/*.json'] },
+  { ignores: ['dist', 'node_modules', 'content/stories/*/generated/*.json', '.tmp/**', 'android/**/build/**', 'android/app/src/main/assets/**', 'ios/App/App/public/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

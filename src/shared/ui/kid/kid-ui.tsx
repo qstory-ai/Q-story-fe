@@ -4,6 +4,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GestureResponderEvent, LayoutChangeEvent, ViewProps } from 'react-native';
 
 import { primitives } from '../design-tokens';
+import { minTouchTarget } from '../tokens';
 import { useKidScale } from './use-kid-scale';
 
 /**
@@ -82,7 +83,7 @@ export function KidCircleButton({
   style?: object;
 }) {
   const { k, border } = useKidScale();
-  const box = k(size);
+  const box = Math.max(minTouchTarget, k(size));
   return (
     <Pressable
       accessibilityRole="button"
@@ -239,11 +240,11 @@ const widthTransition = { transitionProperty: 'width', transitionDuration: '280m
 /** 상단 바(화면 x90 · y90). 가운데는 독서 중에만 진행 바를 넣는다. */
 export function KidTopBar({ left, center, right, style }: { left?: ReactNode; center?: ReactNode; right?: ReactNode; style?: object }) {
   const { k } = useKidScale();
-  const slot = { width: k(88), height: k(88) };
+  const slot = { width: Math.max(minTouchTarget, k(88)), height: Math.max(minTouchTarget, k(88)) };
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.topBar, { top: k(90), left: k(90), right: k(90), height: k(88), gap: k(16) }, style]}
+      style={[styles.topBar, { top: k(90), left: k(90), right: k(90), height: slot.height, gap: k(16) }, style]}
     >
       <View style={slot}>{left}</View>
       {center}
@@ -295,7 +296,7 @@ export function KidChoiceButton({
         return [
           styles.row,
           {
-            minHeight: k(72),
+            minHeight: Math.max(minTouchTarget, k(72)),
             borderRadius: k(36),
             borderWidth: border(3),
             borderColor: colors.border,
@@ -352,7 +353,7 @@ export function KidCtaButton({
       style={({ pressed }) => [
         styles.row,
         {
-          height: k(88),
+          minHeight: Math.max(minTouchTarget, k(88)),
           borderRadius: 999,
           backgroundColor: speaker ? kidColor.orange500 : kidColor.purple500,
           paddingLeft: k(speaker ? 36 : 40),

@@ -79,7 +79,7 @@ export function Modal({
   // 키보드/스크린리더 사용자가 열림과 동시에 카드 안으로 들어오고, 닫히면 원래 있던
   // 요소(트리거 버튼 등)로 돌아가게 한다 - RNW View는 tabIndex를 그대로 DOM에 통과시킨다.
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !mounted) return;
     previouslyFocused.current = typeof document !== 'undefined' ? document.activeElement : null;
     const node = cardRef.current as unknown as HTMLElement | null;
     node?.focus?.();
@@ -87,7 +87,7 @@ export function Modal({
       const previous = previouslyFocused.current as HTMLElement | null;
       previous?.focus?.();
     };
-  }, [visible]);
+  }, [visible, mounted]);
 
   // Tab 키가 스크림을 뚫고 뒤쪽 요소로 새어나가지 않도록 포커스를 카드 안에서 순환시킨다 -
   // createPortal이 body에 붙이므로 DOM 순서상 카드 뒤 형제 요소들이 여전히 tab 대상이 되기
@@ -104,7 +104,10 @@ export function Modal({
       const focusables = cardNode.querySelectorAll<HTMLElement>(
         'a[href], button, textarea, input, select, [tabindex]:not([tabindex="-1"])',
       );
-      const list = Array.from(focusables).filter((element) => !element.hasAttribute('disabled'));
+      const list = Array.from(focusables).filter((element) =>
+        element.tabIndex >= 0 && !element.matches(':disabled, [aria-disabled="true"]') &&
+        element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden',
+      );
       if (list.length === 0) {
         event.preventDefault();
         cardNode.focus();
@@ -115,7 +118,7 @@ export function Modal({
       const active = document.activeElement as HTMLElement | null;
       const insideCard = active ? cardNode.contains(active) : false;
       if (event.shiftKey) {
-        if (!insideCard || active === first) {
+        if (!insideCard || active === cardNode || active === first) {
           event.preventDefault();
           last.focus();
         }

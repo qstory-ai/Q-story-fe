@@ -8,7 +8,7 @@ import type { Activity } from '../model/script';
  * 활동 카드(553×521, radius 48). 고르면 계열색 바탕 · 테두리 6 · 딱딱한 그림자 · 체크 배지가 붙는다.
  * 폭은 줄어들 수 있게 두고 삽화는 493:260 비율로 따라가게 했다.
  */
-export function ActivityCard({ activity, selected, onPress }: { activity: Activity; selected: boolean; onPress: () => void }) {
+export function ActivityCard({ activity, selected, onPress, stacked = false }: { activity: Activity; selected: boolean; onPress: () => void; stacked?: boolean }) {
   const { k, border } = useKidScale();
   const borderWidth = border(selected ? 6 : 3);
   return (
@@ -30,6 +30,7 @@ export function ActivityCard({ activity, selected, onPress }: { activity: Activi
           padding: Math.max(0, k(30) - borderWidth),
           gap: k(30),
         },
+        stacked && { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', maxWidth: 400, minHeight: 0, padding: 16, gap: 12 },
         selected && ({ boxShadow: `0px ${k(10)}px 0px ${kidColor.hardShadow}` } as never),
         pressed && styles.pressed,
       ]}
@@ -39,13 +40,11 @@ export function ActivityCard({ activity, selected, onPress }: { activity: Activi
       </View>
       <View style={[styles.texts, { gap: k(12) }]}>
         <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={[styles.title, { fontSize: k(46), lineHeight: k(69), letterSpacing: k(-0.92) }]}
+          style={[styles.title, { fontSize: stacked ? 24 : k(46), lineHeight: stacked ? 36 : k(69), letterSpacing: k(-0.92) }]}
         >
           {activity.title}
         </Text>
-        <Text style={[styles.description, { fontSize: k(26), lineHeight: k(39), letterSpacing: k(-0.52) }]}>
+        <Text style={[styles.description, { fontSize: Math.max(14, k(26)), lineHeight: Math.max(21, k(39)), letterSpacing: k(-0.52) }]}>
           {activity.lines.join('\n')}
         </Text>
       </View>

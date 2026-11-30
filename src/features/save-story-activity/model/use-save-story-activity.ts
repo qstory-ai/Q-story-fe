@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
@@ -7,19 +7,20 @@ import { createStoryActivity, fitsStoryActivityPayload, type StoryActivityPayloa
 import { activityChildId } from '../lib/activity-child';
 
 /**
- * 활동이 끝났을 때 결과를 서버에 한 번 남기는 함수를 돌려준다.
- * 보호자 로그인과 고른 아이가 있을 때만 보낸다. 실패는 조용히 넘기고 다시 보내지 않는다.
- * 화면은 활동의 마지막 단계에 들어설 때 effect에서 부른다. 여러 번 불러도 한 번만 나간다.
+ * 활동이 끝났을 때 결과를 저장하고 저장 상태·재시도 동작을 제공한다.
+ * 보호자 로그인과 고른 아이가 있을 때만 보낸다. 같은 대상에 대한 중복 요청을 막고 실패는 명시적으로 재시도한다.
+ * 화면은 활동의 마지막 단계에 들어설 때 save를 부르고, 오류 안내에는 같은 결과의 retry/dismissError를 연결한다.
  */
 export function useSaveStoryActivity(
   storyId: string | undefined,
   activityType: StoryActivityType,
   /** 주소에 실려 온 아이(?childId=). 없으면 지금 선택된 아이. */
   requestedChildId?: string | null,
-): (payload: StoryActivityPayload) => void {
+) {
   const { state } = useAuth();
   const { children, selectedChild } = useChildren();
-  const sentRef = useRef(false);
+  const attempts = useRef(new Map<string, { payload: StoryActivityPayload; pending: boolean }>());
+  const [results, setResults] = useState<Record<string, { status: 'saving' | 'saved' | 'error'; showError: boolean }>>({});
 
   const isParent = state.status === 'authenticated' && state.user.role === 'PARENT';
   const token = state.status === 'authenticated' ? state.token : null;
@@ -29,14 +30,37 @@ export function useSaveStoryActivity(
     selectedChildId: selectedChild?.id,
     requestedChildId,
   });
+  const scope = JSON.stringify([state.status === 'authenticated' ? state.user.id : null, childId, storyId, activityType]);
 
-  return useCallback(
+  const send = useCallback(
     (payload: StoryActivityPayload) => {
-      if (sentRef.current || !token || !childId || !storyId) return;
-      if (!fitsStoryActivityPayload(payload)) return;
-      sentRef.current = true;
-      void createStoryActivity(token, childId, { storyId, activityType, payload }).catch(() => undefined);
+      if (!token || !childId || !storyId || attempts.current.get(scope)?.pending) return;
+      const update = (status: 'saving' | 'saved' | 'error') => setResults((previous) => ({
+        ...previous, [scope]: { status, showError: status === 'error' || (status === 'saving' && Boolean(previous[scope]?.showError)) },
+      }));
+      const attempt = { payload, pending: false };
+      attempts.current.set(scope, attempt);
+      if (!fitsStoryActivityPayload(payload)) {
+        update('error');
+        return;
+      }
+      update('saving');
+      attempt.pending = true;
+      void createStoryActivity(token, childId, { storyId, activityType, payload }).then(
+        () => { attempt.pending = false; update('saved'); },
+        () => { attempt.pending = false; update('error'); },
+      );
     },
-    [token, childId, storyId, activityType],
+    [token, childId, storyId, activityType, scope],
   );
+  const save = useCallback((payload: StoryActivityPayload) => {
+    if (!attempts.current.has(scope)) send(payload);
+  }, [scope, send]);
+  const retry = () => {
+    const attempt = attempts.current.get(scope);
+    if (attempt && results[scope]?.status === 'error') send(attempt.payload);
+  };
+  const dismissError = () => setResults((previous) => ({ ...previous, [scope]: { ...previous[scope], showError: false } }));
+
+  return { save, retry, dismissError, status: results[scope]?.status ?? 'idle', showError: results[scope]?.showError ?? false };
 }

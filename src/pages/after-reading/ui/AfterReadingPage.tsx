@@ -1,5 +1,5 @@
 import { useReducer } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
@@ -23,6 +23,9 @@ export function AfterReadingPage() {
   const location = useLocation();
   const { state: auth } = useAuth();
   const { k } = useKidScale();
+  const { width, height } = useWindowDimensions();
+  const narrow = width < 700;
+  const compact = narrow || height < 600;
   const [state, dispatch] = useReducer(afterReadingReducer, initialAfterReadingState);
 
   const goLibrary = () => navigate(libraryPathForAuth(auth));
@@ -52,24 +55,28 @@ export function AfterReadingPage() {
         <Image source={{ uri: kidAsset('after-reading/done-bg.png') }} style={StyleSheet.absoluteFill} resizeMode="cover" />
       )}
 
-      <View style={[styles.column, { paddingTop: k(92), paddingBottom: k(90) }]}>
+      <ScrollView style={[styles.scroll, compact && { marginTop: k(90) + 64 }]} contentContainerStyle={[
+        styles.column,
+        { paddingTop: compact ? 0 : k(92), paddingBottom: compact ? 20 : k(90) },
+      ]}>
         <Text
           accessibilityRole="header"
-          style={[styles.title, { fontSize: k(56), lineHeight: k(84), letterSpacing: k(-1.12), paddingHorizontal: k(200) }]}
+          style={[styles.title, { fontSize: k(56), lineHeight: k(84), letterSpacing: k(-1.12), paddingHorizontal: compact ? 20 : k(200) }]}
         >
           {picking ? COPY.pickTitle : COPY.doneTitle}
         </Text>
 
         {picking ? (
           <>
-            <Text style={[styles.subtitle, { marginTop: k(8), fontSize: k(26), lineHeight: k(39), letterSpacing: k(-0.52) }]}>
+            <Text style={[styles.subtitle, { marginTop: k(8), fontSize: Math.max(14, k(26)), lineHeight: Math.max(21, k(39)), letterSpacing: k(-0.52), paddingHorizontal: 20 }]}>
               {COPY.pickSubtitle}
             </Text>
-            <View style={[styles.cards, { marginTop: k(40), paddingHorizontal: k(90), gap: k(41) }]}>
+            <View style={[styles.cards, { marginTop: k(40), paddingHorizontal: narrow ? 24 : k(90), gap: narrow ? 24 : k(41) }, narrow && styles.stackedCards]}>
               {activities.map((activity) => (
                 <ActivityCard
                   key={activity.id}
                   activity={activity}
+                  stacked={narrow}
                   selected={selected?.id === activity.id}
                   onPress={() => dispatch({ type: 'select', id: activity.id })}
                 />
@@ -92,8 +99,11 @@ export function AfterReadingPage() {
         )}
 
         <View style={[styles.spacer, { minHeight: k(24) }]} />
+        {compact ? null : <KidCtaButton label={ctaLabel(state, allowed)} onPress={onCta} />}
+      </ScrollView>
+      {compact ? <View style={styles.mobileFooter}>
         <KidCtaButton label={ctaLabel(state, allowed)} onPress={onCta} />
-      </View>
+      </View> : null}
 
       <KidTopBar
         left={<KidCircleButton icon="home" label="서재로 가기" onPress={goLibrary} />}
@@ -107,10 +117,13 @@ export function AfterReadingPage() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden' },
-  column: { flex: 1, alignItems: 'center' },
+  scroll: { flex: 1 },
+  mobileFooter: { alignItems: 'center', padding: 20 },
+  column: { flexGrow: 1, alignItems: 'center' },
   title: { fontWeight: '800', textAlign: 'center', color: kidColor.neutral900 },
   subtitle: { fontWeight: '700', textAlign: 'center', color: kidColor.neutral900 },
   cards: { width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch' },
+  stackedCards: { flexDirection: 'column', alignItems: 'center' },
   spacer: { flex: 1 },
   fill: { width: '100%', height: '100%' },
 });

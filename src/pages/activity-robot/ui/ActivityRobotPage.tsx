@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
-import { useSaveStoryActivity } from '@/features/save-story-activity';
+import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidCircleButton, KidCtaButton, KidScope, KidTopBar } from '@/shared/ui';
 
 import { activityPath, createRobotState, isInterviewStep, robotPayload, robotReducer, type RobotStart } from '../model/flow';
@@ -36,8 +36,9 @@ export function ActivityRobotPage({ startAt = 'intro', onHelp, onReadAloud }: Ac
   const [state, dispatch] = useReducer(robotReducer, startAt, createRobotState);
   const { step, paused } = state;
 
-  // 활동을 마치면 설계 노트의 답을 서버에 한 번 남긴다. 보호자와 고른 아이가 없으면 보내지 않고 실패해도 화면은 그대로다.
-  const saveActivity = useSaveStoryActivity(storyId, 'ROBOT');
+  // 활동을 마치면 선택한 아이의 설계 노트를 저장하고 실패 시 다시 시도할 수 있게 한다.
+  const activitySave = useSaveStoryActivity(storyId, 'ROBOT', new URLSearchParams(location.search).get('childId'));
+  const { save: saveActivity } = activitySave;
   useEffect(() => {
     if (step === 'done') saveActivity(robotPayload(state));
   }, [step, state, saveActivity]);
@@ -63,6 +64,7 @@ export function ActivityRobotPage({ startAt = 'intro', onHelp, onReadAloud }: Ac
 
   return (
     <KidScope style={styles.root}>
+      <ActivitySaveError result={activitySave} />
       {step === 'pick' ? (
         <PickScreen selected={state.selected} onSelect={(id) => dispatch({ type: 'select', id })} onStart={onPickStart} />
       ) : null}

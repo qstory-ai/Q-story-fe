@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { KID_BUDDY_NAME, KidCtaButton, KidMicButton, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
@@ -170,6 +170,22 @@ export function TalkScene({
 }) {
   const { k } = useKidScale();
   const slot = k(248);
+  const compact = useWindowDimensions().width < 900;
+  if (compact) return (
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 120, paddingHorizontal: 20, paddingBottom: 150, gap: 18, alignItems: 'center' }}>
+      {title ? <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' }}>{title}</Text> : null}
+      {coverUrl ? <Image source={{ uri: coverUrl }} accessibilityLabel={title ? `${title} 표지 그림` : '표지 그림'} resizeMode="cover"
+        style={{ width: 170, height: 210, borderRadius: 16 }} /> : null}
+      {line ? <View style={{ width: '100%', borderWidth: 3, borderColor: kidColor.purple500, borderRadius: 22, backgroundColor: kidColor.white, padding: 18 }}>
+        <Text accessibilityLiveRegion="polite" style={{ fontSize: 19, lineHeight: 29, color: kidColor.neutral900, fontWeight: '700' }}>{line}</Text>
+      </View> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 }}>
+        <Image source={{ uri: asset(POSE.curious.file) }} accessibilityLabel={KID_BUDDY_NAME} resizeMode="contain" style={{ width: 110, height: 120 }} />
+        {mic && onMic ? <KidMicButton listening={mic === 'listening'} onPress={onMic} /> : null}
+      </View>
+      {mic && micHint ? <Text style={{ fontSize: 16, lineHeight: 24, color: kidColor.neutral900, textAlign: 'center' }}>{micHint}</Text> : null}
+    </ScrollView>
+  );
   return (
     <View style={[styles.talkScene, { paddingLeft: k(90), paddingRight: k(221), paddingBottom: k(64) }]}>
       <View style={styles.talkLeft}>

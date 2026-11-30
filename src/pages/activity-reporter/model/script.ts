@@ -15,20 +15,6 @@ export const reporterArt = {
   buddyCheer: `${DIR}qdori-cheer.png`,
 } as const;
 
-export type ActivityOption = { key: string; title: string; description: string; image: string };
-
-/** 독서 후 02. 지금은 꼬마 기자단만 고를 수 있다. */
-export const pickScript = {
-  title: '책 읽은 후 활동',
-  subtitle: '오늘은 어떤 활동을 해볼까?',
-  cta: '꼬마 기자단 시작하기',
-  options: [
-    { key: 'reporter', title: '꼬마 기자단', description: '두두를 인터뷰하고\n나만의 신문을 만들어요', image: `${DIR}pick-reporter.png` },
-    { key: 'writer', title: '오늘은 내가 동화작가', description: '내 생각으로\n새로운 장면을 만들어요', image: `${DIR}pick-writer.png` },
-    { key: 'robot', title: '나만의 로봇 만들기', description: '두두 같은 로봇 친구를\n상상해서 만들어요', image: `${DIR}pick-robot.png` },
-  ] as ActivityOption[],
-} as const;
-
 export type BuddyCardChoice = { label: string; icon: string; tone: 'purple' | 'orange' };
 export type BuddyCardScript = { eyebrow: string; text: string; tag?: string; textSize: number; choices: [BuddyCardChoice, BuddyCardChoice] };
 

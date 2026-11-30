@@ -13,7 +13,7 @@ import { BuddyChoiceCard } from './buddy-card';
 import { InterviewStage } from './interview-stage';
 import { PressCardScreen } from './press-card-screen';
 import { PhotoBackdrop, ReporterShell, fill } from './reporter-parts';
-import { ActivityPickScreen, IntervieweeScreen } from './select-screens';
+import { IntervieweeScreen } from './select-screens';
 
 /**
  * 꼬마 기자단(피그마 「수정안」 1184:2986). 독서 후 활동으로 아이가 기자가 되어 두두를 인터뷰하고 신문을 받는다.
@@ -63,9 +63,6 @@ export function ActivityReporterPage() {
 
   let content;
   switch (screen) {
-    case 'pick':
-      content = <ActivityPickScreen onStart={next} {...chrome} />;
-      break;
     case 'request':
       content = (
         <ReporterShell

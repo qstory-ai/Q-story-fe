@@ -430,6 +430,36 @@ export function jumpToScene(
   return playScene(manifest, scene);
 }
 
+/**
+ * 진행 막대를 끌어 놓은 자리의 대사로 곧장 옮긴다. jumpToScene과 같은 방식이되 장면의 처음이
+ * 아니라 그 장면 안의 한 대사(audioGroupId · clipIndex)에서 시작한다. 장면에 속하지 않은 묶음이나
+ * 없는 대사를 가리키면 실패로 돌려준다.
+ */
+export function jumpToClip(
+  manifest: StoryManifest,
+  target: { sceneId: SceneId; audioGroupId: AudioGroupId; clipIndex: number },
+): RuntimeTransition {
+  const scene = findScene(manifest, target.sceneId);
+  const group = manifest.audioGroups.find((candidate) => candidate.id === target.audioGroupId);
+  if (!scene || !group || !scene.audioGroupIds.includes(target.audioGroupId) || !group.clips[target.clipIndex]) {
+    return {
+      ok: false,
+      state: { status: 'idle', storyId: manifest.storyId },
+      failure: { code: 'SCENE_NOT_FOUND', stage: 'asset', retryable: false },
+    };
+  }
+  return {
+    ok: true,
+    state: {
+      status: 'playing-fixed',
+      sceneId: scene.id,
+      audioGroupId: group.id,
+      clipIndex: target.clipIndex,
+    },
+    commands: [{ type: 'PLAY_AUDIO', audioGroupId: group.id, startClipIndex: target.clipIndex }],
+  };
+}
+
 function transitionFromIdle(
   manifest: StoryManifest,
   state: StoryRuntimeState,

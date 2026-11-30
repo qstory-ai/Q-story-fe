@@ -24,6 +24,10 @@ test('카드를 고르면 버튼 글과 갈 곳이 바뀐다', () => {
   assert.equal(author.selected, 'author');
   assert.equal(ctaLabel(author), '시작하기');
   assert.equal(activityPath('s1', activityToStart(author)), '/stories/s1/activities/author');
+  assert.equal(
+    activityPath('s1', activityToStart(author), '?lessonId=lesson-1&setting=WHOLE_CLASS'),
+    '/stories/s1/activities/author?lessonId=lesson-1&setting=WHOLE_CLASS',
+  );
 
   const robot = run([{ type: 'select', id: 'robot' }], author);
   assert.equal(activityPath('s1', activityToStart(robot)), '/stories/s1/activities/robot');

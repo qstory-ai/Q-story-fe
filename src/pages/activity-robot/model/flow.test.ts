@@ -15,6 +15,7 @@ test('기본은 소개 화면에서 시작하고 pick을 주면 활동 고르기
   assert.equal(run([{ type: 'select', id: 'author' }], pick).selected, 'author');
   assert.equal(run([{ type: 'start' }], pick).step, 'intro');
   assert.equal(activityPath('s1', 'reporter'), '/stories/s1/activities/reporter');
+  assert.equal(activityPath('s1', 'reporter', '?lessonId=l1'), '/stories/s1/activities/reporter?lessonId=l1');
 });
 
 test('마이크를 누르면 듣는 중이 되고 다시 누르면 첫 답이 들어가 맞장구 화면으로 간다', () => {

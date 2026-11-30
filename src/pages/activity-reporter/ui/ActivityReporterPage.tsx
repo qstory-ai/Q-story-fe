@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigate, useParams } from 'react-router-dom';
 
+import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidChoiceButton, KidScope, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
@@ -24,14 +25,13 @@ import { ActivityPickScreen, IntervieweeScreen } from './select-screens';
 const PASS_ISSUE_DELAY = 1200;
 const WRITING_STEP_DELAY = 1400;
 
-const LIBRARY_PATH = '/library';
-
 export function ActivityReporterPage() {
   const navigate = useNavigate();
+  const { state: auth } = useAuth();
   const { k } = useKidScale();
   const [state, dispatch] = useReducer(reporterReducer, initialReporterState);
   const send = useCallback((type: ReporterAction['type']) => () => dispatch({ type }), []);
-  const goLibrary = useCallback(() => navigate(LIBRARY_PATH), [navigate]);
+  const goLibrary = useCallback(() => navigate(libraryPathForAuth(auth)), [auth, navigate]);
 
   const { screen, passIssued, writingDone, paused } = state;
 

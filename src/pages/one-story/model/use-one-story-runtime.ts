@@ -7,6 +7,7 @@ import { openExternalUrl, playResponseAudio, primeResponseAudio } from '@/shared
 
 import {
   createInitialRuntimeState,
+  jumpToClip as jumpToClipTransition,
   jumpToScene as jumpToSceneTransition,
   transitionStoryRuntime,
   type QuestionAnchorId,
@@ -50,6 +51,11 @@ import {
   FIXED_AUDIO_FAILURE_RECOVERY_MS,
   QUESTION_AUDIO_HEAD_START_MS,
 } from '../lib/constants';
+import {
+  buildStoryTimeline,
+  splitQuestionOutcomesAtClip,
+  type TimelineClip,
+} from '../lib/story-timeline';
 import {
   COMPLETION_SAVE_RETRY_DELAYS_MS,
   saveWithRetry,
@@ -95,6 +101,11 @@ export function useOneStoryRuntime(
    * 이어 읽기를 묻지 않고 남기지도 않는다. 이름은 미리 채우고, 나가면 "다음 친구" 화면(exitPath)으로 간다.
    */
   kiosk?: { childName: string; exitPath: string },
+  /**
+   * 책 상세의 챕터 보기에서 고른 장(장면 id). 이야기가 시작되면(처음부터든 이어서든) 한 번만 그 장의
+   * 처음으로 옮긴다. 이미 그 장을 읽던 중이면 읽던 자리를 그대로 둔다.
+   */
+  startSceneId?: string,
 ) {
   const entrySource = utContext?.entrySource ?? (lessonId ? 'lesson' : 'detail');
   const playSetting: PlaySetting = utContext?.playSetting ?? (lessonId ? 'WHOLE_CLASS' : 'HOME');
@@ -110,6 +121,7 @@ export function useOneStoryRuntime(
   const storyManifest = storyPackage.manifest;
   const storyPresentation = storyPackage.presentation;
   const TOTAL_SCENES = storyPresentation.scenes.length;
+  const storyTimeline = useMemo(() => buildStoryTimeline(storyManifest), [storyManifest]);
   const trackStoryEvent = useCallback(
     (eventName: BetaEventName, metadata: Record<string, string | number | boolean> = {}) => {
       // 재생 실패는 퍼널 이벤트와 별개로 운영 알림(Grafana client-error-spike)에도 보낸다.
@@ -1157,7 +1169,7 @@ export function useOneStoryRuntime(
 
   /** 재생 조작 한 번(Q-40 UT) - 어느 장면·문장에서 멈추고 다시 듣고 건너뛰는지 본다. */
   const trackPlaybackControl = useCallback(
-    (action: 'pause' | 'resume' | 'replay' | 'skip_scene' | 'chapter_jump' | 'home_menu' | 'exit') => {
+    (action: 'pause' | 'resume' | 'replay' | 'skip_scene' | 'chapter_jump' | 'seek' | 'home_menu' | 'exit') => {
       const state = runtimeRef.current;
       void trackStoryEvent('playback_control', {
         action,
@@ -1525,6 +1537,30 @@ export function useOneStoryRuntime(
     [clearPlaybackView, clearSessionTracking, stopNarration, storyManifest, trackPlaybackControl],
   );
 
+  /**
+   * 상단 진행 막대를 끌어 놓았을 때 - 그 자리의 대사 처음부터 읽는다. jumpToScene과 같은 정리를 하되
+   * 질문 기록은 대사 단위로 나눈다(옮겨 간 자리보다 앞에서 열린 질문의 기록만 남긴다).
+   */
+  const seekToClip = useCallback(
+    async (target: TimelineClip) => {
+      trackPlaybackControl('seek');
+      await stopNarration();
+      const transition = jumpToClipTransition(storyManifest, target);
+      if (!transition.ok) {
+        setParentMessage(runtimeTransitionFailureCopy(transition.failure.code));
+        return;
+      }
+      runtimeRef.current = transition.state;
+      setRuntimeState(transition.state);
+      clearPlaybackView();
+      setQuestionOutcomes(
+        (current) => splitQuestionOutcomesAtClip(current, storyManifest, storyTimeline, target).kept,
+      );
+      clearSessionTracking();
+    },
+    [clearPlaybackView, clearSessionTracking, stopNarration, storyManifest, storyTimeline, trackPlaybackControl],
+  );
+
   const resumeStory = useCallback(async () => {
     if (!resumeCandidate) {
       return;
@@ -1569,14 +1605,26 @@ export function useOneStoryRuntime(
     // 다음 틱에 실행한다 - effect 안에서 곧장 상태를 바꾸지 않고, 개발 모드의 effect 두 번 실행에도 한 번만 돈다.
     const timer = setTimeout(() => {
       entryHandledRef.current = true;
-      if (entry === 'resume' && resumeCandidate) {
+      // 장을 골라 들어왔으면 이어 들을지 묻지 않는다. 읽던 회차를 이어 받은 뒤 아래 effect가 고른 장으로 옮긴다.
+      if ((entry === 'resume' || startSceneId) && resumeCandidate) {
         void resumeStory();
       } else if (entry === 'start' && !resumeCandidate) {
         startStory();
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [entry, resumeCandidate, resumeStory, startStory]);
+  }, [entry, resumeCandidate, resumeStory, startSceneId, startStory]);
+
+  // 고른 장으로 옮기기 - 이야기가 idle을 벗어난 첫 순간에 한 번만.
+  const pendingStartSceneRef = useRef<string | null>(startSceneId ?? null);
+  useEffect(() => {
+    const target = pendingStartSceneRef.current;
+    if (!target || runtimeState.status === 'idle') return;
+    pendingStartSceneRef.current = null;
+    if ('sceneId' in runtimeState && String(runtimeState.sceneId) === target) return;
+    if (!storyManifest.scenes.some((scene) => String(scene.id) === target)) return;
+    void jumpToScene(target as SceneId);
+  }, [jumpToScene, runtimeState, storyManifest.scenes]);
 
   const dismissResumeAndRestart = useCallback(() => {
     clearLocalStoryProgress();
@@ -1823,6 +1871,8 @@ export function useOneStoryRuntime(
     skipCurrentScene,
     restartStory,
     jumpToScene,
+    seekToClip,
+    storyTimeline,
     resumeStory,
     dismissResumeAndRestart,
     openHomeMenu,

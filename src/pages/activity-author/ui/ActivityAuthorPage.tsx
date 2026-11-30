@@ -2,6 +2,7 @@ import { useEffect, useReducer, type ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useParams } from 'react-router-dom';
 
+import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor, useKidScale } from '@/shared/ui';
@@ -45,6 +46,7 @@ export type ActivityAuthorPageProps = {
  */
 export function ActivityAuthorPage({ childName: childNameProp, sceneImages }: ActivityAuthorPageProps) {
   const navigate = useNavigate();
+  const { state: auth } = useAuth();
   const { selectedChild } = useChildren();
   const childName = childNameProp ?? selectedChild?.name ?? DEFAULT_CHILD_NAME;
   const { k, border } = useKidScale();
@@ -58,7 +60,7 @@ export function ActivityAuthorPage({ childName: childNameProp, sceneImages }: Ac
     if (step === 'done') saveActivity(authorPayload(state));
   }, [step, state, saveActivity]);
 
-  const goLibrary = () => navigate('/library');
+  const goLibrary = () => navigate(libraryPathForAuth(auth));
   const next = () => dispatch({ type: 'next' });
 
   // 일시정지 중에는 멈추고, 이어 하면 처음부터 다시 센다.

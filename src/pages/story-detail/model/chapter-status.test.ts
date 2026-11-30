@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { beforeReadingPath, chapterRows, keywordChips, splitColumns, startPath } from './chapter-status';
+import { beforeReadingPath, canPickChapter, chapterRows, keywordChips, pickedSceneId, splitColumns, startPath } from './chapter-status';
 
 const scenes = [
   { id: 's1', title: '하나' },
@@ -24,6 +24,20 @@ test('끝까지 읽었으면 모두 완료다', () => {
 
 test('모르는 장면 id는 처음부터로 본다', () => {
   assert.equal(chapterRows(scenes, '없음')[0].status, 'current');
+});
+
+test('다 읽은 장과 이어 읽을 장만 고를 수 있다', () => {
+  assert.deepEqual(chapterRows(scenes, 's2').map(canPickChapter), [true, true, false]);
+  assert.deepEqual(chapterRows(scenes, null).map(canPickChapter), [true, false, false]);
+});
+
+test('고른 장의 장면 id를 싣는다. 첫 장과 못 고르는 장은 싣지 않는다', () => {
+  const rows = chapterRows(scenes, 's2');
+  assert.equal(pickedSceneId(rows, 's2'), 's2');
+  assert.equal(pickedSceneId(rows, 's1'), null);
+  assert.equal(pickedSceneId(rows, 's3'), null);
+  assert.equal(pickedSceneId(rows, null), null);
+  assert.equal(pickedSceneId(rows, '없음'), null);
 });
 
 test('두 열로 나누면 왼쪽이 하나 더 길다', () => {

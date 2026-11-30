@@ -146,8 +146,8 @@ export function noteItems(state: Pick<RobotState, 'answered'>): NoteItem[] {
 
 export const isNoteComplete = (state: Pick<RobotState, 'answered'>) => state.answered >= QUESTIONS.length;
 
-/** 다른 활동 카드를 골랐을 때 갈 주소 */
-export const activityPath = (storyId: string, id: ActivityId) => `/stories/${storyId}/activities/${id}`;
+/** 다른 활동 카드를 골랐을 때 갈 주소. 수업으로 시작한 활동은 그 맥락도 함께 넘긴다. */
+export const activityPath = (storyId: string, id: ActivityId, search = '') => `/stories/${storyId}/activities/${id}${search}`;
 
 /**
  * 활동을 마쳤을 때 서버에 남길 내용. 설계 노트에 적힌 답과 자격증에 적힌 로봇 이름이다.

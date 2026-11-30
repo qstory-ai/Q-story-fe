@@ -1,7 +1,8 @@
 import { useEffect, useReducer } from 'react';
 import { StyleSheet } from 'react-native';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
+import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidCircleButton, KidCtaButton, KidScope, KidTopBar } from '@/shared/ui';
 
@@ -30,6 +31,8 @@ export type ActivityRobotPageProps = {
 export function ActivityRobotPage({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobotPageProps) {
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { state: auth } = useAuth();
   const [state, dispatch] = useReducer(robotReducer, startAt, createRobotState);
   const { step, paused } = state;
 
@@ -39,7 +42,7 @@ export function ActivityRobotPage({ startAt = 'intro', onHelp, onReadAloud }: Ac
     if (step === 'done') saveActivity(robotPayload(state));
   }, [step, state, saveActivity]);
 
-  const goLibrary = () => navigate('/library');
+  const goLibrary = () => navigate(libraryPathForAuth(auth));
 
   useEffect(() => {
     // 멈춘 동안에는 넘어가지 않게 타이머를 걸지 않는다.
@@ -54,7 +57,7 @@ export function ActivityRobotPage({ startAt = 'intro', onHelp, onReadAloud }: Ac
       return;
     }
     // 다른 활동은 그 활동 페이지로 보낸다. 주소에 이야기 id가 없으면 갈 곳이 없어 서재로 간다.
-    if (storyId) navigate(activityPath(storyId, state.selected));
+    if (storyId) navigate(activityPath(storyId, state.selected, location.search));
     else goLibrary();
   };
 

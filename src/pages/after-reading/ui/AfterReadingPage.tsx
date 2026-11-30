@@ -1,7 +1,8 @@
 import { useReducer } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
+import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
@@ -19,10 +20,12 @@ import { PauseOverlay } from './pause-overlay';
 export function AfterReadingPage() {
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { state: auth } = useAuth();
   const { k } = useKidScale();
   const [state, dispatch] = useReducer(afterReadingReducer, initialAfterReadingState);
 
-  const goLibrary = () => navigate('/library');
+  const goLibrary = () => navigate(libraryPathForAuth(auth));
   const picking = state.step === 'pick';
   const allowed = afterReadingKinds(useStoryEntryQuietly(storyId));
   const activities = visibleActivities(ACTIVITIES, allowed);
@@ -40,7 +43,7 @@ export function AfterReadingPage() {
       goLibrary();
       return;
     }
-    navigate(activityPath(storyId, target));
+    navigate(activityPath(storyId, target, location.search));
   };
 
   return (

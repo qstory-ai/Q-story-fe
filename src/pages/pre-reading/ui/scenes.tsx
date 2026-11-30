@@ -172,7 +172,7 @@ export function TalkScene({
   const slot = k(248);
   const compact = useWindowDimensions().width < 900;
   if (compact) return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 120, paddingHorizontal: 20, paddingBottom: 150, gap: 18, alignItems: 'center' }}>
+    <ScrollView style={fill} contentContainerStyle={{ paddingTop: 120, paddingHorizontal: 20, paddingBottom: 150, gap: 18, alignItems: 'center' }}>
       {title ? <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' }}>{title}</Text> : null}
       {coverUrl ? <Image source={{ uri: coverUrl }} accessibilityLabel={title ? `${title} 표지 그림` : '표지 그림'} resizeMode="cover"
         style={{ width: 170, height: 210, borderRadius: 16 }} /> : null}
@@ -187,7 +187,7 @@ export function TalkScene({
     </ScrollView>
   );
   return (
-    <View style={[styles.talkScene, { paddingLeft: k(90), paddingRight: k(221), paddingBottom: k(64) }]}>
+    <ScrollView style={fill} contentContainerStyle={[styles.talkScene, { paddingLeft: k(90), paddingRight: k(221), paddingTop: k(150), paddingBottom: k(140) }]}>
       <View style={styles.talkLeft}>
         {line ? (
           <View style={[styles.talkBubble, { marginLeft: k(110), marginBottom: k(-21) }]}>
@@ -208,7 +208,7 @@ export function TalkScene({
         </View>
       </View>
       <CoverCard coverUrl={coverUrl} title={title} />
-    </View>
+    </ScrollView>
   );
 }
 
@@ -247,9 +247,9 @@ export function PauseOverlay({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  bubbleWrap: { alignSelf: 'flex-start' },
+  bubbleWrap: { alignSelf: 'stretch', maxWidth: '100%', minWidth: 0 },
   bubble: { alignItems: 'center', justifyContent: 'center', backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
-  bubbleText: { fontWeight: '800', color: kidColor.neutral900 },
+  bubbleText: { width: '100%', flexShrink: 1, fontWeight: '800', color: kidColor.neutral900 },
   textCenter: { textAlign: 'center' },
   tailCenter: { left: 0, right: 0, alignItems: 'center' },
   cover: { overflow: 'hidden', flexShrink: 0 },
@@ -260,9 +260,9 @@ const styles = StyleSheet.create({
   poseSlot: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'flex-start' },
   cta: { alignItems: 'center', zIndex: 1 },
   guide: { fontWeight: '700', color: kidColor.neutral900, textAlign: 'center' },
-  talkScene: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  talkLeft: { flexShrink: 0 },
-  talkBubble: { alignSelf: 'flex-start', zIndex: 1 },
+  talkScene: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  talkLeft: { flex: 1, minWidth: 0 },
+  talkBubble: { alignSelf: 'stretch', minWidth: 0, zIndex: 1 },
   closingBubble: { alignSelf: 'center', zIndex: 1 },
   talkRow: { flexDirection: 'row', alignItems: 'flex-end' },
   micSlot: { alignItems: 'center', justifyContent: 'center' },

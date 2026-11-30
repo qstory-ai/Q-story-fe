@@ -297,7 +297,7 @@ test('attempt scenes stay on the question with what was tried and how many turns
   const report = buildParentReport(reportCopy, outcomes);
   const tried = report.coachEvidence.filter((line) => line.includes('이야기 속에서 해 봤고'));
   assert.equal(tried.length, 2);
-  assert.match(tried[0], /‘창문으로 나가기’.*그레텔과 3번 더 이야기한 뒤 다른 방법을 다시 찾았어요/);
+  assert.match(tried[0], /‘창문으로 나가기’.*큐돌이와 3번 더 이야기한 뒤 다른 방법을 다시 찾았어요/);
   assert.match(tried[1], /다른 방법을 골랐어요/);
   assert.ok(report.coachEvidence.every((line) => !/잘못|나쁜|혼났|벌/.test(line)));
 });

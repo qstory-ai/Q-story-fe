@@ -23,13 +23,13 @@ export type QuestionOutcome = {
     RouteOption,
     'label' | 'meaning' | 'actionFamilyId'
   >;
-  /** 그레텔 도움의 예시를 보고 고른 행동(Q-31 "예시 후 선택") - 아이가 스스로 낸 생각과 구분한다. */
+  /** 큐돌이 도움의 예시를 보고 고른 행동(Q-31 "예시 후 선택") - 아이가 스스로 낸 생각과 구분한다. */
   viaSuggestion?: boolean;
   /** 예시 버튼에 적혀 있던 글자. */
   suggestionLabel?: string;
   /**
    * 이 질문 지점에서 만든 시도 장면들(순서대로) - 아이가 낸 준비되지 않은 행동을 이야기 속에서 해 보다가 막힌 장면과, 그
-   * 장면 안에서 그레텔과 이어 간 아이 말 수. 이야기 진행은 바꾸지 않았다.
+   * 장면 안에서 큐돌이와 이어 간 아이 말 수. 이야기 진행은 바꾸지 않았다.
    */
   attempts?: QuestionAttempt[];
 };
@@ -99,7 +99,7 @@ export function endQuestionAttempt(
 
 /** 리포트 근거 문장 - 실패를 잘못으로 쓰지 않고 "해 봤고, 다른 방법을 다시 찾았다"까지만. */
 export function attemptEvidence(sceneTitle: string, attempt: QuestionAttempt): string {
-  const talk = attempt.turns > 0 ? `그레텔과 ${attempt.turns}번 더 이야기한 뒤 ` : '';
+  const talk = attempt.turns > 0 ? `큐돌이와 ${attempt.turns}번 더 이야기한 뒤 ` : '';
   const after = attempt.endedBy === 'ACTION' ? '다른 방법을 골랐어요.' : '다른 방법을 다시 찾았어요.';
   return `${sceneTitle}: 아이 생각(‘${attempt.tried}’)을 이야기 속에서 해 봤고, ${talk}${after}`;
 }

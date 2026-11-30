@@ -72,7 +72,7 @@ function formatDate(value: string | null | undefined) {
 }
 
 /**
- * Q-39 리포트(보고서 개편 v1 순서) - 오늘 한 줄 → 아이가 물은 것 → 지난번과 달라진 점 → 관심과 생각 → 이어갈 대화 → 대화 전체. 그림·아이 말·그레텔 답·실행
+ * Q-39 리포트(보고서 개편 v1 순서) - 오늘 한 줄 → 아이가 물은 것 → 지난번과 달라진 점 → 관심과 생각 → 이어갈 대화 → 대화 전체. 그림·아이 말·큐돌이 답·실행
  * 결과는 저장값을 그대로 쓰고, 분석이 아직이거나 실패해도 기본 기록은 먼저 보여 준다.
  */
 export function SessionReport({
@@ -131,12 +131,12 @@ export function SessionReport({
           title="수업 내용"
           description={
             data.sessionKind === 'CLASS'
-              ? '앱에 전달한 말과 그레텔의 답을 주고받은 순서대로, 그 뒤 이야기가 어떻게 이어졌는지와 함께 보여 줘요. 반 수업에서는 누가 말했는지 앱이 알 수 없어 아이별로 나누지 않아요.'
+              ? '앱에 전달한 말과 큐돌이의 답을 주고받은 순서대로, 그 뒤 이야기가 어떻게 이어졌는지와 함께 보여 줘요. 반 수업에서는 누가 말했는지 앱이 알 수 없어 아이별로 나누지 않아요.'
               : '이 아이와 한 개별 수업에서 주고받은 말을 순서대로, 그 뒤 이야기가 어떻게 이어졌는지와 함께 보여 줘요.'
           }
         >
           {rows.length === 0 ? (
-            <Text style={sr.empty}>이번 수업에서는 질문 초대에 답하거나 그레텔과 이야기한 기록이 없어요.</Text>
+            <Text style={sr.empty}>이번 수업에서는 질문 초대에 답하거나 큐돌이와 이야기한 기록이 없어요.</Text>
           ) : (
             <ClassTable
               rows={rows}
@@ -308,8 +308,8 @@ export function SessionReport({
                 {change.summary ? <Text style={sr.body}>{change.summary}</Text> : null}
                 <Text style={sr.muted}>
                   {change.viaSuggestion
-                    ? `그레텔의 도움 예시 "${change.suggestionLabel ?? change.meaning}"를 보고 고른 방법이에요. 아이 스스로 낸 생각과 구분해 표시해요.`
-                    : '아이가 말한 방법을 그레텔이 확인하고 실행했어요.'}
+                    ? `큐돌이의 도움 예시 "${change.suggestionLabel ?? change.meaning}"를 보고 고른 방법이에요. 아이 스스로 낸 생각과 구분해 표시해요.`
+                    : '아이가 말한 방법을 큐돌이가 확인하고 실행했어요.'}
                 </Text>
               </View>
             </View>
@@ -317,7 +317,7 @@ export function SessionReport({
         </Section>
       )}
 
-      <Section title="대화 전체" description="아이가 한 말과 그레텔의 답을 그대로 담았어요. 장면을 누르면 그 장면에서 나눈 대화 전체를 크게 볼 수 있어요. 말로 한 것은 앱이 받아 적은 문장이에요.">
+      <Section title="대화 전체" description="아이가 한 말과 큐돌이의 답을 그대로 담았어요. 장면을 누르면 그 장면에서 나눈 대화 전체를 크게 볼 수 있어요. 말로 한 것은 앱이 받아 적은 문장이에요.">
         {exchanges.length === 0 ? (
           <Text style={sr.empty}>이번 회차에는 아이가 남긴 말이 없어요.</Text>
         ) : (
@@ -416,7 +416,7 @@ function ClassTable({
   );
 }
 
-/** 표 안 대화 한 줄 - 아이 말·그레텔 말은 이름 붙은 띠, 시도 장면 서술은 이름 없이 기울인 흐린 글씨. */
+/** 표 안 대화 한 줄 - 아이 말·큐돌이 말은 이름 붙은 띠, 시도 장면 서술은 이름 없이 기울인 흐린 글씨. */
 function ClassLineView({ line, childLabel }: { line: ClassLine; childLabel: string }) {
   if (line.who === 'NARRATION') {
     return <Text style={sr.tableNarration}>{line.text}</Text>;
@@ -424,7 +424,7 @@ function ClassLineView({ line, childLabel }: { line: ClassLine; childLabel: stri
   const isChild = line.who === 'CHILD';
   return (
     <View style={[sr.tableLine, isChild ? sr.childLine : sr.characterLine]}>
-      <Text style={[sr.who, isChild ? sr.childWho : sr.characterWho]}>{isChild ? childLabel : '그레텔'}</Text>
+      <Text style={[sr.who, isChild ? sr.childWho : sr.characterWho]}>{isChild ? childLabel : '큐돌이'}</Text>
       <Text style={sr.tableLineText}>{line.text}</Text>
     </View>
   );
@@ -446,15 +446,15 @@ function systemLineText(turn: PlayTurn) {
 
 function speakerLabel(turn: PlayTurn) {
   if (turn.role === 'CHILD') return '아이';
-  if (turn.helpStep && turn.fixed) return `그레텔 · 도움 ${turn.helpStep}단계`;
-  if (turn.fixed) return '그레텔 · 준비된 말';
-  if (turn.replyKind === 'ATTEMPT_SCENE') return turn.characterSpeakerId?.endsWith('NARRATOR') ? '이야기 장면' : '그레텔 · 장면';
-  if (turn.replyKind === 'TRY_FAIL' || turn.replyKind === 'ATTEMPT_END') return '그레텔 · 시도 장면';
-  return '그레텔';
+  if (turn.helpStep && turn.fixed) return `큐돌이 · 도움 ${turn.helpStep}단계`;
+  if (turn.fixed) return '큐돌이 · 준비된 말';
+  if (turn.replyKind === 'ATTEMPT_SCENE') return turn.characterSpeakerId?.endsWith('NARRATOR') ? '이야기 장면' : '큐돌이 · 장면';
+  if (turn.replyKind === 'TRY_FAIL' || turn.replyKind === 'ATTEMPT_END') return '큐돌이 · 시도 장면';
+  return '큐돌이';
 }
 
 /**
- * 대화 한 줄 - 말한 사람 이름을 줄 위에 두고, 아이 말은 따뜻한 색·그레텔 말은 푸른 색 띠로 구분한다.
+ * 대화 한 줄 - 말한 사람 이름을 줄 위에 두고, 아이 말은 따뜻한 색·큐돌이 말은 푸른 색 띠로 구분한다.
  * 말풍선 좌우 정렬 대신 한쪽 정렬로 둬서 긴 대화도 위에서 아래로 끊김 없이 읽힌다.
  */
 function DialogueLine({ turn, large }: { turn: PlayTurn; large?: boolean }) {
@@ -484,7 +484,7 @@ function DialogueLine({ turn, large }: { turn: PlayTurn; large?: boolean }) {
 const CARD_PAIR_LIMIT = 2;
 
 /**
- * "아이가 남긴 말"의 장면 하나 - 삽화와 화 제목, 아이 말과 그레텔의 바로 다음 답만 짧게 보여 주고,
+ * "아이가 남긴 말"의 장면 하나 - 삽화와 화 제목, 아이 말과 큐돌이의 바로 다음 답만 짧게 보여 주고,
  * 카드를 누르면 그 장면 대화 전체를 큰 글씨로 연다.
  */
 function SceneTalkCard({
@@ -543,7 +543,7 @@ function SceneTalkCard({
 }
 
 /**
- * 장면 대화 전체를 크게 - 그레텔이 먼저 건넨 말부터 이야기로 돌아갈 때까지 순서대로. 바깥을 누르거나
+ * 장면 대화 전체를 크게 - 큐돌이가 먼저 건넨 말부터 이야기로 돌아갈 때까지 순서대로. 바깥을 누르거나
  * Esc·닫기 버튼으로 닫는다(읽기 전용 화면이라 실수로 닫혀도 잃는 것이 없다).
  */
 function SceneDialogueSheet({
@@ -801,7 +801,7 @@ function ProgressedStory({
         const text = change
           ? (change.summary ?? change.meaning)
           : talked
-            ? '그레텔과 이야기를 나눈 뒤 이야기가 이어졌어요.'
+            ? '큐돌이와 이야기를 나눈 뒤 이야기가 이어졌어요.'
             : '이 장면은 원래 이야기대로 이어졌어요.';
         return (
           <View key={anchor.id} style={[sr.change, isWide && sr.changeWide]}>

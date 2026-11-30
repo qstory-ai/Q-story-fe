@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { KID_BUDDY_NAME, KidCtaButton, KidIcon, kidColor, useKidScale } from '@/shared/ui';
 
-import { ACTIVITIES, BUILD_PROGRESS, COPY, type ActivityId } from '../model/script';
+import { ACTIVITIES, COPY, robotName, type ActivityId } from '../model/script';
 import { CenteredPattern, CoverBackground, LabTag, PillButton } from './parts';
 import { hardShadow, kidType, robotAsset, robotColor, robotIcon } from './tokens';
 
@@ -138,69 +138,26 @@ export function ConfirmButtons({ onKeep, onFix }: { onKeep: () => void; onFix: (
   );
 }
 
-/** 09 만드는 중. 진행 표시는 시안의 한 장면(둘 끝남, 하나 하는 중)을 그대로 보여 준다. */
-export function BuildingScreen() {
-  const { k, border } = useKidScale();
-  return (
-    <View style={[styles.fill, { backgroundColor: robotColor.skyblue50 }]}>
-      <CenteredPattern image="bg-ripple.svg" size={2520}>
-        <Image source={{ uri: robotAsset('bg-ripple-center.svg') }} style={{ width: k(180), height: k(180) }} />
-      </CenteredPattern>
-      <TitledColumn title={COPY.buildingTitle}>
-        <View style={{ marginTop: k(48.5), width: k(589), height: k(589) }}>
-          <Image
-            source={{ uri: robotAsset('floor-shadow.svg') }}
-            style={{ position: 'absolute', left: k(150.5), top: k(425.5), width: k(287.656), height: k(158.092) }}
-          />
-          <Image source={{ uri: robotAsset('qdori-scholar.png') }} style={styles.full} accessibilityLabel={KID_BUDDY_NAME} />
-        </View>
-        <Text style={[styles.subtitle, kidType(k, 26), { paddingHorizontal: k(90) }]}>{COPY.buildingText}</Text>
-        <View style={[styles.rowCenter, styles.wrap, { marginTop: k(50), gap: k(24) }]}>
-          {BUILD_PROGRESS.map((item) => (
-            <View
-              key={item.label}
-              style={[
-                styles.rowCenter,
-                {
-                  height: k(72),
-                  gap: k(12),
-                  paddingLeft: k(28),
-                  paddingRight: k(32),
-                  borderRadius: k(36),
-                  borderWidth: border(3),
-                  borderColor: kidColor.purple500,
-                  backgroundColor: item.done ? kidColor.purple500 : kidColor.white,
-                },
-              ]}
-            >
-              <KidIcon name={robotIcon(item.done ? 'icon-progress-done' : 'icon-progress-doing')} size={k(30)} />
-              <Text style={[styles.bold, kidType(k, 30), { color: item.done ? kidColor.white : kidColor.purple500 }]}>{item.label}</Text>
-            </View>
-          ))}
-        </View>
-      </TitledColumn>
-    </View>
-  );
-}
-
 function SheetBox({ label, quote, color, labelColor }: { label: string; quote: string; color: string; labelColor: string }) {
   const { k } = useKidScale();
   return (
     <View style={{ gap: k(6), paddingHorizontal: k(20), paddingVertical: k(16), borderRadius: k(12), backgroundColor: color }}>
-      <Text style={[styles.extra, kidType(k, 20), { color: labelColor }]}>{label}</Text>
-      <Text style={[styles.extra, kidType(k, 26)]}>{quote}</Text>
+      <Text style={[styles.extra, kidType(k, 20), { fontSize: Math.max(14, k(20)), color: labelColor }]}>{label}</Text>
+      <Text style={[styles.extra, kidType(k, 26), { fontSize: Math.max(16, k(26)) }]}>{quote}</Text>
     </View>
   );
 }
 
 /** 10 활동지. 로봇 그림 자리는 시안의 자리 표시 그림을 쓴다. */
-export function SheetScreen({ onRead, onDone }: { onRead: () => void; onDone: () => void }) {
+export function SheetScreen({ onRead, onDone, designer, answers }: { onRead?: () => void; onDone: () => void; designer: string; answers: string[] }) {
   const { k, border } = useKidScale();
-  const small = [styles.bold, kidType(k, 22)];
+  const compact = useWindowDimensions().width < 700;
+  const sheetType = (size: number, lineHeight = 1.4) => ({ fontSize: Math.max(compact ? 14 : 0, k(size)), lineHeight: Math.max(compact ? 14 : 0, k(size)) * lineHeight });
+  const small = [styles.bold, sheetType(22)];
   return (
     <View style={[styles.fill, { backgroundColor: kidColor.ivory }]}>
       <CenteredPattern image="bg-sunburst.svg" size={4968.56} />
-      <View style={[styles.column, { paddingTop: k(90), paddingBottom: k(90) }]}>
+      <ScrollView contentContainerStyle={{ alignItems: 'center', paddingTop: compact ? 110 : k(160), paddingBottom: k(90), gap: k(30) }}>
         <View
           style={[
             styles.sheet,
@@ -217,39 +174,39 @@ export function SheetScreen({ onRead, onDone }: { onRead: () => void; onDone: ()
           ]}
         >
           <View style={styles.between}>
-            <Text style={[styles.extra, kidType(k, 22), { color: kidColor.purple500 }]}>{COPY.sheetBrand}</Text>
+            <Text style={[styles.extra, sheetType(22), { color: kidColor.purple500 }]}>{COPY.sheetBrand}</Text>
             <Text style={[small, { color: kidColor.neutral500 }]}>{COPY.sheetIssue}</Text>
           </View>
-          <Text accessibilityRole="header" style={[styles.extra, styles.textCenter, kidType(k, 64, 1.3)]}>
+          <Text accessibilityRole="header" style={[styles.extra, styles.textCenter, sheetType(64, 1.3)]}>
             {COPY.sheetTitle}
           </Text>
           <Text style={[small, styles.textCenter, { color: kidColor.neutral500 }]}>{COPY.sheetSubtitle}</Text>
           <View style={{ height: k(4), backgroundColor: kidColor.neutral900 }} />
           <View style={styles.between}>
             <Text style={[small, { color: kidColor.neutral800 }]}>{COPY.sheetQuote}</Text>
-            <Text style={[small, { color: kidColor.neutral800 }]}>{COPY.sheetDesigner}</Text>
+            <Text style={[small, { color: kidColor.neutral800 }]}>{COPY.sheetDesigner(designer)}</Text>
           </View>
           <View style={{ height: k(2), backgroundColor: kidColor.neutral900 }} />
 
-          <View style={[styles.sheetBody, { gap: k(40), marginTop: k(4) }]}>
-            <View style={{ width: k(600), gap: k(12) }}>
+          <View style={[styles.sheetBody, { gap: k(40), marginTop: k(4), flexDirection: compact ? 'column' : 'row' }]}>
+            <View style={{ width: compact ? '100%' : k(600), gap: k(12) }}>
               <View style={[styles.between, styles.band, { paddingHorizontal: k(16), paddingVertical: k(6) }]}>
-                <Text style={[styles.extra, kidType(k, 22), styles.white]}>{COPY.sheetNameBand}</Text>
-                <Text style={[styles.extra, kidType(k, 22), styles.white]}>{COPY.sheetNumberBand}</Text>
+                <Text style={[styles.extra, sheetType(22), styles.white]}>{COPY.sheetNameBand}</Text>
+                <Text style={[styles.extra, sheetType(22), styles.white]}>{COPY.sheetNumberBand}</Text>
               </View>
-              <Text style={[styles.extra, kidType(k, 44, 1.3)]}>{COPY.sheetRobotName}</Text>
+              <Text style={[styles.extra, sheetType(44, 1.3)]}>{robotName(designer)}</Text>
               <View style={[styles.sheetImage, { height: k(210), borderRadius: k(12) }]}>
                 <Image source={{ uri: robotAsset('robot-sheet.svg') }} style={{ width: k(224), height: k(168) }} />
               </View>
-              <Text style={[styles.bold, kidType(k, 18), { color: kidColor.neutral500 }]}>{COPY.sheetCaption}</Text>
+              <Text style={[styles.bold, sheetType(18), { color: kidColor.neutral500 }]}>{COPY.sheetCaption}</Text>
             </View>
-            <View style={[styles.sheetRight, { gap: k(12) }]}>
-              <Text style={[styles.extra, kidType(k, 22), { color: kidColor.purple500 }]}>{COPY.sheetIntroLabel}</Text>
-              <Text style={[styles.bold, kidType(k, 25, 1.65), { color: kidColor.neutral900 }]}>{COPY.sheetIntroText}</Text>
-              <SheetBox label={COPY.sheetJobLabel} quote={COPY.sheetJobQuote} color={kidColor.purple100} labelColor={kidColor.purple500} />
+            <View style={[styles.sheetRight, { gap: k(12), width: compact ? '100%' : undefined }]}>
+              <Text style={[styles.extra, sheetType(22), { color: kidColor.purple500 }]}>{COPY.sheetIntroLabel}</Text>
+              <Text style={[styles.bold, sheetType(25, 1.65), { color: kidColor.neutral900 }]}>{answers[0]}</Text>
+              <SheetBox label={COPY.sheetJobLabel} quote={answers[1]} color={kidColor.purple100} labelColor={kidColor.purple500} />
               <SheetBox
                 label={COPY.sheetReasonLabel}
-                quote={COPY.sheetReasonQuote}
+                quote={answers[2]}
                 color={kidColor.orange100}
                 labelColor={robotColor.yellow800}
               />
@@ -258,10 +215,10 @@ export function SheetScreen({ onRead, onDone }: { onRead: () => void; onDone: ()
         </View>
         <View style={[styles.spacer, { minHeight: k(16) }]} />
         <View style={[styles.rowCenter, styles.wrap, { gap: k(24) }]}>
-          <KidCtaButton label={COPY.sheetRead} tone="orange" onPress={onRead} />
+          {onRead ? <KidCtaButton label={COPY.sheetRead} tone="orange" onPress={onRead} /> : null}
           <KidCtaButton label={COPY.sheetDone} onPress={onDone} />
         </View>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -321,7 +278,7 @@ export function CertificateScreen({ fields, onReceive }: { fields: Array<{ label
 }
 
 /** 13 완료 */
-export function DoneScreen({ onLibrary }: { onLibrary: () => void }) {
+export function DoneScreen({ onLibrary, designer }: { onLibrary: () => void; designer: string }) {
   const { k } = useKidScale();
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.pink100 }]}>
@@ -335,7 +292,7 @@ export function DoneScreen({ onLibrary }: { onLibrary: () => void }) {
           <Image source={{ uri: robotAsset('qdori-cheer.png') }} style={styles.full} accessibilityLabel={KID_BUDDY_NAME} />
         </View>
         {/* 시안에서 글이 그림 아래쪽 빈 곳에 겹쳐 있다. */}
-        <Text style={[styles.subtitle, kidType(k, 26), { marginTop: k(-35), paddingHorizontal: k(90) }]}>{COPY.doneText}</Text>
+        <Text style={[styles.subtitle, kidType(k, 26), { marginTop: k(-35), paddingHorizontal: k(90) }]}>{COPY.doneText(designer)}</Text>
       </TitledColumn>
     </View>
   );

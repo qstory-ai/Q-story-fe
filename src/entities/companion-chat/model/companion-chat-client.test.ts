@@ -28,11 +28,11 @@ const result = {
   audioDeferred: true,
 };
 
-test('독서 전 전용 응답 표시를 보존하고 구버전 응답과 구분한다', async () => {
-  const response = () => new Response(JSON.stringify({ ...result, activity: 'PRE_READING' }), {
-    status: 200, headers: { 'content-type': 'application/json' },
-  });
-  assert.equal((await readCompanionReply(response())).activity, 'PRE_READING');
+test('활동 전용 응답 표시를 보존하고 구버전 응답과 구분한다', async () => {
+  for (const activity of ['PRE_READING', 'ROBOT']) {
+    const response = new Response(JSON.stringify({ ...result, activity }), { status: 200, headers: { 'content-type': 'application/json' } });
+    assert.equal((await readCompanionReply(response)).activity, activity);
+  }
   assert.equal((await readCompanionReply(new Response(JSON.stringify(result)))).activity, undefined);
 });
 

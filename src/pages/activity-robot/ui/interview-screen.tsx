@@ -1,115 +1,81 @@
 import type { Dispatch } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-
-import { KID_BUDDY_NAME, KidBuddyButton, KidIcon, KidMicButton, kidColor, useKidScale } from '@/shared/ui';
-
-import { blueprintRobot, blueprintRows, isNoteComplete, noteItems, type RobotAction, type RobotState } from '../model/flow';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { KidChoiceButton, KidIcon, KidMicButton, kidColor, useKidScale } from '@/shared/ui';
+import type { useActivityConversation } from '@/features/record-question';
+import { blueprintRobot, blueprintRows, canSpeak, isNoteComplete, MAX_ROBOT_TEXT, noteItems, robotAnswers, type RobotAction, type RobotState } from '../model/flow';
 import { COPY, QUESTIONS } from '../model/script';
 import { BlueprintPanel } from './blueprint-panel';
 import { BuddyBubble, ListeningBubble, PastAnswerBubble, ThoughtBubble } from './bubbles';
 import { NoteCard } from './note-card';
-import { CoverBackground, LabTag, PillButton } from './parts';
+import { CoverBackground } from './parts';
 import { kidType, robotColor, robotIcon } from './tokens';
 
-type Props = { state: RobotState; dispatch: Dispatch<RobotAction>; onHelp?: () => void };
-
-/**
- * 로봇 연구소 방 화면(03~08). 설계도·설계 노트 버튼·큐돌이는 그대로 두고
- * 단계에 따라 말풍선과 아래 조작(마이크, 고르기 버튼)만 바꾼다.
- */
-export function InterviewScreen({ state, dispatch, onHelp }: Props) {
-  const { k, border } = useKidScale();
-  const { step } = state;
-  const question = QUESTIONS[state.question];
+type Props = {
+  state: RobotState; dispatch: Dispatch<RobotAction>; designer: string;
+  conversation: ReturnType<typeof useActivityConversation>; onHelp?: () => void;
+};
+export function InterviewScreen({ state, dispatch, designer, conversation, onHelp }: Props) {
+  const { k } = useKidScale();
+  const compact = useWindowDimensions().width < 700;
+  const step = state.stage;
   const review = step === 'review';
-  const listening = step === 'listening' || step === 'more';
+  const listening = step === 'listening';
   const noteVisible = review || state.noteOpen;
-  const mic = () => dispatch({ type: 'mic' });
-
+  const canInput = canSpeak(state);
+  const last = state.turns.at(-1);
+  const showDraft = step === 'heard' || (step === 'error' && Boolean(state.draft));
+  const noteCount = robotAnswers(state).filter(Boolean).length;
+  const openNote = () => { conversation.cancel(); dispatch({ type: 'openNote' }); };
+  const next = () => { conversation.cancel(); dispatch({ type: 'nextQuestion' }); };
   return (
     <View style={styles.fill}>
       <CoverBackground image="bg-room.png" blur={2.5} />
-
-      <View style={[styles.body, { paddingTop: k(210), paddingHorizontal: k(90), gap: k(60) }]}>
-        <BlueprintPanel rows={blueprintRows(state)} robot={blueprintRobot(state)} />
-        <View style={[styles.talk, { gap: k(20) }]}>
-          {step === 'reply' ? <PastAnswerBubble text={QUESTIONS[0].spoken.replace('\n', ' ')} /> : null}
-          {listening ? <ListeningBubble /> : null}
-          {step === 'listening' ? <ThoughtBubble text={question.spoken} /> : null}
-          {step === 'ask' || review ? <BuddyBubble text={question.ask} /> : null}
-          {step === 'reply' ? <BuddyBubble text={COPY.replyText} /> : null}
-        </View>
-      </View>
-
-      <View style={{ position: 'absolute', left: k(90), bottom: k(90) }}>
-        <PillButton label={COPY.note} icon="icon-note" tone="white" onPress={() => dispatch({ type: 'openNote' })}>
-          {state.answered > 0 ? (
-            <View
-              pointerEvents="none"
-              style={[
-                styles.badge,
-                { right: k(-15), top: k(-16), width: k(48), height: k(48), borderRadius: k(24), borderWidth: border(2.4) },
-              ]}
-            >
-              <Text style={[styles.badgeText, kidType(k, 25.6)]}>{state.answered}</Text>
-            </View>
-          ) : null}
-        </PillButton>
-      </View>
-
-      {/* 듣는 중에는 후광(248)이 붙어 시안에서도 아래 여백이 조금 다르다. */}
-      {step === 'ask' || listening ? (
-        <View pointerEvents="box-none" style={[styles.bottomCenter, { bottom: k(listening ? 107 : 90), gap: k(24) }]}>
-          <KidMicButton listening={listening} onPress={mic} />
-          {listening ? null : <Text style={[styles.hint, kidType(k, 26)]}>{COPY.micHint}</Text>}
-        </View>
-      ) : null}
-
-      {step === 'reply' ? (
-        <View pointerEvents="box-none" style={[styles.bottomCenter, styles.row, { bottom: k(90), gap: k(24) }]}>
-          <PillButton label={COPY.speakMore} icon="icon-speak" tone="purple" minWidth={250} onPress={() => dispatch({ type: 'speakMore' })} />
-          <PillButton
-            label={COPY.nextQuestion}
-            icon="icon-next"
-            tone="orange"
-            minWidth={250}
-            onPress={() => dispatch({ type: 'nextQuestion' })}
-          />
-        </View>
-      ) : null}
-
-      <View style={[styles.buddy, { right: k(90), bottom: k(120) }]}>
-        <KidBuddyButton label={`${KID_BUDDY_NAME}, ${COPY.help}`} onPress={() => onHelp?.()} />
-        {/* 공통 버튼은 꼬리표를 위에 얹는데 이 시안은 아래에 걸쳐 있어 따로 놓는다. */}
-        <View pointerEvents="none" style={{ position: 'absolute', top: k(137) }}>
-          <LabTag label={COPY.help} borderColor={robotColor.purple400} />
-        </View>
-      </View>
-
-      {noteVisible ? (
-        <>
-          {review ? (
-            <View style={[StyleSheet.absoluteFill, styles.dim]} />
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${COPY.note} 닫기`}
-              onPress={() => dispatch({ type: 'closeNote' })}
-              style={[StyleSheet.absoluteFill, styles.dim]}
-            />
-          )}
-          <View pointerEvents="box-none" style={[styles.noteLayer, { paddingTop: k(210), paddingHorizontal: k(90) }]}>
-            <NoteCard items={noteItems(state)} complete={isNoteComplete(state)} />
+      <ScrollView style={{ flex: 1, marginTop: k(205), marginBottom: k(280) }} contentContainerStyle={{ paddingHorizontal: compact ? 20 : k(90), paddingBottom: k(50) }}>
+        <View style={[styles.body, { gap: k(30), flexDirection: compact ? 'column' : 'row' }]}>
+          <View style={compact ? { width: '100%' } : undefined}>{compact ? <Text style={{ fontSize: 18, fontWeight: '700', color: kidColor.purple500 }}>{state.question + 1} / 3 · {QUESTIONS[state.question].stepLabel}</Text> : <BlueprintPanel rows={blueprintRows(state)} robot={blueprintRobot(state)} />}</View>
+          <View style={[styles.talk, { gap: k(20), width: compact ? '100%' : undefined }]}>
+            {step === 'ask' ? <BuddyBubble text={QUESTIONS[state.question].ask} /> : null}
+            {step === 'requesting' ? <BuddyBubble text="마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘." /> : null}
+            {listening ? <ListeningBubble /> : null}
+            {listening && conversation.partial ? <ThoughtBubble designer={designer} text={conversation.partial} /> : null}
+            {listening && conversation.reprompted ? <Text style={styles.hint}>준비되면 편하게 이야기해 줘!</Text> : null}
+            {step === 'transcribing' ? <BuddyBubble text="네 말을 받아 적고 있어…" /> : null}
+            {step === 'thinking' ? <><ThoughtBubble designer={designer} text={state.draft} /><BuddyBubble text="네 생각을 읽고 있어…" /></> : null}
+            {step === 'reply' && last ? <><PastAnswerBubble text={last.child} /><BuddyBubble text={last.buddy} /></> : null}
+            {state.error ? <Text accessibilityLiveRegion="assertive" style={{ color: kidColor.neutral900, fontSize: Math.max(16, k(28)), backgroundColor: kidColor.white, padding: 12 }}>{state.error}</Text> : null}
+            {showDraft ? (
+              <View style={{ gap: 10, backgroundColor: kidColor.white, borderRadius: 18, padding: Math.max(16, k(30)) }}>
+                <Text style={{ color: kidColor.purple500, fontWeight: '700', fontSize: Math.max(16, k(26)) }}>{COPY.thoughtLabel(designer)}</Text>
+                <Text style={{ fontSize: Math.max(14, k(24)) }}>{state.inputMode === 'VOICE' ? '이렇게 들었어. 맞으면 보내 줘! 틀린 말은 고칠 수 있어.' : '네 로봇에 대한 생각을 적어 줘.'}</Text>
+                <TextInput accessibilityLabel="큐돌이에게 보낼 말" multiline maxLength={MAX_ROBOT_TEXT} value={state.draft}
+                  onChangeText={text => dispatch({ type: 'edit', text })}
+                  style={{ minHeight: 85, maxHeight: 160, borderWidth: 1, borderColor: kidColor.purple500, borderRadius: 10, padding: 12, fontSize: Math.max(16, k(28)), color: kidColor.neutral900 }} />
+              </View>
+            ) : null}
           </View>
-        </>
-      ) : null}
-
-      {review ? (
-        <View pointerEvents="box-none" style={[styles.bottomCenter, styles.row, { bottom: k(90), gap: k(24) }]}>
-          <PillButton label={COPY.speakMore} icon="icon-speak" tone="purple" minWidth={282} onPress={() => dispatch({ type: 'speakMore' })} />
-          <PillButton label={COPY.build} icon="icon-build" tone="orange" minWidth={282} onPress={() => dispatch({ type: 'build' })} />
         </View>
-      ) : null}
+      </ScrollView>
+      <View style={[styles.bottomCenter, { bottom: k(45), gap: k(18) }]}>
+        {step === 'ask' || listening ? <KidMicButton listening={listening} onPress={() => void (listening ? conversation.finishMic() : conversation.startMic())} /> : null}
+        <View style={[styles.row, { flexWrap: 'wrap', gap: Math.max(8, k(18)) }]}>
+          {showDraft ? <KidChoiceButton label={step === 'error' ? '다시 보내기' : '보내기'} disabled={!state.draft.trim()} onPress={() => void conversation.submit()} /> : null}
+          {['heard', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton label={step === 'reply' ? COPY.speakMore : '다시 말하기'} onPress={() => void conversation.startMic()} /> : null}
+          {['ask', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton label="글로 쓰기" onPress={conversation.type} /> : null}
+          {step === 'reply' ? <KidChoiceButton label={isNoteComplete(state) || state.wantsToEnd || (!canInput && !robotAnswers(state)[state.question]) ? '설계 노트 보기' : COPY.nextQuestion} tone="orange" onPress={next} /> : null}
+          {!review ? <KidChoiceButton label={COPY.note + (noteCount ? ` (${noteCount})` : '')} tone="white" onPress={openNote} /> : null}
+          {onHelp && step === 'ask' ? <KidChoiceButton label={COPY.help} onPress={onHelp} /> : null}
+        </View>
+      </View>
+      {noteVisible ? <>
+        <Pressable accessibilityRole="button" accessibilityLabel="설계 노트 닫기" onPress={() => dispatch({ type: 'closeNote' })} style={[StyleSheet.absoluteFill, styles.dim]} />
+        <ScrollView style={{ position: 'absolute', top: k(210), bottom: k(200), left: k(90), right: k(90) }} contentContainerStyle={{ alignItems: 'center', paddingTop: k(40), paddingBottom: k(20) }}>
+          <NoteCard designer={designer} items={noteItems(state)} complete={isNoteComplete(state)} onEdit={question => dispatch({ type: 'editQuestion', question })} />
+        </ScrollView>
+        <View style={[styles.bottomCenter, styles.row, { bottom: k(70), gap: k(24) }]}>
+          {review ? <KidChoiceButton label={COPY.build} disabled={!isNoteComplete(state)} tone="orange" onPress={() => dispatch({ type: 'build' })} />
+            : <KidChoiceButton label="닫기" onPress={() => dispatch({ type: 'closeNote' })} />}
+        </View>
+      </> : null}
     </View>
   );
 }

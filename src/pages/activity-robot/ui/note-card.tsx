@@ -1,17 +1,17 @@
 import { Fragment } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { KidIcon, kidColor, useKidScale } from '@/shared/ui';
+import { KidChoiceButton, KidIcon, kidColor, useKidScale } from '@/shared/ui';
 
 import type { NoteItem } from '../model/flow';
-import { COPY } from '../model/script';
+import { COPY, QUESTIONS } from '../model/script';
 import { LabTag } from './parts';
 import { hardShadow, kidType, robotColor, robotIcon } from './tokens';
 
 const RINGS = Array.from({ length: 12 }, (_, index) => index);
 
 /** 스프링 공책 모양의 설계 노트(08, 너비 1400). 답이 다 모였을 때만 "설계 완료"가 붙는다. */
-export function NoteCard({ items, complete }: { items: NoteItem[]; complete: boolean }) {
+export function NoteCard({ items, complete, designer, onEdit }: { items: NoteItem[]; complete: boolean; designer: string; onEdit: (index: number) => void }) {
   const { k, border } = useKidScale();
   return (
     <View
@@ -31,7 +31,7 @@ export function NoteCard({ items, complete }: { items: NoteItem[]; complete: boo
     >
       <View style={[styles.header, { gap: k(20) }]}>
         <Text accessibilityRole="header" style={[styles.title, kidType(k, 44)]}>
-          {COPY.noteTitle}
+          {COPY.noteTitle(designer)}
         </Text>
         {complete ? (
           <LabTag label={COPY.noteDone} color={robotColor.yellow600} borderColor={kidColor.white} paddingLeft={20} />
@@ -48,8 +48,9 @@ export function NoteCard({ items, complete }: { items: NoteItem[]; complete: boo
                 <View style={[styles.pencil, { width: k(28), height: k(28), borderRadius: k(14) }]}>
                   <KidIcon name={robotIcon('icon-pencil')} size={k(16)} />
                 </View>
-                <Text style={[styles.answer, kidType(k, 30)]}>{item.answer}</Text>
+                <Text style={[styles.answer, kidType(k, 30)]}>{item.answer || '아직 이야기하지 않았어요'}</Text>
               </View>
+              <KidChoiceButton label={QUESTIONS[index].stepLabel + (item.answer ? ' 고치기' : ' 말하기')} tone="white" onPress={() => onEdit(index)} />
             </View>
           </Fragment>
         ))}

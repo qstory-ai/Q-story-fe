@@ -55,7 +55,7 @@ export function ListeningBubble() {
 }
 
 /** 아이가 지금 말하는 내용(04). 아래 꼬리는 마이크 쪽을 가리킨다. */
-export function ThoughtBubble({ text }: { text: string }) {
+export function ThoughtBubble({ text, designer }: { text: string; designer: string }) {
   const { k, border } = useKidScale();
   return (
     <View
@@ -65,7 +65,7 @@ export function ThoughtBubble({ text }: { text: string }) {
         { paddingHorizontal: k(60), paddingVertical: k(32), borderRadius: k(48), borderWidth: border(6) },
       ]}
     >
-      <Text style={[styles.thoughtLabel, kidType(k, 26)]}>{COPY.thoughtLabel}</Text>
+      <Text style={[styles.thoughtLabel, kidType(k, 26)]}>{COPY.thoughtLabel(designer)}</Text>
       <Text style={[styles.big, kidType(k, 44)]}>{text}</Text>
       <Image
         source={{ uri: robotAsset('tail-down.svg') }}

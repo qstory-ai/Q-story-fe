@@ -10,7 +10,7 @@ import {
 import type { StoryCompletionDetail } from '@/entities/story-completion';
 import { listTutorStudents } from '@/entities/tutor';
 
-import { selectReadingActivities, sessionToSource, type ActivitySource, type ReadingActivity } from '../lib/reading-activities';
+import { pickParentSessions, selectReadingActivities, sessionToSource, type ActivitySource, type ReadingActivity } from '../lib/reading-activities';
 
 type Load = { key: string; activities: ReadingActivity[] };
 
@@ -18,8 +18,9 @@ type Load = { key: string; activities: ReadingActivity[] };
  * 리포트 회차와 이어진 읽기 전 · 읽은 뒤 활동을 불러온다.
  * - 선생님: 선생님 활동 기록(tutor_story_activity)에서 이 학생 · 이 수업 것.
  * - 집에서 읽은 보호자: 이 아이의 활동 기록(child_story_activity).
- * - 선생님 수업을 보는 보호자: 활동 세션 원장. 연결된 학생 것을 서버가 함께 준다. 읽기 전 활동은 원장에 없어서 빠진다.
- * - 반 수업은 선생님에게만 보여 준다. 같은 수업의 학생 기록을 학생 이름과 함께 모은다. 보호자에게는 한 아이 활동으로 나눌 수 없어 부르지 않는다.
+ * - 선생님 수업을 보는 보호자: 활동 세션 원장. 서버는 보호자에게 연결된 학생 것만 준다. 읽기 전 활동은 원장에 없어서 빠진다.
+ *   반 수업이면 같은 수업 세션만 고른다. 연결된 아이 것만 오므로 다른 아이 활동은 보이지 않는다.
+ * - 반 수업을 보는 선생님: 같은 수업의 학생 기록을 학생 이름과 함께 모은다.
  * 꼬마 기자단은 세션 원장에서 기사 메일 상태를 함께 읽는다. 실패하면 조용히 빈 목록으로 둔다(리포트 본문을 막지 않는다).
  */
 export function useReadingActivities(token: string, role: string | null, detail: StoryCompletionDetail): ReadingActivity[] {
@@ -31,7 +32,7 @@ export function useReadingActivities(token: string, role: string | null, detail:
   const target = scoped.key === key ? scoped.detail : detail;
 
   useEffect(() => {
-    if (target.sessionKind === 'CLASS' && role !== 'TUTOR') return;
+    if (role !== 'TUTOR' && role !== 'PARENT') return;
     const controller = new AbortController();
     const scope = { completedAt: target.completedAt, durationSeconds: target.durationSeconds, lessonId: target.lessonId, tutorStudentId: target.tutorStudentId };
     loadSources(token, role, target, controller.signal)
@@ -65,16 +66,8 @@ async function loadSources(token: string, role: string | null, detail: StoryComp
   }
   if (role !== 'PARENT') return [];
   if (detail.sessionKind === 'HOME') return detail.childId ? (await listStoryActivities(token, detail.childId, detail.storyId)).map(fromRecord) : [];
-  if (!detail.tutorStudentId) return [];
-  const sessions = (await listActivitySessions(signal, { tutorStudentId: detail.tutorStudentId })).filter((session) => session.storyId === detail.storyId);
-  // 활동마다 최근 세 개만 펼쳐 본다. 범위 밖이면 고르는 단계에서 빠진다.
-  const seen = new Map<string, number>();
-  const recent = sessions.filter((session) => {
-    const count = seen.get(session.activity) ?? 0;
-    seen.set(session.activity, count + 1);
-    return count < 3;
-  });
-  const details = await Promise.all(recent.map((session) => getActivitySession(session.id, signal).catch(() => null)));
+  const sessions = pickParentSessions(await listActivitySessions(signal), detail);
+  const details = await Promise.all(sessions.map((session) => getActivitySession(session.id, signal).catch(() => null)));
   return details.flatMap((session) => (session ? sessionToSource(session) ?? [] : []));
 }
 

@@ -1,4 +1,4 @@
-import type { ActivityMailStatus, ActivitySessionDetail, StoryActivityType } from '@/entities/story-activity';
+import type { ActivityMailStatus, ActivitySessionDetail, ActivitySessionSummary, StoryActivityType } from '@/entities/story-activity';
 
 /**
  * 리포트의 "읽기 전 · 읽은 뒤 활동" 계산. 저장된 활동 기록(payload)이나 활동 세션 원장을 화면용 한 모양으로 바꾸고,
@@ -187,4 +187,28 @@ export function sessionToSource(session: ActivitySessionDetail): ActivitySource 
       work: work ? { title: work.title ?? '', body: work.body ?? '', paper: work.layout ?? {} } : {},
     },
   };
+}
+
+/**
+ * 보호자가 선생님 수업 리포트를 볼 때 펼쳐 볼 활동 세션. 서버는 보호자에게 연결된 학생의 세션을 모두 준다.
+ * - 한 학생 수업이면 그 학생 세션만.
+ * - 반 수업이면 같은 수업(lessonId) 세션만. 연결된 아이 것만 오므로 다른 아이 활동은 섞이지 않는다.
+ * 활동마다(아이마다) 최근 세 개만 남긴다. 범위 밖이면 고르는 단계에서 빠진다.
+ */
+export function pickParentSessions(
+  sessions: ActivitySessionSummary[],
+  report: { storyId: string; tutorStudentId?: string | null; lessonId?: string | null; sessionKind?: string | null },
+): ActivitySessionSummary[] {
+  const matches = (session: ActivitySessionSummary) => {
+    if (session.storyId !== report.storyId) return false;
+    if (report.sessionKind === 'CLASS') return Boolean(report.lessonId) && session.lessonId === report.lessonId;
+    return Boolean(report.tutorStudentId) && session.tutorStudentId === report.tutorStudentId;
+  };
+  const seen = new Map<string, number>();
+  return sessions.filter(matches).filter((session) => {
+    const key = `${session.activity}:${session.tutorStudentId ?? ''}`;
+    const count = seen.get(key) ?? 0;
+    seen.set(key, count + 1);
+    return count < 3;
+  });
 }

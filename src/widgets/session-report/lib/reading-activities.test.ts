@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { selectReadingActivities, sessionToSource, toReadingActivity, type ActivitySource } from './reading-activities';
+import { pickParentSessions, selectReadingActivities, sessionToSource, toReadingActivity, type ActivitySource } from './reading-activities';
 
 const completedAt = '2026-12-01T10:30:00.000Z';
 const scope = { completedAt, durationSeconds: 600 };
@@ -116,5 +116,27 @@ describe('sessionToSource', () => {
     const activity = toReadingActivity(converted!);
     assert.deepEqual([activity?.title, activity?.pairsTitle, activity?.notes], ['기사', '두두 인터뷰', [{ heading: '기자의 생각', text: '재밌었다' }]]);
     assert.equal(sessionToSource({ id: 's2', storyId: 'SLEEP', activity: 'UNKNOWN', status: 'FINISHED', startedAt: completedAt }), null);
+  });
+});
+
+describe('pickParentSessions', () => {
+  const session = (id: string, extra = {}) => ({ id, storyId: 'SLEEP', activity: 'REPORTER', status: 'FINISHED', startedAt: completedAt, ...extra });
+
+  it('반 수업이면 같은 수업 세션만, 한 학생 수업이면 그 학생 세션만 고른다', () => {
+    const sessions = [
+      session('class', { lessonId: 'lesson-1', tutorStudentId: 'sky' }),
+      session('other-lesson', { lessonId: 'lesson-2', tutorStudentId: 'sky' }),
+      session('other-story', { storyId: 'MOON', lessonId: 'lesson-1', tutorStudentId: 'sky' }),
+      session('solo', { tutorStudentId: 'me' }),
+    ];
+    assert.deepEqual(pickParentSessions(sessions, { storyId: 'SLEEP', sessionKind: 'CLASS', lessonId: 'lesson-1' }).map((s) => s.id), ['class']);
+    assert.deepEqual(pickParentSessions(sessions, { storyId: 'SLEEP', sessionKind: 'TUTOR', tutorStudentId: 'me' }).map((s) => s.id), ['solo']);
+    assert.deepEqual(pickParentSessions(sessions, { storyId: 'SLEEP', sessionKind: 'CLASS', lessonId: null }), []);
+  });
+
+  it('활동마다 아이마다 최근 세 개까지만', () => {
+    const sessions = ['a', 'b', 'c', 'd'].map((id) => session(id, { lessonId: 'lesson-1', tutorStudentId: 'sky' }));
+    sessions.push(session('e', { lessonId: 'lesson-1', tutorStudentId: 'sea' }));
+    assert.deepEqual(pickParentSessions(sessions, { storyId: 'SLEEP', sessionKind: 'CLASS', lessonId: 'lesson-1' }).map((s) => s.id), ['a', 'b', 'c', 'e']);
   });
 });

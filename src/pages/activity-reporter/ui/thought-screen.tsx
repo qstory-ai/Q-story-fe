@@ -47,7 +47,7 @@ export function ThoughtScreen({ guestName, workshop, partial, onMic, onType, onE
     <ReporterShell
       label={thoughtScript.eyebrow}
       background={kidColor.neutral900}
-      backdrop={<PhotoBackdrop uri={kidAsset(reporterArt.roomBackdrop)} blur={10} />}
+      backdrop={<PhotoBackdrop uri={kidAsset(reporterArt.roomBackdrop)} blur={5} />}
       onHome={onHome}
       onPause={onPause}
     >

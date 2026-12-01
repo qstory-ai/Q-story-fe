@@ -65,8 +65,9 @@ export function PressCardScreen({
           source={{ uri: kidAsset(reporterArt.buddyReporter) }}
           accessibilityLabel={KID_BUDDY_NAME}
           resizeMode="contain"
-          // 화면 기준 오른쪽 90. 본문 칸이 아래 묶음 위에서 끝나므로 아래로 살짝 내려 시안 자리(위 560)에 맞춘다.
-          style={{ position: 'absolute', right: k(90), bottom: -k(153), width: k(380), height: k(380) }}
+          // 2차 수정안 37: 카드 왼쪽 아래에 겹쳐 둔다(화면 기준 왼쪽 271 · 위 566).
+          // 본문 칸이 아래 묶음 위에서 끝나므로 아래로 내려 시안 자리에 맞춘다.
+          style={{ position: 'absolute', left: k(271), bottom: -k(159), width: k(380), height: k(380) }}
         />
       ) : null}
     </ReporterShell>

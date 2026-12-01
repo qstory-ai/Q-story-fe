@@ -18,7 +18,7 @@ import { useRobotChildName } from '../model/use-robot-child-name';
 import { InterviewScreen, ReviewChip } from './interview-screen';
 import { PauseOverlay } from './pause-overlay';
 import { RobotCopyContext } from './robot-copy';
-import { CertificateScreen, ConfirmButtons, DoneScreen, LabCardScreen, PickScreen, SheetScreen } from './screens';
+import { CertificateScreen, ConfirmButtons, DoneScreen, GeneratingScreen, LabCardScreen, PickScreen, SheetScreen } from './screens';
 
 export type ActivityRobotPageProps = {
   /** 'pick'이면 활동 고르기(01)부터, 기본은 소개(02)부터 시작한다. */
@@ -95,6 +95,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer, copy), work: generatedWork }));
   }, [step, state, designer, copy, generatedWork, saveActivity]);
 
+  const making = work.status === 'generating' || (work.status === 'idle' && !generatedWork);
   const goLibrary = () => { conversation.cancel(); work.cancel(); navigate(libraryPathForAuth(auth)); };
 
   const onPickStart = () => {
@@ -124,8 +125,11 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
         />
       ) : null}
       {isInterviewStep(step) ? <InterviewScreen question={question} state={state} dispatch={dispatch} conversation={conversation} onHelp={onHelp} /> : null}
-      {step === 'sheet' ? <SheetScreen answers={robotAnswers(state)}
-        imageUrl={generatedWork?.imageUrl} imageMessage={work.status === 'generating' ? '네 생각으로 로봇을 만들고 있어…' : work.imageStatus || work.error}
+      {/* 09 활동지 글과 그림을 받는 동안은 만드는 중 화면, 다 받으면 10 로봇 만듦 화면이다. */}
+      {/* 요청을 보내기 전 첫 그림(idle)도 만드는 중으로 보여 활동지가 잠깐 비어 보이지 않게 한다. */}
+      {step === 'sheet' && making ? <GeneratingScreen /> : null}
+      {step === 'sheet' && !making ? <SheetScreen answers={robotAnswers(state)} title={generatedWork?.title}
+        imageUrl={generatedWork?.imageUrl} imageMessage={work.imageStatus || work.error}
         onRead={onReadAloud ?? (() => void work.read(`${copy.robotName}. ${robotAnswers(state).join('. ')}`))}
         readLabel={work.reading ? '읽기 멈추기' : COPY.sheetRead}
         onGenerate={() => void work.generate(robotAnswers(state).filter(Boolean), workExtra)}
@@ -138,7 +142,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
         <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(generatedWork.body)} /><KidChoiceButton label="결과 내려받기" tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label="서재로" onPress={goLibrary} />
       </ScrollView> : null}
       {step === 'confirm' ? (
-        <LabCardScreen heading={copy.labTag} text={copy.confirmText} textSize={46}>
+        <LabCardScreen heading={copy.labTag} text={copy.confirmText} textSize={46} lab>
           <ConfirmButtons onKeep={() => dispatch({ type: 'keep' })} onFix={() => dispatch({ type: 'fix' })} />
         </LabCardScreen>
       ) : null}

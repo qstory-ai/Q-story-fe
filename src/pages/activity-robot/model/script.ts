@@ -23,7 +23,7 @@ export const ACTIVITIES = pickActivities(pickCopy(null));
 export const QUESTIONS = [
   { topic: 'APPEARANCE', ask: '네 로봇은 어떻게 생겼으면 좋겠어?\n모양이나 색깔을 자유롭게 이야기해 줘!', stepLabel: '생김새', noteQuestion: '어떻게 생겼으면 좋겠어?' },
   { topic: 'JOB', ask: '이제 로봇이 할 일을 정해 볼까?\n이 로봇이 어떤 일을 했으면 좋겠어?', stepLabel: '하는 일', noteQuestion: '어떤 일을 했으면 좋겠어?' },
-  { topic: 'REASON', ask: '왜 로봇이 그런 일을 했으면 좋겠어?', stepLabel: '이유', noteQuestion: '왜 그런 일을 했으면 해?' },
+  { topic: 'REASON', ask: '왜 로봇이 그런 일을 했으면 좋겠어?', stepLabel: '이유', noteQuestion: '왜 그런 걸 했으면 해?' },
 ] as const;
 export type RobotQuestion = { topic: (typeof QUESTIONS)[number]['topic']; ask: string; stepLabel: string; noteQuestion: string };
 
@@ -59,7 +59,10 @@ export const ROBOT_COPY = {
   sheetReasonLabel: '이 로봇을 만든 이유',
   confirmText: '로봇이 완성됐어!\n바꾸고 싶은 곳이 있어?',
   doneTitle: '나만의 로봇 완성!',
-  doneText: '{designer}의 로봇 활동지와 자격증이 완성됐어!',
+  doneText: '{designer}의 로봇 활동지와 자격증이 서재에 저장됐어. 엄마 아빠에게도 보여 줄게!',
+  generatingTitle: '로봇을 만들고 있어!',
+  generatingText: '큐돌이가 {designer}의 설계 노트로 로봇을 만드는 중이야',
+  madeTitle: '완성된 로봇을 확인해요',
   questions: QUESTIONS.map(({ ask, stepLabel, noteQuestion }) => ({ ask, stepLabel, noteQuestion })),
 };
 
@@ -131,6 +134,14 @@ export const COPY = {
   build: '로봇 만들기',
   sheetRead: '활동지 읽어줘',
   sheetDone: '다 만들었어',
+  // 09 로봇 만드는 중. 앞의 두 단계는 끝난 칸, 마지막은 하는 중인 칸으로 그린다.
+  generatingSteps: ['설계 노트 정리', '로봇 그리기', '활동지 꾸미기'],
+  blueprintBrand: 'ROBOT BLUEPRINT',
+  imageSlot: 'AI가 그린 로봇 그림 자리',
+  reasonRow: '만든 이유',
+  designerRow: '설계자',
+  dateRow: '날짜',
+  stamp: 'Q-LAB\n승인',
   keep: '이대로 좋아!',
   fix: '말로 고칠래',
   toLibraryCta: '서재로 돌아가기',

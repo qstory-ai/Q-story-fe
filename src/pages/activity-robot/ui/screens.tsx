@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { CredentialContent } from '@/entities/credential';
-import { KID_BUDDY_NAME, KidCtaButton, kidColor, kidModalSurface, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidChoiceButton, KidCtaButton, KidIcon, kidColor, kidModalSurface, useKidScale } from '@/shared/ui';
 import { CredentialCard } from '@/widgets/credential';
 
 import type { PickCopy } from '@/entities/story-activity';
@@ -10,7 +10,7 @@ import type { PickCopy } from '@/entities/story-activity';
 import { COPY, pickActivities, type ActivityId } from '../model/script';
 import { CenteredPattern, CoverBackground, LabTag, PillButton } from './parts';
 import { useRobotCopy } from './robot-copy';
-import { hardShadow, kidType, robotAsset, robotColor } from './tokens';
+import { hardShadow, kidType, robotAsset, robotColor, robotIcon } from './tokens';
 
 /** 제목(위 92)과 아래 버튼(아래 90) 사이에 내용을 세로로 쌓는 틀 */
 function TitledColumn({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
@@ -88,6 +88,7 @@ export function LabCardScreen({
   tag,
   cta,
   children,
+  lab = false,
 }: {
   heading: string;
   text: string;
@@ -95,13 +96,16 @@ export function LabCardScreen({
   tag?: string;
   cta?: ReactNode;
   children?: ReactNode;
+  /** 11 확인은 방 대신 흐린 연구실 배경을 쓴다(2차 시안). */
+  lab?: boolean;
 }) {
   const { k, border } = useKidScale();
   const { width, height } = useWindowDimensions();
+  const background = lab ? <CoverBackground image="bg-lab.png" blur={5} /> : <CoverBackground image="bg-room.png" blur={2.5} />;
   if (width < 900 || height < 600) {
     return (
       <View style={[styles.fill, { backgroundColor: robotColor.skyblue50 }]}>
-        <CoverBackground image="bg-room.png" blur={2.5} />
+        {background}
         <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={styles.compactLab} keyboardShouldPersistTaps="handled">
           <View style={[kidModalSurface(k, border), styles.compactLabCard]}>
             {tag ? <View style={styles.compactLabTag}><LabTag label={tag} /></View> : null}
@@ -117,7 +121,7 @@ export function LabCardScreen({
   }
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.skyblue50 }]}>
-      <CoverBackground image="bg-room.png" blur={2.5} />
+      {background}
       <View style={[styles.center, { paddingTop: k(cta ? 118 : 147), paddingBottom: cta ? k(200) : k(90), paddingHorizontal: k(90), gap: k(68) }]}>
         <View
           style={[
@@ -163,93 +167,157 @@ export function ConfirmButtons({ onKeep, onFix }: { onKeep: () => void; onFix: (
   );
 }
 
-function SheetBox({ label, quote, color, labelColor }: { label: string; quote: string; color: string; labelColor: string }) {
+/** 활동지 날짜 칸. 시안처럼 「2026. 11. 29.」 꼴로 쓴다. */
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+};
+
+/** 종이 위에 붙인 노란 마스킹 테이프 */
+function Tape({ left, top, rotate }: { left: number; top: number; rotate: number }) {
+  const { k } = useKidScale();
+  return <View pointerEvents="none" style={{ position: 'absolute', left: k(left), top: k(top), width: k(130), height: k(38), backgroundColor: robotColor.tape, transform: [{ rotate: `${rotate}deg` }] }} />;
+}
+
+/** 설계도 번호 줄(생김새 · 하는 일) */
+function BlueprintItem({ index, label, answer }: { index: number; label: string; answer: string }) {
   const { k } = useKidScale();
   return (
-    <View style={{ gap: k(6), paddingHorizontal: k(20), paddingVertical: k(16), borderRadius: k(12), backgroundColor: color }}>
-      <Text style={[styles.extra, kidType(k, 20), { fontSize: Math.max(14, k(20)), color: labelColor }]}>{label}</Text>
-      <Text style={[styles.extra, kidType(k, 26), { fontSize: Math.max(16, k(26)) }]}>{quote}</Text>
+    <View style={[styles.row, { gap: k(14), alignItems: 'flex-start' }]}>
+      <View style={[styles.rowCenter, { width: k(42), height: k(42), borderRadius: k(21), marginTop: k(10), backgroundColor: robotColor.skyblue400 }]}>
+        <Text style={[styles.extra, styles.white, kidType(k, 21)]}>{index}</Text>
+      </View>
+      <View style={styles.shrink}>
+        <Text style={[styles.bold, kidType(k, 19.36), { color: kidColor.neutral500 }]}>{label}</Text>
+        <Text style={[styles.extra, kidType(k, 31.68, 1.4)]}>{answer || ' '}</Text>
+      </View>
     </View>
   );
 }
 
-/** 10 활동지. 실제 설계 노트와 비동기로 생성한 로봇 그림을 보여 준다. */
-export function SheetScreen({ onRead, onDone, answers, imageUrl, imageMessage, onGenerate, generating, onCheckImage, onDownload, readLabel }: {
-  onRead?: () => void; onDone: () => void; answers: string[];
+/** 설계도 아래 표의 한 줄(만든 이유 · 설계자 · 날짜) */
+function BlueprintRow({ label, value, size, last }: { label: string; value: string; size: number; last?: boolean }) {
+  const { k, border } = useKidScale();
+  return (
+    <View style={[styles.row, last ? null : { borderBottomWidth: border(3), borderColor: robotColor.skyblue600 }]}>
+      <View style={{ width: k(150), justifyContent: 'center', paddingHorizontal: k(18), paddingVertical: k(12), backgroundColor: robotColor.skyblue100, borderRightWidth: border(3), borderColor: robotColor.skyblue600 }}>
+        <Text style={[styles.bold, kidType(k, 17.6), { color: robotColor.skyblue600 }]}>{label}</Text>
+      </View>
+      <View style={{ flex: 1, minWidth: 0, justifyContent: 'center', paddingHorizontal: k(18), paddingVertical: k(12) }}>
+        <Text style={[styles.extra, kidType(k, size, 1.4)]}>{value}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** 09 로봇을 만드는 중. 활동지 글과 그림을 서버에서 받는 동안 보여 준다. */
+export function GeneratingScreen() {
+  const { k, border } = useKidScale();
+  const copy = useRobotCopy();
+  const compact = useWindowDimensions().width < 900;
+  return (
+    <View style={[styles.fill, { backgroundColor: robotColor.skyblue50 }]}>
+      <CenteredPattern image="bg-ripple.svg" size={2400}>
+        <Image source={{ uri: robotAsset('bg-ripple-center.svg') }} style={{ position: 'absolute', width: k(1200), height: k(1200) }} />
+      </CenteredPattern>
+      <TitledColumn title={copy.generatingTitle}>
+        <View accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}>
+          <View style={{ width: k(590), height: k(590), marginTop: k(-26) }}>
+            <Image source={{ uri: robotAsset('floor-shadow.svg') }} style={{ position: 'absolute', left: k(191), top: k(444), width: k(208), height: k(78) }} />
+            <Image source={{ uri: robotAsset('qdori-scholar.png') }} style={styles.full} accessibilityLabel={KID_BUDDY_NAME} />
+          </View>
+          <Text style={[styles.subtitle, kidType(k, 26), { fontSize: Math.max(16, k(26)), lineHeight: Math.max(24, k(39)), marginTop: k(-22), paddingHorizontal: 16 }]}>{copy.generatingText}</Text>
+          <View style={[styles.rowCenter, styles.wrap, { gap: k(24), marginTop: k(40), flexDirection: compact ? 'column' : 'row' }]}>
+            {COPY.generatingSteps.map((label, index) => {
+              const done = index < COPY.generatingSteps.length - 1;
+              return (
+                <View
+                  key={label}
+                  accessibilityLabel={`${label} ${done ? '끝' : '하는 중'}`}
+                  style={[styles.rowCenter, { height: Math.max(48, k(72)), gap: k(12), paddingLeft: k(28), paddingRight: k(32), borderRadius: k(36), borderWidth: border(3), borderColor: kidColor.purple500, backgroundColor: done ? kidColor.purple500 : kidColor.white }]}
+                >
+                  <KidIcon name={robotIcon(done ? 'icon-step-done' : 'icon-step-doing')} size={k(30)} />
+                  <Text style={[styles.extra, kidType(k, 30), { color: done ? kidColor.white : kidColor.purple500 }]}>{label}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      </TitledColumn>
+    </View>
+  );
+}
+
+/** 10 로봇 만듦. 책상 위에 로봇 그림 종이와 설계도 종이를 붙여 둔다. 그림과 이름은 서버가 만든 작품이다. */
+export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMessage, onGenerate, generating, onCheckImage, onDownload, readLabel }: {
+  onRead?: () => void; onDone: () => void; answers: string[]; title?: string;
   imageUrl?: string; imageMessage?: string; onGenerate?: () => void; generating?: boolean; onCheckImage?: () => void; readLabel?: string; onDownload?: () => void;
 }) {
   const { k, border } = useKidScale();
   const copy = useRobotCopy();
-  const compact = useWindowDimensions().width < 700;
-  const sheetType = (size: number, lineHeight = 1.4) => ({ fontSize: Math.max(compact ? 14 : 0, k(size)), lineHeight: Math.max(compact ? 14 : 0, k(size)) * lineHeight });
-  const small = [styles.bold, sheetType(22)];
+  const { width, height } = useWindowDimensions();
+  const compact = width < 900 || height < 600;
+  const name = title?.trim() || copy.robotName;
+  const paperShadow = { shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 0, shadowOffset: { width: 0, height: k(8.8) } };
   return (
-    <View style={[styles.fill, { backgroundColor: kidColor.ivory }]}>
-      <CenteredPattern image="bg-sunburst.svg" size={4968.56} />
-      <ScrollView contentContainerStyle={{ alignItems: 'center', paddingTop: compact ? 110 : k(160), paddingBottom: k(90), gap: k(30) }}>
-        <View
-          style={[
-            styles.sheet,
-            hardShadow(k),
-            {
-              width: k(1320),
-              gap: k(8),
-              paddingTop: k(26),
-              paddingBottom: k(28),
-              paddingHorizontal: k(44),
-              borderRadius: k(24),
-              borderWidth: border(6),
-            },
-          ]}
-        >
-          <View style={styles.between}>
-            <Text style={[styles.extra, sheetType(22), { color: kidColor.purple500 }]}>{copy.sheetBrand}</Text>
-            <Text style={[small, { color: kidColor.neutral500 }]}>{copy.sheetIssue}</Text>
-          </View>
-          <Text accessibilityRole="header" style={[styles.extra, styles.textCenter, sheetType(64, 1.3)]}>
-            {copy.sheetTitle}
-          </Text>
-          <Text style={[small, styles.textCenter, { color: kidColor.neutral500 }]}>{copy.sheetSubtitle}</Text>
-          <View style={{ height: k(4), backgroundColor: kidColor.neutral900 }} />
-          <View style={styles.between}>
-            <Text style={[small, { color: kidColor.neutral800 }]}>{copy.sheetQuote}</Text>
-            <Text style={[small, { color: kidColor.neutral800 }]}>{copy.sheetDesigner}</Text>
-          </View>
-          <View style={{ height: k(2), backgroundColor: kidColor.neutral900 }} />
-
-          <View style={[styles.sheetBody, { gap: k(40), marginTop: k(4), flexDirection: compact ? 'column' : 'row' }]}>
-            <View style={{ width: compact ? '100%' : k(600), gap: k(12) }}>
-              <View style={[styles.between, styles.band, { paddingHorizontal: k(16), paddingVertical: k(6) }]}>
-                <Text style={[styles.extra, sheetType(22), styles.white]}>{copy.sheetNameBand}</Text>
-                <Text style={[styles.extra, sheetType(22), styles.white]}>{copy.sheetNumberBand}</Text>
+    <View style={[styles.fill, { backgroundColor: robotColor.skyblue100 }]}>
+      <CoverBackground image="bg-desk.png" />
+      <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: compact ? 110 : k(92), paddingBottom: compact ? 32 : k(60), paddingHorizontal: compact ? 16 : 0 }}>
+        <Text accessibilityRole="header" style={[styles.title, kidType(k, 56)]}>{copy.madeTitle}</Text>
+        <View style={[styles.sheetBody, { marginTop: k(40), gap: compact ? 32 : k(110), flexDirection: compact ? 'column' : 'row', alignItems: compact ? 'center' : 'flex-start' }]}>
+          {/* 로봇 그림 종이 */}
+          <View style={{ transform: [{ rotate: '2deg' }], marginTop: k(16) }}>
+            <View style={[styles.paper, paperShadow, { width: k(616), maxWidth: '100%', gap: k(16), paddingTop: k(28), paddingHorizontal: k(28), paddingBottom: k(24), borderRadius: k(12) }]}>
+              <View style={[styles.sheetImage, { height: k(500), borderRadius: k(24), borderWidth: border(3), borderColor: robotColor.skyblue300 }]}>
+                {imageUrl ? (
+                  <Image accessibilityLabel="내 생각으로 만든 로봇" source={{ uri: imageUrl }} style={styles.full} resizeMode="contain" />
+                ) : (
+                  <Text style={[styles.bold, styles.textCenter, kidType(k, 24), { color: kidColor.neutral500, paddingHorizontal: k(24) }]}>{imageMessage || COPY.imageSlot}</Text>
+                )}
               </View>
-              <Text style={[styles.extra, sheetType(44, 1.3)]}>{copy.robotName}</Text>
-              <View style={[styles.sheetImage, { height: k(210), borderRadius: k(12) }]}>
-                {imageUrl ? <Image accessibilityLabel="내 생각으로 만든 로봇" source={{ uri: imageUrl }} style={{ width: '100%', height: '100%' }} resizeMode="contain" /> : <Text style={small}>네가 상상한 로봇</Text>}
+              <Text style={[styles.extra, styles.textCenter, kidType(k, 32, 1.4)]}>{name}</Text>
+            </View>
+            <Tape left={78} top={-24} rotate={8} />
+            <Tape left={420} top={-14} rotate={-6} />
+          </View>
+          {/* 설계도 종이 */}
+          <View>
+            <View style={[styles.paper, paperShadow, { width: k(644), maxWidth: '100%', padding: k(21), borderRadius: k(11) }]}>
+              <View style={{ gap: k(12), paddingTop: k(24), paddingHorizontal: k(36), paddingBottom: k(48), borderRadius: k(7), borderWidth: border(3), borderColor: robotColor.skyblue700 }}>
+                <View>
+                  <Text style={[styles.extra, kidType(k, 17.6), { color: robotColor.skyblue700, letterSpacing: 0 }]}>{COPY.blueprintBrand}</Text>
+                  <Text accessibilityRole="header" style={[styles.extra, kidType(k, 44, 1.3)]}>{name}</Text>
+                </View>
+                <View style={{ gap: k(20), marginTop: k(16) }}>
+                  <BlueprintItem index={1} label={`${copy.questions[0].stepLabel} · ${copy.questions[0].noteQuestion}`} answer={answers[0]} />
+                  <BlueprintItem index={2} label={`${copy.questions[1].stepLabel} · ${copy.questions[1].noteQuestion}`} answer={answers[1]} />
+                </View>
+                <View style={{ marginTop: k(32), overflow: 'hidden', backgroundColor: kidColor.white, borderRadius: k(11), borderWidth: border(3), borderColor: robotColor.skyblue600 }}>
+                  <BlueprintRow label={COPY.reasonRow} value={answers[2]} size={24.64} />
+                  <BlueprintRow label={COPY.designerRow} value={copy.designer} size={21.12} />
+                  <BlueprintRow label={COPY.dateRow} value={today()} size={21.12} last />
+                </View>
               </View>
-              <Text style={[styles.bold, sheetType(18), { color: kidColor.neutral500 }]}>{imageUrl ? '내가 말한 생각으로 만든 그림' : imageMessage || '그림은 완성되면 여기에 나타나.'}</Text>
+              <View pointerEvents="none" style={[styles.rowCenter, { position: 'absolute', right: k(20), bottom: k(16), width: k(106), height: k(106), borderRadius: k(53), borderWidth: border(4), borderColor: robotColor.pink500, transform: [{ rotate: '12deg' }] }]}>
+                <Text style={[styles.extra, styles.textCenter, kidType(k, 21.12, 1.2), { color: robotColor.pink500 }]}>{COPY.stamp}</Text>
+              </View>
             </View>
-            <View style={[styles.sheetRight, { gap: k(12), width: compact ? '100%' : undefined }]}>
-              <Text style={[styles.extra, sheetType(22), { color: kidColor.purple500 }]}>{copy.sheetIntroLabel}</Text>
-              <Text style={[styles.bold, sheetType(25, 1.65), { color: kidColor.neutral900 }]}>{answers[0]}</Text>
-              <SheetBox label={copy.sheetJobLabel} quote={answers[1]} color={kidColor.purple100} labelColor={kidColor.purple500} />
-              <SheetBox
-                label={copy.sheetReasonLabel}
-                quote={answers[2]}
-                color={kidColor.orange100}
-                labelColor={robotColor.yellow800}
-              />
-            </View>
+            <Tape left={257} top={-22} rotate={-3} />
           </View>
         </View>
-        <View style={[styles.spacer, { minHeight: k(16) }]} />
-        <View style={[styles.rowCenter, styles.wrap, { gap: k(24) }]}>
+        <View style={[styles.spacer, { minHeight: k(40) }]} />
+        <View style={[styles.rowCenter, styles.wrap, { gap: k(36) }]}>
           {onRead ? <KidCtaButton label={readLabel ?? COPY.sheetRead} tone="orange" onPress={onRead} /> : null}
           <KidCtaButton label={COPY.sheetDone} disabled={generating} onPress={onDone} />
-          {onGenerate ? <KidCtaButton label={imageUrl ? "그림 다시 만들기" : "그림 만들기"} disabled={generating} onPress={onGenerate} /> : null}
-          {onDownload ? <KidCtaButton label="결과 내려받기" onPress={onDownload} /> : null}
-          {onCheckImage ? <KidCtaButton label="그림 다시 확인하기" onPress={onCheckImage} /> : null}
         </View>
+        {/* 시안에 없는 보조 기능. 그림을 다시 만들거나 결과를 내려받을 때 쓴다. */}
+        {onGenerate || onDownload || onCheckImage ? (
+          <View style={[styles.rowCenter, styles.wrap, { gap: k(18), marginTop: k(18) }]}>
+            {onGenerate ? <KidChoiceButton label={imageUrl ? '그림 다시 만들기' : '그림 만들기'} tone="white" disabled={generating} onPress={onGenerate} /> : null}
+            {onDownload ? <KidChoiceButton label="결과 내려받기" tone="white" onPress={onDownload} /> : null}
+            {onCheckImage ? <KidChoiceButton label="그림 다시 확인하기" tone="white" onPress={onCheckImage} /> : null}
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -270,11 +338,13 @@ export function CertificateScreen({ credential, onReceive }: { credential: Crede
         <View style={{ marginTop: k(47), maxWidth: '100%' }}>
           <CredentialCard content={credential} compact={compact} />
         </View>
-        {compact ? <Image source={{ uri: robotAsset('qdori-cheer.png') }} style={{ marginTop: 24, width: 128, height: 128 }} accessibilityLabel={KID_BUDDY_NAME} /> : null}
+        {compact ? <Image source={{ uri: robotAsset('qdori-scholar.png') }} style={{ marginTop: 24, width: 128, height: 128 }} accessibilityLabel={KID_BUDDY_NAME} /> : null}
       </TitledColumn>
+      {/* 2차 시안: 큐돌이 박사가 카드 왼쪽 아래에 겹쳐 선다. */}
       {!compact ? <Image
-        source={{ uri: robotAsset('qdori-cheer.png') }}
-        style={{ position: 'absolute', right: k(90), bottom: k(140), width: k(380), height: k(380) }}
+        pointerEvents="none"
+        source={{ uri: robotAsset('qdori-scholar.png') }}
+        style={{ position: 'absolute', left: k(279), top: k(540), width: k(380), height: k(380) }}
         accessibilityLabel={KID_BUDDY_NAME}
       /> : null}
     </View>
@@ -286,8 +356,7 @@ export function DoneScreen({ onLibrary }: { onLibrary: () => void }) {
   const { k } = useKidScale();
   const copy = useRobotCopy();
   return (
-    <View style={[styles.fill, { backgroundColor: robotColor.pink100 }]}>
-      <CoverBackground image="bg-done.png" />
+    <View style={[styles.fill, { backgroundColor: robotColor.skyblue100 }]}>
       <TitledColumn title={copy.doneTitle} footer={<KidCtaButton label={COPY.toLibraryCta} onPress={onLibrary} />}>
         <View style={{ marginTop: k(24), width: k(640), height: k(640) }}>
           <Image
@@ -335,10 +404,9 @@ const styles = StyleSheet.create({
   labHeading: { fontWeight: '700', textAlign: 'center', color: kidColor.purple500 },
   labText: { flex: 1, fontWeight: '800', color: kidColor.neutral900 },
 
-  sheet: { maxWidth: '100%', backgroundColor: robotColor.yellow50, borderColor: kidColor.orange100 },
-  sheetBody: { flexDirection: 'row', alignItems: 'flex-start' },
-  sheetRight: { flex: 1, minWidth: 0 },
-  sheetImage: { alignItems: 'center', justifyContent: 'center', backgroundColor: kidColor.purple50 },
-  band: { backgroundColor: kidColor.purple500 },
+  row: { flexDirection: 'row' },
+  paper: { backgroundColor: kidColor.ivory },
+  sheetBody: { flexDirection: 'row', alignItems: 'flex-start', maxWidth: '100%' },
+  sheetImage: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: kidColor.white, borderStyle: 'dashed' },
 
 });

@@ -40,6 +40,7 @@ describe('toReadingActivity', () => {
     const activity = toReadingActivity(reporter('2026-12-01T10:40:00.000Z'));
     assert.deepEqual([activity?.label, activity?.title, activity?.pairsTitle], ['꼬마 기자단', '상자 배를 타고 소파섬으로 출발!', '두두 인터뷰']);
     assert.deepEqual(activity?.notes.map((note) => note.heading), ['기자의 생각', '편집장 한마디']);
+    assert.equal(activity?.answeredBy, '두두');
   });
 
   it('보여 줄 내용이 없으면 null', () => {

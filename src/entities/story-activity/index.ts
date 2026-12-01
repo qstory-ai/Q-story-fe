@@ -5,3 +5,4 @@ export { activityNoteContext } from './api/activity-note-context';
 export * from './model/activity-copy';
 export * from './model/use-activity-content';
 export * from './model/pick-copy';
+export * from './model/reading-copy';

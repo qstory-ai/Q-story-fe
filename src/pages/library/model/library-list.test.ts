@@ -57,3 +57,18 @@ test('서버가 정렬 값을 주면 큰 값과 늦은 날짜가 앞에 온다',
   // 최신순: AB(11월) · HG(1월) · SL(날짜 없음)
   assert.deepEqual(sortStories(ranked, 'latest').map((s) => s.storyId), ['AB', 'HG', 'SL']);
 });
+
+test('서버 응답 모양(마이크로초 ISO 시각, 0명) 그대로 정렬한다', () => {
+  // 개발 서버 GET /v1/stories가 주는 모양. Instant는 마이크로초까지 온다.
+  const fromServer = [
+    { storyId: 'HG', title: '헨젤과 그레텔', popularity: 0, publishedAt: '2026-11-23T04:16:18.435932Z' },
+    { storyId: 'SLEEP', title: '나 대신 좀 자 줘!', popularity: 0, publishedAt: '2026-11-23T04:16:19.281056Z' },
+  ];
+  // 둘 다 0명이면 가나다순이다.
+  assert.deepEqual(sortStories(fromServer, 'popular').map((s) => s.storyId), ['SLEEP', 'HG']);
+  // 1초 늦게 올라온 SLEEP이 앞이다.
+  assert.deepEqual(sortStories(fromServer, 'latest').map((s) => s.storyId), ['SLEEP', 'HG']);
+  // HG를 두 명이 읽기 시작하면 인기순 맨 앞으로 온다.
+  const read = [{ ...fromServer[0], popularity: 2 }, fromServer[1]];
+  assert.deepEqual(sortStories(read, 'popular').map((s) => s.storyId), ['HG', 'SLEEP']);
+});

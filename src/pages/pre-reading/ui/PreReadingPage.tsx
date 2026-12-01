@@ -157,9 +157,9 @@ function PreReadingActivity() {
         />
         {['ask', 'prompt', 'requesting', 'listening'].includes(stage) ? (
           <View style={styles.alternatives}>
-            {['ask', 'prompt'].includes(stage) ? <KidChoiceButton label={generatedQuestion.error ? '질문 다시 준비하기' : '다른 질문 보기'} disabled={generatedQuestion.loading} tone="white" onPress={generatedQuestion.regenerate} /> : null}
-            {stage === 'ask' || stage === 'prompt' ? <KidChoiceButton label="글로 쓰기" onPress={conversation.type} /> : null}
-            <KidChoiceButton label="책 읽으러 가기" tone="white" onPress={conversation.stop} />
+            {['ask', 'prompt'].includes(stage) ? <KidChoiceButton label={generatedQuestion.error ? '질문 다시 준비하기' : '다른 질문 보기'} disabled={generatedQuestion.loading} glyph="restart" tone="white" onPress={generatedQuestion.regenerate} /> : null}
+            {stage === 'ask' || stage === 'prompt' ? <KidChoiceButton label="글로 쓰기" glyph="activity-reporter/icon-write" onPress={conversation.type} /> : null}
+            <KidChoiceButton label="책 읽으러 가기" glyph="glyph-book" tone="white" onPress={conversation.stop} />
           </View>
         ) : null}
       </View>
@@ -187,10 +187,14 @@ function PreReadingActivity() {
                 {['heard', 'reply', 'error'].includes(stage) && !state.wantsToEnd && state.turns.length < MAX_PRE_READING_TURNS ? (
                   <>
                     <KidChoiceButton label={stage === 'reply' ? script.speakLabel : '다시 말하기'} icon="choice-speak" onPress={() => void conversation.startMic()} />
-                    {stage !== 'heard' && !state.draft ? <KidChoiceButton label="글로 쓰기" onPress={conversation.type} /> : null}
+                    {stage !== 'heard' && !state.draft ? <KidChoiceButton label="글로 쓰기" glyph="activity-reporter/icon-write" onPress={conversation.type} /> : null}
                   </>
                 ) : null}
-                <KidChoiceButton label={state.wantsToEnd ? '책 읽으러 가기' : script.stopLabel} icon="choice-stop" tone="orange" onPress={conversation.stop} />
+                {state.wantsToEnd ? (
+                  <KidChoiceButton label="책 읽으러 가기" glyph="glyph-book" tone="orange" onPress={conversation.stop} />
+                ) : (
+                  <KidChoiceButton label={script.stopLabel} icon="choice-stop" tone="orange" onPress={conversation.stop} />
+                )}
               </View>
             </View>
           }

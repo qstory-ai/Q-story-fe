@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { KidCtaButton, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
-import { whoScript } from '../model/script';
+import { useReporterScripts } from './reporter-scripts';
 import { CoverArt, PatternBackdrop, ReporterShell, SelectedBadge, hardShadow, kidText, reporterColor } from './reporter-parts';
 
 /**
@@ -50,6 +50,7 @@ function SelectCard({ width, selected, label, onPress, children }: { width: numb
 export function IntervieweeScreen({ people, selected, title, coverUrl, onSelect, onNext, ...chrome }: Chrome & {
   people: Person[]; selected: string; title: string; coverUrl: string | null; onSelect: (id: string) => void; onNext: () => void;
 }) {
+  const { whoScript } = useReporterScripts();
   const { k } = useKidScale();
   const width = people.length <= 2 ? 600 : people.length === 3 ? 480 : 400;
   const art = width - 60;

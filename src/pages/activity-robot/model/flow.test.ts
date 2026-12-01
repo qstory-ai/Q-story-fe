@@ -88,3 +88,19 @@ test('next topic clears the old live question and records only what was shown', 
   const typing = robotReducer(next, { type: 'type' });
   assert.equal(robotReducer(typing, { type: 'question', text: '늦은 질문' }).prompt, next.prompt);
 });
+
+test('로봇 문구는 DB 값과 이야기 변수, 아이 이름으로 채운다', async () => {
+  const { robotCopy, ACTIVITIES } = await import('./script');
+  const base = robotCopy(null, { childName: '민서' });
+  assert.equal(base.designer, '민서 박사');
+  assert.equal(base.introText, '주인공의 옆에 있는 로봇 "로봇 친구"처럼 민서도 나만의 로봇을 만들어보고 싶지 않아?');
+  assert.equal(robotCopy(null, { childName: '하준' }).introText.includes('하준이도'), true);
+  const story = robotCopy({ COMMON: { vars: { buddy: '두두', hero: '단이' } }, ROBOT: { sheetQuote: '나 대신 좀 자 줘!', noteTitle: 123, questions: [{ stepLabel: '모습' }] } }, { isGroup: true });
+  assert.equal(story.designer, '우리');
+  assert.equal(story.introText.startsWith('단이의 옆에 있는 로봇 "두두"처럼 친구들도'), true);
+  assert.equal(story.sheetQuote, '나 대신 좀 자 줘!');
+  assert.equal(story.noteTitle, '우리의 로봇 설계 노트');
+  assert.equal(story.questions[0].stepLabel, '생김새');
+  assert.equal(story.questions[2].topic, 'REASON');
+  assert.equal(ACTIVITIES[0].description, '로봇 친구를 인터뷰하고\n나만의 신문을 만들어요');
+});

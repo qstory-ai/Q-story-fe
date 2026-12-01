@@ -1,5 +1,6 @@
 import { parseIssuedCredential, type CredentialTemplates, type IssuedCredential } from '@/entities/credential';
 import { authorizationHeader } from '@/shared/api';
+import { parseActivityContent, type ActivityContent } from '../model/activity-copy';
 import { apiBaseUrl } from '@/shared/config';
 
 export type WorkActivity = 'REPORTER' | 'AUTHOR' | 'ROBOT';
@@ -10,6 +11,8 @@ export type ActivityContext = {
   scenes: { id: string; title: string; imageUrl?: string | null }[];
   /** 직업별 자격증 템플릿(BE 110). 예전 서버는 없다. 화면은 credentialTemplate으로 꺼내 쓰고 없으면 코드 문구로 그린다. */
   credentials?: CredentialTemplates;
+  /** 활동 문구(BE 108 · 111). 화면은 mergeCopy로 기본 문구 위에 얹는다. */
+  content?: ActivityContent;
 };
 /** 꼬마 기자단 신문 지면. 서버가 대화 원장의 인터뷰로 AI에 만들게 한 값이고 activity_work에 같이 남는다. */
 export type ReporterPaper = {
@@ -42,7 +45,7 @@ export async function activityRequest<T>(path: string, signal: AbortSignal, inpu
 export async function getActivityContext(storyId: string, signal: AbortSignal) {
   const context = await activityRequest<ActivityContext>(`/v1/stories/${encodeURIComponent(storyId)}/activity-context`, signal);
   if (!context.title || !context.narratorId || !Array.isArray(context.activities) || !Array.isArray(context.characters) || !Array.isArray(context.scenes)) throw new Error('이야기 정보를 확인하지 못했어.');
-  return context;
+  return { ...context, content: parseActivityContent(context.content) };
 }
 export async function generateActivityWork(storyId: string, activity: WorkActivity, notes: string[], sessionId: string, signal: AbortSignal, extra: ActivityWorkExtra = {}) {
   const work = await activityRequest<ActivityWork>(`/v1/stories/${encodeURIComponent(storyId)}/activity-results`, signal, { activity, notes, sessionId, ...extra });

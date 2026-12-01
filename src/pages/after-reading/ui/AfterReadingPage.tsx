@@ -1,4 +1,4 @@
-import { useReducer } from 'react';
+import { useMemo, useReducer } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -6,9 +6,10 @@ import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
+import { pickCopy, useActivityContent } from '@/entities/story-activity';
 
 import { activityPath, activityToStart, afterReadingReducer, ctaLabel, initialAfterReadingState, visibleActivities } from '../model/flow';
-import { ACTIVITIES, COPY, activityById } from '../model/script';
+import { activitiesFor, activityById } from '../model/script';
 import { ActivityCard } from './activity-card';
 import { PauseOverlay } from './pause-overlay';
 
@@ -31,10 +32,14 @@ export function AfterReadingPage() {
   const goLibrary = () => navigate(libraryPathForAuth(auth));
   const picking = state.step === 'pick';
   const allowed = afterReadingKinds(useStoryEntryQuietly(storyId));
-  const activities = visibleActivities(ACTIVITIES, allowed);
+  // 제목과 카드 글은 DB 활동 문구(PICK). 받기 전에는 기본 문구로 그린다.
+  const content = useActivityContent(storyId);
+  const copy = useMemo(() => pickCopy(content), [content]);
+  const allActivities = useMemo(() => activitiesFor(copy), [copy]);
+  const activities = visibleActivities(allActivities, allowed);
   const target = activityToStart(state, allowed);
   // 고른 뒤에 목록이 도착해 그 활동이 닫힌 것으로 드러나면 바탕색도 되돌린다.
-  const selected = state.selected && (!allowed || allowed.includes(state.selected)) ? activityById(state.selected) : null;
+  const selected = state.selected && (!allowed || allowed.includes(state.selected)) ? activityById(state.selected, allActivities) : null;
 
   const onCta = () => {
     if (!picking) {
@@ -63,13 +68,13 @@ export function AfterReadingPage() {
           accessibilityRole="header"
           style={[styles.title, { fontSize: k(56), lineHeight: k(84), letterSpacing: k(-1.12), paddingHorizontal: compact ? 20 : k(200) }]}
         >
-          {picking ? COPY.pickTitle : COPY.doneTitle}
+          {picking ? copy.pickTitle : copy.doneTitle}
         </Text>
 
         {picking ? (
           <>
             <Text style={[styles.subtitle, { marginTop: k(8), fontSize: Math.max(14, k(26)), lineHeight: Math.max(21, k(39)), letterSpacing: k(-0.52), paddingHorizontal: 20 }]}>
-              {COPY.pickSubtitle}
+              {copy.pickSubtitle}
             </Text>
             <View style={[styles.cards, { marginTop: k(40), paddingHorizontal: narrow ? 24 : k(90), gap: narrow ? 24 : k(41) }, narrow && styles.stackedCards]}>
               {activities.map((activity) => (
@@ -99,10 +104,10 @@ export function AfterReadingPage() {
         )}
 
         <View style={[styles.spacer, { minHeight: k(24) }]} />
-        {compact ? null : <KidCtaButton label={ctaLabel(state, allowed)} onPress={onCta} />}
+        {compact ? null : <KidCtaButton label={ctaLabel(state, allowed, copy)} onPress={onCta} />}
       </ScrollView>
       {compact ? <View style={styles.mobileFooter}>
-        <KidCtaButton label={ctaLabel(state, allowed)} onPress={onCta} />
+        <KidCtaButton label={ctaLabel(state, allowed, copy)} onPress={onCta} />
       </View> : null}
 
       <KidTopBar

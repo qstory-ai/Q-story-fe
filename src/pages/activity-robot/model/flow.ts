@@ -1,5 +1,5 @@
 import type { ActivityConversationAction } from '@/features/record-question';
-import { QUESTIONS, robotName, type ActivityId } from './script';
+import { QUESTIONS, robotName, type ActivityId, type RobotQuestion } from './script';
 
 export type RobotStep = 'pick' | 'intro' | 'ask' | 'requesting' | 'listening' | 'transcribing' | 'heard' | 'thinking' | 'reply' | 'error' | 'review' | 'sheet' | 'confirm' | 'certificate' | 'done' | 'saved';
 export type RobotTurn = { question: number; prompt?: string; child: string; buddy: string; inputMode: 'VOICE' | 'TEXT'; ignored: boolean };
@@ -83,23 +83,23 @@ export const isInterviewStep = (stage: RobotStep) => [...inputStages, ...pending
 export type BlueprintRow = { status: 'done' | 'active' | 'pending'; label: string; number: number };
 export const robotAnswers = (state: Pick<RobotState, 'turns'>) => QUESTIONS.map((_, index) =>
   state.turns.filter(turn => turn.question === index && !turn.ignored).map(turn => turn.child).join('\n'));
-export function blueprintRows(state: RobotState): BlueprintRow[] {
+export function blueprintRows(state: RobotState, questions: readonly RobotQuestion[] = QUESTIONS): BlueprintRow[] {
   const answers = robotAnswers(state);
-  return QUESTIONS.map((q, index) => ({
+  return questions.map((q, index) => ({
     status: answers[index] ? 'done' : index === state.question ? 'active' : 'pending',
     label: answers[index] ? q.stepLabel + ' · ' + answers[index] : q.stepLabel, number: index + 1,
   }));
 }
 export const blueprintRobot = (state: RobotState) => state.turns.length ? 'robot-filled.svg' as const : 'robot-silhouette.svg' as const;
 export type NoteItem = { question: string; answer: string };
-export function noteItems(state: Pick<RobotState, 'turns'>): NoteItem[] {
-  return robotAnswers(state).map((answer, index) => ({ question: QUESTIONS[index].noteQuestion, answer }));
+export function noteItems(state: Pick<RobotState, 'turns'>, questions: readonly RobotQuestion[] = QUESTIONS): NoteItem[] {
+  return robotAnswers(state).map((answer, index) => ({ question: questions[index].noteQuestion, answer }));
 }
 export const hasRobotIdeas = (state: Pick<RobotState, 'turns'>) => robotAnswers(state).some(Boolean);
 export const isNoteComplete = (state: Pick<RobotState, 'turns'>) => robotAnswers(state).every(Boolean);
 export const activityPath = (storyId: string, id: ActivityId, search = '') => `/stories/${storyId}/activities/${id}${search}`;
-export const robotPayload = (state: RobotState, designer: string) => ({
-  scripted: false, answers: noteItems(state), designer, robotName: robotName(designer),
+export const robotPayload = (state: RobotState, designer: string, copy?: { robotName: string; questions: readonly RobotQuestion[] }) => ({
+  scripted: false, answers: noteItems(state, copy?.questions), designer, robotName: copy?.robotName ?? robotName(designer),
 });
 export function robotHistory(state: RobotState) {
   const history = state.turns.flatMap((turn, index) => [

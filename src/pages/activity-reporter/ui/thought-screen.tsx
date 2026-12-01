@@ -3,7 +3,8 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import type { WorkshopState } from '@/widgets/activity-workshop';
 import { KidHintButton, KidMicButton, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
-import { reporterArt, thoughtScript } from '../model/script';
+import { reporterArt } from '../model/script';
+import { useReporterScripts } from './reporter-scripts';
 import { BuddyCard, BuddyCardLayer } from './buddy-card';
 import { PhotoBackdrop, ReporterChoiceButton, ReporterShell, kidText } from './reporter-parts';
 
@@ -16,6 +17,7 @@ export function ThoughtScreen({ guestName, workshop, partial, onMic, onType, onE
   onMic: () => void; onType: () => void; onEdit: (text: string) => void; onKeep: () => void; onSkip: () => void;
   onHome: () => void; onPause: () => void;
 }) {
+  const { thoughtScript } = useReporterScripts();
   const { k } = useKidScale();
   const { stage, draft } = workshop;
   const listening = stage === 'listening' || stage === 'requesting';

@@ -87,6 +87,36 @@ export function interviewNotes(turns: Pick<WorkshopTurn, 'child' | 'buddy' | 'ig
   return turns.filter(turn => !turn.ignored && turn.child.trim()).map(turn => ({ question: turn.child.trim(), answer: turn.buddy.trim() }));
 }
 
+/**
+ * 취재 노트 한 줄 요약(2차 수정안 31). 서버가 인물의 답을 "~다"로 끝나는 짧은 글로 줄여 준다.
+ * 요약은 질문과 답을 묶은 열쇠로 기억한다. 답을 고쳐 다시 물으면 열쇠가 바뀌어 새로 줄인다.
+ */
+export type NoteLine = PaperInterview & { summary?: string };
+export const noteKey = (note: PaperInterview) => `${note.question}\n${note.answer}`;
+export function summarizedNotes(notes: PaperInterview[], summaries: Readonly<Record<string, string>>): NoteLine[] {
+  return notes.map(note => {
+    const summary = summaries[noteKey(note)];
+    return summary ? { ...note, summary } : note;
+  });
+}
+/** 아직 요약을 부탁하지 않은 노트. 답이 빈 노트는 줄일 것이 없어 뺀다. */
+export function notesToSummarize(notes: PaperInterview[], requested: ReadonlySet<string>): PaperInterview[] {
+  return notes.filter(note => note.answer && !requested.has(noteKey(note)));
+}
+
+/**
+ * 기자의 생각 되짚기(2차 수정안 32). 아이가 말로 생각을 들려주면 큐돌이가 "아까 ~했지?"로 되짚는다.
+ * loading은 서버를 기다리는 중, ready는 되짚을 말이 왔을 때, manual은 실패했거나 아이가 고쳐 쓰기를 고른 때다.
+ */
+export type ThoughtRecap = { source: string; status: 'loading' | 'ready' | 'manual'; text: string };
+/** 생각 카드에 무엇을 보일지. input이면 예전처럼 고쳐 쓰는 칸이다. */
+export function thoughtCardMode(editing: boolean, recap: ThoughtRecap | null): 'none' | 'loading' | 'recap' | 'input' {
+  if (!editing) return 'none';
+  if (recap?.status === 'loading') return 'loading';
+  if (recap?.status === 'ready' && recap.text) return 'recap';
+  return 'input';
+}
+
 /** 서재 저장 기록. 신문 지면 전체는 work.paper에 있고 work.id가 서버 activity_work 행을 가리킨다. */
 export function reporterPayload(state: ReporterState, work: ActivityWork | null, sessionId: string) {
   return {

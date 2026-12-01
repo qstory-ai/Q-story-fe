@@ -156,7 +156,7 @@ export function OneStoryPage({
           {inStory && !dialogue.open && <PlayerCaption runtime={runtime} dialogue={dialogue} />}
           {inStory && <QuestionInviteSpace runtime={runtime} dialogue={dialogue} />}
           {inStory && <SceneEndSpace runtime={runtime} dialogue={dialogue} />}
-          {inStory && <ConversationSavedToast dialogue={dialogue} />}
+          {inStory && <ConversationSavedToast dialogue={dialogue} storyId={storyPackage.storyId} />}
           {inStory && (
             <PlayerChrome
               runtime={runtime}

@@ -16,12 +16,12 @@ import {
   type BubbleTailSpec,
 } from '@/shared/ui';
 
-import { oneLine, reporterArt, type GuestScene } from '../model/script';
+import { oneLine, reporterArt, type GuestPortrait } from '../model/script';
 import { useReporterScripts } from './reporter-scripts';
-import type { PaperInterview, ReporterOverlay } from '../model/steps';
+import type { NoteLine, ReporterOverlay } from '../model/steps';
 import { BuddyCard, BuddyCardLayer, BuddyChoiceCard } from './buddy-card';
 import { NoteOverlay } from './note-overlay';
-import { CoverArt, CroppedArt, DimOverlay, PhotoBackdrop, ReporterChoiceButton, ReporterShell, hardShadow, kidText, reporterColor } from './reporter-parts';
+import { CoverArt, DimOverlay, PhotoBackdrop, ReporterChoiceButton, ReporterShell, hardShadow, kidText, reporterColor } from './reporter-parts';
 
 /**
  * 인터뷰 화면. 배치는 하나이고 공통 대화 상태(workshop.stage)에 따라 말풍선과 아래 버튼만 바뀐다.
@@ -227,8 +227,8 @@ function Bubbles({ workshop, guestName, reporter, partial, onEdit }: {
   );
 }
 
-/** 왼쪽 인터뷰 화면 칸(476×514). 인물 그림이 있으면 그 그림, 없으면 책 표지를 쓴다. */
-function GuestScreen({ guestName, art, scene, coverUrl }: { guestName: string; art: string | null; scene: GuestScene | null; coverUrl: string | null }) {
+/** 왼쪽 인터뷰 화면 칸(476×514). 피그마 인물 그림, 상반신 그림, 책 표지 순서로 쓴다. */
+function GuestScreen({ guestName, art, portrait, coverUrl }: { guestName: string; art: string | null; portrait: GuestPortrait | null; coverUrl: string | null }) {
   const { interviewScript } = useReporterScripts();
   const { k, border } = useKidScale();
   const tag = {
@@ -242,9 +242,7 @@ function GuestScreen({ guestName, art, scene, coverUrl }: { guestName: string; a
   return (
     <View style={{ width: k(476), height: k(514) }}>
       <View style={[styles.screen, { borderWidth: border(3), borderRadius: k(41.14) }]}>
-        {scene
-          ? <CroppedArt uri={kidAsset(scene.uri)} width={476} height={514} radius={0} label={guestName} crop={scene.screen} />
-          : <CoverArt uri={art ? kidAsset(art) : coverUrl} width={476} height={514} radius={0} label={guestName} />}
+        <CoverArt uri={portrait ? kidAsset(portrait.screen) : art ? kidAsset(art) : coverUrl} width={476} height={514} radius={0} label={guestName} />
       </View>
       <View style={[styles.row, tag, { position: 'absolute', left: k(24), top: k(24), gap: k(8) }]}>
         <View style={{ width: k(12), height: k(12), borderRadius: k(6), backgroundColor: kidColor.white }} />
@@ -265,12 +263,12 @@ export type InterviewStageProps = {
   guestName: string;
   /** 인물 그림(public/kid 기준). 없으면 책 표지. */
   guestArt: string | null;
-  guestScene: GuestScene | null;
+  guestPortrait: GuestPortrait | null;
   coverUrl: string | null;
   reporter: string;
   workshop: WorkshopState;
   partial: string;
-  notes: PaperInterview[];
+  notes: NoteLine[];
   overlay: ReporterOverlay;
   hint: HintState;
   onMic: () => void;
@@ -291,7 +289,7 @@ export type InterviewStageProps = {
 
 export function InterviewStage(props: InterviewStageProps) {
   const { finishScript, hintScript, interviewScript, noteScript } = useReporterScripts();
-  const { guestName, guestArt, guestScene, coverUrl, reporter, workshop, partial, notes, overlay, hint, onHome, onPause } = props;
+  const { guestName, guestArt, guestPortrait, coverUrl, reporter, workshop, partial, notes, overlay, hint, onHome, onPause } = props;
   const { k } = useKidScale();
   const { stage, turns, draft } = workshop;
   const listening = stage === 'listening' || stage === 'requesting';
@@ -314,7 +312,7 @@ export function InterviewStage(props: InterviewStageProps) {
             {hint.hints.map((text) => (
               <KidHintButton key={text} label={text} onPress={() => props.onPickHint(text)} />
             ))}
-            {hint.error ? <KidHintButton label={hintScript.retry} onPress={props.onRetryHint} /> : null}
+            {hint.error ? <ReporterChoiceButton label={hintScript.retry.label} icon={hintScript.retry.icon} tone="white" onPress={props.onRetryHint} /> : null}
           </BuddyCard>
         </BuddyCardLayer>
       </DimOverlay>
@@ -363,7 +361,7 @@ export function InterviewStage(props: InterviewStageProps) {
       onPause={onPause}
     >
       <View style={[styles.stage, { paddingTop: k(210), paddingLeft: k(90), paddingRight: k(130), gap: k(64) }]} pointerEvents="box-none">
-        <GuestScreen guestName={guestName} art={guestArt} scene={guestScene} coverUrl={coverUrl} />
+        <GuestScreen guestName={guestName} art={guestArt} portrait={guestPortrait} coverUrl={coverUrl} />
         <View style={[styles.talk, { gap: k(20) }]}>
           <Bubbles workshop={workshop} guestName={guestName} reporter={reporter} partial={partial} onEdit={props.onEdit} />
         </View>

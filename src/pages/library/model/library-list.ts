@@ -42,8 +42,9 @@ export function sortByTitle<T extends Listed>(stories: readonly T[]): T[] {
 export type LibrarySort = 'popular' | 'latest';
 
 /**
- * 정렬에 쓰는 값. 지금 GET /v1/stories에는 둘 다 없다.
- * 서버가 이 이름으로 주기 시작하면 그대로 정렬된다. 값이 없는 이야기는 뒤로 가고 그 안에서는 가나다순이다.
+ * 정렬에 쓰는 값. GET /v1/stories가 준다(BE db/schema/118).
+ * popularity는 읽기 시작한 아이 수, publishedAt은 서재에 처음 올라온 때다.
+ * 옛 서버처럼 값이 없는 이야기는 뒤로 가고 그 안에서는 가나다순이다. 같은 값끼리도 가나다순이다.
  */
 type Sortable = Listed & { popularity?: number | null; publishedAt?: string | null };
 

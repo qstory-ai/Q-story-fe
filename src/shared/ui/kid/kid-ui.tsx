@@ -260,11 +260,12 @@ export function KidTopBar({ left, center, right, style }: { left?: ReactNode; ce
 
 type ChoiceTone = 'purple' | 'orange' | 'orangeSoft' | 'white';
 
-const CHOICE_TONE: Record<ChoiceTone, { bg: string; border: string; hoverBg: string; hoverText: string }> = {
-  purple: { bg: kidColor.purple100, border: kidColor.purple500, hoverBg: kidColor.purple500, hoverText: kidColor.white },
-  orange: { bg: kidColor.orange100, border: kidColor.orange500, hoverBg: kidColor.orange500, hoverText: kidColor.white },
-  orangeSoft: { bg: kidColor.orange50, border: kidColor.orange300, hoverBg: kidColor.orange300, hoverText: kidColor.neutral900 },
-  white: { bg: kidColor.white, border: kidColor.purple200, hoverBg: kidColor.purple200, hoverText: kidColor.neutral900 },
+// dot은 glyph(흰 선 아이콘)를 얹는 48 동그라미 색이다. 탐험 기자 선택 버튼(2차 수정안)과 같은 짝이다.
+const CHOICE_TONE: Record<ChoiceTone, { bg: string; border: string; hoverBg: string; hoverText: string; dot: string }> = {
+  purple: { bg: kidColor.purple100, border: kidColor.purple500, hoverBg: kidColor.purple500, hoverText: kidColor.white, dot: kidColor.purple500 },
+  orange: { bg: kidColor.orange100, border: kidColor.orange500, hoverBg: kidColor.orange500, hoverText: kidColor.white, dot: kidColor.orange500 },
+  orangeSoft: { bg: kidColor.orange50, border: kidColor.orange300, hoverBg: kidColor.orange300, hoverText: kidColor.neutral900, dot: kidColor.orange500 },
+  white: { bg: kidColor.white, border: kidColor.purple200, hoverBg: kidColor.purple200, hoverText: kidColor.neutral900, dot: kidColor.orange500 },
 };
 
 /**
@@ -274,6 +275,7 @@ const CHOICE_TONE: Record<ChoiceTone, { bg: string; border: string; hoverBg: str
 export function KidChoiceButton({
   label,
   icon,
+  glyph,
   onPress,
   tone = 'purple',
   disabled = false,
@@ -282,6 +284,8 @@ export function KidChoiceButton({
   label: string;
   /** public/kid 의 48 아이콘 이름(동그란 바탕 포함). 없으면 글자만. */
   icon?: string;
+  /** 바탕 없이 흰 선만 있는 26.67 아이콘 이름. 동그란 바탕은 tone 색으로 여기서 그린다. icon이 있으면 icon을 쓴다. */
+  glyph?: string;
   onPress: () => void;
   tone?: ChoiceTone;
   disabled?: boolean;
@@ -307,7 +311,7 @@ export function KidChoiceButton({
             borderWidth: border(3),
             borderColor: colors.border,
             backgroundColor: active ? colors.hoverBg : colors.bg,
-            paddingLeft: icon ? k(12) : k(32),
+            paddingLeft: icon || glyph ? k(12) : k(32),
             paddingRight: k(32),
             gap: k(14),
           },
@@ -319,7 +323,13 @@ export function KidChoiceButton({
         const active = (state as { hovered?: boolean }).hovered || state.pressed;
         return (
           <>
-            {icon ? <KidIcon name={icon} size={k(48)} /> : null}
+            {icon ? (
+              <KidIcon name={icon} size={k(48)} />
+            ) : glyph ? (
+              <View style={[styles.center, { width: k(48), height: k(48), borderRadius: k(24), backgroundColor: colors.dot }]}>
+                <KidIcon name={glyph} size={k(26.67)} />
+              </View>
+            ) : null}
             <Text
               style={[
                 styles.choiceText,

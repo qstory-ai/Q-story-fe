@@ -61,8 +61,8 @@ export function WritingScreen({ reporter, status, failed, onRetry, onBack, ...ch
           </Text>
           {failed ? (
             <View style={[styles.row, styles.wrap, { gap: k(24) }]}>
-              <ReporterChoiceButton label={writingScript.retry} icon="activity-reporter/icon-redo" tone="purple" onPress={onRetry} />
-              <ReporterChoiceButton label={writingScript.back} icon="activity-reporter/icon-note" tone="white" onPress={onBack} />
+              <ReporterChoiceButton label={writingScript.retry.label} icon={writingScript.retry.icon} tone="purple" onPress={onRetry} />
+              <ReporterChoiceButton label={writingScript.back.label} icon={writingScript.back.icon} tone="white" onPress={onBack} />
             </View>
           ) : (
             <View style={[styles.row, styles.wrap, { gap: k(24) }]}>

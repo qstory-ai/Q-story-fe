@@ -4,13 +4,16 @@ import { KidIcon, kidColor, useKidScale } from '@/shared/ui';
 
 import { oneLine } from '../model/script';
 import { useReporterScripts } from './reporter-scripts';
-import type { PaperInterview } from '../model/steps';
+import type { NoteLine } from '../model/steps';
 import { DimOverlay, ReporterChoiceButton, hardShadow, kidText, reporterColor } from './reporter-parts';
 
-/** 취재 노트 덮개(피그마 1193:3360). 이 세션에서 실제로 묻고 들은 인터뷰를 보여 준다. 많으면 안에서 넘겨 본다. */
+/**
+ * 취재 노트 덮개(피그마 1193:3360 · 2차 수정안 31). 이 세션에서 실제로 묻고 들은 인터뷰를 보여 준다. 많으면 안에서 넘겨 본다.
+ * 답은 서버가 줄인 한 줄(summary)을 쓰고, 아직 없거나 줄이지 못했으면 들은 답 그대로다.
+ */
 const RING_COUNT = 12;
 
-export function NoteOverlay({ reporter, notes, onMore, onWrite }: { reporter: string; notes: PaperInterview[]; onMore: () => void; onWrite: () => void }) {
+export function NoteOverlay({ reporter, notes, onMore, onWrite }: { reporter: string; notes: NoteLine[]; onMore: () => void; onWrite: () => void }) {
   const { noteScript } = useReporterScripts();
   const { k, border } = useKidScale();
   const line = border(6);
@@ -62,7 +65,7 @@ export function NoteOverlay({ reporter, notes, onMore, onWrite }: { reporter: st
                     <View style={[styles.center, { width: dot, height: dot, borderRadius: dot / 2, backgroundColor: reporterColor.yellow400 }]}>
                       <KidIcon name="activity-reporter/icon-found" size={k(16)} />
                     </View>
-                    <Text style={[kidText(k, 30, '800'), styles.shrink]}>{oneLine(note.answer)}</Text>
+                    <Text style={[kidText(k, 30, '800'), styles.shrink]}>{oneLine(note.summary ?? note.answer)}</Text>
                   </View>
                 </View>
               </View>

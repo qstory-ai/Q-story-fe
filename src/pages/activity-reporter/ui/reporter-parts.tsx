@@ -204,35 +204,6 @@ export function ReporterChoiceButton({
   );
 }
 
-/** 큰 그림의 한 부분만 잘라 보여 주는 칸. crop은 칸 안에서 그림이 놓이는 자리(시안 값). */
-export function CroppedArt({
-  uri,
-  width,
-  height,
-  radius,
-  crop,
-  label,
-}: {
-  uri: string;
-  width: number;
-  height: number;
-  radius: number;
-  crop: { width: number; height: number; left: number; top: number };
-  label?: string;
-}) {
-  const { k } = useKidScale();
-  return (
-    <View style={[styles.clip, { width: k(width), height: k(height), borderRadius: k(radius), backgroundColor: kidColor.white }]}>
-      <Image
-        source={{ uri }}
-        accessibilityLabel={label}
-        resizeMode="cover"
-        style={{ position: 'absolute', left: k(crop.left), top: k(crop.top), width: k(crop.width), height: k(crop.height) }}
-      />
-    </View>
-  );
-}
-
 /**
  * 인물 · 책 그림 칸. 인물마다 그림이 따로 없어 책 표지를 꽉 채워 보여 주고,
  * 표지도 없으면 보라 바탕에 사람 아이콘을 둔다.

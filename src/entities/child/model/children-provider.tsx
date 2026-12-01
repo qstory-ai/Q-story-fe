@@ -8,12 +8,15 @@ import {
   createChild as apiCreateChild,
   updateChild as apiUpdateChild,
   deleteChild as apiDeleteChild,
+  deleteChildPhoto,
+  putChildPhoto,
   type AgeBand,
   type Child,
   type CreateChildInput,
   type UpdateChildInput,
 } from '../api/child-api';
 import { CHILD_AVATARS } from './avatars';
+import { childPhotoKey, rememberChildPhoto } from './child-photo';
 
 const SELECTED_CHILD_STORAGE_KEY = 'qstory.parent.selectedChildId';
 const BACKFILLED_MARK_KEY = 'qstory.parent.childBackfillDone';
@@ -28,6 +31,8 @@ export type ChildrenContextValue = {
   addChild: (input: CreateChildInput) => Promise<Child>;
   editChild: (childId: string, input: UpdateChildInput) => Promise<Child>;
   removeChild: (childId: string) => Promise<void>;
+  /** 프로필 사진을 넣거나 바꾼다. null이면 뺀다(be 114). */
+  setChildPhoto: (childId: string, dataUrl: string | null) => Promise<void>;
   reload: () => Promise<void>;
 };
 
@@ -241,6 +246,22 @@ export function ChildrenProvider({ children: node }: { children: ReactNode }) {
     [token, selectedId],
   );
 
+  const setChildPhoto = useCallback(
+    async (childId: string, dataUrl: string | null): Promise<void> => {
+      if (!token) throw new Error('로그인이 필요해요.');
+      let photoUpdatedAt: string | null = null;
+      if (dataUrl) {
+        photoUpdatedAt = (await putChildPhoto(token, childId, dataUrl)).photoUpdatedAt;
+        const key = childPhotoKey({ id: childId, photoUpdatedAt });
+        if (key) rememberChildPhoto(key, dataUrl);
+      } else {
+        await deleteChildPhoto(token, childId);
+      }
+      setChildren((prev) => prev.map((child) => (child.id === childId ? { ...child, photoUpdatedAt } : child)));
+    },
+    [token],
+  );
+
   const value = useMemo<ChildrenContextValue>(() => {
     const exposedChildren = isParent ? children : [];
     // 저장된 selectedId가 목록에 없으면(아이가 삭제됐거나 아직 명시적으로 고르지 않았거나)
@@ -256,9 +277,10 @@ export function ChildrenProvider({ children: node }: { children: ReactNode }) {
       addChild,
       editChild,
       removeChild,
+      setChildPhoto,
       reload,
     };
-  }, [isParent, effectiveLoad, children, selectedId, selectChild, addChild, editChild, removeChild, reload]);
+  }, [isParent, effectiveLoad, children, selectedId, selectChild, addChild, editChild, removeChild, setChildPhoto, reload]);
 
   return <ChildrenContext.Provider value={value}>{node}</ChildrenContext.Provider>;
 }

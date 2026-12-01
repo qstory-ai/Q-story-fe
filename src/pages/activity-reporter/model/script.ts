@@ -243,7 +243,7 @@ const doneBase = {
 } as const;
 
 export const pauseScript = { resume: '이어서 할래', toLibrary: '서재로 갈래' } as const;
-export const loadingScript = { context: '이야기를 펼치고 있어…', retry: '다시 불러오기' } as const;
+export const loadingScript = { context: '이야기를 펼치고 있어…', photo: '기자증 사진을 꺼내고 있어…', retry: '다시 불러오기' } as const;
 
 /** 줄바꿈을 뺀 한 줄 글(지난 질문 말풍선, 취재 노트, 읽기 도구용). */
 export const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' ');

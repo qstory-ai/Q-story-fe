@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { KID_BUDDY_NAME, KidCtaButton, KidMicButton, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidCtaButton, KidMicButton, KidSpeechBubble, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 /**
  * 독서 전 활동 장면(피그마 「수정안」 독서 전01~10, 1189:2373 등).
@@ -70,27 +70,23 @@ export function BuddyPose({ pose }: { pose: Pose }) {
 /** 큐돌이 말풍선(흰 바탕 · 보라 테두리 6 · radius 48 · ExtraBold 44). 꼬리는 아래로 34만큼 나온다. */
 export function SpeechBubble({ text, tail }: { text: string; tail: 'left' | 'center' }) {
   const { k, border } = useKidScale();
-  const tailWidth = k(72.5716);
-  // 꼬리 그림은 본문 아래 테두리를 덮도록 6만큼 겹쳐 놓는다(시안 bottom -34, 높이 40).
-  const tailStyle = { position: 'absolute', bottom: k(-37), width: tailWidth, height: k(44.9429) } as const;
+  // 몸통과 꼬리를 선 하나로 그린다(shared/ui KidSpeechBubble). 꼬리는 시안대로 아래로 34만큼 나온다.
   return (
-    <View style={[styles.bubbleWrap, { filter: `drop-shadow(0px ${k(10)}px 0px ${kidColor.hardShadow})` } as never]}>
-      <View style={[styles.bubble, { borderRadius: k(48), borderWidth: border(6), paddingHorizontal: k(60), paddingVertical: k(36) }]}>
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[styles.bubbleText, { fontSize: k(44), lineHeight: k(66), letterSpacing: k(-0.88) }, tail === 'center' && styles.textCenter]}
-        >
-          {text}
-        </Text>
-      </View>
-      {tail === 'left' ? (
-        <Image source={{ uri: asset('bubble-tail.svg') }} style={[tailStyle, { left: k(145.7) }]} />
-      ) : (
-        <View style={[tailStyle, styles.tailCenter]} pointerEvents="none">
-          <Image source={{ uri: asset('bubble-tail.svg') }} style={{ width: tailWidth, height: k(44.9429) }} />
-        </View>
-      )}
-    </View>
+    <KidSpeechBubble
+      tail={{ side: 'down', at: tail === 'left' ? 182 : 'center', width: 57.8, reach: 34 }}
+      radius={48}
+      line={border(6)}
+      lineColor={kidColor.purple500}
+      shadow
+      style={[styles.bubbleWrap, styles.bubble, { paddingHorizontal: k(60), paddingVertical: k(36) }]}
+    >
+      <Text
+        accessibilityLiveRegion="polite"
+        style={[styles.bubbleText, { fontSize: k(44), lineHeight: k(66), letterSpacing: k(-0.88) }, tail === 'center' && styles.textCenter]}
+      >
+        {text}
+      </Text>
+    </KidSpeechBubble>
   );
 }
 
@@ -252,10 +248,9 @@ export function PauseOverlay({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   bubbleWrap: { alignSelf: 'stretch', maxWidth: '100%', minWidth: 0 },
-  bubble: { alignItems: 'center', justifyContent: 'center', backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
+  bubble: { alignItems: 'center', justifyContent: 'center' },
   bubbleText: { width: '100%', flexShrink: 1, fontWeight: '800', color: kidColor.neutral900 },
   textCenter: { textAlign: 'center' },
-  tailCenter: { left: 0, right: 0, alignItems: 'center' },
   cover: { overflow: 'hidden', flexShrink: 0 },
   coverTitle: { position: 'absolute', fontWeight: '800', color: kidColor.white, textAlign: 'center' },
   titleScene: { flex: 1, alignItems: 'center' },

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { KID_BUDDY_NAME, KidChoiceButton, KidMicButton, kidAsset, kidColor, useKidScale } from '@/shared/ui';
@@ -23,10 +24,15 @@ export function QuestionInviteSpace({ runtime, dialogue }: { runtime: OneStoryRu
   const { k } = useKidScale();
   const { isQuestionInvitePlayback, runtimeState, activeQuestionPrompt } = runtime;
   const awaitingInvite = runtimeState.status === 'awaiting-question';
-  if (dialogue.open || !(isQuestionInvitePlayback || awaitingInvite)) return null;
+  const showing = !dialogue.open && (isQuestionInvitePlayback || awaitingInvite);
+  // 바로 앞 대사에서 큐돌이 버튼이 화면을 어둡게 덮어 두었는지(이전 렌더 값을 기억한다). 그랬으면 바탕을 다시 페이드하지 않는다.
+  const [afterBeckon, setAfterBeckon] = useState(false);
+  const nextAfterBeckon = runtime.isBeforeQuestionInvite || (showing && afterBeckon);
+  if (nextAfterBeckon !== afterBeckon) setAfterBeckon(nextAfterBeckon);
+  if (!showing) return null;
 
   return (
-    <BuddyOverlay label={`${KID_BUDDY_NAME}의 질문`} fadeIn>
+    <BuddyOverlay label={`${KID_BUDDY_NAME}의 질문`} fadeIn dimSettled={afterBeckon}>
       <BuddyQuestionCard
         text={activeQuestionPrompt}
         wide

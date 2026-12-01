@@ -94,6 +94,23 @@ export function useOneStoryDerivedView({
   const isPlaybackDockState =
     (runtimeState.status === 'playing-fixed' && !isQuestionInvitePlayback) ||
     isBranchPlaybackState;
+  // 질문 초대 바로 앞 대사(피그마 「2차 수정안」 큐돌이 14, 1333:3693) - 다음 클립이 초대면 화면을 어둡게 하고
+  // 오른쪽 아래 큐돌이 버튼만 밝게 남겨 테두리가 퍼져 나가게 한다.
+  // 다음 클립은 같은 묶음의 다음 클립이고, 묶음 끝이면 장면의 다음 묶음 첫 클립이다(runtime의 nextAfterAudioGroup 순서).
+  const nextFixedClip = (() => {
+    if (runtimeState.status !== 'playing-fixed' || isQuestionInvitePlayback) return undefined;
+    const group = storyManifest.audioGroups.find((candidate) => candidate.id === runtimeState.audioGroupId);
+    const inGroup = group?.clips[runtimeState.clipIndex + 1];
+    if (inGroup || !group) return inGroup;
+    // 이 묶음 뒤에 질문이 걸려 있으면 다음은 질문 대기라 초대 대사가 아니다.
+    if (storyManifest.questionAnchors.some((anchor) => anchor.afterAudioGroupId === group.id)) return undefined;
+    const sceneGroups = storyManifest.scenes.find((candidate) => candidate.id === runtimeState.sceneId)?.audioGroupIds ?? [];
+    const nextGroupId = sceneGroups[sceneGroups.indexOf(group.id) + 1];
+    return storyManifest.audioGroups.find((candidate) => candidate.id === nextGroupId)?.clips[0];
+  })();
+  const isBeforeQuestionInvite =
+    nextFixedClip !== undefined &&
+    (storyPresentation.utteranceByClipId[nextFixedClip.id]?.role.startsWith('QUESTION_INVITE:') ?? false);
   const spokenText = currentClip
     ? personalizeStoryText(currentClip.transcript, childName)
     : '';
@@ -177,6 +194,7 @@ export function useOneStoryDerivedView({
     isQuestionInvitePlayback,
     isBranchPlaybackState,
     isPlaybackDockState,
+    isBeforeQuestionInvite,
     spokenText,
     captionSpeaker,
     displayedSubtitle,

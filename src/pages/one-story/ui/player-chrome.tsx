@@ -15,7 +15,7 @@ import {
 } from '@/shared/ui';
 import { narrationSpeedGlyph, narrationSpeedLabel } from '@/features/narrate-story';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { OneStoryRuntime } from '../model';
 import type { UseDialogue } from '../model/use-dialogue';
@@ -284,7 +284,7 @@ function splitByProgress(text: string, cueProgress: number) {
 export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime; dialogue: UseDialogue }) {
   const textScale = useReaderTextScale();
   const { k, border } = useKidScale();
-  const { isPlaybackDockState, currentClip, isBranchPlaybackState, sceneEndActive, captionVisible, subtitleWindow, replayCurrent } = runtime;
+  const { isPlaybackDockState, isBeforeQuestionInvite, currentClip, isBranchPlaybackState, sceneEndActive, captionVisible, subtitleWindow, replayCurrent } = runtime;
   // 지금 자막을 말하는 화자가 등장인물(단이·두두)이면 버튼 그림만 그 얼굴로 바꾼다. 눌러서 여는 대화 상대는 늘 큐돌이다.
   const speakingId = isBranchPlaybackState ? runtime.branchCaptionSpeaker?.id : (runtime.captionSpeaker?.id ?? currentClip?.speakerId);
   const speakingFace = sceneSpeakerAvatar(speakingId);
@@ -293,44 +293,58 @@ export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime;
 
   const { read, current, rest } = splitByProgress(subtitleWindow.text, subtitleWindow.cueProgress);
   const lineStyle = { fontSize: k(45), lineHeight: k(58) };
+  const buddy = (
+    <KidBuddyButton
+      label={speakingFace ? `${speakingFace.displayName}가 말하는 중. ${KID_BUDDY_NAME}에게 말하기` : `${KID_BUDDY_NAME}에게 말하기`}
+      imageUri={speakingFace?.avatarImageUri}
+      onPress={() => void dialogue.openChat()}
+      beckon={isBeforeQuestionInvite}
+    />
+  );
 
   return (
-    <KidScope
-      style={[chrome.captionRow, { left: k(90), right: k(90), bottom: k(113), gap: k(92), minHeight: k(168) }]}
-      pointerEvents="box-none"
-    >
-      {captionVisible ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={isBranchPlaybackState ? '선택한 전개 처음부터 다시 듣기' : '현재 문장 다시 듣기'}
-          onPress={() => void replayCurrent()}
-          style={[
-            chrome.captionCard,
-            {
-              minHeight: k(144),
-              borderRadius: k(48),
-              borderWidth: border(6),
-              paddingHorizontal: k(61),
-              paddingVertical: k(20),
-              boxShadow: `0px ${k(10)}px 0px ${kidColor.hardShadow}`,
-            } as never,
-          ]}
-        >
-          <Text accessibilityLiveRegion="polite" numberOfLines={2} style={[chrome.captionLine, lineStyle, scaledText(lineStyle, textScale)]}>
-            {read}
-            {current ? <Text style={chrome.captionCurrent}>{current}</Text> : null}
-            {rest ? <Text style={chrome.captionRest}>{rest}</Text> : null}
-          </Text>
-        </Pressable>
-      ) : (
-        <View style={chrome.captionSpacer} />
-      )}
-      <KidBuddyButton
-        label={speakingFace ? `${speakingFace.displayName}가 말하는 중. ${KID_BUDDY_NAME}에게 말하기` : `${KID_BUDDY_NAME}에게 말하기`}
-        imageUri={speakingFace?.avatarImageUri}
-        onPress={() => void dialogue.openChat()}
-      />
-    </KidScope>
+    <>
+      <KidScope
+        style={[chrome.captionRow, { left: k(90), right: k(90), bottom: k(113), gap: k(92), minHeight: k(168) }]}
+        pointerEvents="box-none"
+      >
+        {captionVisible ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isBranchPlaybackState ? '선택한 전개 처음부터 다시 듣기' : '현재 문장 다시 듣기'}
+            onPress={() => void replayCurrent()}
+            style={[
+              chrome.captionCard,
+              {
+                minHeight: k(144),
+                borderRadius: k(48),
+                borderWidth: border(6),
+                paddingHorizontal: k(61),
+                paddingVertical: k(20),
+                boxShadow: `0px ${k(10)}px 0px ${kidColor.hardShadow}`,
+              } as never,
+            ]}
+          >
+            <Text accessibilityLiveRegion="polite" numberOfLines={2} style={[chrome.captionLine, lineStyle, scaledText(lineStyle, textScale)]}>
+              {read}
+              {current ? <Text style={chrome.captionCurrent}>{current}</Text> : null}
+              {rest ? <Text style={chrome.captionRest}>{rest}</Text> : null}
+            </Text>
+          </Pressable>
+        ) : (
+          <View style={chrome.captionSpacer} />
+        )}
+        {isBeforeQuestionInvite ? <View style={{ width: k(168), height: k(168) }} /> : buddy}
+      </KidScope>
+      {isBeforeQuestionInvite ? (
+        // 질문 초대 직전(큐돌이 14, 1333:3693) - 상단 바·자막까지 어둡게 덮고 큐돌이 버튼만 그 위에 밝게 둔다.
+        // 어두운 바탕은 터치를 막지 않아 일시정지·다시 듣기는 그대로 눌린다.
+        <KidScope style={chrome.beckonLayer} pointerEvents="box-none">
+          <View style={[chrome.dim, chrome.beckonDim]} pointerEvents="none" />
+          <View style={[chrome.beckonBuddy, { right: k(90), bottom: k(113) }]}>{buddy}</View>
+        </KidScope>
+      ) : null}
+    </>
   );
 }
 
@@ -366,6 +380,18 @@ const chrome = StyleSheet.create({
     opacity: 0.85,
   },
   captionSpacer: { flex: 1 },
+  beckonLayer: { ...fill, zIndex: 35 },
+  beckonDim: {
+    ...fill,
+    ...(Platform.OS === 'web'
+      ? {
+          animationKeyframes: [{ from: { opacity: 0 }, to: { opacity: 1 } }],
+          animationDuration: '700ms',
+          animationTimingFunction: 'ease-out',
+        }
+      : {}),
+  } as object,
+  beckonBuddy: { position: 'absolute' },
   captionLine: { fontWeight: '700', color: kidColor.neutral800 },
   captionCurrent: {
     fontWeight: '800',

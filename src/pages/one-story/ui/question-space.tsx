@@ -18,10 +18,21 @@ import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
 
 const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
-export function BuddyOverlay({ children, label, fadeIn = false }: { children: ReactNode; label: string; fadeIn?: boolean }) {
+/** dimSettled면 바로 앞 화면(질문 초대 직전 큐돌이 버튼)이 이미 어둡게 덮어 둔 것이라 바탕은 다시 밝아졌다 어두워지지 않는다. */
+export function BuddyOverlay({
+  children,
+  label,
+  fadeIn = false,
+  dimSettled = false,
+}: {
+  children: ReactNode;
+  label: string;
+  fadeIn?: boolean;
+  dimSettled?: boolean;
+}) {
   return (
     <KidScope style={styles.root} accessibilityLabel={label}>
-      <View style={[styles.dim, fadeIn && webMotion.dimIn]} pointerEvents="none" />
+      <View style={[styles.dim, fadeIn && !dimSettled && webMotion.dimIn]} pointerEvents="none" />
       {fadeIn ? (
         <View style={[fill, webMotion.cardIn]} pointerEvents="box-none">
           {children}

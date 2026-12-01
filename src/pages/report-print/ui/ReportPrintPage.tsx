@@ -16,12 +16,15 @@ import { getStoryCompletion, listClassReports, type StoryCompletionDetail } from
 import { listStories } from '@/entities/story';
 import { getTutorStudent } from '@/entities/tutor';
 import { classClaimLink } from '@/features/invite-issue';
+import { loadReadingActivities, type ReadingActivity } from '@/widgets/session-report';
 
 import {
   formatPrintDate,
   parsePrintIds,
   printSummary,
   todayLatestPerStudent,
+  printActivity,
+  type PrintActivity,
   type PrintSummary,
 } from '../model/report-print';
 
@@ -30,6 +33,8 @@ type Sheet = {
   storyTitle: string;
   childName: string;
   summary: PrintSummary;
+  /** 이 회차와 이어진 읽기 전 · 읽은 뒤 활동. 리포트 화면과 같은 규칙으로 이 아이(이 수업) 것만 고른다. */
+  activities: PrintActivity[];
   /** 보호자가 아직 없는 아이 - 가입하면 바로 이 아이에 이어지는 QR. */
   claim: { link: string; qr: string } | null;
 };
@@ -38,6 +43,21 @@ type LoadState =
   | { status: 'loading' }
   | { status: 'ready'; sheets: Sheet[] }
   | { status: 'error'; message: string };
+
+/**
+ * 활동이 있으면 대화는 네 줄, 보인 생각은 첫 카드 하나만 둔다. 활동 칸이 들어갈 자리를 만들어 A4 한 장을 넘지 않게 한다.
+ * 가장 긴 경우(보인 생각 두 개, 대화 여섯 줄, 활동 두 개, 가입 QR)를 헤드리스로 재 보니 한 장을 1mm 넘어서 줄였다.
+ */
+const DIALOGUE_LINES_WITH_ACTIVITIES = 4;
+const HIGHLIGHTS_WITH_ACTIVITIES = 1;
+function fitSummary(summary: PrintSummary, hasActivities: boolean): PrintSummary {
+  if (!hasActivities) return summary;
+  return {
+    ...summary,
+    dialogue: summary.dialogue.slice(0, DIALOGUE_LINES_WITH_ACTIVITIES),
+    highlights: summary.highlights.slice(0, HIGHLIGHTS_WITH_ACTIVITIES),
+  };
+}
 
 type ClassContext = { classGroup: ClassResponse; students: ClassStudentResponse[] };
 
@@ -71,6 +91,7 @@ export function ReportPrintPage() {
       return;
     }
     let cancelled = false;
+    const controller = new AbortController();
     const isTeacher = role === 'TUTOR' || role === 'DIRECTOR';
     const classes = new Map<string, Promise<ClassContext | null>>();
     const classContext = (id: string) => {
@@ -85,10 +106,15 @@ export function ReportPrintPage() {
     };
 
     const buildSheet = async (detail: StoryCompletionDetail, titles: Map<string, string>): Promise<Sheet> => {
+      const activities: ReadingActivity[] = await loadReadingActivities(token, role, detail, controller.signal).catch(() => []);
       const base = {
         detail,
         storyTitle: titles.get(detail.storyId) ?? '오늘 읽은 이야기',
-        summary: printSummary(detail),
+        summary: fitSummary(printSummary(detail), activities.length > 0),
+        // 한 아이 장에는 이름이 제목에 있으니 활동마다 다시 붙이지 않는다. 반 수업 장에서만 누가 했는지 적는다.
+        activities: activities.map((activity) =>
+          printActivity(detail.sessionKind === 'CLASS' ? activity : { ...activity, learnerName: undefined }),
+        ),
       };
       if (!isTeacher) {
         const names = (detail.linkedChildren ?? []).map((child) => child.name);
@@ -133,6 +159,7 @@ export function ReportPrintPage() {
     });
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [state.status, token, role, ids, classId, today, navigate]);
 
@@ -177,6 +204,8 @@ function PrintSheet({ sheet }: { sheet: Sheet }) {
   const { detail, summary } = sheet;
   const where = [detail.organizationName, detail.className].filter(Boolean).join(' · ');
   const teacher = detail.tutorDisplayName ? `${detail.tutorDisplayName} 선생님` : null;
+  const before = sheet.activities.filter((activity) => activity.phase === 'BEFORE');
+  const after = sheet.activities.filter((activity) => activity.phase === 'AFTER');
   return (
     <article className="rp-sheet" aria-label={`${sheet.childName} 리포트`}>
       <header className="rp-head">
@@ -191,6 +220,15 @@ function PrintSheet({ sheet }: { sheet: Sheet }) {
 
       {summary.todayLine ? <p className="rp-lead">{summary.todayLine}</p> : null}
       {summary.analysisPending ? <p className="rp-muted">대화 분석을 아직 만드는 중이에요. 잠시 뒤 다시 인쇄하면 요약이 채워져요.</p> : null}
+
+      {before.length > 0 ? (
+        <section className="rp-section">
+          <h2>읽기 전에 나눈 이야기</h2>
+          {before.map((activity) => (
+            <PrintActivityBlock key={activity.id} activity={activity} childName={sheet.childName} />
+          ))}
+        </section>
+      ) : null}
 
       {summary.questionLine || summary.topics.length > 0 ? (
         <section className="rp-section">
@@ -224,6 +262,15 @@ function PrintSheet({ sheet }: { sheet: Sheet }) {
         </section>
       ) : null}
 
+      {after.length > 0 ? (
+        <section className="rp-section">
+          <h2>읽은 뒤 활동</h2>
+          {after.map((activity) => (
+            <PrintActivityBlock key={activity.id} activity={activity} childName={sheet.childName} />
+          ))}
+        </section>
+      ) : null}
+
       {summary.homeQuestion ? (
         <section className="rp-section">
           <h2>집에서 이렇게 물어봐 주세요</h2>
@@ -252,6 +299,27 @@ function PrintSheet({ sheet }: { sheet: Sheet }) {
   );
 }
 
+function PrintActivityBlock({ activity, childName }: { activity: PrintActivity; childName: string }) {
+  const child = activity.learnerName ?? childName;
+  return (
+    <div className="rp-activity">
+      <p className="rp-strong">
+        {activity.label}
+        {activity.learnerName ? ` · ${activity.learnerName}` : ''}
+        {activity.title ? <span className="rp-activity-title"> 「{activity.title}」</span> : null}
+      </p>
+      {activity.excerpt ? <p>{activity.excerpt}</p> : null}
+      {activity.pairs.map((pair, index) => (
+        <p key={index} className="rp-pair">
+          {pair.question ? <span className="rp-muted">{pair.question} </span> : null}
+          <span className="rp-who">{activity.answeredBy || child}</span>
+          {pair.answer}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 // 인쇄 전용 화면이라 앱 테마 대신 종이에 맞춘 고정 색을 쓴다(흰 종이·검은 글씨).
 const PRINT_CSS = `
 @page { size: A4; margin: 12mm; }
@@ -264,25 +332,28 @@ const PRINT_CSS = `
 .rp-ghost { background: transparent; color: #2f5d50; border: 1px solid #2f5d50; }
 .rp-state { max-width: 210mm; margin: 40px auto; text-align: center; font-size: 16px; }
 .rp-sheet { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto 16px; background: #fff; box-sizing: border-box;
-  padding: 14mm 14mm; box-shadow: 0 2px 10px rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 5mm; }
-.rp-head { border-bottom: 2px solid #2f5d50; padding-bottom: 4mm; }
+  padding: 14mm 14mm; box-shadow: 0 2px 10px rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 3mm; }
+.rp-head { border-bottom: 2px solid #2f5d50; padding-bottom: 3mm; }
 .rp-brand { margin: 0; font-size: 11pt; font-weight: 700; color: #2f5d50; }
-.rp-title { margin: 1mm 0; font-size: 20pt; line-height: 1.25; }
+.rp-title { margin: 1mm 0; font-size: 18pt; line-height: 1.25; }
 .rp-meta { margin: 0; font-size: 10.5pt; color: #4a453d; }
 .rp-lead { margin: 0; font-size: 13pt; font-weight: 700; line-height: 1.5; }
-.rp-section h2 { margin: 0 0 2mm; font-size: 12pt; color: #2f5d50; }
-.rp-section p { margin: 0 0 1.5mm; font-size: 10.5pt; line-height: 1.55; }
+.rp-section h2 { margin: 0 0 1.5mm; font-size: 11.5pt; color: #2f5d50; }
+.rp-section p { margin: 0 0 1mm; font-size: 10pt; line-height: 1.5; }
 .rp-muted { color: #5c564c; font-size: 10pt; }
 .rp-strong { font-weight: 700; }
 .rp-highlight { margin-bottom: 2mm; }
-.rp-line { padding: 1.5mm 3mm; border-left: 3px solid #a9c4d6; }
+.rp-line { padding: 1mm 3mm; border-left: 3px solid #a9c4d6; }
 .rp-child { border-left-color: #e0a85a; }
 .rp-who { font-weight: 700; margin-right: 2mm; }
+.rp-activity { margin-bottom: 2mm; break-inside: avoid; }
+.rp-activity-title { font-weight: 400; }
+.rp-pair { padding-left: 3mm; border-left: 3px solid #d9d2c3; }
 .rp-quote { font-size: 12pt !important; font-weight: 700; }
 .rp-claim { margin-top: auto; display: flex; gap: 5mm; align-items: center; border: 1.5px dashed #2f5d50; border-radius: 4mm;
-  padding: 4mm; break-inside: avoid; }
-.rp-claim p { margin: 0 0 1.5mm; font-size: 10.5pt; line-height: 1.5; }
-.rp-qr { width: 34mm; height: 34mm; flex: none; }
+  padding: 3mm; break-inside: avoid; }
+.rp-claim p { margin: 0 0 1mm; font-size: 10pt; line-height: 1.5; }
+.rp-qr { width: 28mm; height: 28mm; flex: none; }
 .rp-link { font-size: 8.5pt !important; color: #5c564c; word-break: break-all; }
 @media screen and (max-width: 820px) { .rp-sheet { min-height: 0; padding: 20px 16px; } }
 @media print {

@@ -1,5 +1,6 @@
 import type { ClassReportItem, StoryCompletionDetail } from '@/entities/story-completion';
 import type { PlayTurn } from '@/entities/play-session';
+import type { ReadingActivity } from '@/widgets/session-report';
 
 /** 인쇄 한 장에 넣는 대화 줄 수. A4 한 장을 넘지 않게 짧게 둔다. */
 export const PRINT_DIALOGUE_LINES = 6;
@@ -117,4 +118,39 @@ export function formatPrintDate(iso: string): string {
 export function parsePrintIds(raw: string | null): string[] {
   if (!raw) return [];
   return [...new Set(raw.split(',').map((id) => id.trim()).filter(Boolean))];
+}
+
+/** 활동 하나에서 인쇄할 답 줄 수와 글 길이. A4 한 장에 다른 칸과 함께 들어가게 짧게 자른다. */
+const PRINT_ACTIVITY_PAIRS = 2;
+const PRINT_ACTIVITY_CHARS = 140;
+
+export type PrintActivity = {
+  id: string;
+  /** 읽기 전 활동이면 BEFORE, 꼬마 기자단 · 동화작가 · 로봇이면 AFTER. */
+  phase: 'BEFORE' | 'AFTER';
+  label: string;
+  title: string;
+  excerpt: string;
+  pairs: { question: string; answer: string }[];
+  answeredBy: string;
+  learnerName?: string;
+};
+
+function clip(text: string, max: number): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
+}
+
+/** 리포트 화면의 활동 카드를 인쇄용으로 줄인다. 아이가 한 말과 만든 글은 고치지 않고 길이만 자른다. */
+export function printActivity(activity: ReadingActivity): PrintActivity {
+  return {
+    id: activity.id,
+    phase: activity.activityType === 'PRE_READING' ? 'BEFORE' : 'AFTER',
+    label: activity.label,
+    title: activity.title,
+    excerpt: clip(activity.body, PRINT_ACTIVITY_CHARS),
+    pairs: activity.pairs.slice(0, PRINT_ACTIVITY_PAIRS).map((pair) => ({ question: pair.question, answer: clip(pair.answer, 80) })),
+    answeredBy: activity.answeredBy,
+    learnerName: activity.learnerName,
+  };
 }

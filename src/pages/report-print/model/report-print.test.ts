@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import type { ClassReportItem, StoryCompletionDetail } from '@/entities/story-completion';
 import type { PlayTurn } from '@/entities/play-session';
 
-import { formatPrintDate, parsePrintIds, printDialogue, printSummary, todayLatestPerStudent } from './report-print';
+import { formatPrintDate, parsePrintIds, printActivity, printDialogue, printSummary, todayLatestPerStudent } from './report-print';
 
 function item(id: string, studentId: string | null, completedAt: string, name = '', kind: ClassReportItem['sessionKind'] = 'TUTOR'): ClassReportItem {
   return {
@@ -122,5 +122,21 @@ describe('formatPrintDate · parsePrintIds', () => {
   it('ids를 나누고 중복을 뺀다', () => {
     assert.deepEqual(parsePrintIds('a, b,,a'), ['a', 'b']);
     assert.deepEqual(parsePrintIds(null), []);
+  });
+});
+
+describe('printActivity', () => {
+  const activity = {
+    id: 'a', label: '꼬마 기자단', createdAt: '2026-12-01T01:00:00Z', pairsTitle: '', notes: [],
+    title: '조약돌 기사', body: '가'.repeat(200), answeredBy: '헨젤',
+    pairs: [{ question: 'q1', answer: 'a1' }, { question: 'q2', answer: 'a2' }, { question: 'q3', answer: 'a3' }],
+  };
+  it('읽기 전과 읽은 뒤를 나누고 글과 답을 짧게 자른다', () => {
+    const after = printActivity({ ...activity, activityType: 'REPORTER' });
+    assert.equal(after.phase, 'AFTER');
+    assert.equal(after.excerpt.length, 140);
+    assert.ok(after.excerpt.endsWith('…'));
+    assert.deepEqual(after.pairs.map((pair) => pair.answer), ['a1', 'a2']);
+    assert.equal(printActivity({ ...activity, activityType: 'PRE_READING' }).phase, 'BEFORE');
   });
 });

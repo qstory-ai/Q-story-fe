@@ -1,5 +1,5 @@
 import { useRef, type ComponentRef, type ReactNode } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { KID_BUDDY_NAME, KidBuddyImage, KidIcon, KidScope, kidColor, kidModalSurface, modalBackdropStyle, useKidScale } from '@/shared/ui';
 
@@ -11,16 +11,61 @@ import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
  * - BuddyOverlay: 어두운 바탕과 가운데 정렬.
  * - BuddyQuestionCard: 큐돌이 그림 + 한 줄 말. 아직 아이가 말하기 전에 쓴다. 아래 버튼은 children으로 받는다.
  * - BuddyChatWindow: 머리(큐돌이랑 이야기 중) · 말풍선 목록 · 아래 버튼 줄.
+ *
+ * 질문 초대는 낭독이 끝나면 화면이 천천히 어두워지고(fadeIn) 큐돌이 뒤에 빛이 일렁이며 반짝인다(glow).
+ * 움직임은 react-native-web의 CSS 키프레임이라 웹에서만 돌고, 동작 줄이기 설정이면 global.css가 멈춘다.
  */
 
 const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
-export function BuddyOverlay({ children, label }: { children: ReactNode; label: string }) {
+export function BuddyOverlay({ children, label, fadeIn = false }: { children: ReactNode; label: string; fadeIn?: boolean }) {
   return (
     <KidScope style={styles.root} accessibilityLabel={label}>
-      <View style={styles.dim} pointerEvents="none" />
-      {children}
+      <View style={[styles.dim, fadeIn && webMotion.dimIn]} pointerEvents="none" />
+      {fadeIn ? (
+        <View style={[fill, webMotion.cardIn]} pointerEvents="box-none">
+          {children}
+        </View>
+      ) : (
+        children
+      )}
     </KidScope>
+  );
+}
+
+/** 빛나는 큐돌이. 뒤에서 노란 빛이 숨 쉬듯 커졌다 작아지고, 둘레의 별 셋이 번갈아 반짝인다. */
+export function GlowingBuddy({ size }: { size: number }) {
+  const halo = size * 1.25;
+  const star = Math.max(12, size * 0.14);
+  const stars = [
+    { top: size * 0.02, left: size * 0.06, delay: '0ms' },
+    { top: size * 0.12, right: size * 0.0, delay: '500ms' },
+    { bottom: size * 0.1, left: size * 0.0, delay: '1000ms' },
+  ];
+  return (
+    <View style={[styles.glowWrap, { width: size, height: size }]}>
+      <View
+        pointerEvents="none"
+        style={[
+          styles.halo,
+          { width: halo, height: halo, borderRadius: halo / 2, top: (size - halo) / 2, left: (size - halo) / 2, boxShadow: `0 0 ${Math.round(size * 0.25)}px ${Math.round(size * 0.1)}px ${kidColor.yellow500}` },
+          webMotion.glow,
+        ]}
+      />
+      <KidBuddyImage size={size} />
+      {stars.map(({ delay, ...place }, index) => (
+        <View
+          key={index}
+          pointerEvents="none"
+          style={[
+            styles.star,
+            { ...place, width: star, height: star, borderRadius: star * 0.2 },
+            webMotion.twinkle,
+            Platform.OS === 'web' ? ({ animationDelay: delay } as object) : null,
+          ]}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -29,6 +74,7 @@ export function BuddyQuestionCard({
   eyebrow,
   text,
   dim = false,
+  glow = false,
   actions,
   footer,
 }: {
@@ -36,6 +82,8 @@ export function BuddyQuestionCard({
   eyebrow?: string;
   text: string;
   dim?: boolean;
+  /** 큐돌이가 빛나며 아이의 질문을 기다린다(질문 초대). */
+  glow?: boolean;
   actions?: ReactNode;
   /** 화면 아래 가운데(자막 자리)에 놓는 것 - 큰 마이크. */
   footer?: ReactNode;
@@ -70,7 +118,7 @@ export function BuddyQuestionCard({
           <Text style={[styles.eyebrow, { fontSize: k(26), lineHeight: k(39), letterSpacing: k(-0.52) }]}>{eyebrow}</Text>
         ) : null}
         <View style={[styles.cardBody, { gap: k(32) }, stacked && styles.cardBodyStacked]}>
-          <KidBuddyImage size={k(240)} />
+          {glow ? <GlowingBuddy size={k(240)} /> : <KidBuddyImage size={k(240)} />}
           <Text style={[styles.cardText, textStyle, scaledText(textStyle, textScale)]} accessibilityLiveRegion="polite">
             {text}
           </Text>
@@ -233,8 +281,52 @@ export function BuddyChatWindow({
   );
 }
 
+const webOnly = (style: object): object => (Platform.OS === 'web' ? style : {});
+
+/**
+ * 질문 초대 움직임(CSS 키프레임). fill-mode backwards라 지연 동안은 시작 모습, 끝나면 원래 스타일로 돌아간다.
+ * react-native-web은 StyleSheet.create를 거친 스타일만 키프레임을 CSS로 만든다(인라인 객체는 버린다).
+ */
+const webMotion = StyleSheet.create({
+  dimIn: webOnly({
+    animationKeyframes: [{ from: { opacity: 0 }, to: { opacity: 1 } }],
+    animationDuration: '700ms',
+    animationTimingFunction: 'ease-out',
+  }),
+  cardIn: webOnly({
+    animationKeyframes: [{ from: { opacity: 0, transform: [{ scale: 0.96 }] }, to: { opacity: 1, transform: [{ scale: 1 }] } }],
+    animationDuration: '400ms',
+    animationDelay: '450ms',
+    animationFillMode: 'backwards',
+    animationTimingFunction: 'ease-out',
+  }),
+  glow: webOnly({
+    animationKeyframes: [
+      { '0%': { opacity: 0.45, transform: [{ scale: 0.9 }] }, '50%': { opacity: 1, transform: [{ scale: 1.08 }] }, '100%': { opacity: 0.45, transform: [{ scale: 0.9 }] } },
+    ],
+    animationDuration: '1600ms',
+    animationIterationCount: 'infinite',
+    animationTimingFunction: 'ease-in-out',
+  }),
+  twinkle: webOnly({
+    animationKeyframes: [
+      { '0%': { opacity: 0, transform: [{ scale: 0.4 }, { rotate: '45deg' }] }, '50%': { opacity: 1, transform: [{ scale: 1 }, { rotate: '45deg' }] }, '100%': { opacity: 0, transform: [{ scale: 0.4 }, { rotate: '45deg' }] } },
+    ],
+    animationDuration: '1500ms',
+    animationIterationCount: 'infinite',
+    animationFillMode: 'backwards',
+    animationTimingFunction: 'ease-in-out',
+  }),
+} as Record<'dimIn' | 'cardIn' | 'glow' | 'twinkle', object>);
+
 const styles = StyleSheet.create({
   root: { ...fill, zIndex: 40 },
+  glowWrap: { flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
+  halo: {
+    position: 'absolute',
+    backgroundColor: kidColor.yellow300,
+  },
+  star: { position: 'absolute', backgroundColor: kidColor.yellow500, transform: [{ rotate: '45deg' }] },
   dim: { ...fill, ...modalBackdropStyle },
   dimmed: { opacity: 0.7 },
   cardLayer: { flexGrow: 1, alignItems: 'center' },

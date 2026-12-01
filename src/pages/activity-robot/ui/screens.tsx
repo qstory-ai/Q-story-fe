@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { CredentialContent } from '@/entities/credential';
+import { useActivityExit } from '@/features/reading-flow';
 import { KID_BUDDY_NAME, KidChoiceButton, KidCtaButton, KidIcon, kidColor, kidModalSurface, useKidScale } from '@/shared/ui';
 import { CredentialCard } from '@/widgets/credential';
 
@@ -357,11 +358,12 @@ export function CertificateScreen({ credential, onReceive }: { credential: Crede
 
 /** 13 완료 */
 export function DoneScreen({ onLibrary }: { onLibrary: () => void }) {
+  const exit = useActivityExit();
   const { k } = useKidScale();
   const copy = useRobotCopy();
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.skyblue100 }]}>
-      <TitledColumn title={copy.doneTitle} footer={<KidCtaButton label={COPY.toLibraryCta} onPress={onLibrary} />}>
+      <TitledColumn title={copy.doneTitle} footer={<KidCtaButton label={exit.label} onPress={onLibrary} />}>
         <View style={{ marginTop: k(24), width: k(640), height: k(640) }}>
           <Image
             source={{ uri: robotAsset('floor-shadow.svg') }}

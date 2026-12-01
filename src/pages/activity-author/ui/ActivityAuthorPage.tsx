@@ -3,7 +3,8 @@ import { Image, ScrollView, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { getBetaSessionId } from '@/entities/analytics';
-import { libraryPathForAuth, useAuth } from '@/entities/auth';
+import { useAuth } from '@/entities/auth';
+import { useActivityExit } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
 import type { CredentialContent } from '@/entities/credential';
 import { activityCardPayload, getAuthorPlan, type AuthorPlan } from '@/entities/story-activity';
@@ -46,6 +47,7 @@ export function ActivityAuthorPage(props: ActivityAuthorPageProps) {
 type Phase = 'intro' | 'overview' | 'plan' | 'talk' | 'sceneDone' | 'theme' | 'drawing' | 'scenes' | 'view' | 'done' | 'credential';
 
 function AuthorActivity({ childName }: ActivityAuthorPageProps) {
+  const exit = useActivityExit();
   const { k } = useKidScale();
   const { storyId } = useParams();
   const { search } = useLocation();
@@ -116,7 +118,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const completed = confirmedTurns(state);
   const last = state.replacing === null ? state.turns[state.lastReply] : state.turns[state.replacing];
   const busy = ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage);
-  const goLibrary = () => { conversation.cancel(); work.cancel(); navigate(libraryPathForAuth(auth)); };
+  const goLibrary = () => { conversation.cancel(); work.cancel(); navigate(exit.path); };
   const stop = () => { conversation.cancel(); work.pause(); };
   const pause = () => { work.pause(); conversation.pause(); };
   const context = work.context;
@@ -431,7 +433,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
             footer={(
               <View style={{ alignItems: 'center', gap: k(24) }}>
                 {groups.length ? <KidCtaButton label="새 장면 보러 가기" onPress={() => openGroup(pick)} /> : null}
-                {highlight < 0 && groups.length ? <PillButton label={savedView ? '서재로 가기' : '다 봤어!'} glyph="glyph-check.svg" tone="orange" onPress={() => { stop(); if (savedView) goLibrary(); else setPhase('done'); }} /> : null}
+                {highlight < 0 && groups.length ? <PillButton label={savedView ? exit.label : '다 봤어!'} glyph="glyph-check.svg" tone="orange" onPress={() => { stop(); if (savedView) goLibrary(); else setPhase('done'); }} /> : null}
               </View>
             )}>
             <CardRow top={326}>
@@ -491,7 +493,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
         const credential = work.work?.credential?.rendered ?? authorCredential(owner, work.work?.title ?? '');
         return (
           <AuthorShell label={credential.screenTitle} background={authorColor.yellow50} backdrop={<PatternBackdrop name={authorArt.sunburst} size={4968.56} />} title={credential.screenTitle} {...shell}
-            footer={<KidCtaButton label="서재로 돌아가기" disabled={save.status === 'saving'} onPress={goLibrary} />}>
+            footer={<KidCtaButton label={exit.label} disabled={save.status === 'saving'} onPress={goLibrary} />}>
             <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: k(240), alignItems: 'center' }}>
               <View style={{ width: k(900), maxWidth: '100%' }}><CredentialCard content={credential} /></View>
             </View>

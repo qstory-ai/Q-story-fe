@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type Rea
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { libraryPathForAuth, useAuth } from '@/entities/auth';
+import { useAuth } from '@/entities/auth';
+import { readingPlayerPath, useActivityExit } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
 import { credentialTemplate } from '@/entities/credential';
 import { generateReporterHints, summarizeReporterText } from '@/entities/story-activity';
@@ -208,7 +209,9 @@ function ReporterActivity() {
   }, [storyId, state.guest, sessionId]);
   useEffect(() => () => hintRequest.current?.abort(), []);
 
-  const goLibrary = () => { conversation.cancel(); work.cancel(); hintRequest.current?.abort(); navigate(libraryPathForAuth(auth)); };
+  const exit = useActivityExit();
+  const location = useLocation();
+  const goLibrary = () => { conversation.cancel(); work.cancel(); hintRequest.current?.abort(); navigate(exit.path); };
   const pause = () => { work.pause(); conversation.pause(); };
   const chrome = { onHome: goLibrary, onPause: pause };
   // 듣는 중 말풍선 글. 받아 적은 말이 있으면 그것을, 한참 말이 없으면 다시 묻는 말을 보인다.
@@ -227,7 +230,7 @@ function ReporterActivity() {
     screen = (
       <ReporterShell label={requestScript(title).eyebrow} background={kidColor.neutral900} backdrop={<PhotoBackdrop uri={kidAsset(reporterArt.requestBackdrop)} />} {...chrome}>
         <BuddyChoiceCard script={requestScript(title)} onPrimary={() => dispatch({ type: 'next' })}
-          onSecondary={() => { if (storyId) navigate(`/stories/${storyId}/play${search}`); else goLibrary(); }} />
+          onSecondary={() => { if (storyId) navigate(readingPlayerPath(storyId, search, location.state), { state: location.state }); else goLibrary(); }} />
         <View style={styles.saved} pointerEvents="box-none">
           <SavedActivities storyId={storyId} activity="REPORTER" onOpen={(value, payload) => {
             if (!savedPaper(value)) return;
@@ -283,7 +286,7 @@ function ReporterActivity() {
     const paper = work.work.paper;
     screen = <NewspaperScreen paper={paper} title={work.work.title} body={work.work.body} bookTitle={title} coverUrl={coverUrl}
       owner={name} date={new Date()} reading={work.reading}
-      nextLabel={state.savedView ? paperScript.toLibrary : paperScript.next}
+      nextLabel={state.savedView ? exit.label : paperScript.next}
       onRead={() => void work.read(`${work.work?.title}. ${work.work?.body}`)}
       onNext={() => { if (work.reading) void work.read(''); if (state.savedView) goLibrary(); else dispatch({ type: 'next' }); }} {...chrome} />;
   } else if (state.screen === 'license' && work.work?.paper) {
@@ -317,11 +320,12 @@ function LoadingCard({ text, onRetry }: { text: string; onRetry?: () => void }) 
 
 /** 일시정지 덮개. 시안에 따로 없어 두 버튼만 둔다. 다른 화면의 선택 버튼과 같은 모양에 이어 하기 · 서재 아이콘을 붙였다. */
 function PauseOverlay({ onResume, onLibrary }: { onResume: () => void; onLibrary: () => void }) {
+  const exit = useActivityExit();
   const { k } = useKidScale();
   return (
     <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, kidPauseOverlayStyle, { gap: k(32), padding: k(40) }]}>
       <ReporterChoiceButton label={pauseScript.resume.label} icon={pauseScript.resume.icon} tone="purple" onPress={onResume} />
-      <ReporterChoiceButton label={pauseScript.toLibrary.label} icon={pauseScript.toLibrary.icon} tone="white" onPress={onLibrary} />
+      <ReporterChoiceButton label={exit.label} icon={pauseScript.toLibrary.icon} tone="white" onPress={onLibrary} />
     </View>
   );
 }

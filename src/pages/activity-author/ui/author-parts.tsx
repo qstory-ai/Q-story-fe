@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useActivityExit } from '@/features/reading-flow';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -85,6 +86,7 @@ export function AuthorShell({
   onPause?: () => void;
   children?: ReactNode;
 }) {
+  const exit = useActivityExit();
   const { k } = useKidScale();
   return (
     <KidScope style={[styles.root, { backgroundColor: background }]} accessibilityLabel={label}>
@@ -98,7 +100,7 @@ export function AuthorShell({
       {children}
       {footer ? <View pointerEvents="box-none" style={[styles.footer, { bottom: k(90) }]}>{footer}</View> : null}
       <KidTopBar
-        left={<KidCircleButton icon="home" label="서재로 가기" onPress={onHome} />}
+        left={<KidCircleButton icon="home" label={exit.label} onPress={onHome} />}
         center={chip ? <TopChip label={chip} /> : <View />}
         right={onPause ? <KidCircleButton icon="pause" label="일시정지" onPress={onPause} /> : undefined}
       />
@@ -308,11 +310,12 @@ export function CardThumb({ uri, drawing }: { uri?: string | null; drawing?: boo
 
 /** 일시정지 덮개. 시안에 따로 없어 다른 활동과 같은 두 버튼만 둔다. */
 export function PauseOverlay({ onResume, onLibrary }: { onResume: () => void; onLibrary: () => void }) {
+  const exit = useActivityExit();
   const { k } = useKidScale();
   return (
     <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, kidPauseOverlayStyle, { gap: k(32), padding: k(40) }]}>
       <KidChoiceButton label="이어 하기" tone="purple" onPress={onResume} />
-      <KidChoiceButton label="서재로 가기" tone="white" onPress={onLibrary} />
+      <KidChoiceButton label={exit.label} tone="white" onPress={onLibrary} />
     </View>
   );
 }

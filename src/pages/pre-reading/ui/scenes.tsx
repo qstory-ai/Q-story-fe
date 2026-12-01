@@ -190,7 +190,8 @@ export function TalkScene({
     </ScrollView>
   );
   return (
-    <ScrollView style={fill} contentContainerStyle={[styles.talkScene, { paddingLeft: k(90), paddingRight: k(221), paddingTop: k(150), paddingBottom: k(140) }]}>
+    // 표지 자리(시안 1333:4524 y 190~940)에 맞춘다. 표지 아래 77을 빼면 아래 여백은 63이다.
+    <ScrollView style={fill} contentContainerStyle={[styles.talkScene, { paddingLeft: k(90), paddingRight: k(221), paddingTop: k(190), paddingBottom: k(63) }]}>
       <View style={styles.talkLeft}>
         {line ? (
           <View style={[styles.talkBubble, { marginLeft: k(110), marginBottom: k(-21) }]}>
@@ -265,7 +266,8 @@ const styles = StyleSheet.create({
   guide: { fontWeight: '700', color: kidColor.neutral900, textAlign: 'center' },
   talkScene: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   talkLeft: { flex: 1, minWidth: 0 },
-  talkBubble: { alignSelf: 'stretch', minWidth: 0, zIndex: 1 },
+  // 2차 수정안(1333:4517)은 말풍선이 글 길이만큼만 넓다. 긴 질문은 왼쪽 칸 너비에서 줄을 바꾼다.
+  talkBubble: { alignSelf: 'flex-start', maxWidth: '100%', minWidth: 0, zIndex: 1 },
   closingBubble: { alignSelf: 'center', zIndex: 1 },
   talkRow: { flexDirection: 'row', alignItems: 'flex-end' },
   micSlot: { alignItems: 'center', justifyContent: 'center' },

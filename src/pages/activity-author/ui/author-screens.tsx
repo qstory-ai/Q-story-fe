@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { KID_BUDDY_NAME, KidMicButton, KidTag, kidColor, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidMicButton, KidSpeechBubble, KidTag, kidColor, useKidScale } from '@/shared/ui';
 
 import { BuddyHelper, PillButton, SmallTag, aText, authorAsset, authorColor, fill } from './author-parts';
 
@@ -172,7 +172,15 @@ function BuddyBubble({ text, small }: { text: string; small: boolean }) {
 function ThoughtBubble({ thought }: { thought: ThoughtView }) {
   const { k, border } = useKidScale();
   return (
-    <View style={[styles.thought, { borderRadius: k(48), borderWidth: border(6), paddingHorizontal: k(60), paddingVertical: k(32), gap: k(4) }, shadow(k)]}>
+    <KidSpeechBubble
+      tail={{ side: 'down', at: 324.3, width: 56, reach: 33 }}
+      radius={48}
+      line={border(6)}
+      lineColor={kidColor.purple500}
+      background={kidColor.purple100}
+      shadow
+      style={{ paddingHorizontal: k(60), paddingVertical: k(32), gap: k(4) }}
+    >
       <Text style={aText(k, 26, '700', kidColor.purple500)}>{thought.label}</Text>
       {'draft' in thought ? (
         <TextInput
@@ -187,8 +195,7 @@ function ThoughtBubble({ thought }: { thought: ThoughtView }) {
       ) : (
         <Text style={aText(k, 44, '800')}>{thought.text}</Text>
       )}
-      <Image source={{ uri: authorAsset('tail-down.svg') }} style={{ position: 'absolute', left: k(288), bottom: k(-42), width: k(72.5716), height: k(44.9429) }} />
-    </View>
+    </KidSpeechBubble>
   );
 }
 
@@ -196,10 +203,16 @@ function ThoughtBubble({ thought }: { thought: ThoughtView }) {
 function PastBubble({ text }: { text: string }) {
   const { k, border } = useKidScale();
   return (
-    <View style={[styles.past, { width: k(780), borderRadius: k(36), borderWidth: border(3), paddingHorizontal: k(30), paddingVertical: k(32) }]}>
+    <KidSpeechBubble
+      tail={{ side: 'right', at: 59, width: 49.7, reach: 29.25 }}
+      radius={36}
+      line={border(3)}
+      lineColor={kidColor.purple500}
+      background={kidColor.purple100}
+      style={[styles.past, { width: k(780), paddingHorizontal: k(30), paddingVertical: k(32) }]}
+    >
       <Text numberOfLines={2} style={aText(k, 28, '700', kidColor.neutral800)}>{text}</Text>
-      <Image source={{ uri: authorAsset('tail-right.svg') }} style={{ position: 'absolute', right: k(-33.75), top: k(20.86), width: k(42.4715), height: k(70.2858) }} />
-    </View>
+    </KidSpeechBubble>
   );
 }
 
@@ -332,9 +345,8 @@ const styles = StyleSheet.create({
   sceneTagRow: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   talk: { flex: 1, alignItems: 'stretch' },
   buddyBubble: { backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
-  thought: { backgroundColor: kidColor.purple100, borderColor: kidColor.purple500 },
   input: { backgroundColor: kidColor.white, outlineStyle: 'none' } as never,
-  past: { alignSelf: 'flex-end', maxWidth: '100%', backgroundColor: kidColor.purple100, borderColor: kidColor.purple500 },
+  past: { alignSelf: 'flex-end', maxWidth: '100%' },
   badge: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderColor: kidColor.white, backgroundColor: authorColor.pink500 },
   bottomCenter: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   panel: { width: '100%', backgroundColor: kidColor.ivory, borderColor: kidColor.purple500 },

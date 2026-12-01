@@ -1,6 +1,6 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { KID_BUDDY_NAME, KidBubbleTail, KidChoiceButton, KidHintButton, kidColor, useBubbleTail, useKidScale, type BubbleTailSpec } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidChoiceButton, KidHintButton, KidSpeechBubble, kidColor, useKidScale, type SpeechBubbleTail } from '@/shared/ui';
 
 import { COPY } from '../model/script';
 import { useRobotCopy } from './robot-copy';
@@ -17,9 +17,9 @@ function BuddyAvatar() {
   );
 }
 
-// 꼬리 SVG 모양(shared/ui bubble-tail). 꼬리가 붙는 쪽 모서리는 꼬리가 시작하는 곳까지만 둥글린다.
-const THOUGHT_TAIL: BubbleTailSpec = { side: 'down', offset: 298.29, reach: 31, depth: 44.94, along: 72.57, tip: 3, gap: 1.94, cross: 2.29 };
-const PAST_TAIL: BubbleTailSpec = { side: 'right', offset: 26.14, reach: 28.02, depth: 42.47, along: 70.29, tip: 1.5, gap: 0.97, cross: 1.14 };
+// 꼬리 모양(shared/ui KidSpeechBubble). 몸통과 꼬리를 선 하나로 그린다.
+const THOUGHT_TAIL: SpeechBubbleTail = { side: 'down', at: 332.3, width: 52.7, reach: 31 };
+const PAST_TAIL: SpeechBubbleTail = { side: 'right', at: 60.1, width: 47.6, reach: 28 };
 
 /** 큐돌이가 묻는 큰 말풍선(03·05·06·07) */
 export function BuddyBubble({ text }: { text: string }) {
@@ -63,41 +63,36 @@ export function ListeningBubble() {
 export function ThoughtBubble({ text }: { text: string }) {
   const { k, border } = useKidScale();
   const copy = useRobotCopy();
-  const { onLayout, corners, geometry } = useBubbleTail(THOUGHT_TAIL, k, border(6), k(48));
   return (
-    <View
-      onLayout={onLayout}
-      style={[
-        styles.thought,
-        hardShadow(k),
-        { paddingHorizontal: k(60), paddingVertical: k(32), borderRadius: k(48), borderWidth: border(6) },
-        corners,
-      ]}
+    <KidSpeechBubble
+      tail={THOUGHT_TAIL}
+      radius={48}
+      line={border(6)}
+      lineColor={kidColor.purple500}
+      background={kidColor.purple100}
+      shadow
+      style={[styles.thoughtBox, { paddingHorizontal: k(60), paddingVertical: k(32) }]}
     >
       <Text style={[styles.thoughtLabel, kidType(k, 26)]}>{copy.thoughtLabel}</Text>
       <Text style={[styles.big, kidType(k, 44)]}>{text}</Text>
-      <KidBubbleTail uri={robotAsset('tail-down.svg')} geometry={geometry} background={kidColor.purple100} />
-    </View>
+    </KidSpeechBubble>
   );
 }
 
 /** 이미 한 답(05). 오른쪽에 붙고 꼬리가 오른쪽으로 난다. */
 export function PastAnswerBubble({ text }: { text: string }) {
   const { k, border } = useKidScale();
-  const { onLayout, corners, geometry } = useBubbleTail(PAST_TAIL, k, border(3), k(36));
   return (
-    <View
-      onLayout={onLayout}
-      style={[
-        styles.thought,
-        styles.end,
-        { width: k(780), maxWidth: '100%', paddingHorizontal: k(30), paddingVertical: k(32), borderRadius: k(36), borderWidth: border(3) },
-        corners,
-      ]}
+    <KidSpeechBubble
+      tail={PAST_TAIL}
+      radius={36}
+      line={border(3)}
+      lineColor={kidColor.purple500}
+      background={kidColor.purple100}
+      style={[styles.thoughtBox, styles.end, { width: k(780), maxWidth: '100%', paddingHorizontal: k(30), paddingVertical: k(32) }]}
     >
       <Text style={[styles.past, kidType(k, 28)]}>{text}</Text>
-      <KidBubbleTail uri={robotAsset('tail-right.svg')} geometry={geometry} background={kidColor.purple100} />
-    </View>
+    </KidSpeechBubble>
   );
 }
 
@@ -137,7 +132,7 @@ export function HelpCard({ title, text, hints, loading, error, onPick, onRetry, 
 
 const styles = StyleSheet.create({
   buddy: { backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
-  thought: { backgroundColor: kidColor.purple100, borderColor: kidColor.purple500 },
+  thoughtBox: { alignSelf: 'stretch' },
   row: { flexDirection: 'row', alignItems: 'center' },
   start: { alignSelf: 'flex-start' },
   end: { alignSelf: 'flex-end' },

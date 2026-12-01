@@ -7,13 +7,12 @@ import {
   KidBuddyButton,
   KidHintButton,
   KidMicButton,
-  KidBubbleTail,
   KidTag,
   kidAsset,
   kidColor,
-  useBubbleTail,
   useKidScale,
-  type BubbleTailSpec,
+  KidSpeechBubble,
+  type SpeechBubbleTail,
 } from '@/shared/ui';
 
 import { oneLine, reporterArt, type GuestPortrait } from '../model/script';
@@ -21,7 +20,7 @@ import { useReporterScripts } from './reporter-scripts';
 import type { NoteLine, ReporterOverlay } from '../model/steps';
 import { BuddyCard, BuddyCardLayer, BuddyChoiceCard } from './buddy-card';
 import { NoteOverlay } from './note-overlay';
-import { CoverArt, DimOverlay, PhotoBackdrop, ReporterChoiceButton, ReporterShell, hardShadow, kidText, reporterColor } from './reporter-parts';
+import { CoverArt, DimOverlay, PhotoBackdrop, ReporterChoiceButton, ReporterShell, kidText, reporterColor } from './reporter-parts';
 
 /**
  * 인터뷰 화면. 배치는 하나이고 공통 대화 상태(workshop.stage)에 따라 말풍선과 아래 버튼만 바뀐다.
@@ -31,8 +30,6 @@ import { CoverArt, DimOverlay, PhotoBackdrop, ReporterChoiceButton, ReporterShel
  */
 
 const asset = (name: string) => kidAsset(`activity-reporter/${name}.svg`);
-
-type TailSpec = BubbleTailSpec & { name: string };
 
 function Bubble({
   width,
@@ -56,36 +53,32 @@ function Bubble({
   shadow?: boolean;
   faded?: boolean;
   alignEnd?: boolean;
-  tail: TailSpec;
+  tail: SpeechBubbleTail;
   children: ReactNode;
 }) {
   const { k, border } = useKidScale();
-  const line = border(lineWidth);
-  // 꼬리가 붙는 쪽 모서리는 꼬리가 시작하는 곳까지만 둥글린다(shared/ui bubble-tail).
-  const { onLayout, corners, geometry } = useBubbleTail(tail, k, line, k(radius));
+  // 몸통과 꼬리를 선 하나로 그린다(shared/ui KidSpeechBubble).
   return (
-    <View
-      onLayout={onLayout}
+    <KidSpeechBubble
+      tail={tail}
+      radius={radius}
+      line={border(lineWidth)}
+      lineColor={lineColor}
+      background={background}
+      shadow={shadow}
       style={[
         {
           alignSelf: width ? (alignEnd ? 'flex-end' : 'flex-start') : 'stretch',
           width: width ? k(width) : undefined,
           maxWidth: '100%',
-          backgroundColor: background,
-          borderColor: lineColor,
-          borderWidth: line,
-          borderRadius: k(radius),
-          paddingHorizontal: k(paddingX) - line,
-          paddingVertical: k(32) - line,
+          paddingHorizontal: k(paddingX),
+          paddingVertical: k(32),
         },
-        corners,
-        shadow ? hardShadow(k) : null,
         faded ? styles.faded : null,
       ]}
     >
       {children}
-      <KidBubbleTail uri={asset(tail.name)} geometry={geometry} background={background} />
-    </View>
+    </KidSpeechBubble>
   );
 }
 
@@ -98,7 +91,7 @@ function GuestBubble({ name, text, lineColor, faded = false }: { name: string; t
       lineWidth={6}
       shadow={!faded}
       faded={faded}
-      tail={{ name: 'tail-left-green', side: 'left', offset: 60, reach: 34, depth: 44.94, along: 72.57, tip: 3, gap: 1.94, cross: 2.29 }}
+      tail={{ side: 'left', at: 94, width: 57.8, reach: 34 }}
     >
       <Text style={kidText(k, 26, '700', reporterColor.green600)}>{name}</Text>
       <Text accessibilityLiveRegion="polite" style={kidText(k, 44, '800')}>{text}</Text>
@@ -114,7 +107,7 @@ function MintBubble({ text }: { text: string }) {
       lineColor={reporterColor.green300}
       lineWidth={3}
       shadow={false}
-      tail={{ name: 'tail-left-mint', side: 'left', offset: 30, reach: 37, depth: 42.47, along: 70.29, tip: 1.5, gap: 0.97, cross: 1.14 }}
+      tail={{ side: 'left', at: 64, width: 62.9, reach: 37 }}
     >
       <Text style={kidText(k, 44, '800')}>{text}</Text>
     </Bubble>
@@ -130,7 +123,7 @@ function QuestionBubble({ label, text, editable, onEdit }: { label: string; text
       background={kidColor.purple100}
       lineColor={kidColor.purple500}
       lineWidth={6}
-      tail={{ name: 'tail-down-purple', side: 'down', offset: 296, reach: 34, depth: 44.94, along: 72.57, tip: 3, gap: 1.94, cross: 2.29 }}
+      tail={{ side: 'down', at: 330, width: 57.8, reach: 34 }}
     >
       <Text style={kidText(k, 26, '700', kidColor.purple500)}>{label}</Text>
       {editable ? (
@@ -165,7 +158,7 @@ function AskedBubble({ text }: { text: string }) {
       radius={40}
       paddingX={30}
       shadow={false}
-      tail={{ name: 'tail-right-purple', side: 'right', offset: 22, reach: 33.44, depth: 42.47, along: 70.29, tip: 1.5, gap: 0.97, cross: 1.14 }}
+      tail={{ side: 'right', at: 56, width: 56.8, reach: 33.44 }}
     >
       <Text style={kidText(k, 28, '700', kidColor.neutral800)}>{oneLine(text)}</Text>
     </Bubble>

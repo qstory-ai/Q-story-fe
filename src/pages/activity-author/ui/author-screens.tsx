@@ -7,31 +7,31 @@ import { BuddyHelper, PillButton, SmallTag, aText, authorAsset, authorColor, fil
 
 /**
  * 큐돌이가 말을 거는 카드(02 · 06-1 · 06-2 · 08). 방 그림 위 1102 너비 카드다.
- * actions는 카드 바로 아래(06-1 고르기 버튼), inside는 카드 안 아래쪽(06-2 마이크)에 둔다.
+ * actions는 카드 아래에 둔다. 06-1은 고르기 버튼(카드에서 68 아래), 06-2는 마이크(111 아래)다.
+ * 시안 글은 큐돌이 그림 옆에 왼쪽 정렬이다.
  */
 export function BuddyCard({
-  eyebrow, text, tag, textSize = 46, inside, actions,
+  eyebrow, text, tag, textSize = 46, actions, actionsGap = 68,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   text: string;
   tag?: string;
   textSize?: number;
-  inside?: ReactNode;
   actions?: ReactNode;
+  actionsGap?: number;
 }) {
   const { k, border } = useKidScale();
   return (
-    <View pointerEvents="box-none" style={[fill, styles.cardScreen, { paddingTop: k(inside ? 220 : 309), paddingHorizontal: k(40) }]}>
+    <View pointerEvents="box-none" style={[fill, styles.cardScreen, { paddingTop: k(309), paddingHorizontal: k(40) }]}>
       <View style={[styles.card, { maxWidth: k(1102), borderRadius: k(48), borderWidth: border(6), paddingHorizontal: k(56), paddingVertical: k(44), gap: k(12) }, shadow(k)]}>
-        <Text style={[aText(k, 26, '700', kidColor.purple500), styles.centerText]}>{eyebrow}</Text>
+        {eyebrow ? <Text style={[aText(k, 26, '700', kidColor.purple500), styles.centerText]}>{eyebrow}</Text> : null}
         <View style={[styles.cardBody, { gap: k(32) }]}>
           <Image source={{ uri: authorAsset('qdori-author.png') }} style={{ width: k(240), height: k(240) }} resizeMode="cover" accessibilityLabel={KID_BUDDY_NAME} />
           <Text accessibilityLiveRegion="polite" style={[aText(k, textSize, '800'), styles.flexText]}>{text}</Text>
         </View>
-        {inside ? <View style={[styles.center, { marginTop: k(12), gap: k(16) }]}>{inside}</View> : null}
         {tag ? <View style={{ position: 'absolute', left: k(38), top: k(-46) }}><KidTag label={tag} /></View> : null}
       </View>
-      {actions ? <View style={[styles.row, styles.wrap, { marginTop: k(68), gap: k(48) }]}>{actions}</View> : null}
+      {actions ? <View style={[styles.row, styles.wrap, { marginTop: k(actionsGap), gap: k(48) }]}>{actions}</View> : null}
     </View>
   );
 }
@@ -63,7 +63,7 @@ export function MicBlock({ listening, disabled, hint = '눌러서 말해줘!', o
 export function OverviewCards({ cards }: { cards: ReactNode[] }) {
   const { k } = useKidScale();
   return (
-    <View pointerEvents="box-none" style={[fill, styles.cardScreen, { paddingTop: k(354), paddingHorizontal: k(90) }]}>
+    <View pointerEvents="box-none" style={[fill, styles.cardScreen, { paddingTop: k(336), paddingHorizontal: k(90) }]}>
       <View style={[styles.row, { width: '100%', maxWidth: k(1300), gap: k(40), alignItems: 'center' }]}>
         {cards[0]}
         <Image source={{ uri: authorAsset('arrow-pink.svg') }} style={{ width: k(62.7734), height: k(54.9487), transform: [{ rotate: '180deg' }] }} />
@@ -73,12 +73,16 @@ export function OverviewCards({ cards }: { cards: ReactNode[] }) {
   );
 }
 
-/** 20 · 25 카드 줄. 카드가 많으면 553보다 좁아진다. */
-export function CardRow({ children, top = 354 }: { children: ReactNode; top?: number }) {
+/**
+ * 20 · 25 카드 줄. 카드가 많으면 553보다 좁아진다.
+ * after는 카드 줄 바로 아래 버튼(20의 "내 마음대로 말할래"는 카드에서 60 아래)이다.
+ */
+export function CardRow({ children, top, after, afterGap = 60 }: { children: ReactNode; top: number; after?: ReactNode; afterGap?: number }) {
   const { k } = useKidScale();
   return (
     <View pointerEvents="box-none" style={[fill, styles.cardScreen, { paddingTop: k(top), paddingHorizontal: k(90) }]}>
       <View style={[styles.row, { width: '100%', justifyContent: 'center', alignItems: 'stretch', gap: k(40) }]}>{children}</View>
+      {after ? <View style={{ marginTop: k(afterGap) }}>{after}</View> : null}
     </View>
   );
 }
@@ -108,7 +112,8 @@ export function WorkScreen({
   const { k, border } = useKidScale();
   return (
     <View pointerEvents="box-none" style={fill}>
-      <View pointerEvents="box-none" style={[styles.columns, { top: k(210), left: k(90), right: k(90), gap: k(60) }]}>
+      {/* 말풍선 줄은 시안처럼 오른쪽 130에서 끝난다. 지난 답 말풍선 꼬리만 그 밖으로 나온다. */}
+      <View pointerEvents="box-none" style={[styles.columns, { top: k(210), left: k(90), right: k(130), gap: k(60) }]}>
         <View style={{ width: k(480) }}>
           <View style={[styles.preview, { borderRadius: k(48), borderWidth: border(3) }]}>
             {picture.uri ? <Image source={{ uri: picture.uri }} style={[styles.full, picture.drawing ? styles.faded : null]} resizeMode="cover" accessibilityLabel={`${sceneTag} 그림`} /> : null}
@@ -330,7 +335,7 @@ const styles = StyleSheet.create({
   cardScreen: { alignItems: 'center' },
   card: { width: '100%', alignItems: 'center', backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
   cardBody: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
-  flexText: { flex: 1, textAlign: 'center' },
+  flexText: { flex: 1, textAlign: 'left' },
   centerText: { textAlign: 'center' },
   typeSlot: { position: 'absolute', left: '100%', top: 0, bottom: 0, justifyContent: 'center', alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center' },

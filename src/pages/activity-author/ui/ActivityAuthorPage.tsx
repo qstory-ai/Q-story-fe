@@ -292,8 +292,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
                 <BuddyCard eyebrow={author.endingLabel} text="이야기의 마지막 뒤에서 이어 가 보자!"
                   actions={<PillButton label="좋아, 시작!" glyph="glyph-check.svg" onPress={startEnding} />} />
               ) : retell ? (
-                <BuddyCard eyebrow={author.recapLabel} text={author.retellQuestion}
-                  inside={<MicBlock listening={false} onPress={() => { startPlan(value, true); void conversation.startMic(); }} />} />
+                <BuddyCard text={author.retellQuestion} actionsGap={111}
+                  actions={<MicBlock listening={false} onPress={() => { startPlan(value, true); void conversation.startMic(); }} />} />
               ) : (
                 <BuddyCard eyebrow={value.fromReading ? author.recapLabel : `여기서 이어 볼까? · ${value.sceneTitle}`} text={value.recap}
                   actions={(
@@ -384,9 +384,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       // 20 어떤 모험을 떠나 볼까.
       case 'theme':
         return (
-          <AuthorShell label={author.themeLabel} background={authorColor.pink100} title={author.themeLabel} subtitle={author.themeText} {...shell}
-            footer={<PillButton label="내 마음대로 말할래" glyph="glyph-mic.svg" tone="orange" onPress={() => startSceneTwo(author.freeTheme)} />}>
-            <CardRow>
+          <AuthorShell label={author.themeLabel} background={authorColor.pink100} title={author.themeLabel} subtitle={author.themeText} {...shell}>
+            <CardRow top={263} after={<PillButton label="내 마음대로 말할래" glyph="glyph-mic.svg" tone="orange" onPress={() => startSceneTwo(author.freeTheme)} />}>
               {author.themeCards.map((card) => {
                 const on = card.title === theme;
                 return (
@@ -435,7 +434,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
                 {highlight < 0 && groups.length ? <PillButton label={savedView ? '서재로 가기' : '다 봤어!'} glyph="glyph-check.svg" tone="orange" onPress={() => { stop(); if (savedView) goLibrary(); else setPhase('done'); }} /> : null}
               </View>
             )}>
-            <CardRow top={300}>
+            <CardRow top={326}>
               {groups.length ? groups.map((group, index) => {
                 const first = group.pages.find((page) => page.imageUrl || page.drawing) ?? group.pages[0];
                 return (

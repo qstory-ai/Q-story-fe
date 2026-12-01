@@ -37,7 +37,7 @@ export const AUTHOR_COPY = {
   generating: '큐돌이가 {owner}의 이야기 노트로 새 장면을 그리는 중이야',
   scenesTitle: '새 장면이 생겼어!',
   scenesText: '반짝이는 장면을 눌러서 내가 만든 동화를 봐!',
-  fixPrompt: '어디를 바꾸고 싶어? 말해 주면 큐돌이가 다시 그려 줄게!',
+  fixPrompt: '어디를 바꾸고 싶어?\n말해 주면 큐돌이가 다시 그려 줄게!',
   workLabel: '{owner}의 작품',
   doneTitle: '나만의 동화 완성!',
   doneReady: '{owner}의 동화가 완성됐어! 결과를 내려받아 간직할 수 있어.',

@@ -21,6 +21,7 @@ import { IllustrationBackdrop } from './illustration-backdrop';
 import { ResumeModal } from './modals/resume-modal';
 import { PlayerCaption, PlayerChrome } from './player-chrome';
 import { QuestionInviteSpace } from './question-invite-space';
+import { SceneEndSpace } from './scene-end-space';
 import { ReaderCard } from './reader-card/reader-card';
 import { SceneProgressBar } from './scene-progress-bar';
 import { styles } from './styles';
@@ -153,6 +154,7 @@ export function OneStoryPage({
 
           {inStory && !dialogue.open && <PlayerCaption runtime={runtime} dialogue={dialogue} />}
           {inStory && <QuestionInviteSpace runtime={runtime} dialogue={dialogue} />}
+          {inStory && <SceneEndSpace runtime={runtime} dialogue={dialogue} />}
           {inStory && (
             <PlayerChrome
               runtime={runtime}
@@ -160,7 +162,12 @@ export function OneStoryPage({
               onMenuOpenChange={setPlayerMenuOpen}
               onOpenChapters={() => void runtime.openStoryChapters()}
               // 대화창·질문 카드가 떠 있는 동안은 상단 바가 어두운 바탕 뒤에 그림처럼 남는다.
-              inert={dialogue.open || runtime.isQuestionInvitePlayback || runtime.runtimeState.status === 'awaiting-question'}
+              inert={
+                dialogue.open ||
+                runtime.isQuestionInvitePlayback ||
+                runtime.runtimeState.status === 'awaiting-question' ||
+                runtime.sceneEndActive
+              }
             />
           )}
           <DialoguePanel

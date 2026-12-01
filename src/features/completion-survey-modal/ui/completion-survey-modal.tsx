@@ -4,19 +4,9 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 
 import { ActionButton, Modal, ModalBody, storybookTheme } from '@/shared/ui';
 
-import {
-  BEST_ASPECT_OPTIONS,
-  CHILD_AGE_BAND_OPTIONS,
-  CHILD_REACTION_OPTIONS,
-  CONTACT_CONSENT_OPTIONS,
-  DISRUPTION_OPTIONS,
-  HELP_NEEDED_OPTIONS,
-  INPUT_UNDERSTANDING_OPTIONS,
-  RETRY_INTEREST_OPTIONS,
-  REVIEW_USAGE_CONSENT_OPTIONS,
-  WANTS_NEXT_STORIES_OPTIONS,
-  useCompletionSurvey,
-} from '../model/use-completion-survey';
+import { useCompletionSurvey } from '../model/use-completion-survey';
+import type { SurveyForm } from '../model/survey-form';
+import { useSurveyForm } from '../model/use-survey-form';
 import { MultiChoiceQuestion, ScaleQuestion, SingleChoiceQuestion, TextQuestion } from './question-controls';
 
 function toggle(values: string[], option: string) {
@@ -24,14 +14,13 @@ function toggle(values: string[], option: string) {
 }
 
 type Form = ReturnType<typeof useCompletionSurvey>;
-type FieldError = (valid: boolean, message: string) => string | undefined;
+type FieldError = (valid: boolean, message?: string) => string | undefined;
+type Questions = SurveyForm['questions'];
 
-/** 한 단계 - 제목, 이 단계 답이 다 찼는지, 문항들. */
+/** 한 단계 - 이 단계 답이 다 찼는지, 문항들. 단계 제목과 문항 글은 서버 문항(survey-form.ts)에서 온다. */
 type Step = {
-  title: string;
-  intro?: string;
   valid: (form: Form) => boolean;
-  render: (form: Form, error: FieldError) => ReactNode;
+  render: (form: Form, error: FieldError, q: Questions) => ReactNode;
 };
 
 /**
@@ -40,162 +29,155 @@ type Step = {
  */
 const STEPS: Step[] = [
   {
-    title: '아이는 어떻게 참여했나요?',
-    intro: '정답은 없어요. 옆에서 보신 아이의 실제 반응만 알려 주세요.',
     valid: (f) =>
       f.childAgeBand.length > 0 && f.childEngagement !== null && f.inputUnderstanding.length > 0 && f.helpNeeded.length > 0,
-    render: (f, error) => (
+    render: (f, error, q) => (
       <>
         <SingleChoiceQuestion
           number={1}
-          label="함께 체험한 아이는 몇 살인가요?"
-          options={CHILD_AGE_BAND_OPTIONS}
+          label={q.childAgeBand.label}
+          options={q.childAgeBand.options ?? []}
           value={f.childAgeBand}
           onChange={f.setChildAgeBand}
-          errorText={error(f.childAgeBand.length > 0, '아이 나이를 골라 주세요.')}
+          errorText={error(f.childAgeBand.length > 0, q.childAgeBand.error)}
         />
         <ScaleQuestion
           number={2}
-          label="아이의 몰입도는 어땠나요?"
-          minLabel="금방 다른 곳으로 관심이 갔어요"
-          maxLabel="끝까지 집중했어요"
+          label={q.childEngagement.label}
+          minLabel={q.childEngagement.minLabel ?? ''}
+          maxLabel={q.childEngagement.maxLabel ?? ''}
           value={f.childEngagement}
           onChange={f.setChildEngagement}
-          errorText={error(f.childEngagement !== null, '몰입도를 골라 주세요.')}
+          errorText={error(f.childEngagement !== null, q.childEngagement.error)}
         />
         <SingleChoiceQuestion
           number={3}
-          label="아이는 자기 말이 이야기에 반영된 것을 어떻게 받아들였나요?"
-          options={INPUT_UNDERSTANDING_OPTIONS}
+          label={q.inputUnderstanding.label}
+          options={q.inputUnderstanding.options ?? []}
           value={f.inputUnderstanding}
           onChange={f.setInputUnderstanding}
-          errorText={error(f.inputUnderstanding.length > 0, '아이의 반응을 골라 주세요.')}
+          errorText={error(f.inputUnderstanding.length > 0, q.inputUnderstanding.error)}
         />
         <SingleChoiceQuestion
           number={4}
-          label="아이가 답할 때 어느 정도 도움이 필요했나요?"
-          options={HELP_NEEDED_OPTIONS}
+          label={q.helpNeeded.label}
+          options={q.helpNeeded.options ?? []}
           value={f.helpNeeded}
           onChange={f.setHelpNeeded}
-          errorText={error(f.helpNeeded.length > 0, '도움 정도를 골라 주세요.')}
+          errorText={error(f.helpNeeded.length > 0, q.helpNeeded.error)}
         />
       </>
     ),
   },
   {
-    title: '체험하는 동안은 어땠나요?',
     valid: (f) => f.childReactionsValid && f.disruptions.length > 0 && f.reportHelpfulness !== null,
-    render: (f, error) => (
+    render: (f, error, q) => (
       <>
         <MultiChoiceQuestion
           number={5}
-          label="체험 중 아이가 보인 반응"
-          options={CHILD_REACTION_OPTIONS}
+          label={q.childReactions.label}
+          options={q.childReactions.options ?? []}
           values={f.childReactions}
           onToggle={(option) => f.setChildReactions(toggle(f.childReactions, option))}
           allowOther
           otherValue={f.childReactionsOtherText}
           onOtherChange={f.setChildReactionsOtherText}
-          errorText={error(f.childReactionsValid, '아이가 보인 반응을 골라 주세요.')}
+          errorText={error(f.childReactionsValid, q.childReactions.error)}
         />
         <MultiChoiceQuestion
           number={6}
-          label="불편하거나 흐름이 끊긴 순간이 있었나요?"
-          options={DISRUPTION_OPTIONS}
+          label={q.disruptions.label}
+          options={q.disruptions.options ?? []}
           values={f.disruptions}
           onToggle={(option) => f.setDisruptions(toggle(f.disruptions, option))}
-          errorText={error(f.disruptions.length > 0, '불편했던 점을 골라 주세요.')}
+          errorText={error(f.disruptions.length > 0, q.disruptions.error)}
         />
         <ScaleQuestion
           number={7}
-          label="보호자 리포트가 아이와 대화를 이어가는 데 얼마나 도움이 되었나요?"
-          minLabel="전혀 도움이 되지 않았어요"
-          maxLabel="매우 도움이 되었어요"
+          label={q.reportHelpfulness.label}
+          minLabel={q.reportHelpfulness.minLabel ?? ''}
+          maxLabel={q.reportHelpfulness.maxLabel ?? ''}
           value={f.reportHelpfulness}
           onChange={f.setReportHelpfulness}
-          errorText={error(f.reportHelpfulness !== null, '도움 정도를 골라 주세요.')}
+          errorText={error(f.reportHelpfulness !== null, q.reportHelpfulness.error)}
         />
       </>
     ),
   },
   {
-    title: '좋았던 점과 아쉬운 점',
     valid: (f) => f.bestAspectValid && f.retryInterest.length > 0,
-    render: (f, error) => (
+    render: (f, error, q) => (
       <>
         <SingleChoiceQuestion
           number={8}
-          label="같이 체험하면서 가장 좋았던 점은 무엇인가요?"
-          options={BEST_ASPECT_OPTIONS}
+          label={q.bestAspect.label}
+          options={q.bestAspect.options ?? []}
           value={f.bestAspect}
           onChange={f.setBestAspect}
           allowOther
           otherValue={f.bestAspectOtherText}
           onOtherChange={f.setBestAspectOtherText}
-          errorText={error(f.bestAspectValid, '가장 좋았던 점을 골라 주세요.')}
+          errorText={error(f.bestAspectValid, q.bestAspect.error)}
         />
         <TextQuestion
           number={9}
-          label="가장 먼저 고쳤으면 하는 점 한 가지"
+          label={q.topPriority.label}
           value={f.topPriority}
           onChange={f.setTopPriority}
-          placeholder="예: 질문에 답을 기다리는 시간이 길었어요"
+          placeholder={q.topPriority.placeholder ?? ''}
         />
         <SingleChoiceQuestion
           number={10}
-          label="다음 동화가 나오면 아이와 다시 체험하고 싶으신가요?"
-          options={RETRY_INTEREST_OPTIONS}
+          label={q.retryInterest.label}
+          options={q.retryInterest.options ?? []}
           value={f.retryInterest}
           onChange={f.setRetryInterest}
-          errorText={error(f.retryInterest.length > 0, '다시 체험할 생각이 있는지 골라 주세요.')}
+          errorText={error(f.retryInterest.length > 0, q.retryInterest.error)}
         />
       </>
     ),
   },
   {
-    title: '한 줄 후기와 체험단',
-    intro:
-      '한 줄 후기와 연락처는 남기지 않아도 돼요. 가족 체험단을 신청하면 다음 두 동화를 정식 공개 전에 아이와 무료로 먼저 체험할 수 있어요.',
     valid: (f) => f.reviewUsageConsent.length > 0 && f.wantsNextStories.length > 0 && f.contactConsent.length > 0,
-    render: (f, error) => (
+    render: (f, error, q) => (
       <>
         <TextQuestion
           number={11}
-          label="다른 부모님께 Q-Story를 한 문장으로 소개한다면?"
+          label={q.oneLineReview.label}
           value={f.oneLineReview}
           onChange={f.setOneLineReview}
-          placeholder="예: 아이가 직접 질문하며 참여하는 동화예요"
+          placeholder={q.oneLineReview.placeholder ?? ''}
         />
         <SingleChoiceQuestion
           number={12}
-          label="한 줄 후기를 어떻게 써도 될까요?"
-          options={REVIEW_USAGE_CONSENT_OPTIONS}
+          label={q.reviewUsageConsent.label}
+          options={q.reviewUsageConsent.options ?? []}
           value={f.reviewUsageConsent}
           onChange={f.setReviewUsageConsent}
-          errorText={error(f.reviewUsageConsent.length > 0, '후기를 써도 되는지 골라 주세요.')}
+          errorText={error(f.reviewUsageConsent.length > 0, q.reviewUsageConsent.error)}
         />
         <SingleChoiceQuestion
           number={13}
-          label="다음 두 동화를 먼저 체험해 보고 싶으신가요?"
-          options={WANTS_NEXT_STORIES_OPTIONS}
+          label={q.wantsNextStories.label}
+          options={q.wantsNextStories.options ?? []}
           value={f.wantsNextStories}
           onChange={f.setWantsNextStories}
-          errorText={error(f.wantsNextStories.length > 0, '체험단 신청 여부를 골라 주세요.')}
+          errorText={error(f.wantsNextStories.length > 0, q.wantsNextStories.error)}
         />
         <TextQuestion
           number={14}
-          label="체험단 안내를 받을 이메일 또는 휴대전화 번호"
+          label={q.contact.label}
           value={f.contact}
           onChange={f.setContact}
-          placeholder="parent@example.com 또는 010-0000-0000"
+          placeholder={q.contact.placeholder ?? ''}
         />
         <SingleChoiceQuestion
           number={15}
-          label="연락처를 남겼다면, 체험 안내를 위해 연락처를 수집·이용하는 데 동의하시나요? (안내가 끝나면 파기해요)"
-          options={CONTACT_CONSENT_OPTIONS}
+          label={q.contactConsent.label}
+          options={q.contactConsent.options ?? []}
           value={f.contactConsent}
           onChange={f.setContactConsent}
-          errorText={error(f.contactConsent.length > 0, '동의 여부를 골라 주세요.')}
+          errorText={error(f.contactConsent.length > 0, q.contactConsent.error)}
         />
       </>
     ),
@@ -216,7 +198,8 @@ export function CompletionSurveyModal({
   storyId: string;
   onClose: () => void;
 }) {
-  const form = useCompletionSurvey(storyId);
+  const survey = useSurveyForm(visible);
+  const form = useCompletionSurvey(storyId, survey.version);
   const [step, setStep] = useState(0);
   // 이 단계에서 "다음"을 한 번 눌렀으면 빈 문항을 표시한다.
   const [checkedStep, setCheckedStep] = useState<number | null>(null);
@@ -243,9 +226,10 @@ export function CompletionSurveyModal({
   }
 
   const current = STEPS[step];
+  const stepText = survey.steps[step];
   const isLast = step === STEPS.length - 1;
   const showErrors = checkedStep === step && !current.valid(form);
-  const error: FieldError = (valid, message) => (checkedStep === step && !valid ? message : undefined);
+  const error: FieldError = (valid, message) => (checkedStep === step && !valid ? (message ?? '답을 골라 주세요.') : undefined);
 
   const handleSkip = () => {
     form.reset();
@@ -310,7 +294,7 @@ export function CompletionSurveyModal({
       size="form"
       pinActions
       eyebrow="1분 체험 후기"
-      title={current.title}
+      title={stepText.title}
       footer={footer}
       bodyKey={step}
       actionsNote={
@@ -325,16 +309,16 @@ export function CompletionSurveyModal({
       <View style={styles.body}>
         <View style={styles.progressRow} accessibilityLabel={`${STEPS.length}단계 중 ${step + 1}단계`}>
           <View style={styles.progress}>
-            {STEPS.map((item, index) => (
-              <View key={item.title} style={[styles.progressSegment, index <= step && styles.progressSegmentDone]} />
+            {STEPS.map((_, index) => (
+              <View key={index} style={[styles.progressSegment, index <= step && styles.progressSegmentDone]} />
             ))}
           </View>
           <Text style={styles.progressText}>
             {step + 1} / {STEPS.length}
           </Text>
         </View>
-        {current.intro ? <Text style={styles.intro}>{current.intro}</Text> : null}
-        <View style={styles.questions}>{current.render(form, error)}</View>
+        {stepText.intro ? <Text style={styles.intro}>{stepText.intro}</Text> : null}
+        <View style={styles.questions}>{current.render(form, error, survey.questions)}</View>
       </View>
     </Modal>
   );

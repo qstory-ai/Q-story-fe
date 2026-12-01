@@ -54,7 +54,7 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
         if (result.status === 'FAILED') throw new Error('그림을 만들지 못했어. 글과 생각은 그대로 남아 있어.');
         await new Promise<void>((resolve, reject) => {
           const onAbort = () => { clearTimeout(wait); reject(new Error('취소')); };
-          const wait = setTimeout(() => { controller.signal.removeEventListener('abort', onAbort); resolve(); }, 2000);
+          const wait = setTimeout(() => { controller.signal.removeEventListener('abort', onAbort); resolve(); }, 1000);
           controller.signal.addEventListener('abort', onAbort, { once: true });
         });
       }

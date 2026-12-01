@@ -57,12 +57,16 @@ export function activityToStart(state: AfterReadingState, allowed: AllowedActivi
   return allowed[0] ?? null;
 }
 
-export function ctaLabel(state: AfterReadingState, allowed: AllowedActivities = null): string {
-  if (state.step === 'done') return COPY.doneCta;
+export function ctaLabel(
+  state: AfterReadingState,
+  allowed: AllowedActivities = null,
+  copy: { doneCta: string; reporterCta: string } = COPY,
+): string {
+  if (state.step === 'done') return copy.doneCta;
   const target = activityToStart(state, allowed);
   // 열린 활동이 없으면 버튼은 서재로 돌려보낸다.
   if (!target) return COPY.toLibrary;
-  return target === 'reporter' ? COPY.reporterCta : COPY.startCta;
+  return target === 'reporter' ? copy.reporterCta : COPY.startCta;
 }
 
 export function activityPath(storyId: string, id: ActivityId, search = ''): string {

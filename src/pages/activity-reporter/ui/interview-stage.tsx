@@ -16,7 +16,8 @@ import {
   type BubbleTailSpec,
 } from '@/shared/ui';
 
-import { finishScript, hintScript, interviewScript, noteScript, oneLine, reporterArt } from '../model/script';
+import { oneLine, reporterArt } from '../model/script';
+import { useReporterScripts } from './reporter-scripts';
 import type { PaperInterview, ReporterOverlay } from '../model/steps';
 import { BuddyCard, BuddyCardLayer, BuddyChoiceCard } from './buddy-card';
 import { NoteOverlay } from './note-overlay';
@@ -122,6 +123,7 @@ function MintBubble({ text }: { text: string }) {
 
 /** 아이가 하는 질문(독서 후 10의 보라 말풍선). editable이면 받아 적은 글을 고치거나 직접 쓴다. */
 function QuestionBubble({ label, text, editable, onEdit }: { label: string; text: string; editable: boolean; onEdit: (text: string) => void }) {
+  const { interviewScript } = useReporterScripts();
   const { k } = useKidScale();
   return (
     <Bubble
@@ -173,6 +175,7 @@ function AskedBubble({ text }: { text: string }) {
 function Bubbles({ workshop, guestName, reporter, partial, onEdit }: {
   workshop: WorkshopState; guestName: string; reporter: string; partial: string; onEdit: (text: string) => void;
 }) {
+  const { interviewScript } = useReporterScripts();
   const { stage, turns, draft } = workshop;
   const last = turns.at(-1);
   const label = interviewScript.questionLabel(reporter);
@@ -215,6 +218,7 @@ function Bubbles({ workshop, guestName, reporter, partial, onEdit }: {
 
 /** 왼쪽 인터뷰 화면 칸(476×514). 인물 그림이 있으면 그 그림, 없으면 책 표지를 쓴다. */
 function GuestScreen({ guestName, art, coverUrl }: { guestName: string; art: string | null; coverUrl: string | null }) {
+  const { interviewScript } = useReporterScripts();
   const { k, border } = useKidScale();
   const tag = {
     borderRadius: 999,
@@ -272,6 +276,7 @@ export type InterviewStageProps = {
 };
 
 export function InterviewStage(props: InterviewStageProps) {
+  const { finishScript, hintScript, interviewScript, noteScript } = useReporterScripts();
   const { guestName, guestArt, coverUrl, reporter, workshop, partial, notes, overlay, hint, onHome, onPause } = props;
   const { k } = useKidScale();
   const { stage, turns, draft } = workshop;

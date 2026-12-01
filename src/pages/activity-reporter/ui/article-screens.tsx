@@ -4,7 +4,8 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ReporterPaper } from '@/entities/story-activity';
 import { KID_BUDDY_NAME, KidCtaButton, KidIcon, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
-import { PRESS_BRAND, doneScript, paperDate, paperScript, reporterArt, writingScript } from '../model/script';
+import { PRESS_BRAND, paperDate, reporterArt } from '../model/script';
+import { useReporterScripts } from './reporter-scripts';
 import { CoverArt, PatternBackdrop, PhotoBackdrop, ReporterChoiceButton, ReporterShell, SunburstBackdrop, hardShadow, kidText, reporterColor } from './reporter-parts';
 
 /**
@@ -37,6 +38,7 @@ function BuddyFigure({ uri, size, shadow, lift = 0 }: { uri: string; size: numbe
 export function WritingScreen({ reporter, status, failed, onRetry, onBack, ...chrome }: Chrome & {
   reporter: string; status: 'idle' | 'generating' | 'ready' | 'error'; failed: string; onRetry: () => void; onBack: () => void;
 }) {
+  const { writingScript } = useReporterScripts();
   const { k, border } = useKidScale();
   const [ticks, setTicks] = useState(0);
   useEffect(() => {
@@ -113,6 +115,7 @@ function Rule({ height, color = kidColor.neutral900 }: { height: number; color?:
 }
 
 function InterviewCard({ index, question, answer, guest }: { index: number; question: string; answer: string; guest: string }) {
+  const { paperScript } = useReporterScripts();
   const { k } = useKidScale();
   return (
     <View style={[styles.grow, { backgroundColor: kidColor.purple50, borderRadius: k(24), padding: k(24), gap: k(16) }]}>
@@ -140,6 +143,7 @@ function Credit({ label, name, color }: { label: string; name: string; color: st
 function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date }: {
   paper: ReporterPaper; title: string; body: string; bookTitle: string; coverUrl: string | null; owner: string; date: Date;
 }) {
+  const { paperScript } = useReporterScripts();
   const { k, border } = useKidScale();
   const line = border(6);
   const guest = paper.guestName;
@@ -217,6 +221,7 @@ export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner
   paper: ReporterPaper; title: string; body: string; bookTitle: string; coverUrl: string | null; owner: string; date: Date;
   reading: boolean; nextLabel: string; onRead: () => void; onNext: () => void;
 }) {
+  const { paperScript } = useReporterScripts();
   const { k } = useKidScale();
   return (
     <ReporterShell
@@ -243,6 +248,7 @@ export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner
 }
 
 export function DoneScreen({ guide, onBack, ...chrome }: Chrome & { guide: string; onBack: () => void }) {
+  const { doneScript } = useReporterScripts();
   const { k } = useKidScale();
   return (
     <ReporterShell

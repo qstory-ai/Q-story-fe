@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
+import { pickCopy } from '@/entities/story-activity';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useActivityQuestion } from '@/features/activity-question';
 import { useActivityConversation } from '@/features/record-question';
@@ -12,10 +13,11 @@ import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-a
 import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
 
 import { activityPath, canSpeak, createRobotState, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
-import { COPY, QUESTIONS, robotCredential, robotDesigner } from '../model/script';
+import { COPY, robotCopy, robotCredential } from '../model/script';
 import { useRobotChildName } from '../model/use-robot-child-name';
 import { InterviewScreen, ReviewChip } from './interview-screen';
 import { PauseOverlay } from './pause-overlay';
+import { RobotCopyContext } from './robot-copy';
 import { CertificateScreen, ConfirmButtons, DoneScreen, LabCardScreen, PickScreen, SheetScreen } from './screens';
 
 export type ActivityRobotPageProps = {
@@ -53,7 +55,11 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const answersKey = JSON.stringify(robotAnswers(state));
   const generatedWork = work.work;
   const { generate } = work;
-  const designer = robotDesigner(childName, isGroup);
+  // 안내 글은 activity-context로 받은 DB 활동 문구(ROBOT · PICK). 받기 전에는 기본 문구다.
+  const content = work.context?.content ?? null;
+  const copy = useMemo(() => robotCopy(content, { childName, isGroup }), [content, childName, isGroup]);
+  const pick = useMemo(() => pickCopy(content), [content]);
+  const { designer } = copy;
   const { children, selectedChild } = useChildren();
   const params = new URLSearchParams(location.search);
   const requestedChildId = params.get('childId');
@@ -69,7 +75,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     generatedNotes.current = answersKey;
     void generate((JSON.parse(answersKey) as string[]).filter(Boolean), workExtra);
   }, [step, answersKey, generate, workExtra]);
-  const question = useActivityQuestion({ storyId, activity: 'ROBOT', topic: QUESTIONS[state.question].topic,
+  const question = useActivityQuestion({ storyId, activity: 'ROBOT', topic: copy.questions[state.question].topic,
     notes: robotAnswers(state), slot: `${state.question}:${state.promptRound}`,
     participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, location.search].join(':'),
     enabled: step === 'ask' && !paused && !state.noteOpen,
@@ -77,7 +83,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   });
   const conversation = useActivityConversation({
     storyId, activity: 'ROBOT', history: robotHistory(state),
-    robot: { topic: QUESTIONS[state.question].topic, notes: robotAnswers(state).map(note => activityNoteContext([note], 1, 722)[0] ?? '') },
+    robot: { topic: copy.questions[state.question].topic, notes: robotAnswers(state).map(note => activityNoteContext([note], 1, 722)[0] ?? '') },
     state, dispatch, canSpeak: canSpeak(state),
     attribution,
   });
@@ -86,8 +92,8 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const activitySave = useSaveStoryActivity(storyId, 'ROBOT', new URLSearchParams(location.search).get('childId'));
   const { save: saveActivity } = activitySave;
   useEffect(() => {
-    if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer), work: generatedWork }));
-  }, [step, state, designer, generatedWork, saveActivity]);
+    if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer, copy), work: generatedWork }));
+  }, [step, state, designer, copy, generatedWork, saveActivity]);
 
   const goLibrary = () => { conversation.cancel(); work.cancel(); navigate(libraryPathForAuth(auth)); };
 
@@ -102,27 +108,28 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   };
 
   return (
+    <RobotCopyContext.Provider value={copy}>
     <KidScope style={styles.root}>
       <ActivitySaveError result={activitySave} />
       {step === 'pick' ? (
-        <PickScreen selected={state.selected} onSelect={(id) => dispatch({ type: 'select', id })} onStart={onPickStart} />
+        <PickScreen copy={pick} selected={state.selected} onSelect={(id) => dispatch({ type: 'select', id })} onStart={onPickStart} />
       ) : null}
       {step === 'intro' ? (
         <LabCardScreen
-          heading={COPY.introHeading}
-          text={COPY.introText(childName, isGroup)}
+          heading={copy.introHeading}
+          text={copy.introText}
           textSize={44}
-          tag={COPY.labTag}
+          tag={copy.labTag}
           cta={<View style={{ gap: 16 }}><KidCtaButton label={COPY.start} onPress={() => dispatch({ type: 'start' })} /><SavedActivities storyId={storyId} activity="ROBOT" onOpen={value => { work.open(value); dispatch({ type: 'viewSaved' }); }} /></View>}
         />
       ) : null}
-      {isInterviewStep(step) ? <InterviewScreen question={question} state={state} dispatch={dispatch} designer={designer} conversation={conversation} onHelp={onHelp} /> : null}
-      {step === 'sheet' ? <SheetScreen designer={designer} answers={robotAnswers(state)}
+      {isInterviewStep(step) ? <InterviewScreen question={question} state={state} dispatch={dispatch} conversation={conversation} onHelp={onHelp} /> : null}
+      {step === 'sheet' ? <SheetScreen answers={robotAnswers(state)}
         imageUrl={generatedWork?.imageUrl} imageMessage={work.status === 'generating' ? '네 생각으로 로봇을 만들고 있어…' : work.imageStatus || work.error}
-        onRead={onReadAloud ?? (() => void work.read(`${designer}의 로봇. ${robotAnswers(state).join('. ')}`))}
+        onRead={onReadAloud ?? (() => void work.read(`${copy.robotName}. ${robotAnswers(state).join('. ')}`))}
         readLabel={work.reading ? '읽기 멈추기' : COPY.sheetRead}
         onGenerate={() => void work.generate(robotAnswers(state).filter(Boolean), workExtra)}
-        onDownload={() => downloadActivityWork(generatedWork ?? { title: `${designer}의 로봇`, body: robotAnswers(state).join('\n\n'), imageJobId: null }, designer)} generating={work.status === 'generating'}
+        onDownload={() => downloadActivityWork(generatedWork ?? { title: copy.robotName, body: robotAnswers(state).join('\n\n'), imageJobId: null }, designer)} generating={work.status === 'generating'}
         onCheckImage={generatedWork?.imageJobId && !generatedWork.imageUrl ? work.retryImage : undefined}
         onDone={() => { work.pause(); dispatch({ type: 'sheetDone' }); }} /> : null}
       {step === 'saved' && generatedWork ? <ScrollView contentContainerStyle={{ padding: 30, paddingTop: 130, gap: 20, backgroundColor: kidColor.ivory }}>
@@ -131,12 +138,12 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
         <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(generatedWork.body)} /><KidChoiceButton label="결과 내려받기" tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label="서재로" onPress={goLibrary} />
       </ScrollView> : null}
       {step === 'confirm' ? (
-        <LabCardScreen heading={COPY.labTag} text={COPY.confirmText} textSize={46}>
+        <LabCardScreen heading={copy.labTag} text={copy.confirmText} textSize={46}>
           <ConfirmButtons onKeep={() => dispatch({ type: 'keep' })} onFix={() => dispatch({ type: 'fix' })} />
         </LabCardScreen>
       ) : null}
-      {step === 'certificate' ? <CertificateScreen credential={robotCredential(generatedWork?.credential, designer)} onReceive={() => dispatch({ type: 'receive' })} /> : null}
-      {step === 'done' ? <DoneScreen designer={designer} onLibrary={goLibrary} /> : null}
+      {step === 'certificate' ? <CertificateScreen credential={robotCredential(generatedWork?.credential, designer, copy.robotName)} onReceive={() => dispatch({ type: 'receive' })} /> : null}
+      {step === 'done' ? <DoneScreen onLibrary={goLibrary} /> : null}
 
       <KidTopBar
         left={<KidCircleButton icon="home" label="서재로 가기" onPress={goLibrary} />}
@@ -146,6 +153,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
 
       {paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={goLibrary} /> : null}
     </KidScope>
+    </RobotCopyContext.Provider>
   );
 }
 

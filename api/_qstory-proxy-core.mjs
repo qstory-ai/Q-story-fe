@@ -48,6 +48,8 @@ const ALLOWED_ROUTES = new Map([
   // 랜딩(qstory.ai.kr) "협업하기" 문의 - 인증 없음, 아래 LANDING_CORS_PATHS로 랜딩 출처만 CORS를 연다.
   ['POST v1/partnership-inquiries', true],
   ['POST v1/completion-surveys', true],
+  // 체험 후기 설문 문항(문항 글과 선택지). 인증 없음.
+  ['GET v1/completion-surveys/form', true],
   ['GET v1/stories', true],
   ['POST v1/story-completions', true],
   ['GET v1/story-completions', true],

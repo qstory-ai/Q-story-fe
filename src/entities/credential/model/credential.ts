@@ -2,6 +2,7 @@
  * 직업별 자격증(BE db/schema/110). 템플릿은 activity-context로, 발급한 카드는 작품 생성 응답과 서재 목록으로 온다.
  * 글 안의 {변수}와 {변수:을/를}(받침에 맞춘 조사)는 BE CredentialService.fill과 같은 규칙으로 채운다.
  */
+import { fillTemplate } from '@/shared/lib';
 
 export type CredentialField = { label: string; value: string };
 /** 카드 색 묶음. 색 값은 FE 코드(widgets/credential)에 있고 DB에는 이름만 둔다. */
@@ -105,18 +106,9 @@ export function hasBatchim(word: string) {
   return code >= 0 && code <= 11171 && code % 28 !== 0;
 }
 
-const VARIABLE = /\{([A-Za-z]+)(?::([^/{}]*)\/([^/{}]*))?\}/g;
-
-/** 모르는 변수는 빈 글로 채우고 남는 빈칸은 하나로 줄인다. 채운 값 안의 { }는 다시 풀지 않는다. */
+/** 자격증 글 채우기. 활동 문구와 같은 규칙이라 shared/lib의 fillTemplate을 그대로 쓴다. */
 export function fillCredentialText(template: string, vars: Record<string, string | null | undefined>) {
-  return template
-    .replace(VARIABLE, (_, name: string, batchim?: string, plain?: string) => {
-      const value = (vars[name] ?? '').trim();
-      if (!value || batchim === undefined) return value;
-      return value + (hasBatchim(value) ? batchim : plain ?? '');
-    })
-    .replace(/ {2,}/g, ' ')
-    .trim();
+  return fillTemplate(template, vars);
 }
 
 /** 템플릿의 글을 모두 채운다. 채운 guide가 비면 guideFallback을 쓴다. */

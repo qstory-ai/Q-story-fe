@@ -16,6 +16,9 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/me/usage-tracking', true],
   // 팀 내부 화면 녹화 다시 보기(STAFF) - 코드는 쿼리(?code=)로 넘어간다.
   ['GET v1/admin/session-recordings', true],
+  // 체험 보호자 문자 연락처(STAFF) - 목록과 보냄 표시.
+  ['GET v1/admin/trial-guardian-contacts', true],
+  ['POST v1/admin/trial-guardian-contacts/sent', true],
   ['POST v1/voice-research', true],
   ['POST v1/voice-research/withdraw', true],
   // 마이페이지 계정 단위 음성 연구 동의(조회/동의/철회) - 본문은 약관 버전 한 줄뿐이다.

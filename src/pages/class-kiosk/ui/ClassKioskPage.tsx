@@ -2,7 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { ErrorState, LoadingState, Modal, ModalBody, SafeAreaView, TextField, radius, storybookTheme } from '@/shared/ui';
+import {
+  Checkbox,
+  ErrorState,
+  LoadingState,
+  Modal,
+  ModalBody,
+  SafeAreaView,
+  TextField,
+  radius,
+  storybookTheme,
+} from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import {
   TUTOR_PATHS,
@@ -16,7 +26,7 @@ import {
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
 import { storyPlayPath } from '@/features/story-library';
 
-import { duplicateNames, pickKioskStory, sortKioskStudents } from '../model/kiosk';
+import { duplicateNames, guardianPhoneDigits, pickKioskStory, sortKioskStudents } from '../model/kiosk';
 
 type LoadState =
   | { requestKey: string; status: 'loading' }
@@ -33,6 +43,7 @@ type LoadState =
  * 체험 모드(도서관 행사 등) - 선생님이 태블릿마다 이 화면을 띄워 두면 아이가 자기 이름을 눌러 이야기를 시작한다.
  * 재생은 수업 없이 tutorStudentId만 실어 그 아이 한 명의 기록으로 남고, 보호자가 이어져 있으면 바로 리포트가 간다.
  * 미리 가입하지 않은 아이는 "처음 왔어요"로 이름만 올리고, 다 읽은 뒤 화면의 QR로 보호자가 가입하면 오늘 기록이 보인다.
+ * 그때 보호자 휴대폰 번호를 같이 받을 수 있다(선택). 체험이 끝나면 운영진이 그 번호로 연결 링크 문자를 보낸다.
  */
 export function ClassKioskPage() {
   const { classId } = useParams<{ classId: string }>();
@@ -47,6 +58,9 @@ export function ClassKioskPage() {
   const [picked, setPicked] = useState<ClassStudentResponse | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState('');
+  const [guardianPhone, setGuardianPhone] = useState('');
+  const [guardianConsent, setGuardianConsent] = useState(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [exitOpen, setExitOpen] = useState(false);
@@ -94,12 +108,29 @@ export function ClassKioskPage() {
       setAddError('이름을 적어 주세요.');
       return;
     }
+    const phone = guardianPhoneDigits(guardianPhone);
+    if (phone.error) {
+      setPhoneError(phone.error);
+      return;
+    }
+    if (phone.digits && !guardianConsent) {
+      setPhoneError('보호자 동의를 받았는지 체크해 주세요.');
+      return;
+    }
     setAdding(true);
     setAddError(null);
+    setPhoneError(null);
     try {
-      const created = await addClassStudent(token, classId, name);
+      const created = await addClassStudent(
+        token,
+        classId,
+        name,
+        phone.digits ? { phone: phone.digits, consent: guardianConsent } : null,
+      );
       setAddOpen(false);
       setNewName('');
+      setGuardianPhone('');
+      setGuardianConsent(false);
       // 명단에도 바로 보이게 넣고, 이 아이로 곧장 시작할지 묻는다.
       setLoad((prev) => (prev.status === 'ready' ? { ...prev, students: [...prev.students, created] } : prev));
       setPicked(created);
@@ -188,6 +219,7 @@ export function ClassKioskPage() {
           <Pressable
             onPress={() => {
               setAddError(null);
+              setPhoneError(null);
               setAddOpen(true);
             }}
             disabled={!story}
@@ -227,6 +259,32 @@ export function ClassKioskPage() {
           errorText={addError ?? undefined}
           placeholder="예: 김하늘"
         />
+        <View style={styles.guardianFields}>
+          <TextField
+            label="보호자 휴대폰 (선택)"
+            value={guardianPhone}
+            onChangeText={(value) => {
+              setGuardianPhone(value);
+              setPhoneError(null);
+            }}
+            keyboardType="phone-pad"
+            maxLength={13}
+            placeholder="010-0000-0000"
+            description="체험이 끝나면 집에서 이어 볼 수 있는 링크를 문자로 보내 드려요."
+            errorText={phoneError ?? undefined}
+          />
+          {guardianPhone.trim() ? (
+            <Checkbox
+              checked={guardianConsent}
+              onChange={(checked) => {
+                setGuardianConsent(checked);
+                setPhoneError(null);
+              }}
+              label="보호자께 문자 수신과 번호 수집 동의를 받았어요"
+              description="번호는 이 문자에만 쓰고 30일 뒤 지워요."
+            />
+          ) : null}
+        </View>
       </Modal>
 
       <Modal
@@ -297,6 +355,7 @@ const styles = StyleSheet.create({
   storyChipLabel: { fontSize: storybookTheme.type.md, color: storybookTheme.color.onCardBody },
   storyChipLabelSelected: { color: storybookTheme.color.primary, fontWeight: storybookTheme.type.weight.bold },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: storybookTheme.spacing.md },
+  guardianFields: { marginTop: storybookTheme.spacing.md, gap: storybookTheme.spacing.sm },
   nameButton: {
     flexGrow: 1,
     flexBasis: 180,

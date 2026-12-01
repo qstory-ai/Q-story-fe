@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { activityRequest, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
+import { activityRequest, finishActivitySession, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityMailStatus, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
 import { playResponseAudio, primeResponseAudio, type BufferedResponseAudio } from '@/shared/lib';
 
 /** Real work generation and narration. Pausing invalidates outstanding replies and audio. */
@@ -16,6 +16,8 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
   const request = useRef<AbortController | null>(null);
   const audio = useRef<AbortController | null>(null);
   const poll = useRef<AbortController | null>(null);
+  const finished = useRef(false);
+  const [mail, setMail] = useState<ActivityMailStatus | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     let mounted = true;
@@ -94,7 +96,20 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
     } catch (failure) { if (audio.current === controller) setError(controller.signal.aborted ? '읽어주기가 멈췄어. 다시 눌러 줘.' : (failure as Error).message); }
     finally { clearTimeout(timer); if (audio.current === controller) { audio.current = null; setReading(false); } }
   };
-  return { sessionId, context, contextError, retryContext: () => { setContextError(''); setReload(value => value + 1); }, work, open: (value: ActivityWork) => { setWork(value); if (value.imageJobId && !value.imageUrl) void loadImage(value.imageJobId); },
+  /**
+   * 활동 마치기. 세션마다 한 번만 서버에 알린다(실패하면 다시 부를 수 있다).
+   * 꼬마 기자단은 서버가 이때 기사 PDF를 보호자 메일로 보낸다.
+   */
+  const finish = useCallback(async () => {
+    if (finished.current) return;
+    finished.current = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
+    try { setMail(await finishActivitySession(sessionId, controller.signal)); }
+    catch { finished.current = false; }
+    finally { clearTimeout(timer); }
+  }, [sessionId]);
+  return { sessionId, finish, mail, context, contextError, retryContext: () => { setContextError(''); setReload(value => value + 1); }, work, open: (value: ActivityWork) => { setWork(value); if (value.imageJobId && !value.imageUrl) void loadImage(value.imageJobId); },
     status, error, imageStatus, reading, generate, read, pause, cancel,
     retryImage: () => { if (work?.imageJobId) void loadImage(work.imageJobId); } };
 }

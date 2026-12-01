@@ -432,30 +432,6 @@ export const styles = StyleSheet.create({
     paddingTop: 2,
   },
   playbackContent: { gap: 5 },
-  // 장면 끝 쉼 - 캡션 자리의 그레텔이 묻는 말과 두 버튼.
-  sceneEndPrompt: {
-    color: storybookTheme.color.accentOnDark,
-    fontSize: storybookTheme.type.md,
-    lineHeight: 25,
-    fontWeight: storybookTheme.type.weight.bold,
-    textAlign: 'center',
-  },
-  sceneEndActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingTop: 4 },
-  sceneEndButton: {
-    minHeight: 40,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    backgroundColor: storybookTheme.color.onDarkOverlay,
-  },
-  sceneEndButtonPrimary: { backgroundColor: storybookTheme.color.accentFill },
-  sceneEndButtonPressed: { opacity: 0.8 },
-  sceneEndButtonText: {
-    color: storybookTheme.color.surfaceWhite,
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-  },
-  sceneEndButtonTextPrimary: { color: storybookTheme.color.onAccentFill },
   captionHeader: {
     minHeight: 20,
     flexDirection: 'row',

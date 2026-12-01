@@ -10,8 +10,8 @@ test('web (same-origin proxy) connects straight to the production backend', () =
 
 test('app and local builds derive the socket from the absolute API URL', () => {
   assert.equal(
-    sttStreamUrl('', 'https://q-story-be-production.up.railway.app/'),
-    'wss://q-story-be-production.up.railway.app/v1/stt/stream',
+    sttStreamUrl('', 'https://demo.api.qstory.ai.kr/'),
+    'wss://demo.api.qstory.ai.kr/v1/stt/stream',
   );
   assert.equal(sttStreamUrl('', 'http://localhost:8080'), 'ws://localhost:8080/v1/stt/stream');
 });

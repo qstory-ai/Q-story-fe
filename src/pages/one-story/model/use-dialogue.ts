@@ -1098,10 +1098,10 @@ export function useDialogue({
       logStep('TRANSCRIBED', { stt_mode: streamed ? 'STREAM' : 'BATCH', stt_ms: Date.now() - stoppedAt, stream_tried: Boolean(live) });
       inputModeRef.current = 'VOICE';
       lastSpeechMsRef.current = recording?.durationMillis ?? null;
-      confirmSentRef.current = false;
+      // 받아 적은 말을 확인 없이 바로 보낸다. 고쳐 쓰고 싶으면 다음 차례에 오른쪽 위 [글로 쓰기]를 쓴다.
+      confirmSentRef.current = true;
       sttDraftRef.current = transcript.slice(0, MAX_TEXT);
-      setDraft(transcript.slice(0, MAX_TEXT));
-      setPhase('confirm');
+      void send(transcript, 'VOICE');
     } catch (error) {
       if (controller.signal.aborted || seq !== requestSeqRef.current) return;
       const errorCode = error instanceof CompanionChatError ? (error.code ?? 'FAILED') : 'FAILED';
@@ -1127,7 +1127,7 @@ export function useDialogue({
     }
   }, [
     cancelPending, conversationAttribution.childId, conversationId, lessonId, logStep, logTurn, recorder, reportSttFailure,
-    sceneId, storyPackage.storyId, tutorStudentId,
+    sceneId, send, storyPackage.storyId, tutorStudentId,
   ]);
 
   /** 말하기 - 그레텔이 말하는 중이면 끊고 바로 듣는다. 말이 끝나면(조용해지면) 저절로 멈춘다. */

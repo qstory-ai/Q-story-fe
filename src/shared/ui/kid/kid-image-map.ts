@@ -4,6 +4,7 @@ export const KID_IMAGE_MAP: Readonly<Record<string, string>> = {
   'activity-author/activity-author.png': 'img/activity-author-403b2137.webp',
   'activity-author/activity-reporter.png': 'img/activity-reporter-dad2ae28.webp',
   'activity-author/activity-robot.png': 'img/activity-robot-a4ff23b2.webp',
+  'activity-author/bg-desk.png': 'img/bg-desk-f839c746.webp',
   'activity-author/qdori-author.png': 'img/qdori-author-873f2323.webp',
   'activity-author/qdori-avatar.png': 'img/qdori-avatar-753a6b1f.webp',
   'activity-author/qdori-celebrate.png': 'img/qdori-celebrate-5ebf001d.webp',

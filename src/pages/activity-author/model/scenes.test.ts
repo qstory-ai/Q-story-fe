@@ -1,0 +1,27 @@
+// @ts-nocheck -- Node test runner.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { sceneGroups, scenePages, scenePicture, sceneTurnCount } from './scenes';
+
+const turn = (child, extra = {}) => ({ child, buddy: '좋아', topic: '', inputMode: 'VOICE', ignored: false, ...extra });
+
+test('장면 2를 시작할 때의 턴 개수로 장면을 가른다', () => {
+  const turns = [turn('깃발'), turn('도와줘', { ignored: true }), turn('과자 섬', { imageUrl: 'b.png' }), turn('쿠키 배', { imageJobId: 'j' })];
+  assert.equal(sceneTurnCount(turns, 2, 1), 1);
+  assert.equal(sceneTurnCount(turns, 2, 2), 2);
+  assert.equal(sceneTurnCount(turns, null, 1), 3);
+  assert.deepEqual(scenePicture(turns, 2, 2), { drawing: true });
+  assert.deepEqual(scenePicture(turns, 2, 1), {});
+});
+
+test('서버 컷은 확인한 턴 번호라 state.turns 번호와 장면으로 바꾼다', () => {
+  const turns = [turn('깃발'), turn('도와줘', { ignored: true }), turn('과자 섬'), turn('쿠키 배')];
+  const pages = [{ text: '시작' }, { text: '깃발' }, { text: '과자 섬' }, { text: '쿠키 배' }];
+  const panels = [{ turn: null }, { turn: 0 }, { turn: 1 }, { turn: 2 }];
+  const result = scenePages(pages, panels, turns, 2);
+  assert.deepEqual(result.map((page) => [page.scene, page.turn]), [[1, null], [1, 0], [2, 2], [2, 3]]);
+  assert.deepEqual(sceneGroups(result).map((group) => [group.scene, group.pages.length]), [[1, 2], [2, 2]]);
+  // 컷이 없으면 쪽 순서가 확인한 턴 순서다. 장면 2를 시작하지 않았으면 모두 장면 1이다.
+  assert.deepEqual(scenePages(pages.slice(0, 3), undefined, turns, null).map((page) => page.turn), [0, 2, 3]);
+  assert.deepEqual(sceneGroups(scenePages(pages.slice(0, 3), undefined, turns, null)).length, 1);
+});

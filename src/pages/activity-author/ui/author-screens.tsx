@@ -1,0 +1,344 @@
+import type { ReactNode } from 'react';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { KID_BUDDY_NAME, KidMicButton, KidTag, kidColor, useKidScale } from '@/shared/ui';
+
+import { BuddyHelper, PillButton, SmallTag, aText, authorAsset, authorColor, fill } from './author-parts';
+
+/**
+ * 큐돌이가 말을 거는 카드(02 · 06-1 · 06-2 · 08). 방 그림 위 1102 너비 카드다.
+ * actions는 카드 바로 아래(06-1 고르기 버튼), inside는 카드 안 아래쪽(06-2 마이크)에 둔다.
+ */
+export function BuddyCard({
+  eyebrow, text, tag, textSize = 46, inside, actions,
+}: {
+  eyebrow: string;
+  text: string;
+  tag?: string;
+  textSize?: number;
+  inside?: ReactNode;
+  actions?: ReactNode;
+}) {
+  const { k, border } = useKidScale();
+  return (
+    <View pointerEvents="box-none" style={[fill, styles.cardScreen, { paddingTop: k(inside ? 220 : 309), paddingHorizontal: k(40) }]}>
+      <View style={[styles.card, { maxWidth: k(1102), borderRadius: k(48), borderWidth: border(6), paddingHorizontal: k(56), paddingVertical: k(44), gap: k(12) }, shadow(k)]}>
+        <Text style={[aText(k, 26, '700', kidColor.purple500), styles.centerText]}>{eyebrow}</Text>
+        <View style={[styles.cardBody, { gap: k(32) }]}>
+          <Image source={{ uri: authorAsset('qdori-author.png') }} style={{ width: k(240), height: k(240) }} resizeMode="cover" accessibilityLabel={KID_BUDDY_NAME} />
+          <Text accessibilityLiveRegion="polite" style={[aText(k, textSize, '800'), styles.flexText]}>{text}</Text>
+        </View>
+        {inside ? <View style={[styles.center, { marginTop: k(12), gap: k(16) }]}>{inside}</View> : null}
+        {tag ? <View style={{ position: 'absolute', left: k(38), top: k(-46) }}><KidTag label={tag} /></View> : null}
+      </View>
+      {actions ? <View style={[styles.row, styles.wrap, { marginTop: k(68), gap: k(48) }]}>{actions}</View> : null}
+    </View>
+  );
+}
+
+/** 마이크와 "눌러서 말해줘!" 안내. 듣는 중이면 후광이 생기고 안내는 숨긴다. */
+export function MicBlock({ listening, disabled, hint = '눌러서 말해줘!', onPress, onType }: {
+  listening: boolean; disabled?: boolean; hint?: string; onPress: () => void; onType?: () => void;
+}) {
+  const { k } = useKidScale();
+  return (
+    <View style={[styles.center, { gap: k(16) }]}>
+      <KidMicButton listening={listening} disabled={disabled} onPress={onPress} label={listening ? '다 말했어' : '말하기'} />
+      {listening ? null : <Text style={[aText(k, 26, '700'), styles.centerText]}>{hint}</Text>}
+      {onType && !listening ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="글로 쓸래" disabled={disabled} onPress={onType} hitSlop={k(12)}>
+          <Text style={[aText(k, 22, '700', authorColor.neutral600), styles.underline]}>글로 쓸래</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** 03 두 장면 안내. 첫 장면 카드가 골라진 모양이고 사이에 분홍 화살표가 있다. */
+export function OverviewCards({ cards }: { cards: ReactNode[] }) {
+  const { k } = useKidScale();
+  return (
+    <View pointerEvents="box-none" style={[fill, styles.cardScreen, { paddingTop: k(354), paddingHorizontal: k(90) }]}>
+      <View style={[styles.row, { width: '100%', maxWidth: k(1300), gap: k(40), alignItems: 'center' }]}>
+        {cards[0]}
+        <Image source={{ uri: authorAsset('arrow-pink.svg') }} style={{ width: k(62.7734), height: k(54.9487), transform: [{ rotate: '180deg' }] }} />
+        {cards[1]}
+      </View>
+    </View>
+  );
+}
+
+/** 20 · 25 카드 줄. 카드가 많으면 553보다 좁아진다. */
+export function CardRow({ children, top = 354 }: { children: ReactNode; top?: number }) {
+  const { k } = useKidScale();
+  return (
+    <View pointerEvents="box-none" style={[fill, styles.cardScreen, { paddingTop: k(top), paddingHorizontal: k(90) }]}>
+      <View style={[styles.row, { width: '100%', justifyContent: 'center', alignItems: 'stretch', gap: k(40) }]}>{children}</View>
+    </View>
+  );
+}
+
+export type ThoughtView = { label: string; text: string } | { label: string; draft: string; onChange: (text: string) => void };
+
+/**
+ * 이야기를 짓는 작업 화면(07 · 21 · 22 · 27). 왼쪽 장면 미리보기, 오른쪽 말풍선, 아래 버튼 줄.
+ * bottom은 대화 단계에 따라 바뀐다. 말풍선 글도 단계에 맞춰 화면 쪽에서 정해 넘긴다.
+ */
+export function WorkScreen({
+  status, sceneTag, picture, buddy, buddySmall, past, thought, error, noteCount, bottom, help, onOpenNotes,
+}: {
+  status: string;
+  sceneTag: string;
+  picture: { uri?: string | null; drawing?: boolean };
+  buddy: string;
+  buddySmall: boolean;
+  past?: string;
+  thought?: ThoughtView;
+  error?: string;
+  noteCount: number;
+  bottom: ReactNode;
+  help: { label: string; disabled: boolean; onPress: () => void };
+  onOpenNotes: () => void;
+}) {
+  const { k, border } = useKidScale();
+  return (
+    <View pointerEvents="box-none" style={fill}>
+      <View pointerEvents="box-none" style={[styles.columns, { top: k(210), left: k(90), right: k(90), gap: k(60) }]}>
+        <View style={{ width: k(480) }}>
+          <View style={[styles.preview, { borderRadius: k(48), borderWidth: border(3) }]}>
+            {picture.uri ? <Image source={{ uri: picture.uri }} style={[styles.full, picture.drawing ? styles.faded : null]} resizeMode="cover" accessibilityLabel={`${sceneTag} 그림`} /> : null}
+            {picture.drawing ? <View style={[fill, styles.center]}><Text accessibilityLiveRegion="polite" style={aText(k, 26, '800', kidColor.purple500)}>큐돌이가 그리는 중…</Text></View> : null}
+          </View>
+          <View style={{ position: 'absolute', left: k(24), top: k(24) }}><SmallTag label={status} /></View>
+          <View pointerEvents="none" style={[styles.sceneTagRow, { top: k(479) }]}><SmallTag label={sceneTag} size={32} /></View>
+        </View>
+        <View style={[styles.talk, { gap: k(26) }]}>
+          {past ? <PastBubble text={past} /> : null}
+          <BuddyBubble text={buddy} small={buddySmall} />
+          {thought ? <ThoughtBubble thought={thought} /> : null}
+          {error ? <Text accessibilityLiveRegion="assertive" style={aText(k, 26, '700', authorColor.pink600)}>{error}</Text> : null}
+        </View>
+      </View>
+      <View style={{ position: 'absolute', left: k(90), bottom: k(90) }}>
+        <PillButton label="이야기 노트" glyph="glyph-note.svg" tone="orange" onPress={onOpenNotes} />
+        {noteCount > 0 ? (
+          <View pointerEvents="none" style={[styles.badge, { right: k(-14), top: k(-16), width: k(48), height: k(48), borderRadius: k(24), borderWidth: border(2.4) }]}>
+            <Text style={[aText(k, 25.6, '800', kidColor.white), styles.centerText]}>{noteCount}</Text>
+          </View>
+        ) : null}
+      </View>
+      <View pointerEvents="box-none" style={[styles.bottomCenter, { bottom: k(90) }]}>{bottom}</View>
+      <View style={{ position: 'absolute', right: k(90), bottom: k(90) }}>
+        <BuddyHelper tag="도와줘!" label={help.label} disabled={help.disabled} onPress={help.onPress} />
+      </View>
+    </View>
+  );
+}
+
+function BuddyAvatar() {
+  const { k } = useKidScale();
+  return <Image source={{ uri: authorAsset('qdori-avatar.png') }} style={{ width: k(56), height: k(56) }} accessibilityLabel={KID_BUDDY_NAME} />;
+}
+
+/** 큐돌이 말풍선. 듣는 중에는 한 줄짜리 작은 풍선(560)으로 바뀐다. */
+function BuddyBubble({ text, small }: { text: string; small: boolean }) {
+  const { k, border } = useKidScale();
+  const box = { borderRadius: k(48), paddingHorizontal: k(60), paddingVertical: k(32) };
+  if (small) {
+    return (
+      <View style={[styles.buddyBubble, styles.row, box, { alignSelf: 'flex-start', width: k(560), maxWidth: '100%', borderWidth: border(3), gap: k(14) }]}>
+        <BuddyAvatar />
+        <Text style={[aText(k, 44, '800'), styles.shrink]} accessibilityLiveRegion="polite">{text}</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={[styles.buddyBubble, box, { borderWidth: border(6), gap: k(4) }, shadow(k)]}>
+      <View style={[styles.row, { gap: k(14) }]}>
+        <BuddyAvatar />
+        <Text style={aText(k, 26, '700', authorColor.purple700)}>{KID_BUDDY_NAME}</Text>
+      </View>
+      <Text style={aText(k, 44, '800')} accessibilityLiveRegion="polite">{text}</Text>
+    </View>
+  );
+}
+
+/** 아이가 지금 하는 말. 받아 적은 글을 고칠 때는 입력 칸이 된다. 꼬리는 아래 마이크 쪽을 가리킨다. */
+function ThoughtBubble({ thought }: { thought: ThoughtView }) {
+  const { k, border } = useKidScale();
+  return (
+    <View style={[styles.thought, { borderRadius: k(48), borderWidth: border(6), paddingHorizontal: k(60), paddingVertical: k(32), gap: k(4) }, shadow(k)]}>
+      <Text style={aText(k, 26, '700', kidColor.purple500)}>{thought.label}</Text>
+      {'draft' in thought ? (
+        <TextInput
+          accessibilityLabel="큐돌이에게 보낼 말"
+          multiline
+          maxLength={240}
+          value={thought.draft}
+          onChangeText={thought.onChange}
+          placeholder="여기에 써 줘"
+          style={[aText(k, 40, '800'), styles.input, { minHeight: k(120), borderRadius: k(20), padding: k(16) }]}
+        />
+      ) : (
+        <Text style={aText(k, 44, '800')}>{thought.text}</Text>
+      )}
+      <Image source={{ uri: authorAsset('tail-down.svg') }} style={{ position: 'absolute', left: k(288), bottom: k(-42), width: k(72.5716), height: k(44.9429) }} />
+    </View>
+  );
+}
+
+/** 앞서 아이가 한 말(22). 오른쪽에 붙고 꼬리가 바깥을 향한다. */
+function PastBubble({ text }: { text: string }) {
+  const { k, border } = useKidScale();
+  return (
+    <View style={[styles.past, { width: k(780), borderRadius: k(36), borderWidth: border(3), paddingHorizontal: k(30), paddingVertical: k(32) }]}>
+      <Text numberOfLines={2} style={aText(k, 28, '700', kidColor.neutral800)}>{text}</Text>
+      <Image source={{ uri: authorAsset('tail-right.svg') }} style={{ position: 'absolute', right: k(-33.75), top: k(20.86), width: k(42.4715), height: k(70.2858) }} />
+    </View>
+  );
+}
+
+/** 아래 가운데 버튼 두 개 줄(더 말할래 · 다 말했어, 보내기 · 다시 말할래). */
+export function PillRow({ children }: { children: ReactNode }) {
+  const { k } = useKidScale();
+  return <View style={[styles.row, styles.wrap, { gap: k(24), justifyContent: 'center' }]}>{children}</View>;
+}
+
+const SPRINGS = Array.from({ length: 12 }, (_, index) => index);
+
+export type NoteRow = { head: string; line: string; onEdit?: () => void };
+
+/** 이야기 노트(23). 화면을 어둡게 덮고 지금까지 말한 생각을 장면별로 보여 준다. 줄을 누르면 그 생각을 고친다. 바깥을 누르면 닫힌다. */
+export function NotesOverlay({ title, count, rows, onClose }: { title: string; count: string; rows: NoteRow[]; onClose: () => void }) {
+  const { k, border } = useKidScale();
+  return (
+    <View accessibilityViewIsModal style={[fill, styles.cardScreen, { paddingTop: k(210), paddingHorizontal: k(40) }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="이야기 노트 닫기" onPress={onClose} style={[fill, { backgroundColor: authorColor.dim }]} />
+      <View style={[styles.panel, { maxWidth: k(1400), borderRadius: k(36), borderWidth: border(6), paddingTop: k(48), paddingBottom: k(44), paddingHorizontal: k(60), gap: k(24) }, shadow(k)]}>
+        <View pointerEvents="none" style={[styles.springs, { top: k(-38), left: k(68), right: k(62) }]}>
+          {SPRINGS.map((index) => <View key={index} style={[styles.spring, { width: k(26), height: k(56), borderRadius: k(24), borderWidth: border(3) }]} />)}
+        </View>
+        <View style={[styles.row, styles.wrap, { gap: k(20) }]}>
+          <Text accessibilityRole="header" style={[aText(k, 44, '800'), styles.shrink]}>{title}</Text>
+          <View style={[styles.countTag, { borderWidth: border(3), paddingHorizontal: k(22), paddingVertical: k(8) }]}>
+            <Text style={aText(k, 26, '800', kidColor.white)}>{count}</Text>
+          </View>
+        </View>
+        {rows.length ? rows.map((row, index) => (
+          <View key={`${index}-${row.head}`} style={{ gap: k(24) }}>
+            {index > 0 ? <View style={{ height: border(3), backgroundColor: kidColor.orange100 }} /> : null}
+            <Pressable accessibilityRole="button" accessibilityLabel={`${row.head}. ${row.line}. 고치기`} disabled={!row.onEdit} onPress={row.onEdit}
+              style={({ pressed }) => [{ gap: k(8) }, pressed && styles.pressed]}>
+              <Text numberOfLines={1} style={aText(k, 26, '700', authorColor.neutral600)}>{row.head}</Text>
+              <View style={[styles.row, { gap: k(12) }]}>
+                <View style={[styles.center, { width: k(28), height: k(28), borderRadius: k(14), backgroundColor: authorColor.yellow500 }]}>
+                  <Image source={{ uri: authorAsset('glyph-pencil-small.svg') }} style={{ width: k(16), height: k(16) }} />
+                </View>
+                <Text style={[aText(k, 30, '800'), styles.shrink]}>{row.line}</Text>
+              </View>
+            </Pressable>
+          </View>
+        )) : <Text style={aText(k, 30, '700', authorColor.neutral600)}>아직 적힌 생각이 없어. 큐돌이에게 이야기해 줘!</Text>}
+      </View>
+    </View>
+  );
+}
+
+/** 24 그리는 중 단계 표시. 끝난 단계는 보라 바탕, 남은 단계는 흰 바탕이다. */
+export function StepPills({ steps }: { steps: { label: string; done: boolean }[] }) {
+  const { k, border } = useKidScale();
+  return (
+    <View style={[styles.row, styles.wrap, { gap: k(24), justifyContent: 'center' }]}>
+      {steps.map((step) => (
+        <View key={step.label} accessibilityLabel={`${step.label} ${step.done ? '끝' : '기다리는 중'}`}
+          style={[styles.row, styles.step, { height: k(72), borderRadius: k(36), borderWidth: border(3), paddingLeft: k(24), paddingRight: k(32), gap: k(10) },
+            step.done ? styles.stepDone : styles.stepWait]}>
+          <Image source={{ uri: authorAsset(step.done ? 'step-done.svg' : 'step-wait.svg') }} style={{ width: k(30), height: k(30) }} />
+          <Text style={aText(k, 32, '700', step.done ? kidColor.white : kidColor.neutral900)}>{step.label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** 26 장면을 화면 가득 보는 화면. 아래에 한 줄 글과 두 버튼, 오른쪽에 읽어 주는 큐돌이가 있다. */
+export function SceneView({
+  picture, caption, actions, reading, onRead,
+}: {
+  picture: { uri?: string | null; drawing?: boolean };
+  caption: string;
+  actions: ReactNode;
+  reading: boolean;
+  onRead: () => void;
+}) {
+  const { k, border } = useKidScale();
+  return (
+    <View pointerEvents="box-none" style={fill}>
+      {picture.uri ? <Image source={{ uri: picture.uri }} style={[fill, picture.drawing ? styles.faded : null]} resizeMode="cover" accessibilityLabel="새로운 장면 그림" /> : null}
+      {picture.drawing ? <View style={[fill, styles.center]}><Text accessibilityLiveRegion="polite" style={aText(k, 40, '800', kidColor.purple500)}>큐돌이가 그리는 중…</Text></View> : null}
+      <View pointerEvents="none" style={[styles.shade, { height: k(403), backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.2))' } as never]} />
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: k(90), right: k(90), bottom: k(120), gap: k(48) }}>
+        <View style={[styles.row, styles.wrap, { gap: k(48), justifyContent: 'center' }]}>{actions}</View>
+        <View style={[styles.row, { gap: k(92), alignItems: 'flex-end' }]}>
+          <View style={[styles.caption, { minHeight: k(144), marginBottom: k(5), borderRadius: k(48), borderWidth: border(6), paddingHorizontal: k(60), paddingVertical: k(20) }, shadow(k)]}>
+            <Text style={aText(k, 45, '700', kidColor.neutral800)}>{caption ? `“${caption}”` : ''}</Text>
+          </View>
+          <BuddyHelper label={reading ? '읽기 멈추기' : '장면 글 읽어줘'} onPress={onRead} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** 큐돌이 큰 그림과 아래 글(24 · 28). 그림 위치는 시안 값이다. */
+export function FigureBlock({ figure, top, caption, captionTop, children }: {
+  figure: ReactNode; top: number; caption?: string; captionTop: number; children?: ReactNode;
+}) {
+  const { k } = useKidScale();
+  return (
+    <View pointerEvents="box-none" style={fill}>
+      <View pointerEvents="none" style={[styles.bottomCenter, { top: k(top) }]}>{figure}</View>
+      <View pointerEvents="box-none" style={[styles.bottomCenter, { top: k(captionTop), gap: k(32), paddingHorizontal: k(200) }]}>
+        {caption ? <Text accessibilityLiveRegion="polite" style={[aText(k, 26, '700'), styles.centerText]}>{caption}</Text> : null}
+        {children}
+      </View>
+    </View>
+  );
+}
+
+const shadow = (k: (value: number) => number) => ({ boxShadow: `0px ${k(10)}px 0px ${kidColor.hardShadow}` }) as never;
+
+const styles = StyleSheet.create({
+  cardScreen: { alignItems: 'center' },
+  card: { width: '100%', alignItems: 'center', backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
+  cardBody: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
+  flexText: { flex: 1, textAlign: 'center' },
+  centerText: { textAlign: 'center' },
+  underline: { textDecorationLine: 'underline' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  wrap: { flexWrap: 'wrap' },
+  shrink: { flexShrink: 1 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  full: { width: '100%', height: '100%' },
+  faded: { opacity: 0.3 },
+  pressed: { opacity: 0.85 },
+  columns: { position: 'absolute', flexDirection: 'row', alignItems: 'flex-start' },
+  preview: { width: '100%', aspectRatio: 480 / 514.286, overflow: 'hidden', borderColor: kidColor.white, backgroundColor: kidColor.white },
+  sceneTagRow: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  talk: { flex: 1, alignItems: 'stretch' },
+  buddyBubble: { backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
+  thought: { backgroundColor: kidColor.purple100, borderColor: kidColor.purple500 },
+  input: { backgroundColor: kidColor.white, outlineStyle: 'none' } as never,
+  past: { alignSelf: 'flex-end', maxWidth: '100%', backgroundColor: kidColor.purple100, borderColor: kidColor.purple500 },
+  badge: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderColor: kidColor.white, backgroundColor: authorColor.pink500 },
+  bottomCenter: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  panel: { width: '100%', backgroundColor: kidColor.ivory, borderColor: kidColor.purple500 },
+  springs: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
+  spring: { backgroundColor: kidColor.white, borderColor: kidColor.neutral400 },
+  countTag: { borderRadius: 999, borderColor: kidColor.white, backgroundColor: authorColor.yellow600 },
+  step: { justifyContent: 'center' },
+  stepDone: { backgroundColor: kidColor.purple500, borderColor: kidColor.purple500 },
+  stepWait: { backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
+  shade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  caption: { flex: 1, justifyContent: 'center', opacity: 0.85, backgroundColor: kidColor.ivory, borderColor: kidColor.white },
+});

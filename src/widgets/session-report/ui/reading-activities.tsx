@@ -59,7 +59,7 @@ function ActivityCard({ activity, audience }: { activity: ReadingActivity; audie
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
-        <Text style={styles.label}>{activity.label}</Text>
+        <Text style={styles.label}>{activity.learnerName ? `${activity.learnerName} · ${activity.label}` : activity.label}</Text>
         <Text style={styles.date}>{DATE.format(new Date(activity.createdAt))}</Text>
       </View>
       {activity.title ? <Text style={styles.title}>{activity.title}</Text> : null}

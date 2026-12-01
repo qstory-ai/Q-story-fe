@@ -219,7 +219,7 @@ function StudentSection({
                 {formatCompletedAt(completion.completedAt)} · {formatReportDuration(completion.durationSeconds)}
                 {completion.className ? ` · ${completion.className}` : ''}
               </Text>
-              <ActivityLine completion={completion} sources={activitiesByStory[completion.storyId]} />
+              <ActivityLine completion={completion} sources={activitiesByStory[completion.storyId]} studentId={section.student.id} />
             </View>
             {isExitedSession(completion) ? <Pill label={EXITED_BADGE_LABEL} tone="onLight" /> : null}
             <Icon name="chevronRight" size={16} color={storybookTheme.color.onContentMuted} />
@@ -230,10 +230,14 @@ function StudentSection({
   );
 }
 
-/** 이 회차에서 한 읽기 전 · 읽은 뒤 활동 이름. 반 수업이나 활동이 없으면 그리지 않는다. */
-function ActivityLine({ completion, sources }: { completion: StoryCompletionSummary; sources?: ActivitySource[] }) {
-  if (!sources?.length || completion.sessionKind === 'CLASS') return null;
-  const labels = selectReadingActivities(sources, completion).map((activity) => activity.label);
+/**
+ * 이 회차에서 한 읽기 전 · 읽은 뒤 활동 이름. 학생 카드 안의 줄이라 반 수업이어도 이 학생 것과 수업 전체 것만 센다.
+ * 활동이 없으면 그리지 않는다.
+ */
+function ActivityLine({ completion, sources, studentId }: { completion: StoryCompletionSummary; sources?: ActivitySource[]; studentId: string }) {
+  if (!sources?.length) return null;
+  const labels = [...new Set(selectReadingActivities(sources, { ...completion, tutorStudentId: completion.tutorStudentId ?? studentId })
+    .map((activity) => activity.label))];
   if (!labels.length) return null;
   return <Text style={styles.sessionActivities}>활동 · {labels.join(', ')}</Text>;
 }

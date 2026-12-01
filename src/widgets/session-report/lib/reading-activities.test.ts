@@ -82,6 +82,22 @@ describe('selectReadingActivities', () => {
     assert.deepEqual(picked.map((activity) => activity.title || activity.activityType), ['PRE_READING', '우리 학생']);
   });
 
+  it('반 수업 리포트는 같은 수업의 학생마다 최신 하나씩, 그날 수업이면 다 읽은 뒤에 한 읽기 전 활동도 고른다', () => {
+    const lesson = { ...scope, lessonId: 'lesson-1' };
+    const picked = selectReadingActivities([
+      preReading('2026-12-01T10:31:00.000Z', { lessonId: 'lesson-1' }),
+      reporter('2026-12-01T09:00:00.000Z', '하늘 기사', { lessonId: 'lesson-1', tutorStudentId: 'sky', learnerName: '김하늘' }),
+      reporter('2026-12-01T08:00:00.000Z', '하늘 예전 기사', { lessonId: 'lesson-1', tutorStudentId: 'sky', learnerName: '김하늘' }),
+      reporter('2026-12-01T10:40:00.000Z', '바다 기사', { lessonId: 'lesson-1', tutorStudentId: 'sea', learnerName: '이바다' }),
+      reporter('2026-12-01T10:40:00.000Z', '다른 수업', { lessonId: 'lesson-2', tutorStudentId: 'sea' }),
+    ], lesson);
+    assert.deepEqual(picked.map((activity) => [activity.activityType, activity.learnerName ?? '', activity.title]), [
+      ['PRE_READING', '', ''],
+      ['REPORTER', '김하늘', '하늘 기사'],
+      ['REPORTER', '이바다', '바다 기사'],
+    ]);
+  });
+
   it('대본으로 한 체험(scripted)은 빼고, 시각을 읽을 수 없으면 빈 목록', () => {
     assert.deepEqual(selectReadingActivities([{ ...reporter('2026-12-01T10:40:00.000Z'), payload: { scripted: true } }], scope), []);
     assert.deepEqual(selectReadingActivities([reporter('2026-12-01T10:40:00.000Z')], { completedAt: 'nope', durationSeconds: null }), []);

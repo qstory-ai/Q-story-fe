@@ -8,6 +8,7 @@ import {
   type StoryActivityRecord,
 } from '@/entities/story-activity';
 import type { StoryCompletionDetail } from '@/entities/story-completion';
+import { listTutorStudents } from '@/entities/tutor';
 
 import { selectReadingActivities, sessionToSource, type ActivitySource, type ReadingActivity } from '../lib/reading-activities';
 
@@ -18,7 +19,7 @@ type Load = { key: string; activities: ReadingActivity[] };
  * - 선생님: 선생님 활동 기록(tutor_story_activity)에서 이 학생 · 이 수업 것.
  * - 집에서 읽은 보호자: 이 아이의 활동 기록(child_story_activity).
  * - 선생님 수업을 보는 보호자: 활동 세션 원장. 연결된 학생 것을 서버가 함께 준다. 읽기 전 활동은 원장에 없어서 빠진다.
- * - 반 수업은 한 아이의 활동으로 나눌 수 없어 부르지 않는다.
+ * - 반 수업은 선생님에게만 보여 준다. 같은 수업의 학생 기록을 학생 이름과 함께 모은다. 보호자에게는 한 아이 활동으로 나눌 수 없어 부르지 않는다.
  * 꼬마 기자단은 세션 원장에서 기사 메일 상태를 함께 읽는다. 실패하면 조용히 빈 목록으로 둔다(리포트 본문을 막지 않는다).
  */
 export function useReadingActivities(token: string, role: string | null, detail: StoryCompletionDetail): ReadingActivity[] {
@@ -30,7 +31,7 @@ export function useReadingActivities(token: string, role: string | null, detail:
   const target = scoped.key === key ? scoped.detail : detail;
 
   useEffect(() => {
-    if (target.sessionKind === 'CLASS') return;
+    if (target.sessionKind === 'CLASS' && role !== 'TUTOR') return;
     const controller = new AbortController();
     const scope = { completedAt: target.completedAt, durationSeconds: target.durationSeconds, lessonId: target.lessonId, tutorStudentId: target.tutorStudentId };
     loadSources(token, role, target, controller.signal)
@@ -54,7 +55,14 @@ export function useReadingActivities(token: string, role: string | null, detail:
 }
 
 async function loadSources(token: string, role: string | null, detail: StoryCompletionDetail, signal: AbortSignal): Promise<ActivitySource[]> {
-  if (role === 'TUTOR') return (await listTutorStoryActivities(token, detail.storyId)).map(fromRecord);
+  if (role === 'TUTOR') {
+    const [rows, students] = await Promise.all([
+      listTutorStoryActivities(token, detail.storyId),
+      listTutorStudents(token).catch(() => []),
+    ]);
+    const names = new Map(students.map((student) => [student.id, student.name]));
+    return rows.map((row) => ({ ...fromRecord(row), learnerName: row.tutorStudentId ? names.get(row.tutorStudentId) : undefined }));
+  }
   if (role !== 'PARENT') return [];
   if (detail.sessionKind === 'HOME') return detail.childId ? (await listStoryActivities(token, detail.childId, detail.storyId)).map(fromRecord) : [];
   if (!detail.tutorStudentId) return [];

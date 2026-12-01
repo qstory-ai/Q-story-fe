@@ -29,15 +29,18 @@ type Props = {
   attribution: CompanionChatAttribution;
   state: ActivityConversationState;
   dispatch: Dispatch<ActivityConversationAction>;
+  /** 활동 결과와 같은 세션으로 원장에 남기려면 useActivityWork의 sessionId를 넘긴다. */
+  sessionId?: string;
 };
 
 /** 실제 녹음/STT → 아이의 확인 → 활동 대화. 취소한 결과는 버린다. */
-export function useActivityConversation({ storyId, activity, history, robot, workshop, speakerId, canSpeak, attribution, state, dispatch }: Props) {
+export function useActivityConversation({ storyId, activity, history, robot, workshop, speakerId, canSpeak, attribution, state, dispatch, sessionId }: Props) {
   const sceneId = activity === 'PRE_READING' ? PRE_READING_SCENE_ID : activity;
   const recorder = useAudioRecorderAdapter();
   const { requestPermission, startRecording, stopRecording, finishPcmCapture } = recorder;
   const { childId, tutorStudentId, lessonId } = attribution;
-  const [conversationId] = useState(() => crypto.randomUUID());
+  const [ownId] = useState(() => crypto.randomUUID());
+  const conversationId = sessionId ?? ownId;
   const [partial, setPartial] = useState('');
   const requestRef = useRef<AbortController | null>(null);
   const audioRef = useRef<AbortController | null>(null);

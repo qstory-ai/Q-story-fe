@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { activityRequest, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type WorkActivity } from '@/entities/story-activity';
+import { activityRequest, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
 import { playResponseAudio, primeResponseAudio, type BufferedResponseAudio } from '@/shared/lib';
 
 /** Real work generation and narration. Pausing invalidates outstanding replies and audio. */
@@ -60,13 +60,13 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
       if (poll.current === controller) setImageStatus(controller.signal.aborted ? '그림 확인이 멈췄어. 다시 확인해 줘.' : (failure as Error).message);
     } finally { clearTimeout(timer); }
   }, []);
-  const generate = useCallback(async (notes: string[]) => {
+  const generate = useCallback(async (notes: string[], extra?: ActivityWorkExtra) => {
     if (!storyId || request.current) return;
     cancel(); const controller = new AbortController(); request.current = controller;
     setStatus('generating'); setError(''); setWork(null); setImageStatus('');
     const timer = setTimeout(() => controller.abort(), 60_000);
     try {
-      const result = await generateActivityWork(storyId, activity, notes, sessionId, controller.signal);
+      const result = await generateActivityWork(storyId, activity, notes, sessionId, controller.signal, extra);
       if (controller.signal.aborted) return;
       setWork(result); setStatus('ready');
       if (result.imageJobId) void loadImage(result.imageJobId);
@@ -93,7 +93,7 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
     } catch (failure) { if (audio.current === controller) setError(controller.signal.aborted ? '읽어주기가 멈췄어. 다시 눌러 줘.' : (failure as Error).message); }
     finally { clearTimeout(timer); if (audio.current === controller) { audio.current = null; setReading(false); } }
   };
-  return { context, contextError, retryContext: () => { setContextError(''); setReload(value => value + 1); }, work, open: (value: ActivityWork) => { setWork(value); if (value.imageJobId && !value.imageUrl) void loadImage(value.imageJobId); },
+  return { sessionId, context, contextError, retryContext: () => { setContextError(''); setReload(value => value + 1); }, work, open: (value: ActivityWork) => { setWork(value); if (value.imageJobId && !value.imageUrl) void loadImage(value.imageJobId); },
     status, error, imageStatus, reading, generate, read, pause, cancel,
     retryImage: () => { if (work?.imageJobId) void loadImage(work.imageJobId); } };
 }

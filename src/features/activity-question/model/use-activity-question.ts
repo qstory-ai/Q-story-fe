@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { generateActivityQuestion, type ActivityQuestionInput } from '@/entities/story-activity';
+import { generateActivityQuestion, type ActivityQuestionInput, type ActivityRecordAttribution } from '@/entities/story-activity';
 
 /** Only short generated prompts, scoped to this participant, survive a reload in the same tab. */
 function recentQuestions(key: string): string[] {
@@ -8,12 +8,14 @@ function recentQuestions(key: string): string[] {
     return Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string' && x.length <= 240).slice(-8) : [];
   } catch { return []; }
 }
-export function useActivityQuestion({ storyId, activity, topic, selection, notes, slot, participantKey, enabled, onQuestion }: {
+export function useActivityQuestion({ storyId, activity, topic, selection, notes, slot, participantKey, enabled, onQuestion, record }: {
   storyId?: string; activity: ActivityQuestionInput['activity']; topic: string; selection?: string; notes: string[];
   slot: string; participantKey: string; enabled: boolean; onQuestion: (question: string) => void;
+  /** 넘기면 서버가 만든 질문을 이 세션의 대화 원장에 남긴다. */
+  record?: ActivityRecordAttribution & { sessionId?: string };
 }) {
-  const latest = useRef({ topic, selection, notes, onQuestion });
-  useEffect(() => { latest.current = { topic, selection, notes, onQuestion }; }, [topic, selection, notes, onQuestion]);
+  const latest = useRef({ topic, selection, notes, onQuestion, record });
+  useEffect(() => { latest.current = { topic, selection, notes, onQuestion, record }; }, [topic, selection, notes, onQuestion, record]);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState({ key: '', loading: false, error: '' });
   const completed = useRef('');
@@ -29,7 +31,7 @@ export function useActivityQuestion({ storyId, activity, topic, selection, notes
     setResult({ key, loading: true, error: '' });
     const timer = setTimeout(() => controller.abort(), 40_000);
     void generateActivityQuestion(storyId, { activity, topic: input.topic, selection: input.selection,
-      notes: input.notes.slice(-10).map(note => note.slice(0, 1000)), previousQuestions }, controller.signal)
+      notes: input.notes.slice(-10).map(note => note.slice(0, 1000)), previousQuestions, ...input.record }, controller.signal)
       .then(question => {
         if (!active || controller.signal.aborted) return;
         completed.current = key;

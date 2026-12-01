@@ -1,2 +1,249 @@
-import { PostReadingWorkshop } from '@/widgets/activity-workshop';
-export function ActivityReporterPage() { return <PostReadingWorkshop activity="REPORTER" />; }
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+
+import { libraryPathForAuth, useAuth } from '@/entities/auth';
+import { useChildren } from '@/entities/child';
+import { generateReporterHints } from '@/entities/story-activity';
+import { useActivityParticipant } from '@/features/activity-participant';
+import { useActivityQuestion } from '@/features/activity-question';
+import { SavedActivities, useActivityWork } from '@/features/activity-work';
+import { useActivityConversation } from '@/features/record-question';
+import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
+import { confirmedTurns, initialWorkshopState, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
+import { KidChoiceButton, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
+
+import {
+  doneScript, licenseScript, loadingScript, paperScript, passScript, pauseScript, reporterArt, requestScript,
+} from '../model/script';
+import { initialReporterState, interviewNotes, reporterNotes, reporterPayload, reporterReducer, savedPaper } from '../model/steps';
+import { DoneScreen, NewspaperScreen, WritingScreen } from './article-screens';
+import { BuddyChoiceCard } from './buddy-card';
+import { InterviewStage, type HintState } from './interview-stage';
+import { PressCardScreen } from './press-card-screen';
+import { PhotoBackdrop, ReporterShell, kidText } from './reporter-parts';
+import { IntervieweeScreen } from './select-screens';
+import { ThoughtScreen } from './thought-screen';
+
+/**
+ * 독후활동 「꼬마 기자단」(피그마 수정안 1184:2986).
+ * 화면 순서는 reporterReducer, 인터뷰 대화는 공통 workshopReducer가 맡는다.
+ * 인물의 첫 인사 · 힌트 · 신문 글은 모두 서버가 AI로 만들고, 대화와 결과는 같은 sessionId로 서버 원장과 activity_work에 남는다.
+ */
+export function ActivityReporterPage() {
+  const { storyId } = useParams<{ storyId: string }>();
+  const { search } = useLocation();
+  const { state: auth } = useAuth();
+  const { selectedChild } = useChildren();
+  const userId = auth.status === 'authenticated' ? auth.user.id : auth.status;
+  return <ReporterActivity key={[storyId, search, userId, selectedChild?.id].join(':')} />;
+}
+
+const EMPTY_HINT: HintState = { loading: false, hints: [], error: '' };
+
+function ReporterActivity() {
+  const { storyId } = useParams<{ storyId: string }>();
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  const { state: auth } = useAuth();
+  const { children, selectedChild } = useChildren();
+  const participant = useActivityParticipant(search);
+  const name = participant.name?.trim() || (participant.isGroup ? '우리' : '꼬마');
+  const reporter = `${name} 기자`;
+
+  const params = useMemo(() => new URLSearchParams(search), [search]);
+  const requestedChildId = params.get('childId');
+  const child = requestedChildId ? children.find(value => value.id === requestedChildId) : selectedChild;
+  const attribution = useMemo(() => ({
+    childId: auth.status === 'authenticated' && auth.user.role === 'PARENT' ? child?.id : undefined,
+    tutorStudentId: params.get('tutorStudentId') ?? undefined,
+    lessonId: params.get('lessonId') ?? undefined,
+  }), [auth, child?.id, params]);
+
+  const [state, dispatch] = useReducer(reporterReducer, initialReporterState);
+  const [workshop, dispatchWorkshop] = useReducer(workshopReducer, initialWorkshopState);
+  const work = useActivityWork(storyId, 'REPORTER');
+  const { context, sessionId } = work;
+  const people = context?.characters ?? [];
+  const guestName = people.find(person => person.id === state.guest)?.name ?? work.work?.paper?.guestName ?? '';
+  const title = context?.title ?? '';
+  const coverUrl = context?.coverImageUrl ?? null;
+  const notes = interviewNotes(workshop.turns);
+
+  const question = useActivityQuestion({
+    storyId, activity: 'REPORTER', topic: `${guestName} 인터뷰`, selection: state.guest, notes: [],
+    slot: `${state.guest}:${workshop.round}`,
+    participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, search].join(':'),
+    // 첫 인사만 서버에 받는다. 그다음은 인물의 답이 이어서 말을 건다.
+    enabled: state.screen === 'interview' && workshop.stage === 'ask' && workshop.turns.length === 0 && !workshop.paused && Boolean(guestName),
+    onQuestion: text => dispatchWorkshop({ type: 'question', text }),
+    record: { ...attribution, sessionId },
+  });
+
+  const conversation = useActivityConversation({
+    storyId, activity: 'REPORTER', speakerId: state.guest || undefined,
+    workshop: { topic: workshop.topic, notes: confirmedTurns(workshop).map(turn => turn.child) },
+    history: workshopHistory(workshop),
+    state: workshop, dispatch: dispatchWorkshop,
+    canSpeak: state.screen === 'thought' || workshop.turns.length < 8,
+    attribution, sessionId,
+  });
+
+  const save = useSaveStoryActivity(storyId, 'REPORTER', requestedChildId);
+  const { save: saveActivity } = save;
+  const savedWork = useRef(false);
+  useEffect(() => {
+    if (state.screen !== 'done' || state.savedView || !work.work || savedWork.current) return;
+    savedWork.current = true;
+    saveActivity(reporterPayload(state, work.work, sessionId));
+  }, [state, work.work, sessionId, saveActivity]);
+
+  // 기사 만들기. 화면에 들어올 때 한 번 요청하고, 실패하면 다시 만들기로만 또 보낸다.
+  const { generate } = work;
+  const startWriting = useCallback(() => {
+    void generate(reporterNotes(workshop.turns), { selection: state.guest, thought: state.thought, ...attribution });
+  }, [generate, workshop.turns, state.guest, state.thought, attribution]);
+  const writingStarted = useRef(false);
+  useEffect(() => {
+    if (state.screen !== 'writing') { writingStarted.current = false; return; }
+    if (writingStarted.current) return;
+    writingStarted.current = true;
+    startWriting();
+  }, [state.screen, startWriting]);
+
+  // 신문이 오면 단계 표시가 다 찬 것을 잠깐 보여 주고 넘어간다.
+  useEffect(() => {
+    if (state.screen !== 'writing' || work.status !== 'ready') return;
+    const timer = setTimeout(() => dispatch({ type: 'generated' }), 700);
+    return () => clearTimeout(timer);
+  }, [state.screen, work.status]);
+
+  // 힌트. 덮개를 열 때마다 이 세션의 인터뷰를 보고 서버가 새로 만든다.
+  const [hint, setHint] = useState<HintState>(EMPTY_HINT);
+  const hintRequest = useRef<AbortController | null>(null);
+  const loadHints = useCallback(() => {
+    if (!storyId || !state.guest) return;
+    hintRequest.current?.abort();
+    const controller = new AbortController();
+    hintRequest.current = controller;
+    setHint({ loading: true, hints: [], error: '' });
+    const timer = setTimeout(() => controller.abort(), 20_000);
+    generateReporterHints(storyId, state.guest, sessionId, controller.signal)
+      .then(hints => { if (hintRequest.current === controller) setHint({ loading: false, hints, error: '' }); })
+      .catch((failure: unknown) => {
+        if (hintRequest.current === controller) setHint({ loading: false, hints: [], error: failure instanceof Error && !controller.signal.aborted ? failure.message : '힌트를 준비하지 못했어. 다시 받아 볼까?' });
+      })
+      .finally(() => clearTimeout(timer));
+  }, [storyId, state.guest, sessionId]);
+  useEffect(() => () => hintRequest.current?.abort(), []);
+
+  const goLibrary = () => { conversation.cancel(); work.cancel(); hintRequest.current?.abort(); navigate(libraryPathForAuth(auth)); };
+  const pause = () => { work.pause(); conversation.pause(); };
+  const chrome = { onHome: goLibrary, onPause: pause };
+  const mic = () => { if (workshop.stage === 'listening') void conversation.finishMic(); else void conversation.startMic(); };
+  const editDraft = (text: string) => dispatchWorkshop({ type: 'edit', text });
+
+  let screen: ReactNode = null;
+  if (!context && state.screen !== 'paper') {
+    screen = (
+      <ReporterShell label={loadingScript.context} background={kidColor.neutral900} backdrop={<PhotoBackdrop uri={kidAsset(reporterArt.requestBackdrop)} blur={10} />} onHome={goLibrary}>
+        <LoadingCard text={work.contextError || loadingScript.context} onRetry={work.contextError ? work.retryContext : undefined} />
+      </ReporterShell>
+    );
+  } else if (state.screen === 'request') {
+    screen = (
+      <ReporterShell label={requestScript(title).eyebrow} background={kidColor.neutral900} backdrop={<PhotoBackdrop uri={kidAsset(reporterArt.requestBackdrop)} />} {...chrome}>
+        <BuddyChoiceCard script={requestScript(title)} onPrimary={() => dispatch({ type: 'next' })}
+          onSecondary={() => { if (storyId) navigate(`/stories/${storyId}/play${search}`); else goLibrary(); }} />
+        <View style={styles.saved} pointerEvents="box-none">
+          <SavedActivities storyId={storyId} activity="REPORTER" onOpen={(value, payload) => {
+            if (!savedPaper(value)) return;
+            work.open(value);
+            dispatch({ type: 'openSaved', guest: typeof payload.selection === 'string' ? payload.selection : '', thought: typeof payload.thought === 'string' ? payload.thought : '' });
+          }} />
+        </View>
+      </ReporterShell>
+    );
+  } else if (state.screen === 'pass') {
+    screen = <PressCardScreen script={passScript(reporter, title)} look={state.passIssued ? 'issued' : 'pending'}
+      onNext={() => dispatch({ type: state.passIssued ? 'next' : 'issuePass' })} {...chrome} />;
+  } else if (state.screen === 'who') {
+    screen = <IntervieweeScreen people={people} selected={state.guest} title={title} coverUrl={coverUrl}
+      onSelect={guest => dispatch({ type: 'pick', guest })}
+      onNext={() => { if (!guestName) return; dispatchWorkshop({ type: 'topic', topic: `${guestName} 인터뷰` }); dispatch({ type: 'next' }); }} {...chrome} />;
+  } else if (state.screen === 'interview') {
+    screen = (
+      <InterviewStage
+        guestName={guestName} coverUrl={coverUrl} reporter={reporter} workshop={workshop} partial={conversation.partial}
+        questionError={question.error} notes={notes} overlay={state.overlay} hint={hint}
+        onMic={mic} onSubmit={() => void conversation.submit()} onType={conversation.type} onEdit={editDraft}
+        onAskMore={() => dispatchWorkshop({ type: 'more' })}
+        onOpenHint={() => { dispatch({ type: 'openHint' }); loadHints(); }}
+        onRetryHint={loadHints}
+        onPickHint={text => { dispatch({ type: 'closeOverlay' }); conversation.type(); dispatchWorkshop({ type: 'edit', text }); }}
+        onOpenNote={() => dispatch({ type: 'openNote' })}
+        onCloseOverlay={() => dispatch({ type: 'closeOverlay' })}
+        onWriteArticle={() => dispatch({ type: 'writeArticle' })}
+        onFinish={() => { conversation.cancel(); dispatchWorkshop({ type: 'more' }); dispatch({ type: 'finishInterview' }); }}
+        {...chrome}
+      />
+    );
+  } else if (state.screen === 'thought') {
+    const keep = (text: string) => { conversation.cancel(); dispatchWorkshop({ type: 'more' }); dispatch({ type: 'keepThought', text }); };
+    screen = <ThoughtScreen guestName={guestName} workshop={workshop} partial={conversation.partial}
+      onMic={mic} onType={conversation.type} onEdit={editDraft}
+      onKeep={() => keep(workshop.draft)} onSkip={() => keep('')} {...chrome} />;
+  } else if (state.screen === 'writing') {
+    screen = <WritingScreen reporter={reporter} status={work.status}
+      failed={work.status === 'error' ? (work.error || '신문을 만들지 못했어. 다시 만들어 볼까?') : ''}
+      onRetry={startWriting} onBack={() => dispatch({ type: 'backToInterview' })} {...chrome} />;
+  } else if (state.screen === 'paper' && work.work?.paper) {
+    const paper = work.work.paper;
+    screen = <NewspaperScreen paper={paper} title={work.work.title} body={work.work.body} bookTitle={title} coverUrl={coverUrl}
+      owner={name} date={new Date()} reading={work.reading}
+      nextLabel={state.savedView ? paperScript.toLibrary : paperScript.next}
+      onRead={() => void work.read(`${work.work?.title}. ${work.work?.body}`)}
+      onNext={() => { if (work.reading) void work.read(''); if (state.savedView) goLibrary(); else dispatch({ type: 'next' }); }} {...chrome} />;
+  } else if (state.screen === 'license' && work.work?.paper) {
+    screen = <PressCardScreen script={licenseScript(reporter, { title: work.work.title, ...work.work.paper })} look="license"
+      onNext={() => dispatch({ type: 'next' })} {...chrome} />;
+  } else if (state.screen === 'done') {
+    screen = <DoneScreen guide={doneScript.guide(reporter, save.status)} onBack={goLibrary} onHome={goLibrary} />;
+  }
+
+  return (
+    <KidScope style={styles.root}>
+      {screen}
+      <ActivitySaveError result={save} />
+      {workshop.paused ? <PauseOverlay onResume={() => dispatchWorkshop({ type: 'resume' })} onLibrary={goLibrary} /> : null}
+    </KidScope>
+  );
+}
+
+function LoadingCard({ text, onRetry }: { text: string; onRetry?: () => void }) {
+  const { k } = useKidScale();
+  return (
+    <View style={[styles.center, { gap: k(32) }]}>
+      <Text accessibilityLiveRegion="polite" style={[kidText(k, 36, '800', kidColor.white), styles.centerText]}>{text}</Text>
+      {onRetry ? <KidChoiceButton label={loadingScript.retry} tone="white" onPress={onRetry} /> : null}
+    </View>
+  );
+}
+
+/** 일시정지 덮개. 시안에 따로 없어 로봇 만들기와 같은 두 버튼만 둔다. */
+function PauseOverlay({ onResume, onLibrary }: { onResume: () => void; onLibrary: () => void }) {
+  const { k } = useKidScale();
+  return (
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, kidPauseOverlayStyle, { gap: k(32), padding: k(40) }]}>
+      <KidChoiceButton label={pauseScript.resume} tone="purple" onPress={onResume} />
+      <KidChoiceButton label={pauseScript.toLibrary} tone="white" onPress={onLibrary} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, overflow: 'hidden' },
+  saved: { position: 'absolute', left: 0, right: 0, bottom: 40, alignItems: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  centerText: { textAlign: 'center' },
+});

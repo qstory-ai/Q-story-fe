@@ -1210,7 +1210,7 @@ export function useDialogue({
     setPhase('ready');
   }, [cancelPending, close, mode, recorder]);
 
-  // 말한 뒤 조용해지면 저절로 끝내고, 15초 말이 없으면 다시 묻고, 그 뒤 15초도 없으면 포기한다(30초 상한 포함).
+  // 말한 뒤 조용해지면 저절로 끝내고, 7초 말이 없으면 다시 묻고, 그 뒤 7초도 없으면 포기한다(30초 상한 포함).
   // 패널이 닫히거나(초대가 끝남·닫기) 메뉴에 가려지면 듣기를 멈춘다: 단계는 렌더 중에 맞추고,
   // 녹음 끄기와 늦게 올 결과 버리기는 effect에서 한다. 자동 종료·무응답 타이머는 enabled가 꺼지며 정리된다.
   const listeningBlocked = !open || paused;

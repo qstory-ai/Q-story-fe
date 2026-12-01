@@ -30,6 +30,8 @@ export function SavedActivities({ storyId, activity, onOpen }: { storyId?: strin
       .catch(() => { if (!cancelled) setError(true); });
     return () => { cancelled = true; };
   }, [token, role, childId, storyId, activity, lessonId, studentId, retry, scope]);
+  // 보일 것이 없으면 아무것도 그리지 않는다. 빈 칸이 남으면 부모의 gap만큼 버튼이 위로 밀린다.
+  if (!error && !records.length) return null;
   return <View style={{ gap: 12, alignItems: 'center' }}>
     {error ? <KidChoiceButton label="저장한 활동 다시 불러오기" tone="white" onPress={() => setRetry(value => value + 1)} /> : null}
     {records.slice(0, 5).map(record => {

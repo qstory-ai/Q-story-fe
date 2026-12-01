@@ -1,4 +1,4 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { KID_BUDDY_NAME, KidChoiceButton, KidHintButton, KidSpeechBubble, kidColor, useKidScale, type SpeechBubbleTail } from '@/shared/ui';
 
@@ -79,6 +79,37 @@ export function ThoughtBubble({ text }: { text: string }) {
   );
 }
 
+/**
+ * 받아 적은 말을 고치거나 글로 쓰는 칸. 04 생각 말풍선과 같은 모양에 글 칸을 넣는다.
+ * 시안에는 따로 없는 화면이라 가장 가까운 04 모양을 따랐다.
+ */
+export function DraftBubble({ guide, value, maxLength, onChange }: { guide: string; value: string; maxLength: number; onChange: (text: string) => void }) {
+  const { k, border } = useKidScale();
+  const copy = useRobotCopy();
+  return (
+    <KidSpeechBubble
+      tail={THOUGHT_TAIL}
+      radius={48}
+      line={border(6)}
+      lineColor={kidColor.purple500}
+      background={kidColor.purple100}
+      shadow
+      style={[styles.thoughtBox, { gap: k(8), paddingHorizontal: k(60), paddingVertical: k(32) }]}
+    >
+      <Text style={[styles.thoughtLabel, kidType(k, 26)]}>{copy.thoughtLabel}</Text>
+      <Text style={[styles.past, kidType(k, 24)]}>{guide}</Text>
+      <TextInput
+        accessibilityLabel="큐돌이에게 보낼 말"
+        multiline
+        maxLength={maxLength}
+        value={value}
+        onChangeText={onChange}
+        style={[styles.input, kidType(k, 36), { minHeight: k(110), maxHeight: k(200), marginTop: k(8), padding: k(18), borderRadius: k(24), borderWidth: border(3) }]}
+      />
+    </KidSpeechBubble>
+  );
+}
+
 /** 이미 한 답(05). 오른쪽에 붙고 꼬리가 오른쪽으로 난다. */
 export function PastAnswerBubble({ text }: { text: string }) {
   const { k, border } = useKidScale();
@@ -89,7 +120,7 @@ export function PastAnswerBubble({ text }: { text: string }) {
       line={border(3)}
       lineColor={kidColor.purple500}
       background={kidColor.purple100}
-      style={[styles.thoughtBox, styles.end, { width: k(780), maxWidth: '100%', paddingHorizontal: k(30), paddingVertical: k(32) }]}
+      style={[styles.thoughtBox, styles.end, { width: k(780), maxWidth: '100%', paddingHorizontal: k(30), paddingVertical: k(32) + border(3) }]}
     >
       <Text style={[styles.past, kidType(k, 28)]}>{text}</Text>
     </KidSpeechBubble>
@@ -140,4 +171,5 @@ const styles = StyleSheet.create({
   big: { fontWeight: '800', color: kidColor.neutral900, flexShrink: 1 },
   thoughtLabel: { fontWeight: '700', color: kidColor.purple500 },
   past: { fontWeight: '700', color: kidColor.neutral800 },
+  input: { fontWeight: '800', color: kidColor.neutral900, backgroundColor: kidColor.white, borderColor: kidColor.purple200 },
 });

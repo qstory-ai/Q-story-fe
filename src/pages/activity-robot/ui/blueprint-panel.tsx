@@ -18,7 +18,7 @@ export function BlueprintPanel({ rows, robot }: { rows: BlueprintRow[]; robot: s
           width: k(480),
           gap: k(20),
           paddingTop: k(92),
-          paddingBottom: k(50),
+          paddingBottom: k(60),
           paddingHorizontal: k(28),
           borderRadius: k(48),
           borderWidth: border(3),
@@ -42,7 +42,8 @@ export function BlueprintPanel({ rows, robot }: { rows: BlueprintRow[]; robot: s
                   gap: k(14),
                   paddingLeft: k(12),
                   paddingRight: k(16),
-                  paddingVertical: k(6),
+                  // 시안 한 줄은 52다. 테두리 3을 안쪽 여백 6에 포함한다.
+                  paddingVertical: k(6) - border(3),
                   borderRadius: k(36),
                   borderWidth: border(3),
                   borderColor: active ? kidColor.purple500 : 'transparent',

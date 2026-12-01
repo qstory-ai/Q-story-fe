@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
         '82%': { transform: 'translateY(0%) scale(1.04, 0.95)' },
         '100%': { transform: 'translateY(0%) scale(1, 1)' },
       }],
-      animationDuration: '1100ms',
+      animationDuration: '1570ms',
       animationIterationCount: 'infinite',
       animationTimingFunction: 'ease-in-out',
       transformOrigin: '50% 75%',

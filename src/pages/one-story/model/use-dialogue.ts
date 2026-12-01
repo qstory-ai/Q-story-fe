@@ -104,6 +104,8 @@ export type DialoguePhase =
   | 'error';
 
 const MAX_TEXT = 160;
+/** 아이가 먼저 큐돌이를 부르면 여는 말(2차 수정안 독서 중02). 카드 글이자 대화 기록의 첫 줄이다. */
+export const CHAT_OPEN_LINE = '뭐가 궁금해?';
 
 type Proposal =
   | { kind: 'family'; familyId: string; childMeaning: string }
@@ -411,7 +413,7 @@ export function useDialogue({
     resetSessionRefs('SPONTANEOUS');
     setMode('CHAT');
     setAnchorId(null);
-    const greeting = '응, 나 여기 있어. 무슨 이야기 하고 싶어?';
+    const greeting = CHAT_OPEN_LINE;
     setTurns([{ id: 'greeting', role: 'CHARACTER', text: greeting, fixed: true }]);
     setOpen(true);
     await runtime.pauseForDialogue();
@@ -1036,7 +1038,7 @@ export function useDialogue({
     }
     if (!sceneId || (!recording?.uploadBlob && (!live || live.failed))) {
       live?.abort();
-      setErrorMessage('잘 안 들렸어. 다시 말해 줄래?');
+      setErrorMessage(STT_TIMEOUT_CHILD_COPY);
       setPhase('error');
       logTurn({ role: 'SYSTEM', event: 'STT_FAILED', errorCode: 'NO_RECORDING' });
       reportSttFailure('NO_RECORDING', Date.now() - stoppedAt);

@@ -15,6 +15,7 @@ import {
   textScaleFactor,
 } from '../lib/reader-text-scale';
 import { ChapterSidebar } from './chapter-sidebar';
+import { ConversationSavedToast } from './conversation-saved-toast';
 import { DialoguePanel } from './dialogue-panel';
 import { HomeMenuModal } from './modals/home-menu-modal';
 import { IllustrationBackdrop } from './illustration-backdrop';
@@ -155,6 +156,7 @@ export function OneStoryPage({
           {inStory && !dialogue.open && <PlayerCaption runtime={runtime} dialogue={dialogue} />}
           {inStory && <QuestionInviteSpace runtime={runtime} dialogue={dialogue} />}
           {inStory && <SceneEndSpace runtime={runtime} dialogue={dialogue} />}
+          {inStory && <ConversationSavedToast dialogue={dialogue} />}
           {inStory && (
             <PlayerChrome
               runtime={runtime}

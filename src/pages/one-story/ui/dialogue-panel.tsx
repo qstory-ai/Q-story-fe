@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { NO_SPEECH_REPROMPT_COPY } from '@/features/record-question';
 import { Icon, KID_BUDDY_NAME, KidChoiceButton, KidMicButton, kidColor, storybookTheme, useKidScale } from '@/shared/ui';
 
 import { countdownSeconds, createAutoConfirm } from '../lib/auto-confirm';
 import { AUTO_CONFIRM_MS } from '../lib/constants';
 import { punctuateChildQuestion } from '../lib/question-punctuation';
 import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
-import type { UseDialogue } from '../model/use-dialogue';
+import { CHAT_OPEN_LINE, type UseDialogue } from '../model/use-dialogue';
+import { inviteBuddyImage } from './question-invite-space';
 import { BuddyChatWindow, BuddyOverlay, BuddyQuestionCard, type BuddyMessage } from './question-space';
+
+/** 아이가 먼저 불렀을 때 듣는 중 카드 글(독서 중03). */
+const CHAT_LISTENING_LINE = '이야기를 듣는 중이야';
 
 /**
  * Q-31 대화 패널(피그마 「수정안」 독서 중 - 큐돌이 질문 카드와 대화창).
@@ -45,13 +50,17 @@ export function DialoguePanel({
   const lastCharacterIndex = turns.map((turn) => turn.role).lastIndexOf('CHARACTER');
   const lastCharacter = lastCharacterIndex >= 0 ? turns[lastCharacterIndex] : null;
 
+  const invite = dialogue.mode === 'INVITE';
+  // 잘 못 들었을 때는 큐돌이가 다시 말해 달라고 한다(2차 수정안 독서 중08). 카드에서는 카드 글로, 대화창에서는 마지막 말풍선으로 보인다.
+  const retryLine = phase === 'error' && dialogue.errorMessage ? dialogue.errorMessage : null;
+
   const speakButton = (
     <KidChoiceButton label="말하기" icon="choice-speak" disabled={busy} onPress={() => void dialogue.startTalking()} />
   );
-  const continueButton = <KidChoiceButton label="이어보기" icon="choice-continue" tone="orange" onPress={continueStory} />;
-  const stopButton = <KidChoiceButton label="그만하기" icon="choice-stop" tone="orange" onPress={dialogue.cancelInput} />;
+  const continueButton = <KidChoiceButton label="이어보기" icon="choice-play" tone="orange" onPress={continueStory} />;
+  // 듣는 중에는 [그만하기]를 두지 않는다(독서 중03·06). 큰 마이크를 다시 누르거나 말이 멈추면 저절로 끝난다.
   const errorRow =
-    dialogue.errorMessage && (phase === 'error' || phase === 'typing') ? (
+    dialogue.errorMessage && phase === 'typing' ? (
       <View style={panel.errorRow} accessibilityRole="alert">
         <Icon name="alert" size={18} color={storybookTheme.color.error} />
         <Text style={panel.error}>{dialogue.errorMessage}</Text>
@@ -66,17 +75,23 @@ export function DialoguePanel({
     </>
   );
 
-  // 아이가 말하기 전 - 질문 카드. 듣는 중에는 카드 글이 받아 적는 말로 바뀌고 아래에 큰 마이크가 뜬다.
+  // 아이가 말하기 전 - 질문 카드. 아래에 큰 마이크가 뜨면 듣는 중이다.
+  // - 큐돌이가 먼저 물었으면(INVITE, 큐돌이 17) 넓은 카드에 질문을 그대로 둔다.
+  // - 아이가 먼저 부르면(CHAT, 독서 중02·03) "큐돌이에게 뭐든 물어봐!" 아래 "뭐가 궁금해?"가, 듣는 중에는 "이야기를 듣는 중이야"가 뜬다.
+  //   받아 적은 말이 오면 그 말로, 한참 말이 없으면 다시 권하는 말로 바뀐다.
   if (!childHasSpoken && (canTalk || recording)) {
+    const question = lastCharacter?.text ?? CHAT_OPEN_LINE;
+    const listeningLine = dialogue.listenPrompt === NO_SPEECH_REPROMPT_COPY ? dialogue.listenPrompt : CHAT_LISTENING_LINE;
+    const cardText = retryLine ?? (recording && !invite ? dialogue.livePartial || listeningLine : question);
     return (
       <BuddyOverlay label={`${KID_BUDDY_NAME}와 이야기하기`}>
         <BuddyQuestionCard
-          eyebrow={lastCharacter ? undefined : `${KID_BUDDY_NAME}에게 뭐든 물어봐!`}
-          text={recording ? dialogue.livePartial || dialogue.listenPrompt : (lastCharacter?.text ?? '뭐가 궁금해?')}
+          eyebrow={invite ? undefined : `${KID_BUDDY_NAME}에게 뭐든 물어봐!`}
+          text={cardText}
+          wide={invite}
+          buddyImageUri={invite ? inviteBuddyImage(question) : undefined}
           actions={
-            recording ? (
-              stopButton
-            ) : (
+            recording ? undefined : (
               <>
                 {speakButton}
                 {continueButton}
@@ -87,16 +102,22 @@ export function DialoguePanel({
             )
           }
           footer={recording ? <KidMicButton listening onPress={dialogue.stopTalking} /> : undefined}
+          footerBottom={107}
         />
       </BuddyOverlay>
     );
   }
 
-  const messages: BuddyMessage[] = turns.map((turn, index) => ({
-    key: `turn-${index}`,
-    role: turn.role === 'CHILD' ? 'me' : 'buddy',
-    text: turn.text,
-  }));
+  // 대화창은 아이의 첫 말부터 보인다(독서 중04). 아이가 먼저 불렀을 때의 여는 말은 카드에서 이미 보였다.
+  const messages: BuddyMessage[] = turns
+    .filter((turn) => turn.id !== 'greeting')
+    .map((turn, index) => ({
+      key: `turn-${index}`,
+      role: turn.role === 'CHILD' ? 'me' : 'buddy',
+      text: turn.text,
+      faded: Boolean(retryLine),
+    }));
+  if (retryLine) messages.push({ key: 'retry', role: 'buddy', text: retryLine });
   if (recording) {
     messages.push({
       key: 'live',
@@ -130,7 +151,6 @@ export function DialoguePanel({
               <Text style={[panel.listenHint, { fontSize: k(26), lineHeight: k(38), letterSpacing: k(-0.52) }]}>
                 다 말하면 한 번 더 눌러줘
               </Text>
-              {stopButton}
             </>
           ) : (
             <>

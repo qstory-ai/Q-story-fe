@@ -20,7 +20,7 @@ export function SceneEndSpace({ runtime, dialogue }: { runtime: OneStoryRuntime;
       <BuddyQuestionCard
         text={sceneEndPrompt(sceneIndex)}
         glow
-        actions={<KidChoiceButton label="이어보기" icon="choice-continue" tone="orange" onPress={advanceFromSceneEnd} />}
+        actions={<KidChoiceButton label="이어보기" icon="choice-play" tone="orange" onPress={advanceFromSceneEnd} />}
         footer={<KidMicButton onPress={() => void dialogue.openChat()} />}
       />
     </BuddyOverlay>

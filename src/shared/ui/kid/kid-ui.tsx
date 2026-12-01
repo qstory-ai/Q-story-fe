@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GestureResponderEvent, LayoutChangeEvent, ViewProps } from 'react-native';
 
 import { primitives } from '../design-tokens';
@@ -499,10 +499,13 @@ export function KidTag({ label }: { label: string }) {
 /**
  * 큐돌이 버튼(168 원, 아이보리 바탕). tag를 주면 버튼 위에 태그를 얹는다.
  * imageUri를 주면 큐돌이 대신 그 그림(지금 말하는 등장인물 얼굴)을 원에 꽉 채워 보여 준다.
+ * beckon이면 버튼 테두리 모양의 흰 고리가 번갈아 밖으로 퍼지며 사라진다(질문 초대 직전, 큐돌이 14 1333:3693).
+ * 고리는 웹 CSS 키프레임이라 웹에서만 움직이고, 동작 줄이기 설정이면 global.css가 멈춘다.
  */
-export function KidBuddyButton({ label, onPress, tag, imageUri, disabled = false }: { label: string; onPress: () => void; tag?: string; imageUri?: string | null; disabled?: boolean }) {
+export function KidBuddyButton({ label, onPress, tag, imageUri, disabled = false, beckon = false }: { label: string; onPress: () => void; tag?: string; imageUri?: string | null; disabled?: boolean; beckon?: boolean }) {
   const { k, border } = useKidScale();
   const box = k(168);
+  const rings = beckon && Platform.OS === 'web' ? ['0ms', '900ms'] : [];
   return (
     <Pressable
       accessibilityRole="button"
@@ -512,6 +515,16 @@ export function KidBuddyButton({ label, onPress, tag, imageUri, disabled = false
       onPress={onPress}
       style={({ pressed }) => [{ width: box, height: box, alignItems: 'center' }, pressed && pressedStyle, disabled && styles.disabled]}
     >
+      {rings.map((delay) => (
+        <View
+          key={delay}
+          pointerEvents="none"
+          style={[
+            buddyRing.ring,
+            { width: box, height: box, borderRadius: box / 2, borderWidth: border(6), animationDelay: delay } as never,
+          ]}
+        />
+      ))}
       <View
         style={[
           styles.center,
@@ -597,6 +610,31 @@ export function KidBottomNav({ active, onSelect }: { active: KidNavKey; onSelect
     </View>
   );
 }
+
+// 퍼지는 고리 - 버튼 크기에서 1.55배까지 커지며 옅어진다. 두 고리가 반 박자씩 어긋나 끊김 없이 이어진다.
+const buddyRing = StyleSheet.create({
+  ring: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    borderColor: primitives.base.white,
+    opacity: 0,
+    ...(Platform.OS === 'web'
+      ? {
+          animationKeyframes: [
+            {
+              '0%': { opacity: 0.95, transform: 'scale(1)' },
+              '100%': { opacity: 0, transform: 'scale(1.55)' },
+            },
+          ],
+          animationDuration: '1800ms',
+          animationIterationCount: 'infinite',
+          animationTimingFunction: 'ease-out',
+          animationFillMode: 'backwards',
+        }
+      : {}),
+  } as object,
+});
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },

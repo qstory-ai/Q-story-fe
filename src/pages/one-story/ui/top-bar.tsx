@@ -17,7 +17,7 @@ const TOP_CONTROL_HIT_SLOP = { top: 4, bottom: 4, left: 3, right: 3 };
 /**
  * 넓은 화면: [로고+제목+회차] … [챕터][홈][채팅] [재생 컨트롤 4개] [N / M]
  * 휴대폰(isNarrow): [작은 로고 + "N화 · 제목" 한 줄] … [챕터][홈][채팅] [N / M]
- *   - 폰에선 폭이 모자라 재생 컨트롤을 PlaybackDock(하단)이 맡는다.
+ * 이야기 재생 중에는 OneStoryPage가 이 바 대신 PlayerChrome을 표시한다.
  */
 export function TopBar({
   runtime,
@@ -164,7 +164,7 @@ export function TopBar({
             )}
           </Pressable>
         )}
-        {/* 재생 컨트롤 - 폰에선 PlaybackDock이 같은 네 버튼을 하단에 라벨과 함께 그린다. */}
+        {/* 넓은 화면용 상단 재생 컨트롤. */}
         {!isNarrow && showPlaybackControls && (
           <View style={styles.topPlaybackControls}>
             {playbackControls(runtime).map((control) => {

@@ -12,7 +12,6 @@ import { GeneratingBranchPanel } from './generating-branch-panel';
 import { IdlePanel } from './idle-panel';
 import { ParentMessageBanner } from './parent-message-banner';
 import { PlaybackCaption } from './playback-caption';
-import { QuestionInvitePanel } from './question-invite-panel';
 import { ResponsePanel } from './response-panel';
 
 export function ReaderCard({ runtime, dialogue }: { runtime: OneStoryRuntime; dialogue: UseDialogue }) {
@@ -63,7 +62,6 @@ export function ReaderCard({ runtime, dialogue }: { runtime: OneStoryRuntime; di
 
       <IdlePanel runtime={runtime} />
       <PlaybackCaption runtime={runtime} dialogue={dialogue} />
-      <QuestionInvitePanel runtime={runtime} dialogue={dialogue} />
       <GeneratingBranchPanel runtime={runtime} />
       <AwaitingChoicePanel runtime={runtime} />
       <ResponsePanel runtime={runtime} />

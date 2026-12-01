@@ -419,9 +419,9 @@ export function useDialogue({
     logTurn({ role: 'CHARACTER', text: greeting, fixed: true, characterSpeakerId: character.speakerId, anchorId: null, entryMode: 'SPONTANEOUS' });
   }, [character.speakerId, logStep, logTurn, open, preloadFillers, resetSessionRefs, runtime]);
 
-  // 질문 초대 대사가 끝나면(awaiting-question) 초대 카드(QuestionInvitePanel)가 [궁금한 거 물어보기]
-  // [이야기 계속 듣기]를 띄워 아이가 고를 때까지 기다린다 - 패널을 저절로 열지 않는다(PM: 너무 빨리 사라짐).
-  // 물어보기를 누르면 openInvite가 같은 패널을 질문 초대 모드로 연다(초대 대사가 그레텔의 첫 말풍선).
+  // 질문 초대 대사가 끝나면(awaiting-question) QuestionInviteSpace가 마이크와 [이어보기]를 띄운다.
+  // 아이가 고를 때까지 기다리며 대화 패널을 저절로 열지 않는다.
+  // 마이크를 누르면 openInvite가 대화 패널을 질문 초대 모드로 연다(초대 대사가 첫 말풍선).
   // 이야기가 질문 초대를 벗어나면(행동 확인, 처음부터 다시 등) 초대 패널은 렌더 중에 닫는다.
   const invitedAnchorId = runtimeState.status === 'awaiting-question' ? runtimeState.anchorId : null;
   const [seenInviteAnchorId, setSeenInviteAnchorId] = useState<string | null>(null);

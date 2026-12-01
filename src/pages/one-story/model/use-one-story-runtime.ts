@@ -152,8 +152,7 @@ export function useOneStoryRuntime(
   const { width, height } = useWindowDimensions();
   const isWide = width >= 900;
   const isShort = height < 720;
-  // 휴대폰 세로 폭 - 상단 바를 한 줄 압축 레이아웃(로고+회차 캡션 / 아이콘 버튼 / 진행 pill)으로
-  // 바꾸고, 재생 컨트롤은 상단이 아니라 엄지가 닿는 하단 도크(PlaybackDock)로 옮기는 기준.
+  // 휴대폰 세로 폭 - 시작/리포트의 상단 바와 읽기 카드 여백을 압축하는 기준.
   // isWide(900)와 사이의 태블릿 폭은 기존 데스크톱형 배치를 그대로 쓴다.
   const isNarrow = width < 600;
   // 휴대폰 가로처럼 아주 낮은 화면(390px 안팎) - 카드가 그림을 다 덮고 버튼이 잘렸다(10/24). 카드를 줄여 버튼까지 한 화면에.
@@ -306,7 +305,6 @@ export function useOneStoryRuntime(
     progress: number | null;
   } | null>(null);
   const [captionVisible, setCaptionVisible] = useState(true);
-  const [questionInviteSpeaking, setQuestionInviteSpeaking] = useState(false);
   const [narrationAttempt, setNarrationAttempt] = useState(0);
   // 장면 끝 쉼 - 장면의 마지막 대사가 끝난 뒤 다음 장면으로 넘어가기 전 잠깐 멈춘다(아이가 물어볼 틈).
   // auto=false면 아이가 무언가를 눌러 자동 넘김을 멈춘 상태 - "이어 듣기"·"다음 장면"으로 넘어간다.
@@ -599,9 +597,6 @@ export function useOneStoryRuntime(
     let cancelled = false;
     let recoveryTimer: ReturnType<typeof setTimeout> | null = null;
     const playCurrentClip = async () => {
-      if (questionInviteAnchor) {
-        setQuestionInviteSpeaking(true);
-      }
       // 질문 초대는 미리 녹음한 음성이 있으면 그걸 튼다(question-invite-audio.ts) - 없을 때만 실시간으로 만든다.
       if (questionInviteAnchor && inviteNeedsLiveNarration(storyPackage, questionInviteAnchor)) {
         const remoteAudio = await audioReadyWithin(
@@ -636,7 +631,6 @@ export function useOneStoryRuntime(
     playCurrentClip()
       .then(() => {
         if (!cancelled && runtimeRef.current.status === 'playing-fixed') {
-          setQuestionInviteSpeaking(false);
           // 장면의 마지막 대사 - 바로 다음 장면으로 가지 않고 잠깐 쉰다(activeNarrationIdRef는 그대로 둬
           // 같은 대사를 다시 틀지 않는다). 쉼이 끝나면 advanceFromSceneEnd가 AUDIO_ENDED를 보낸다.
           if (isSceneEndClip(storyManifest, runtimeRef.current, currentClip.id)) {
@@ -655,7 +649,6 @@ export function useOneStoryRuntime(
           return;
         }
         activeNarrationIdRef.current = null;
-        setQuestionInviteSpeaking(false);
         void trackStoryEvent('playback_issue', {
           issue_type: 'fixed_audio_failed',
           scene_id: runtimeState.sceneId,
@@ -686,7 +679,6 @@ export function useOneStoryRuntime(
         clearTimeout(recoveryTimer);
       }
       controller.abort();
-      setQuestionInviteSpeaking(false);
     };
   }, [
     commitEvent,
@@ -1792,7 +1784,6 @@ export function useOneStoryRuntime(
 
   const showPlaybackControls =
     isPlaybackDockState && !isParentReport && Boolean(currentClip || isBranchPlaybackState);
-  const showPlaybackDock = isNarrow && showPlaybackControls;
 
   const readingContext = readingContextFor({
     lessonId,
@@ -1816,10 +1807,8 @@ export function useOneStoryRuntime(
     isNarrow,
     isCompact,
     isPlaybackDockState,
-    // 재생 컨트롤(일시정지/다시/다음/자막)을 보일지 - TopBar(넓은 화면)와 PlaybackDock(폰)이 같은
-    // 조건을 써야 도크 자리를 비워 둔 여백(scrollContentNarrowPlayback)과 실제 도크가 어긋나지 않는다.
+    // 현재 플레이어와 상단 바가 재생 컨트롤을 표시하는 공통 조건.
     showPlaybackControls,
-    showPlaybackDock,
     isParentReport,
     storyPackage,
     // runtime 및 파생 view 상태
@@ -1840,7 +1829,6 @@ export function useOneStoryRuntime(
     currentClip,
     isQuestionInvitePlayback,
     isBranchPlaybackState,
-    questionInviteSpeaking,
     captionVisible,
     setCaptionVisible,
     captionSpeaker,

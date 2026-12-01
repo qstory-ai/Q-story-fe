@@ -238,10 +238,6 @@ export const styles = StyleSheet.create({
   scrollContentPlayback: { paddingBottom: 18 },
   // 휴대폰: 한 줄 상단 바 + 진행 바(58+3) 아래로 카드가 시작하게 한다.
   scrollContentNarrow: { paddingTop: 76 },
-  // 휴대폰 재생 중: 하단 PlaybackDock(56px 버튼 + 상하 8px + 안전영역)만큼 캡션 카드를 띄운다.
-  scrollContentNarrowPlayback: {
-    paddingBottom: 'calc(88px + env(safe-area-inset-bottom))' as unknown as number,
-  },
   scrollContentCentered: { justifyContent: 'center' },
   // 아주 낮은 화면(휴대폰 가로): 카드를 아래에 붙여 그림 가운데(얼굴)를 덮지 않게.
   scrollContentCompact: { justifyContent: 'flex-end', paddingTop: 76, paddingBottom: 10 },
@@ -261,47 +257,6 @@ export const styles = StyleSheet.create({
   playbackSpacer: { minHeight: 360 },
   playbackSpacerCompact: { minHeight: 90 },
 
-  // ---------------------------------------------------------------- 휴대폰 하단 재생 도크
-  // playback-dock.tsx - 폰의 재생 컨트롤 4개. 캡션 카드 아래, 화면 맨 아래에 고정.
-  // 바깥은 SafeAreaView(edges=['bottom'])가 홈 인디케이터 여백을 맡고, 안쪽 행이 버튼 패딩을 갖는다.
-  playbackDock: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: storybookTheme.color.readerControlBackground,
-    borderTopWidth: 1,
-    borderTopColor: storybookTheme.color.onDarkHairline,
-    zIndex: storybookTheme.zIndex.sticky,
-  },
-  playbackDockRow: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-  },
-  dockButton: {
-    flex: 1,
-    minHeight: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    borderRadius: 12,
-    paddingHorizontal: 4,
-  },
-  dockButtonPrimary: {
-    backgroundColor: storybookTheme.color.accentSoft,
-    borderWidth: 1,
-    borderColor: storybookTheme.color.accentSoftBorder,
-  },
-  dockButtonPressed: { opacity: 0.7 },
-  dockLabel: {
-    color: storybookTheme.color.surfaceWhite,
-    fontSize: storybookTheme.type.xxs,
-    fontWeight: storybookTheme.type.weight.bold,
-  },
-  dockLabelDim: { color: storybookTheme.color.onDarkMuted },
   readerCard: {
     width: '100%',
     maxWidth: 760,
@@ -542,33 +497,6 @@ export const styles = StyleSheet.create({
     fontWeight: storybookTheme.type.weight.bold,
     letterSpacing: 0.8,
     textAlign: 'center',
-  },
-  questionTitle: {
-    color: storybookTheme.color.readerBodyStrong,
-    fontSize: storybookTheme.type.xl,
-    lineHeight: 37,
-    fontWeight: storybookTheme.type.weight.bold,
-    textAlign: 'center',
-  },
-  questionHelp: {
-    color: storybookTheme.color.readerBodyMuted,
-    fontSize: storybookTheme.type.sm,
-    lineHeight: 22,
-    textAlign: 'center',
-  },
-  questionListening: {
-    minHeight: 58,
-    borderRadius: 18,
-    backgroundColor: storybookTheme.semantic.danger.background,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  questionListeningText: {
-    color: storybookTheme.color.error,
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
   },
   splitRow: { flexDirection: 'row', gap: 10 },
   panelTitle: {

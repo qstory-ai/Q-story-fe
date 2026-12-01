@@ -1,4 +1,5 @@
 import type { QuestionOutcome } from '@/entities/report';
+import type { ReportQuestion, ReportQuestionCategory } from '@/entities/story-completion';
 import type { PlayTurn } from '@/entities/play-session';
 import type { StoryRuntimePackage } from '@/entities/story';
 
@@ -258,6 +259,48 @@ export function hasChildLines(turns: readonly PlayTurn[] | null | undefined) {
   return (turns ?? []).some(isChildLine);
 }
 
+/**
+ * Q-58 "아이가 말한 횟수와 시간" - 스크린 시간과 구분되는 수치. 점수가 아니라 개수와 길이만 센다.
+ * - count: 글이 있는 아이 줄 수(말로 한 것과 글로 쓴 것 모두).
+ * - spokenSeconds: 녹음 길이(speechMs)가 있는 아이 줄의 합(초). 하나도 없으면(글로만 썼거나 옛 기록) null.
+ */
+export type ChildTalkStats = { count: number; spokenSeconds: number | null };
+
+export function childTalkStats(turns: readonly PlayTurn[] | null | undefined): ChildTalkStats {
+  const lines = (turns ?? []).filter(isChildLine);
+  const spokenMs = lines.filter((turn) => typeof turn.speechMs === 'number' && turn.speechMs > 0);
+  return {
+    count: lines.length,
+    spokenSeconds: spokenMs.length === 0 ? null : Math.round(spokenMs.reduce((sum, turn) => sum + (turn.speechMs ?? 0), 0) / 1000),
+  };
+}
+
+/** "40초" / "약 3분" - 1분 미만은 초로, 그 위는 분으로 둥글린다(0초는 "잠깐"). */
+export function formatSpokenSeconds(seconds: number) {
+  if (seconds < 1) return '잠깐';
+  if (seconds < 60) return `${seconds}초`;
+  return `약 ${Math.max(1, Math.round(seconds / 60))}분`;
+}
+
+/**
+ * ① 오늘 읽은 이야기에 붙는 한 줄 - "아이가 7번 말했어요 · 말한 시간 약 1분 · 이야기 진행 12분".
+ * 말한 기록이 없으면 null(②의 빈 문구가 대신 말한다). 반 수업은 누가 말했는지 모르니 "반에서 전달한 말"로 쓴다.
+ */
+export function childTalkLine(
+  turns: readonly PlayTurn[] | null | undefined,
+  durationSeconds: number | null | undefined,
+  audience: 'child' | 'class' = 'child',
+) {
+  const stats = childTalkStats(turns);
+  if (stats.count === 0) return null;
+  const parts = [audience === 'class' ? `반에서 전달한 말 ${stats.count}번` : `아이가 ${stats.count}번 말했어요`];
+  if (stats.spokenSeconds !== null) parts.push(`말한 시간 ${formatSpokenSeconds(stats.spokenSeconds)}`);
+  if (typeof durationSeconds === 'number' && durationSeconds > 0) {
+    parts.push(`이야기 진행 ${Math.max(1, Math.round(durationSeconds / 60))}분`);
+  }
+  return parts.join(' · ');
+}
+
 export type ReadAgainChoice =
   | { kind: 'none' }
   | { kind: 'one'; childId: string }
@@ -268,4 +311,60 @@ export function readAgainChoice(linkedChildren: readonly { id: string; name: str
   if (!linkedChildren || linkedChildren.length === 0) return { kind: 'none' };
   if (linkedChildren.length === 1) return { kind: 'one', childId: linkedChildren[0].id };
   return { kind: 'pick', children: [...linkedChildren] };
+}
+
+/** 보고서 개편 v1 - "오늘 아이가 물은 것". 질문 종류별로 묶고, 수준 숫자 대신 말로 푼 표시를 붙인다. */
+export type AskedQuestion = {
+  seq: number;
+  text: string;
+  sceneId: string;
+  /** "왜·어떻게"(3단계) / "만약·앞으로"(4단계). 1·2단계는 표시하지 않는다. */
+  depthLabel: string | null;
+  followUp: boolean;
+};
+
+export type AskedGroup = { category: ReportQuestionCategory | 'OTHER'; label: string; items: AskedQuestion[] };
+
+const CATEGORY_ORDER: (ReportQuestionCategory | 'OTHER')[] = ['MIND_RELATION', 'FACT_CAUSE', 'NARRATIVE', 'OTHER'];
+
+export const QUESTION_CATEGORY_LABEL: Record<ReportQuestionCategory | 'OTHER', string> = {
+  MIND_RELATION: '인물의 마음과 관계',
+  FACT_CAUSE: '세상일과 그 까닭',
+  NARRATIVE: '이야기가 어떻게 될지',
+  OTHER: '그 밖의 질문',
+};
+
+export function depthLabelOf(level: number) {
+  if (level >= 4) return '만약·앞으로';
+  if (level === 3) return '왜·어떻게';
+  return null;
+}
+
+/** 분류에서 질문만 골라 원문(turns)과 잇는다. 원문이 지워진 줄은 뺀다. 빈 묶음은 돌려주지 않는다. */
+export function askedQuestionGroups(
+  turns: readonly PlayTurn[] | null | undefined,
+  questions: readonly ReportQuestion[] | null | undefined,
+): AskedGroup[] {
+  const bySeq = new Map((turns ?? []).filter(isChildLine).map((turn) => [turn.seq, turn]));
+  const groups = new Map<ReportQuestionCategory | 'OTHER', AskedQuestion[]>();
+  for (const question of questions ?? []) {
+    if (question.kind !== 'QUESTION') continue;
+    const turn = bySeq.get(question.seq);
+    if (!turn?.text) continue;
+    const category = question.category ?? 'OTHER';
+    const items = groups.get(category) ?? [];
+    items.push({
+      seq: question.seq,
+      text: turn.text.trim(),
+      sceneId: turn.sceneId,
+      depthLabel: depthLabelOf(question.level),
+      followUp: question.followUp,
+    });
+    groups.set(category, items);
+  }
+  return CATEGORY_ORDER.filter((category) => groups.has(category)).map((category) => ({
+    category,
+    label: QUESTION_CATEGORY_LABEL[category],
+    items: groups.get(category) ?? [],
+  }));
 }

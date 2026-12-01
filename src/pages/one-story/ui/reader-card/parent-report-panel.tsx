@@ -16,12 +16,19 @@ import {
 import type { OneStoryRuntime } from '../../model';
 import { styles } from '../styles';
 
-export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
+export function ParentReportPanel({
+  runtime,
+  afterReadingPath,
+}: {
+  runtime: OneStoryRuntime;
+  /** 완주 화면과 같은 활동 허용 조건·수업/학생 정보를 사용한다. 데모·체험 등은 null. */
+  afterReadingPath: string | null;
+}) {
   const {
     isWide,
     parentReport,
     openCompletionSurvey,
-    finishFromReport,
+    leaveStory,
     restartStory,
     storyPackage,
     liveTurns,
@@ -66,6 +73,13 @@ export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
       }}
     />
   );
+  const afterReadingAction = afterReadingPath ? (
+    <ActionButton
+      variant="primary"
+      label="독서 후 활동 하러 가기"
+      onPress={() => navigate(afterReadingPath)}
+    />
+  ) : null;
 
   return (
     <View style={[styles.parentReportContent, panel.column]}>
@@ -74,7 +88,9 @@ export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
         title={storyPackage.manifest.title}
         description={isClassLesson ? '반 친구들이 함께 읽은 수업이에요.' : '집에서 우리 아이와 함께 읽은 기록이에요.'}
         note={reportsNote}
-      />
+      >
+        {afterReadingAction}
+      </ReportHeader>
       {useSessionReport ? (
         <SessionReport
           storyPackage={storyPackage}
@@ -92,6 +108,7 @@ export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
             outcomes: questionOutcomes,
             analysis,
             teacherNote: detail?.teacherNote,
+            durationSeconds: detail?.durationSeconds ?? parentReport.durationSeconds,
           }}
           onRetryAnalysis={() => void retry()}
           onAction={trackReportAction}
@@ -152,6 +169,8 @@ export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
       )}
 
       {useSessionReport ? null : readAgain}
+      {/* 기록을 끝까지 읽은 뒤에도 바로 활동으로 이어 갈 수 있게 한다. */}
+      {afterReadingAction}
       {/* 후기와 나가기 - 머리 카드와 같은 흰 카드(예전 짙은 보라 상자는 리포트 탭과 달라 보였다). */}
       <ReportHeader
         kindLabel="1분이면 충분해요"
@@ -164,7 +183,7 @@ export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
           </View>
           <View style={panel.action}>
             {/* 로그인 안 한 데모는 데모 첫 화면이 아니라 메인 홈페이지(qstory.ai.kr)로 간다. */}
-            <ActionButton variant="secondaryFull" size="lg" label="홈으로" onPress={finishFromReport} />
+            <ActionButton variant="secondaryFull" size="lg" label="홈으로" onPress={leaveStory} />
           </View>
         </View>
       </ReportHeader>

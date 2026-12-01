@@ -12,6 +12,7 @@ export type LearningState = {
 type Context = {
   storyId: string; sceneId: string; conversationId: string;
   childId?: string; tutorStudentId?: string; anchorId?: string | null;
+  activity?: string;
 };
 const sessions = new Map<string, LearningState>();
 const ageBands = new Set(['UNKNOWN', '5-6', '7-9']);
@@ -47,7 +48,7 @@ export function parseLearning(value: unknown): LearningState | undefined {
   };
 }
 export function learningRequest(input: Context): { learning?: LearningState } {
-  if (!options().storyPal) return {};
+  if (!options().storyPal || input.activity) return {};
   const key = keyOf(input);
   let state = sessions.get(key);
   if (!state) {
@@ -58,7 +59,7 @@ export function learningRequest(input: Context): { learning?: LearningState } {
   return { learning: { ...state } };
 }
 export function rememberLearning(input: Context, value: unknown) {
-  if (!options().storyPal) return;
+  if (!options().storyPal || input.activity) return;
   const next = parseLearning(value);
   const key = keyOf(input);
   const previous = sessions.get(key);

@@ -6,9 +6,14 @@ import { hanselGretelStoryPackage as storyPackage } from '@/test-fixtures/hansel
 
 import {
   CLASS_RESULT_DEFAULT,
+  askedQuestionGroups,
+  depthLabelOf,
   childReplyPairs,
+  childTalkLine,
+  childTalkStats,
   classSceneRows,
   evidenceTurns,
+  formatSpokenSeconds,
   groupExchanges,
   inputTags,
   readAgainChoice,
@@ -105,6 +110,28 @@ test('class rows mark try-scene narration and read talk-only scenes in plain wor
   assert.equal(rows[2].result, CLASS_RESULT_DEFAULT, 'no recorded outcome means the story went on as written');
 });
 
+test('child talk stats count child lines and add up recorded speech only', () => {
+  // 글이 있는 아이 줄만 센다 - 빈 줄·시스템 줄·그레텔 줄은 빠진다.
+  assert.deepEqual(childTalkStats(turns), { count: 2, spokenSeconds: null });
+  const spoken = [
+    ...turns,
+    { seq: 9, occurredAt: '', sceneId: 'HG-F07', role: 'CHILD', text: '기다리자', inputMode: 'VOICE', speechMs: 2600 },
+    { seq: 10, occurredAt: '', sceneId: 'HG-F07', role: 'CHILD', text: '글로 씀', inputMode: 'TEXT' },
+    { seq: 11, occurredAt: '', sceneId: 'HG-F07', role: 'CHILD', text: '   ', inputMode: 'VOICE', speechMs: 9000 },
+    { seq: 12, occurredAt: '', sceneId: 'HG-F07', role: 'CHILD', text: '응', inputMode: 'VOICE', speechMs: 1800 },
+  ];
+  assert.deepEqual(childTalkStats(spoken), { count: 5, spokenSeconds: 4 });
+  assert.equal(childTalkStats([]).count, 0);
+  assert.equal(childTalkLine([], 300), null, '말한 기록이 없으면 줄을 만들지 않는다');
+  assert.equal(childTalkLine(turns, 305), '아이가 2번 말했어요 · 이야기 진행 5분');
+  assert.equal(childTalkLine(spoken, null), '아이가 5번 말했어요 · 말한 시간 4초');
+  assert.equal(childTalkLine(spoken, 720, 'class'), '반에서 전달한 말 5번 · 말한 시간 4초 · 이야기 진행 12분');
+  assert.equal(formatSpokenSeconds(0), '잠깐');
+  assert.equal(formatSpokenSeconds(59), '59초');
+  assert.equal(formatSpokenSeconds(60), '약 1분');
+  assert.equal(formatSpokenSeconds(150), '약 3분');
+});
+
 test('evidence resolves only to child lines', () => {
   assert.deepEqual(evidenceTurns(turns, [1, 2, 4]).map((turn) => turn.seq), [2, 4]);
 });
@@ -148,4 +175,32 @@ test('a tried-and-failed scene shows as its own result until an action is taken'
     { seq: 4, occurredAt: '', sceneId: 'HG-F07', role: 'SYSTEM', event: 'ACTION_CONFIRMED', familyId: 'C_WAIT_FOR_WITCH_TURN' },
   ];
   assert.match(classSceneRows(storyPackage, thenActed)[0].result, /기다렸다가/);
+});
+
+test('askedQuestionGroups groups child questions by category and hides level numbers', () => {
+  const lines = [
+    { seq: 1, occurredAt: '', sceneId: 'S1', role: 'CHARACTER', text: '저 집 좀 봐!' },
+    { seq: 2, occurredAt: '', sceneId: 'S1', role: 'CHILD', text: ' 왜 과자로 만들었어? ' },
+    { seq: 3, occurredAt: '', sceneId: 'S1', role: 'CHILD', text: '문 열어 볼까?' },
+    { seq: 4, occurredAt: '', sceneId: 'S2', role: 'CHILD', text: '그레텔은 무서웠어?' },
+    { seq: 5, occurredAt: '', sceneId: 'S2', role: 'CHILD', text: '' },
+  ];
+  const questions = [
+    { seq: 2, kind: 'QUESTION', level: 3, category: 'FACT_CAUSE', followUp: false, topic: '과자집' },
+    { seq: 3, kind: 'PROPOSAL', level: 0, category: null, followUp: false, topic: '' },
+    { seq: 4, kind: 'QUESTION', level: 1, category: 'MIND_RELATION', followUp: true, topic: '그레텔' },
+    { seq: 5, kind: 'QUESTION', level: 4, category: 'NARRATIVE', followUp: false, topic: '' },
+  ];
+  const groups = askedQuestionGroups(lines, questions);
+  assert.deepEqual(groups.map((group) => group.category), ['MIND_RELATION', 'FACT_CAUSE']);
+  assert.equal(groups[1].items[0].text, '왜 과자로 만들었어?');
+  assert.equal(groups[1].items[0].depthLabel, '왜·어떻게');
+  assert.equal(groups[0].items[0].depthLabel, null);
+  assert.equal(groups[0].items[0].followUp, true);
+  // 옛 분석(필드 없음)이면 빈 목록.
+  assert.deepEqual(askedQuestionGroups(lines, undefined), []);
+});
+
+test('depthLabelOf only names reason and prediction questions', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(depthLabelOf), [null, null, null, '왜·어떻게', '만약·앞으로']);
 });

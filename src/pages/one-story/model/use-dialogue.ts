@@ -9,7 +9,7 @@ import {
   useAudioRecorderAdapter,
   useSpeechAutoStop,
 } from '@/features/record-question';
-import { fetchLineNarration, fetchReplyNarration } from '@/features/narrate-story';
+import { fetchReplyNarration } from '@/features/narrate-story';
 import { reportClientError } from '@/entities/analytics';
 import {
   CompanionChatError,
@@ -22,13 +22,13 @@ import {
   type CompanionChatReply,
   type CompanionReplyKind,
   type LiveTranscription,
+  STT_UNAVAILABLE_CHILD_COPY,
+  isSttUnavailableCode,
 } from '@/entities/companion-chat';
-import { STT_UNAVAILABLE_CHILD_COPY, isSttUnavailableCode } from '@/entities/speech-pipeline';
-import { waitForRealtimeImage } from '@/entities/realtime-image';
 import type { PlayTurnInput } from '@/entities/play-session';
 import { STT_STREAMING_ENABLED } from '@/shared/config';
 
-import { GRETEL_COMPANION } from '../lib/companion-character';
+import { companionForStory } from '../lib/companion-character';
 import { buildDialogueScene, wrapUpFor, type WrapUpSignal } from '../lib/dialogue-context';
 import {
   NO_ATTEMPTS,
@@ -44,7 +44,6 @@ import { blockedLineIndex } from '../lib/attempt-backdrop';
 import { preloadImages } from '../lib/preload-images';
 import {
   DIALOGUE_THINKING_FILLER,
-  DIALOGUE_VOICE_STREAMING,
   FILLER_DELAY_MS,
   pickThinkingFiller,
   planFillerCut,
@@ -52,7 +51,16 @@ import {
 } from '../lib/dialogue-voice';
 import { punctuateChildQuestion } from '../lib/question-punctuation';
 import type { QuestionSkipReason } from '../lib/question-skip';
+import {
+  STT_BATCH_TIMEOUT_MS,
+  STT_TIMEOUT_CHILD_COPY,
+  STT_TIMEOUT_CODE,
+  createReplyDeadline,
+  isReplyTimeout,
+  isTimeoutCode,
+} from '../lib/reply-deadline';
 import type { OneStoryRuntime } from './use-one-story-runtime';
+import { waitForRealtimeImage } from '../api/realtime-image-api';
 
 /** CHAT = 아이가 스스로 연 그레텔 대화, INVITE = 이야기 속 질문 초대에서 이어지는 대화. */
 export type DialogueMode = 'CHAT' | 'INVITE';
@@ -140,15 +148,9 @@ function discardVoice(voice: Promise<ResponseAudio | null>) {
 
 export function useDialogue({
   runtime,
-  conversationId,
-  tutorStudentId,
-  lessonId,
   paused = false,
 }: {
   runtime: OneStoryRuntime;
-  conversationId: string;
-  tutorStudentId?: string;
-  lessonId?: string;
   /** 챕터·홈 메뉴가 패널을 가리는 중 - 듣기를 멈춘다(보이지 않는 패널이 녹음·자동 종료하지 않게). */
   paused?: boolean;
 }) {
@@ -164,10 +166,11 @@ export function useDialogue({
     recordTurn,
     visualAssetId,
   } = runtime;
-  const character = GRETEL_COMPANION;
-  // 자동 전송 안내에 쓰는 이름 - 이야기 데이터의 화자 이름을 우선 쓰고, 없으면 '친구'.
-  const characterName =
-    storyPackage.manifest.speakers.find((speaker) => speaker.id === character.speakerId)?.displayName ?? '친구';
+  // 회차 id·선생님 세션·수업은 대화 원장 귀속(conversationAttribution)과 같은 값이다.
+  const { sessionId: conversationId, tutorStudentId, lessonId } = conversationAttribution;
+  const character = companionForStory(storyPackage.manifest.storyId);
+  // 자동 전송 안내에 쓰는 이름 - 화면 이름은 큐돌이로 통일한다(lib/companion-character).
+  const characterName = character.displayName;
   const recorder = useAudioRecorderAdapter();
 
   const [open, setOpen] = useState(false);
@@ -203,6 +206,8 @@ export function useDialogue({
   const inputModeRef = useRef<'VOICE' | 'TEXT'>('TEXT');
   // 받아 적은 문장 그대로(고쳐 썼는지 비교용).
   const sttDraftRef = useRef<string | null>(null);
+  // 방금 받아 적은 녹음의 길이(ms) - 아이 줄과 함께 남겨 리포트가 "말한 시간"을 더한다(Q-58). 글로 쓰면 null.
+  const lastSpeechMsRef = useRef<number | null>(null);
   // 이번 질문 초대에서 아이가 한 번이라도 말했는지 - 닫을 때 건너뜀/대화 후 닫음을 가른다.
   const inviteChildSpokeRef = useRef(false);
   // 요청마다 번호를 붙여, 닫았거나 새 말을 시작한 뒤에 도착한 답·전사는 버린다.
@@ -295,7 +300,7 @@ export function useDialogue({
   const stopSpeaking = useCallback(() => {
     audioAbortRef.current?.abort();
     audioAbortRef.current = null;
-    void runtime.stopDialogueSpeech();
+    void runtime.stopNarration();
   }, [runtime]);
 
   /** 진행 중인 실시간 받아 적기를 버린다(닫기·다시 말하기·글로 쓰기·포기). 받아 적기를 시작한 transcribe()는 먼저 꺼내 간다. */
@@ -361,6 +366,24 @@ export function useDialogue({
     [addTurn, character.speakerId, logTurn, runtime],
   );
 
+  /**
+   * 그레텔 말풍선의 [다시 듣기] - 마지막 그레텔 말을 한 번 더 들려준다. 기록에는 새 줄을 남기지 않는다.
+   * 미리 녹음한 음성이 없는 말(실시간 답)은 음성 합성을 한 번 더 부른다.
+   */
+  const replayLastLine = useCallback(async () => {
+    if (phase !== 'ready' && phase !== 'error') return;
+    const last = [...turns].reverse().find((turn) => turn.role === 'CHARACTER');
+    if (!last) return;
+    const seq = requestSeqRef.current;
+    setPhase('speaking');
+    try {
+      await runtime.speakDialogueLine(`replay-${last.id}`, last.text, last.sceneSpeakerId ?? character.speakerId);
+    } catch {
+      // 다시 듣기가 실패해도 글은 말풍선에 그대로 있다.
+    }
+    if (seq === requestSeqRef.current) setPhase('ready');
+  }, [character.speakerId, phase, runtime, turns]);
+
   // ── 열고 닫기 ─────────────────────────────────────────────
 
   const resetSessionState = () => {
@@ -396,9 +419,9 @@ export function useDialogue({
     logTurn({ role: 'CHARACTER', text: greeting, fixed: true, characterSpeakerId: character.speakerId, anchorId: null, entryMode: 'SPONTANEOUS' });
   }, [character.speakerId, logStep, logTurn, open, preloadFillers, resetSessionRefs, runtime]);
 
-  // 질문 초대 대사가 끝나면(awaiting-question) 초대 카드(QuestionInvitePanel)가 [궁금한 거 물어보기]
-  // [이야기 계속 듣기]를 띄워 아이가 고를 때까지 기다린다 - 패널을 저절로 열지 않는다(PM: 너무 빨리 사라짐).
-  // 물어보기를 누르면 openInvite가 같은 패널을 질문 초대 모드로 연다(초대 대사가 그레텔의 첫 말풍선).
+  // 질문 초대 대사가 끝나면(awaiting-question) QuestionInviteSpace가 마이크와 [이어보기]를 띄운다.
+  // 아이가 고를 때까지 기다리며 대화 패널을 저절로 열지 않는다.
+  // 마이크를 누르면 openInvite가 대화 패널을 질문 초대 모드로 연다(초대 대사가 첫 말풍선).
   // 이야기가 질문 초대를 벗어나면(행동 확인, 처음부터 다시 등) 초대 패널은 렌더 중에 닫는다.
   const invitedAnchorId = runtimeState.status === 'awaiting-question' ? runtimeState.anchorId : null;
   const [seenInviteAnchorId, setSeenInviteAnchorId] = useState<string | null>(null);
@@ -564,24 +587,10 @@ export function useDialogue({
   );
 
   /** 답 문장의 음성 - 스트리밍이면 첫 조각부터 재생할 수 있는 PCM, 아니면 전체 음성. 실패는 null(글만 남는다). */
-  const fetchReplyVoice = useCallback(
-    (text: string, signal: AbortSignal): Promise<ResponseAudio | null> => {
-      const input = { storyId: storyPackage.manifest.storyId, speakerId: character.speakerId, text };
-      return (DIALOGUE_VOICE_STREAMING ? fetchReplyNarration(input, signal) : fetchLineNarration(input)).catch(
-        () => null,
-      );
-    },
-    [character.speakerId, storyPackage.manifest.storyId],
-  );
-
-  /** 시도 장면 한 줄의 음성 - 그 줄 화자(내레이터·그레텔)의 목소리로 실시간 TTS 한 번. 실패하면 null(글만 남는다). */
-  const fetchSceneLineVoice = useCallback(
-    (speakerId: string, text: string, signal: AbortSignal): Promise<ResponseAudio | null> => {
-      const input = { storyId: storyPackage.manifest.storyId, speakerId, text };
-      return (DIALOGUE_VOICE_STREAMING ? fetchReplyNarration(input, signal) : fetchLineNarration(input)).catch(
-        () => null,
-      );
-    },
+  /** 한 줄의 음성 - 그 줄 화자(그레텔·내레이터)의 목소리로 실시간 TTS 한 번, 첫 조각부터 재생한다. 실패하면 null(글만 남는다). */
+  const fetchVoice = useCallback(
+    (speakerId: string, text: string, signal: AbortSignal): Promise<ResponseAudio | null> =>
+      fetchReplyNarration({ storyId: storyPackage.manifest.storyId, speakerId, text }, signal).catch(() => null),
     [storyPackage.manifest.storyId],
   );
 
@@ -658,23 +667,40 @@ export function useDialogue({
         filler.skip();
         if (shown.current) audioController.abort();
       };
+      // 요청 자체의 취소 신호는 따로 둔다 - 시간 제한으로 끊을 때 바깥 controller(아이가 끊음)와 구분하기 위해서다.
+      // 바깥이 끊기면 이쪽도 같이 끊는다.
+      const fetchController = new AbortController();
+      const abortFetch = () => fetchController.abort();
+      if (controller.signal.aborted) abortFetch();
+      else controller.signal.addEventListener('abort', abortFetch, { once: true });
+      // 답이 정해진 시간 안에 안 오면 기다리지 않는다(서버 마감 40초보다 짧게) - 아이는 오류 안내와 다시 말하기 버튼을 본다.
+      const deadline = createReplyDeadline();
       let reply: CompanionChatReply;
       try {
-        reply = await sendCompanionChatMessage(
-          { ...input, deferAudio: true, stream: DIALOGUE_VOICE_STREAMING },
-          controller.signal,
-          (text) => {
-            if (shown.current || seq !== requestSeqRef.current) return;
-            show(text, fetchReplyVoice(text, audioController.signal));
-          },
-        );
+        reply = await Promise.race([
+          sendCompanionChatMessage(
+            { ...input, deferAudio: true, stream: true },
+            fetchController.signal,
+            (text) => {
+              deadline.textArrived();
+              if (shown.current || seq !== requestSeqRef.current) return;
+              show(text, fetchVoice(character.speakerId, text, audioController.signal));
+            },
+          ),
+          deadline.expired,
+        ]);
       } catch (error) {
+        // 시간 제한이면 멈춘 요청은 버린다. 답 문장이 이미 보였으면 그 문장으로 마무리하고, 아니면 오류로 올린다.
+        if (isReplyTimeout(error)) abortFetch();
         const early = shown.current;
         if (!early || controller.signal.aborted || seq !== requestSeqRef.current) {
           drop();
           throw error;
         }
         reply = textOnlyCompanionReply(early.text);
+      } finally {
+        deadline.clear();
+        controller.signal.removeEventListener('abort', abortFetch);
       }
       if (seq !== requestSeqRef.current) {
         drop();
@@ -684,9 +710,9 @@ export function useDialogue({
       // 장면 상황에서 묻는다 - 라이브 분기 대사처럼 줄마다 그 화자 목소리(실시간 TTS)다. 음성은 모두 한꺼번에 미리 받는다.
       const sceneLines = reply.dialogue.attempt?.scene ?? [];
       if (!shown.current && sceneLines.length > 0) {
-        const replyVoice = reply.audioDeferred ? fetchReplyVoice(reply.responseText, audioController.signal) : null;
+        const replyVoice = reply.audioDeferred ? fetchVoice(character.speakerId, reply.responseText, audioController.signal) : null;
         const lineVoices = sceneLines.map((line) =>
-          fetchSceneLineVoice(line.speakerId, line.text, audioController.signal),
+          fetchVoice(line.speakerId, line.text, audioController.signal),
         );
         // 막힌 줄(마지막 내레이터 줄)에서 배경을 막힌 모습의 그림으로 바꾼다 - 그림은 장면 음성과 함께 지금 미리 받아 둔다.
         // 서버가 그림을 고르지 않았거나 이 이야기 자산에 없는 그림이면 지금 그림을 강조한다(null).
@@ -754,13 +780,13 @@ export function useDialogue({
           ready
             ? Promise.resolve(ready)
             : reply.audioDeferred
-              ? fetchReplyVoice(reply.responseText, audioController.signal)
+              ? fetchVoice(character.speakerId, reply.responseText, audioController.signal)
               : Promise.resolve(null),
         );
       return { reply, shownAt: current.at, voicePlayed: current.voicePlayed };
     },
     [
-      addTurn, anchorId, fetchReplyVoice, fetchSceneLineVoice, logStep, runtime, startThinkingFiller, stopAttemptImage,
+      addTurn, anchorId, character.speakerId, fetchVoice, logStep, runtime, startThinkingFiller, stopAttemptImage,
       storyPackage.imageAssets, storyPackage.narratorSpeakerId,
     ],
   );
@@ -807,8 +833,11 @@ export function useDialogue({
         speaker: lessonId ? 'TEACHER_RELAY' : guardianProxy ? 'GUARDIAN_PROXY' : 'UNVERIFIED',
         transcriptEdited: inputMode === 'VOICE' && sttDraftRef.current !== null ? text !== sttDraftRef.current.trim() : null,
         ...(helpStep > 0 ? { helpStep } : {}),
+        // 말로 한 줄에만 녹음 길이를 붙인다(고쳐 썼어도 녹음은 그 녹음이다).
+        ...(inputMode === 'VOICE' && lastSpeechMsRef.current !== null ? { speechMs: lastSpeechMsRef.current } : {}),
       });
       sttDraftRef.current = null;
+      lastSpeechMsRef.current = null;
       setDraft('');
       setProposal(null);
       setErrorMessage(null);
@@ -857,7 +886,13 @@ export function useDialogue({
         if (signal.childMeaning) lastChildMeaningRef.current = signal.childMeaning;
         // 말풍선은 requestReply가 띄웠다(스트리밍이면 답 문장이 온 순간).
         const latencyMs = prepared.shownAt - sentAt;
-        logStep('REPLY', { reply_kind: signal.replyKind, turn_number: turnNumber, latency_ms: latencyMs });
+        logStep('REPLY', {
+          reply_kind: signal.replyKind,
+          turn_number: turnNumber,
+          latency_ms: latencyMs,
+          // 서버가 LLM 실패를 준비된 한 줄로 대신했으면 그 실패 코드 - 아이는 보통 답처럼 봤지만 운영에선 실패로 센다.
+          ...(reply.fallbackCode ? { fallback_code: reply.fallbackCode } : {}),
+        });
         const replyTurn = {
           role: 'CHARACTER' as const,
           latencyMs,
@@ -935,11 +970,11 @@ export function useDialogue({
             ? RATE_LIMITED_CHILD_COPY
             : error instanceof CompanionChatError
               ? error.message
-              : '지금은 그레텔이 대답을 준비하지 못했어.',
+              : '지금은 대답을 준비하지 못했어.',
         );
         setPhase('error');
         const errorCode = error instanceof CompanionChatError ? (error.code ?? 'FAILED') : 'FAILED';
-        logStep('ERROR', { turn_number: turnNumber, error_code: errorCode, latency_ms: Date.now() - sentAt });
+        logStep('ERROR', { stage: 'REPLY', turn_number: turnNumber, error_code: errorCode, latency_ms: Date.now() - sentAt });
         logTurn({ role: 'SYSTEM', event: 'REPLY_FAILED', errorCode });
         reportClientError({
           kind: 'NETWORK',
@@ -965,6 +1000,23 @@ export function useDialogue({
   const listenSeqRef = useRef(0);
   // 받아 적은 문장 하나는 한 번만 보낸다(자동 전송과 확인 버튼이 겹쳐도).
   const confirmSentRef = useRef(false);
+  /**
+   * 받아 적기 실패를 운영 지표에 남긴다 - 회차 기록(STT_FAILED)만으로는 대시보드에서 안 보여서, 답 실패와 같은 자리
+   * (dialogue_step ERROR, client-errors)에 stage=STT로 구분해 올린다. 체험 중 "못 들은 경우"와 "답 안 한 경우"를 나눠 세는 재료다.
+   */
+  const reportSttFailure = useCallback(
+    (errorCode: string, sttMs: number) => {
+      logStep('ERROR', { stage: 'STT', error_code: errorCode, stt_ms: sttMs, stream_tried: STT_STREAMING_ENABLED });
+      reportClientError({
+        kind: 'NETWORK',
+        message: `stt ${errorCode}`,
+        storyId: storyPackage.storyId,
+        sceneId: sceneId ?? undefined,
+      });
+    },
+    [logStep, sceneId, storyPackage.storyId],
+  );
+
   const transcribe = useCallback(async () => {
     if (stoppingRef.current) return;
     stoppingRef.current = true;
@@ -987,6 +1039,7 @@ export function useDialogue({
       setErrorMessage('잘 안 들렸어. 다시 말해 줄래?');
       setPhase('error');
       logTurn({ role: 'SYSTEM', event: 'STT_FAILED', errorCode: 'NO_RECORDING' });
+      reportSttFailure('NO_RECORDING', Date.now() - stoppedAt);
       return;
     }
     cancelPending();
@@ -1002,39 +1055,61 @@ export function useDialogue({
       if (!transcript) {
         // 실시간 받아 적기가 없거나 실패했다 - 같이 녹음해 둔 파일로 받아 적는다(배치).
         if (!recording?.uploadBlob) throw new CompanionChatError('이번에는 말소리를 알아듣지 못했어.');
-        transcript = await transcribeCompanionChatAudio(
-          {
-            storyId: storyPackage.storyId,
-            sceneId,
-            audioBlob: recording.uploadBlob,
-            mimeType: recording.mimeType,
-            sessionId: conversationId,
-            childId: conversationAttribution.childId,
-            tutorStudentId,
-            lessonId,
-          },
-          controller.signal,
-        );
+        // 이 요청도 시간 제한을 둔다(서버 마감 40초보다 짧게) - 멈추면 "받아 적는 중"에 아이를 세워 두지 않는다. 취소 신호는
+        // 아이가 끊는 신호와 분리하고(같은 신호면 조용히 return해 화면이 그대로 남는다), 바깥이 끊기면 같이 끊는다.
+        const sttController = new AbortController();
+        const abortStt = () => sttController.abort();
+        if (controller.signal.aborted) abortStt();
+        else controller.signal.addEventListener('abort', abortStt, { once: true });
+        const sttDeadline = createReplyDeadline({
+          firstMs: STT_BATCH_TIMEOUT_MS,
+          code: STT_TIMEOUT_CODE,
+          message: STT_TIMEOUT_CHILD_COPY,
+        });
+        try {
+          transcript = await Promise.race([
+            transcribeCompanionChatAudio(
+              {
+                storyId: storyPackage.storyId,
+                sceneId,
+                audioBlob: recording.uploadBlob,
+                mimeType: recording.mimeType,
+                sessionId: conversationId,
+                childId: conversationAttribution.childId,
+                tutorStudentId,
+                lessonId,
+              },
+              sttController.signal,
+            ),
+            sttDeadline.expired,
+          ]);
+        } catch (error) {
+          if (isTimeoutCode(error, STT_TIMEOUT_CODE)) abortStt();
+          throw error;
+        } finally {
+          sttDeadline.clear();
+          controller.signal.removeEventListener('abort', abortStt);
+        }
       }
       if (seq !== requestSeqRef.current) return;
       // 말이 끝난 뒤 받아 적은 문장이 나오기까지 - 실시간(STREAM)과 배치(BATCH)를 운영에서 비교한다.
       logStep('TRANSCRIBED', { stt_mode: streamed ? 'STREAM' : 'BATCH', stt_ms: Date.now() - stoppedAt, stream_tried: Boolean(live) });
       inputModeRef.current = 'VOICE';
+      lastSpeechMsRef.current = recording?.durationMillis ?? null;
       confirmSentRef.current = false;
       sttDraftRef.current = transcript.slice(0, MAX_TEXT);
       setDraft(transcript.slice(0, MAX_TEXT));
       setPhase('confirm');
     } catch (error) {
       if (controller.signal.aborted || seq !== requestSeqRef.current) return;
-      logTurn({
-        role: 'SYSTEM',
-        event: 'STT_FAILED',
-        errorCode: error instanceof CompanionChatError ? (error.code ?? 'FAILED') : 'FAILED',
-      });
+      const errorCode = error instanceof CompanionChatError ? (error.code ?? 'FAILED') : 'FAILED';
+      logTurn({ role: 'SYSTEM', event: 'STT_FAILED', errorCode });
+      reportSttFailure(errorCode, Date.now() - stoppedAt);
       if (error instanceof CompanionChatError && isSttUnavailableCode(error.code)) {
         // 음성 인식이 막혔다 - 안내 문구와 함께 글로 쓰는 입력으로 바로 넘긴다.
         setDraft('');
         inputModeRef.current = 'TEXT';
+        lastSpeechMsRef.current = null;
         setErrorMessage(STT_UNAVAILABLE_CHILD_COPY);
         setPhase('typing');
         return;
@@ -1048,7 +1123,10 @@ export function useDialogue({
       );
       setPhase('error');
     }
-  }, [cancelPending, conversationAttribution.childId, conversationId, lessonId, logStep, logTurn, recorder, sceneId, storyPackage.storyId, tutorStudentId]);
+  }, [
+    cancelPending, conversationAttribution.childId, conversationId, lessonId, logStep, logTurn, recorder, reportSttFailure,
+    sceneId, storyPackage.storyId, tutorStudentId,
+  ]);
 
   /** 말하기 - 그레텔이 말하는 중이면 끊고 바로 듣는다. 말이 끝나면(조용해지면) 저절로 멈춘다. */
   const startTalking = useCallback(async () => {
@@ -1210,6 +1288,7 @@ export function useDialogue({
     if (phase !== 'confirm') {
       setDraft('');
       sttDraftRef.current = null;
+      lastSpeechMsRef.current = null;
       inputModeRef.current = 'TEXT';
     }
     setPhase('typing');
@@ -1329,9 +1408,20 @@ export function useDialogue({
       });
       inviteChildSpokeRef.current = true;
       setOpen(false);
-      await runtime.confirmDialogueAction(familyId, childMeaning, { viaSuggestion, suggestionLabel });
+      const confirmed = await runtime.confirmDialogueAction(familyId, childMeaning, { viaSuggestion, suggestionLabel });
+      if (confirmed) return;
+      // 런타임이 행동을 받지 않았다(이야기가 이미 다른 상태로 넘어갔거나, 이 지점에 없는 행동). 패널은 이미 닫혔으니
+      // 그냥 두면 이야기가 질문 카드에 멈춘 채 남는다 - 실시간 분기를 못 만들 때처럼 이야기로 돌아간다.
+      logStep('ERROR', { stage: 'ACTION', error_code: 'ACTION_REJECTED', family_id: familyId });
+      reportClientError({
+        kind: 'RUNTIME_FAILURE',
+        message: `dialogue action rejected ${familyId}`,
+        storyId: storyPackage.storyId,
+        sceneId: sceneId ?? undefined,
+      });
+      await close('CONTINUE');
     },
-    [cancelPending, helpStep, logStep, logTurn, recorder, runtime, stopSpeaking, storyPackage],
+    [cancelPending, close, helpStep, logStep, logTurn, recorder, runtime, sceneId, stopSpeaking, storyPackage],
   );
 
   /** 새 선택지 제안을 수락 - 대화를 닫고 런타임이 실시간 분기를 만들게 한다. 못 만들면 그냥 이야기로 돌아간다. */
@@ -1434,6 +1524,7 @@ export function useDialogue({
     chooseSuggestion,
     keepTalking,
     stopSpeaking,
+    replayLastLine,
     // 반 수업이 아닐 때만 보여 준다(반 수업은 늘 선생님 입력).
     canMarkGuardianProxy: !lessonId,
     guardianProxy,

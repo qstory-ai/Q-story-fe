@@ -1,0 +1,99 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { activityRequest, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
+import { playResponseAudio, primeResponseAudio, type BufferedResponseAudio } from '@/shared/lib';
+
+/** Real work generation and narration. Pausing invalidates outstanding replies and audio. */
+export function useActivityWork(storyId: string | undefined, activity: WorkActivity) {
+  const [context, setContext] = useState<ActivityContext | null>(null);
+  const [contextError, setContextError] = useState('');
+  const [reload, setReload] = useState(0);
+  const [work, setWork] = useState<ActivityWork | null>(null);
+  const [status, setStatus] = useState<'idle' | 'generating' | 'ready' | 'error'>('idle');
+  const [error, setError] = useState('');
+  const [imageStatus, setImageStatus] = useState('');
+  const [reading, setReading] = useState(false);
+  const [sessionId] = useState(() => crypto.randomUUID());
+  const request = useRef<AbortController | null>(null);
+  const audio = useRef<AbortController | null>(null);
+  const poll = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    let mounted = true;
+    const timer = setTimeout(() => controller.abort(), 20_000);
+    if (storyId) void getActivityContext(storyId, controller.signal).then(setContext).catch(() => {
+      if (mounted) setContextError('이야기 정보를 불러오지 못했어. 다시 시도해 줘.');
+    });
+    return () => { mounted = false; clearTimeout(timer); controller.abort(); };
+  }, [storyId, reload]);
+
+  const cancel = useCallback(() => {
+    request.current?.abort(); request.current = null;
+    audio.current?.abort(); audio.current = null;
+    poll.current?.abort(); poll.current = null;
+  }, []);
+  useEffect(() => cancel, [cancel]);
+  const pause = () => {
+    cancel(); setReading(false);
+    setStatus(previous => previous === 'generating' ? 'error' : previous);
+    if (status === 'generating') setError('생성을 멈췄어. 이어서 다시 만들어 줘.');
+  };
+  const loadImage = useCallback(async (id: string) => {
+    poll.current?.abort();
+    const controller = new AbortController(); poll.current = controller;
+    setImageStatus('그림을 만들고 있어…');
+    const timer = setTimeout(() => controller.abort(), 180_000);
+    try {
+      while (!controller.signal.aborted) {
+        const result = await activityRequest<{ status: string; imageUrl?: string }>(`/v1/realtime-images/${encodeURIComponent(id)}`, controller.signal);
+        if (result.status === 'READY' && result.imageUrl) {
+          setWork(previous => previous?.imageJobId === id ? { ...previous, imageUrl: result.imageUrl } : previous);
+          setImageStatus(''); return;
+        }
+        if (result.status === 'FAILED') throw new Error('그림을 만들지 못했어. 글과 생각은 그대로 남아 있어.');
+        await new Promise<void>((resolve, reject) => {
+          const onAbort = () => { clearTimeout(wait); reject(new Error('취소')); };
+          const wait = setTimeout(() => { controller.signal.removeEventListener('abort', onAbort); resolve(); }, 2000);
+          controller.signal.addEventListener('abort', onAbort, { once: true });
+        });
+      }
+    } catch (failure) {
+      if (poll.current === controller) setImageStatus(controller.signal.aborted ? '그림 확인이 멈췄어. 다시 확인해 줘.' : (failure as Error).message);
+    } finally { clearTimeout(timer); }
+  }, []);
+  const generate = useCallback(async (notes: string[], extra?: ActivityWorkExtra) => {
+    if (!storyId || request.current) return;
+    cancel(); const controller = new AbortController(); request.current = controller;
+    setStatus('generating'); setError(''); setWork(null); setImageStatus('');
+    const timer = setTimeout(() => controller.abort(), 60_000);
+    try {
+      const result = await generateActivityWork(storyId, activity, notes, sessionId, controller.signal, extra);
+      if (controller.signal.aborted) return;
+      setWork(result); setStatus('ready');
+      if (result.imageJobId) void loadImage(result.imageJobId);
+      else if (activity !== 'REPORTER') setImageStatus('지금은 그림을 만들 수 없어. 네 생각으로 만든 글을 먼저 볼 수 있어.');
+    } catch (failure) {
+      if (request.current === controller) { setStatus('error'); setError(controller.signal.aborted ? '만드는 데 오래 걸리고 있어. 다시 시도해 줘.' : (failure as Error).message); }
+    } finally { clearTimeout(timer); if (request.current === controller) request.current = null; }
+  }, [storyId, activity, sessionId, cancel, loadImage]);
+  const read = async (text: string) => {
+    if (audio.current) { audio.current.abort(); audio.current = null; setReading(false); return; }
+    if (!context || !storyId) return;
+    primeResponseAudio(); const controller = new AbortController(); audio.current = controller;
+    setReading(true); setError('');
+    const timer = setTimeout(() => controller.abort(), 300_000);
+    try {
+      // Narration API accepts short lines; split at paragraph/sentence boundaries.
+      const chunks = text.match(/[^\n.!?。！？]+[.!?。！？]?/g) ?? [text];
+      for (const sentence of chunks) for (let offset = 0; offset < sentence.length; offset += 240) {
+        const reply = await activityRequest<{ audio?: BufferedResponseAudio }>('/v1/narrations', controller.signal,
+          { storyId, anchorId: '', speakerId: context.narratorId, text: sentence.slice(offset, offset + 240) });
+        if (!reply.audio) throw new Error('목소리를 준비하지 못했어. 다시 눌러 줘.');
+        await playResponseAudio(reply.audio, controller.signal);
+      }
+    } catch (failure) { if (audio.current === controller) setError(controller.signal.aborted ? '읽어주기가 멈췄어. 다시 눌러 줘.' : (failure as Error).message); }
+    finally { clearTimeout(timer); if (audio.current === controller) { audio.current = null; setReading(false); } }
+  };
+  return { sessionId, context, contextError, retryContext: () => { setContextError(''); setReload(value => value + 1); }, work, open: (value: ActivityWork) => { setWork(value); if (value.imageJobId && !value.imageUrl) void loadImage(value.imageJobId); },
+    status, error, imageStatus, reading, generate, read, pause, cancel,
+    retryImage: () => { if (work?.imageJobId) void loadImage(work.imageJobId); } };
+}

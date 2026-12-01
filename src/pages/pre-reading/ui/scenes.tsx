@@ -1,0 +1,272 @@
+import type { ReactNode } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+
+import { KID_BUDDY_NAME, KidCtaButton, KidMicButton, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
+
+/**
+ * 독서 전 활동 장면(피그마 「수정안」 독서 전01~10, 1189:2373 등).
+ * 치수는 1920×1080 시안 값이고 k()가 화면에 맞게 줄인다.
+ * 큐돌이와 표지는 바닥에 붙여 놓아서 화면이 시안보다 길어도 남는 높이는 위쪽에 생긴다.
+ */
+
+const asset = (name: string) => kidAsset(`pre-reading/${name}`);
+const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
+
+type BackdropKind = 'start' | 'room' | 'done';
+
+// 그림이 뜨기 전에 보이는 바탕색(시안 프레임 색).
+const BACKDROP: Record<BackdropKind, { file: string; color: string }> = {
+  start: { file: 'bg-start.png', color: '#ddf1ff' },
+  room: { file: 'bg-room.png', color: '#f1f9ff' },
+  done: { file: 'bg-done.png', color: '#fff6d2' },
+};
+
+/** 화면 가득 까는 배경 그림. 방 그림은 시안처럼 살짝 흐리게 한다. */
+export function Backdrop({ kind }: { kind: BackdropKind }) {
+  const { k } = useKidScale();
+  const { file, color } = BACKDROP[kind];
+  return (
+    <View style={[fill, { backgroundColor: color, overflow: 'hidden' }]} pointerEvents="none">
+      <Image
+        source={{ uri: asset(file) }}
+        resizeMode="cover"
+        style={[
+          fill,
+          // 독서 전01의 책상 그림은 화면 중앙에서 아래로 90만큼 내려 놓는다.
+          kind === 'start' ? { transform: [{ translateY: k(90) }] } : null,
+          kind === 'room' ? ({ filter: `blur(${k(2.5)}px)` } as never) : null,
+        ]}
+      />
+    </View>
+  );
+}
+
+type Pose = 'reading' | 'curious' | 'agree' | 'guide' | 'cheer';
+
+// 그림 한 변 크기와 발밑 그림자 자리(그림 왼쪽 위 기준). 그림자 SVG는 번짐까지 포함해 287.656×158.092다.
+const POSE: Record<Pose, { file: string; size: number; shadow: string; shadowLeft: number; shadowTop: number }> = {
+  reading: { file: 'qdori-reading.png', size: 589.44, shadow: 'shadow.svg', shadowLeft: 140.1, shadowTop: 418.8 },
+  curious: { file: 'qdori-curious.png', size: 589.44, shadow: 'shadow.svg', shadowLeft: 140.1, shadowTop: 418.8 },
+  agree: { file: 'qdori-agree.png', size: 589.44, shadow: 'shadow-center.svg', shadowLeft: 151, shadowTop: 416.6 },
+  guide: { file: 'qdori-guide.png', size: 589.44, shadow: 'shadow-center.svg', shadowLeft: 151, shadowTop: 416.6 },
+  cheer: { file: 'qdori-cheer.png', size: 640.29, shadow: 'shadow.svg', shadowLeft: 167.2, shadowTop: 397.9 },
+};
+
+export function BuddyPose({ pose }: { pose: Pose }) {
+  const { k } = useKidScale();
+  const spec = POSE[pose];
+  const size = k(spec.size);
+  return (
+    <View style={{ width: size, height: size, flexShrink: 0 }} pointerEvents="none">
+      <Image
+        source={{ uri: asset(spec.shadow) }}
+        style={{ position: 'absolute', left: k(spec.shadowLeft), top: k(spec.shadowTop), width: k(287.656), height: k(158.092) }}
+      />
+      <Image source={{ uri: asset(spec.file) }} style={{ width: size, height: size }} resizeMode="cover" accessibilityLabel={KID_BUDDY_NAME} />
+    </View>
+  );
+}
+
+/** 큐돌이 말풍선(흰 바탕 · 보라 테두리 6 · radius 48 · ExtraBold 44). 꼬리는 아래로 34만큼 나온다. */
+export function SpeechBubble({ text, tail }: { text: string; tail: 'left' | 'center' }) {
+  const { k, border } = useKidScale();
+  const tailWidth = k(72.5716);
+  // 꼬리 그림은 본문 아래 테두리를 덮도록 6만큼 겹쳐 놓는다(시안 bottom -34, 높이 40).
+  const tailStyle = { position: 'absolute', bottom: k(-37), width: tailWidth, height: k(44.9429) } as const;
+  return (
+    <View style={[styles.bubbleWrap, { filter: `drop-shadow(0px ${k(10)}px 0px ${kidColor.hardShadow})` } as never]}>
+      <View style={[styles.bubble, { borderRadius: k(48), borderWidth: border(6), paddingHorizontal: k(60), paddingVertical: k(36) }]}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[styles.bubbleText, { fontSize: k(44), lineHeight: k(66), letterSpacing: k(-0.88) }, tail === 'center' && styles.textCenter]}
+        >
+          {text}
+        </Text>
+      </View>
+      {tail === 'left' ? (
+        <Image source={{ uri: asset('bubble-tail.svg') }} style={[tailStyle, { left: k(145.7) }]} />
+      ) : (
+        <View style={[tailStyle, styles.tailCenter]} pointerEvents="none">
+          <Image source={{ uri: asset('bubble-tail.svg') }} style={{ width: tailWidth, height: k(44.9429) }} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** 책 표지(562×750, radius 24)와 그 위 제목. 표지가 아직 없으면 자리만 비워 둔다. */
+export function CoverCard({ coverUrl, title }: { coverUrl: string | null; title: string | null }) {
+  const { k } = useKidScale();
+  const box = { width: k(562.23), height: k(749.64), borderRadius: k(24), marginBottom: k(77) };
+  if (!coverUrl) return <View style={[styles.cover, box]} />;
+  return (
+    <View style={[styles.cover, box]}>
+      <Image source={{ uri: coverUrl }} resizeMode="cover" style={fill} accessibilityLabel={title ? `${title} 표지 그림` : '표지 그림'} />
+      {title ? (
+        <Text
+          style={[styles.coverTitle, { top: k(79), left: k(40), right: k(40), fontSize: k(81.17), lineHeight: k(97.4) }]}
+          numberOfLines={3}
+        >
+          {title}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** 01·10: 가운데 제목 · 큐돌이 · 아래 안내와 큰 버튼. */
+export function TitleScene({
+  title,
+  guide,
+  pose,
+  poseTop,
+  ctaLabel,
+  onCta,
+}: {
+  title: string;
+  guide: string;
+  pose: Pose;
+  /** 제목 아래에서 큐돌이 그림까지의 거리(시안 값). */
+  poseTop: number;
+  ctaLabel: string;
+  onCta: () => void;
+}) {
+  const { k } = useKidScale();
+  return (
+    <View style={[styles.titleScene, { paddingTop: k(100), paddingBottom: k(90) }]}>
+      <Text accessibilityRole="header" style={[styles.title, { fontSize: k(56), lineHeight: k(67.2), paddingHorizontal: k(200) }]}>
+        {title}
+      </Text>
+      {/* 큐돌이 그림은 아래 여백이 투명해서 시안에서도 안내 글 자리까지 내려온다. */}
+      <View style={[styles.poseSlot, { paddingTop: k(poseTop) }]}>
+        <BuddyPose pose={pose} />
+      </View>
+      <View style={[styles.cta, { gap: k(40) }]}>
+        <Text style={[styles.guide, { fontSize: k(26), lineHeight: k(31.2) }]}>{guide}</Text>
+        <KidCtaButton label={ctaLabel} onPress={onCta} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * 02~04: 왼쪽에 큐돌이와 말풍선, 그 옆 마이크, 오른쪽에 표지.
+ * 05~07 대화창 뒤에도 같은 장면을 말풍선과 마이크 없이 깐다.
+ */
+export function TalkScene({
+  line,
+  mic,
+  micHint,
+  onMic,
+  coverUrl,
+  title,
+}: {
+  line?: string;
+  mic?: 'idle' | 'listening';
+  micHint?: string;
+  onMic?: () => void;
+  coverUrl: string | null;
+  title: string | null;
+}) {
+  const { k } = useKidScale();
+  const slot = k(248);
+  const compact = useWindowDimensions().width < 900;
+  if (compact) return (
+    <ScrollView style={fill} contentContainerStyle={{ paddingTop: 120, paddingHorizontal: 20, paddingBottom: 150, gap: 18, alignItems: 'center' }}>
+      {title ? <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' }}>{title}</Text> : null}
+      {coverUrl ? <Image source={{ uri: coverUrl }} accessibilityLabel={title ? `${title} 표지 그림` : '표지 그림'} resizeMode="cover"
+        style={{ width: 170, height: 210, borderRadius: 16 }} /> : null}
+      {line ? <View style={{ width: '100%', borderWidth: 3, borderColor: kidColor.purple500, borderRadius: 22, backgroundColor: kidColor.white, padding: 18 }}>
+        <Text accessibilityLiveRegion="polite" style={{ fontSize: 19, lineHeight: 29, color: kidColor.neutral900, fontWeight: '700' }}>{line}</Text>
+      </View> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 }}>
+        <Image source={{ uri: asset(POSE.curious.file) }} accessibilityLabel={KID_BUDDY_NAME} resizeMode="contain" style={{ width: 110, height: 120 }} />
+        {mic && onMic ? <KidMicButton listening={mic === 'listening'} onPress={onMic} /> : null}
+      </View>
+      {mic && micHint ? <Text style={{ fontSize: 16, lineHeight: 24, color: kidColor.neutral900, textAlign: 'center' }}>{micHint}</Text> : null}
+    </ScrollView>
+  );
+  return (
+    <ScrollView style={fill} contentContainerStyle={[styles.talkScene, { paddingLeft: k(90), paddingRight: k(221), paddingTop: k(150), paddingBottom: k(140) }]}>
+      <View style={styles.talkLeft}>
+        {line ? (
+          <View style={[styles.talkBubble, { marginLeft: k(110), marginBottom: k(-21) }]}>
+            <SpeechBubble text={line} tail="left" />
+          </View>
+        ) : null}
+        <View style={styles.talkRow}>
+          <BuddyPose pose="curious" />
+          {/* 듣는 중 후광(248)이 생겨도 버튼 가운데가 움직이지 않게 자리를 고정한다. */}
+          <View style={[styles.micSlot, { width: slot, height: slot, marginLeft: k(-26), marginBottom: k(189) }]}>
+            {mic && onMic ? <KidMicButton listening={mic === 'listening'} onPress={onMic} /> : null}
+            {mic && micHint ? (
+              <Text style={[styles.micHint, { top: k(220), left: k(-80), right: k(-80), fontSize: k(26), lineHeight: k(39), letterSpacing: k(-0.52) }]}>
+                {micHint}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      </View>
+      <CoverCard coverUrl={coverUrl} title={title} />
+    </ScrollView>
+  );
+}
+
+/** 08·09: 큐돌이가 가운데 서서 마무리 말을 한다. 버튼이 없어서 화면을 누르면 바로 넘어간다. */
+export function ClosingScene({ line, pose, onNext, nextLabel }: { line: string; pose: Pose; onNext: () => void; nextLabel: string }) {
+  const { k } = useKidScale();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={nextLabel} onPress={onNext} style={[styles.closingScene, { paddingBottom: k(90) }]}>
+      <View style={[styles.closingBubble, { marginBottom: k(-21) }]}>
+        <SpeechBubble text={line} tail="center" />
+      </View>
+      <BuddyPose pose={pose} />
+    </Pressable>
+  );
+}
+
+/** 10번 화면 왼쪽의 작은 반짝이 두 개(시안 자리 그대로). */
+export function DoneSparkles() {
+  const { k } = useKidScale();
+  return (
+    <View style={fill} pointerEvents="none">
+      <Image source={{ uri: asset('deco-a.svg') }} style={{ position: 'absolute', left: '6.94%', top: '14.79%', width: k(13.53), height: k(13.53) }} />
+      <Image source={{ uri: asset('deco-b.svg') }} style={{ position: 'absolute', left: '0.6%', top: '50.64%', width: k(4.2734), height: k(4.2734) }} />
+    </View>
+  );
+}
+
+/** 일시정지 덮개. 이어 하기와 서재로 두 버튼만 둔다. */
+export function PauseOverlay({ children }: { children: ReactNode }) {
+  const { k } = useKidScale();
+  return (
+    <View style={[fill, styles.pause, { gap: k(32), padding: k(40) }]} accessibilityViewIsModal>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bubbleWrap: { alignSelf: 'stretch', maxWidth: '100%', minWidth: 0 },
+  bubble: { alignItems: 'center', justifyContent: 'center', backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
+  bubbleText: { width: '100%', flexShrink: 1, fontWeight: '800', color: kidColor.neutral900 },
+  textCenter: { textAlign: 'center' },
+  tailCenter: { left: 0, right: 0, alignItems: 'center' },
+  cover: { overflow: 'hidden', flexShrink: 0 },
+  coverTitle: { position: 'absolute', fontWeight: '800', color: kidColor.white, textAlign: 'center' },
+  titleScene: { flex: 1, alignItems: 'center' },
+  title: { fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' },
+  // 남는 높이만 차지하고 그림은 넘치게 둔다(줄어들면 아래 버튼이 밀린다).
+  poseSlot: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'flex-start' },
+  cta: { alignItems: 'center', zIndex: 1 },
+  guide: { fontWeight: '700', color: kidColor.neutral900, textAlign: 'center' },
+  talkScene: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  talkLeft: { flex: 1, minWidth: 0 },
+  talkBubble: { alignSelf: 'stretch', minWidth: 0, zIndex: 1 },
+  closingBubble: { alignSelf: 'center', zIndex: 1 },
+  talkRow: { flexDirection: 'row', alignItems: 'flex-end' },
+  micSlot: { alignItems: 'center', justifyContent: 'center' },
+  micHint: { position: 'absolute', fontWeight: '700', color: kidColor.neutral900, textAlign: 'center' },
+  closingScene: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+  pause: kidPauseOverlayStyle,
+});

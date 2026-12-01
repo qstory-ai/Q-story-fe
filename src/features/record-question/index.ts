@@ -7,3 +7,5 @@ export {
   type LevelFrame,
   type SilenceDecision,
 } from './model/silence-detector';
+
+export { useActivityConversation, type ActivityConversationAction } from './model/use-activity-conversation';

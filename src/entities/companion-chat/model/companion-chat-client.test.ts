@@ -28,6 +28,14 @@ const result = {
   audioDeferred: true,
 };
 
+test('활동 전용 응답 표시를 보존하고 구버전 응답과 구분한다', async () => {
+  for (const activity of ['PRE_READING', 'ROBOT']) {
+    const response = new Response(JSON.stringify({ ...result, activity }), { status: 200, headers: { 'content-type': 'application/json' } });
+    assert.equal((await readCompanionReply(response)).activity, activity);
+  }
+  assert.equal((await readCompanionReply(new Response(JSON.stringify(result)))).activity, undefined);
+});
+
 test('스트리밍 답은 답 문장 줄을 먼저 넘기고 마지막 줄을 평소 답으로 읽는다', async () => {
   const texts: string[] = [];
   const reply = await readCompanionReply(

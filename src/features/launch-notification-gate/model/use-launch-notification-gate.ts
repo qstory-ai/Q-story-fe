@@ -1,17 +1,15 @@
 import { useCallback, useState } from 'react';
 
-import {
-  submitLaunchNotification,
-  type ChildGender,
-} from '@/entities/launch-notification';
 import { trackGaEvent } from '@/entities/analytics';
 import { rememberDemoChildAge } from '@/extensions/qstory-learning/learning-session';
 import { messageForError } from '@/shared/api';
 
 import {
   canSubmitLaunchNotification,
+  discoverySourceFrom,
   launchNotificationPhone,
 } from './launch-notification-form';
+import { submitLaunchNotification, type ChildGender, } from '../api/launch-notification-api';
 
 /**
  * 데모 앞 연락처를 이미 남긴 브라우저인지. 계정이 아니라 브라우저 기준이다 - 같은 브라우저에서 로그인·로그아웃하거나
@@ -44,12 +42,16 @@ export function useLaunchNotificationGate() {
   const [phone, setPhone] = useState('');
   const [childGender, setChildGender] = useState<ChildGender | null>(null);
   const [childAge, setChildAge] = useState('');
-  const [discoverySource, setDiscoverySource] = useState('');
+  const [discoveryChoice, setDiscoveryChoice] = useState<string | null>(null);
+  const [discoveryOther, setDiscoveryOther] = useState('');
+  // 출시 소식(문자) 받기. 마케팅 수신이라 기본은 꺼 둔다.
+  const [wantsContact, setWantsContact] = useState(false);
+  const discoverySource = discoverySourceFrom(discoveryChoice, discoveryOther);
   const [error, setError] = useState<string | null>(null);
   // 어느 버튼을 눌렀는지 구분해야 그 버튼에만 로딩 스피너가 뜬다.
   const [submittingIntent, setSubmittingIntent] = useState<'contact' | 'decline' | null>(null);
 
-  // 이메일은 항상 선택, 전화번호는 "소식 받고 데모 시작"일 때만 필수다.
+  // 이메일은 항상 선택, 전화번호는 소식 받기를 켰을 때만 필수다.
   const values = { parentName, phone, childGender, childAge, discoverySource };
   const canSubmitFor = useCallback(
     (wantsContact: boolean) => canSubmitLaunchNotification(values, wantsContact),
@@ -99,8 +101,13 @@ export function useLaunchNotificationGate() {
     setChildGender,
     childAge,
     setChildAge,
+    discoveryChoice,
+    setDiscoveryChoice,
+    discoveryOther,
+    setDiscoveryOther,
     discoverySource,
-    setDiscoverySource,
+    wantsContact,
+    setWantsContact,
     error,
     submittingIntent,
     canSubmitFor,

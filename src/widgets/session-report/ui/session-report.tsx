@@ -2,14 +2,16 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { Icon, storybookTheme } from '@/shared/ui';
+import { Icon, modalBackdropStyle, modalSurfaceStyle, storybookTheme } from '@/shared/ui';
 import type { QuestionOutcome } from '@/entities/report';
 import type { PlayTurn } from '@/entities/play-session';
 import type { StoryRuntimePackage } from '@/entities/story';
 import type { ReportAnalysis, ReportFollowUp, StoryEndStatus, TeacherNote } from '@/entities/story-completion';
 
 import {
+  askedQuestionGroups,
   childReplyPairs,
+  childTalkLine,
   classSceneRows,
   evidenceTurns,
   groupExchanges,
@@ -44,10 +46,12 @@ export type SessionReportData = {
   outcomes: QuestionOutcome[];
   analysis?: ReportAnalysis | null;
   teacherNote?: TeacherNote | null;
+  /** 이야기 진행 시간(초) - "아이가 말한 횟수와 시간" 줄에서 스크린 시간과 나란히 보여 준다(Q-58). 없으면 그 부분만 뺀다. */
+  durationSeconds?: number | null;
 };
 
 /**
- * home: 아이 한 명의 기록(가정·개별 수업) - ①~⑤.
+ * home: 아이 한 명의 기록(가정·개별 수업) - 오늘 한 줄·물은 것·달라진 점부터 대화 전체까지(보고서 개편 v1).
  * teacher: 반·개별 수업을 선생님(기관 관리자)이 볼 때 - 장면별 수업 기록·교사 메모·다음 행동.
  * class-parent: 반 수업을 부모가 볼 때 - 어느 아이 말인지 모르니 아이 말 없이 진행된 이야기와 대화 거리만.
  */
@@ -68,7 +72,7 @@ function formatDate(value: string | null | undefined) {
 }
 
 /**
- * Q-39 리포트 - 당시 장면 → 실제로 주고받은 말 → 관심과 생각 → 이어갈 대화. 그림·아이 말·그레텔 답·실행
+ * Q-39 리포트(보고서 개편 v1 순서) - 오늘 한 줄 → 아이가 물은 것 → 지난번과 달라진 점 → 관심과 생각 → 이어갈 대화 → 대화 전체. 그림·아이 말·큐돌이 답·실행
  * 결과는 저장값을 그대로 쓰고, 분석이 아직이거나 실패해도 기본 기록은 먼저 보여 준다.
  */
 export function SessionReport({
@@ -118,17 +122,21 @@ export function SessionReport({
           <Text style={sr.body}>
             {[formatDate(data.completedAt), data.className, title, range].filter(Boolean).join(' · ')}
           </Text>
+          {(() => {
+            const line = childTalkLine(data.turns, data.durationSeconds, data.sessionKind === 'CLASS' ? 'class' : 'child');
+            return line ? <Text style={sr.muted}>{line}</Text> : null;
+          })()}
         </Section>
         <Section
           title="수업 내용"
           description={
             data.sessionKind === 'CLASS'
-              ? '앱에 전달한 말과 그레텔의 답을 주고받은 순서대로, 그 뒤 이야기가 어떻게 이어졌는지와 함께 보여 줘요. 반 수업에서는 누가 말했는지 앱이 알 수 없어 아이별로 나누지 않아요.'
+              ? '앱에 전달한 말과 큐돌이의 답을 주고받은 순서대로, 그 뒤 이야기가 어떻게 이어졌는지와 함께 보여 줘요. 반 수업에서는 누가 말했는지 앱이 알 수 없어 아이별로 나누지 않아요.'
               : '이 아이와 한 개별 수업에서 주고받은 말을 순서대로, 그 뒤 이야기가 어떻게 이어졌는지와 함께 보여 줘요.'
           }
         >
           {rows.length === 0 ? (
-            <Text style={sr.empty}>이번 수업에서는 질문 초대에 답하거나 그레텔과 이야기한 기록이 없어요.</Text>
+            <Text style={sr.empty}>이번 수업에서는 질문 초대에 답하거나 큐돌이와 이야기한 기록이 없어요.</Text>
           ) : (
             <ClassTable
               rows={rows}
@@ -187,68 +195,56 @@ export function SessionReport({
   const exchanges = groupExchanges(storyPackage, data.turns);
   const openExchange = exchanges.find((exchange) => exchange.sceneId === openSceneId) ?? null;
   const spoke = hasChildLines(data.turns);
+  const talkLine = childTalkLine(data.turns, data.durationSeconds);
+  // 보고서 개편 v1 - 분석이 끝났고 새 필드가 있을 때만. 옛 분석·데모 잠금이면 아래 칸들은 그리지 않는다.
+  const ready = data.analysis?.status === 'READY' && !lockedAnalysisSlot;
+  const personal = ready ? (data.analysis?.personal ?? null) : null;
+  const asked = ready ? askedQuestionGroups(data.turns, data.analysis?.questions) : [];
   return (
     <View style={sr.stack}>
-      <Section title="① 오늘 읽은 이야기">
+      <Section title="오늘 읽은 이야기">
         <Text style={sr.body}>
           {[data.childName, title, formatDate(data.completedAt), range].filter(Boolean).join(' · ')}
         </Text>
+        {/* 스크린 시간이 아니라 "말한 시간"이 보이게 - 점수·등급은 쓰지 않는다(Q-58). */}
+        {talkLine ? <Text style={sr.muted}>{talkLine}</Text> : null}
+        {personal?.todayLine ? <Text style={sr.lead}>{personal.todayLine}</Text> : null}
       </Section>
 
-      <Section title="② 아이가 남긴 말" description="아이가 한 말과 그레텔의 답을 그대로 담았어요. 장면을 누르면 그 장면에서 나눈 대화 전체를 크게 볼 수 있어요. 말로 한 것은 앱이 받아 적은 문장이에요.">
-        {exchanges.length === 0 ? (
-          <Text style={sr.empty}>이번 회차에는 아이가 남긴 말이 없어요.</Text>
-        ) : (
-          <View style={[sr.sceneGrid, isWide && sr.sceneGridWide]}>
-            {exchanges.map((exchange) => (
-              <SceneTalkCard
-                key={exchange.sceneId}
-                storyPackage={storyPackage}
-                exchange={exchange}
-                isWide={isWide}
-                onOpen={() => {
-                  onAction?.('expand_dialogue');
-                  setOpenSceneId(exchange.sceneId);
-                }}
-              />
-            ))}
-          </View>
-        )}
-        {openExchange ? (
-          <SceneDialogueSheet storyPackage={storyPackage} exchange={openExchange} onClose={closeSheet} />
-        ) : null}
-      </Section>
-
-      {changes.length > 0 && (
-        <Section title="③ 아이가 바꾼 이야기">
-          {changes.map((change) => (
-            <View key={change.familyId} style={[sr.change, isWide && sr.changeWide]}>
-              {change.resultVisualId ? (
-                <Image
-                  source={storyPackage.illustrationForAssetId(change.resultVisualId)}
-                  style={[sr.thumb, isWide && sr.thumbWide]}
-                  resizeMode="cover"
-                  accessibilityLabel={change.meaning}
-                />
-              ) : null}
-              <View style={sr.changeText}>
-                <View style={sr.tagRow}>
-                  <Text style={sr.strong}>{change.meaning}</Text>
-                  {change.viaSuggestion && <Tag label="예시 보고 고름" />}
+      {asked.length > 0 ? (
+        <Section title="오늘 아이가 물은 것" description="아이가 던진 질문을 종류별로 모았어요. 이유나 앞일을 물은 질문에는 표시를 달았어요.">
+          {asked.map((group) => (
+            <View key={group.category} style={sr.askedGroup}>
+              <Text style={sr.askedLabel}>{group.label}</Text>
+              {group.items.map((item) => (
+                <View key={item.seq} style={[sr.line, sr.childLine]}>
+                  <Text style={sr.lineText}>{item.text}</Text>
+                  {item.depthLabel || item.followUp ? (
+                    <View style={sr.tagRow}>
+                      {item.depthLabel ? <Tag label={item.depthLabel} /> : null}
+                      {item.followUp ? <Tag label="이어서 물음" /> : null}
+                    </View>
+                  ) : null}
                 </View>
-                {change.summary ? <Text style={sr.body}>{change.summary}</Text> : null}
-                <Text style={sr.muted}>
-                  {change.viaSuggestion
-                    ? `그레텔의 도움 예시 "${change.suggestionLabel ?? change.meaning}"를 보고 고른 방법이에요. 아이 스스로 낸 생각과 구분해 표시해요.`
-                    : '아이가 말한 방법을 그레텔이 확인하고 실행했어요.'}
-                </Text>
-              </View>
+              ))}
             </View>
           ))}
         </Section>
-      )}
+      ) : null}
 
-      <Section title="④ 이번에 드러난 관심과 생각">
+      {personal?.changeLine ? (
+        <Section title="지난번과 달라진 점">
+          <Text style={sr.body}>{personal.changeLine}</Text>
+        </Section>
+      ) : null}
+
+      {personal?.interestLine ? (
+        <Section title="관심이 머문 곳">
+          <Text style={sr.body}>{personal.interestLine}</Text>
+        </Section>
+      ) : null}
+
+      <Section title="이번에 드러난 관심과 생각">
         {lockedAnalysisSlot && spoke ? (
           lockedAnalysisSlot
         ) : !spoke ? (
@@ -273,7 +269,14 @@ export function SessionReport({
         )}
       </Section>
 
-      <Section title="⑤ 함께 이야기할 카드" description="질문을 순서대로 다 묻기보다, 아이 반응에 맞춰 골라 써 보세요.">
+      {personal?.tonightQuestion && !lockedAnalysisSlot ? (
+        <Section title="오늘 밤 이어갈 질문" description="아이가 오늘 직접 물은 것에서 골랐어요.">
+          <Text style={sr.muted}>아이가 물은 말 “{personal.tonightQuestion.childQuestion}”</Text>
+          <SayLine label="이렇게 다시 물어봐 주세요" text={personal.tonightQuestion.text} tone="lead" />
+        </Section>
+      ) : null}
+
+      <Section title="함께 이야기할 카드" description="질문을 순서대로 다 묻기보다, 아이 반응에 맞춰 골라 써 보세요.">
         {lockedAnalysisSlot ? (
           <Text style={sr.empty}>아이 반응에 맞춘 대화 카드도 로그인하면 함께 만들어져요.</Text>
         ) : (
@@ -285,6 +288,59 @@ export function SessionReport({
           </>
         )}
       </Section>
+      {changes.length > 0 && (
+        <Section title="아이가 바꾼 이야기">
+          {changes.map((change) => (
+            <View key={change.familyId} style={[sr.change, isWide && sr.changeWide]}>
+              {change.resultVisualId ? (
+                <Image
+                  source={storyPackage.illustrationForAssetId(change.resultVisualId)}
+                  style={[sr.thumb, isWide && sr.thumbWide]}
+                  resizeMode="cover"
+                  accessibilityLabel={change.meaning}
+                />
+              ) : null}
+              <View style={sr.changeText}>
+                <View style={sr.tagRow}>
+                  <Text style={sr.strong}>{change.meaning}</Text>
+                  {change.viaSuggestion && <Tag label="예시 보고 고름" />}
+                </View>
+                {change.summary ? <Text style={sr.body}>{change.summary}</Text> : null}
+                <Text style={sr.muted}>
+                  {change.viaSuggestion
+                    ? `큐돌이의 도움 예시 "${change.suggestionLabel ?? change.meaning}"를 보고 고른 방법이에요. 아이 스스로 낸 생각과 구분해 표시해요.`
+                    : '아이가 말한 방법을 큐돌이가 확인하고 실행했어요.'}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </Section>
+      )}
+
+      <Section title="대화 전체" description="아이가 한 말과 큐돌이의 답을 그대로 담았어요. 장면을 누르면 그 장면에서 나눈 대화 전체를 크게 볼 수 있어요. 말로 한 것은 앱이 받아 적은 문장이에요.">
+        {exchanges.length === 0 ? (
+          <Text style={sr.empty}>이번 회차에는 아이가 남긴 말이 없어요.</Text>
+        ) : (
+          <View style={[sr.sceneGrid, isWide && sr.sceneGridWide]}>
+            {exchanges.map((exchange) => (
+              <SceneTalkCard
+                key={exchange.sceneId}
+                storyPackage={storyPackage}
+                exchange={exchange}
+                isWide={isWide}
+                onOpen={() => {
+                  onAction?.('expand_dialogue');
+                  setOpenSceneId(exchange.sceneId);
+                }}
+              />
+            ))}
+          </View>
+        )}
+        {openExchange ? (
+          <SceneDialogueSheet storyPackage={storyPackage} exchange={openExchange} onClose={closeSheet} />
+        ) : null}
+      </Section>
+
       {readAgainSlot}
     </View>
   );
@@ -360,7 +416,7 @@ function ClassTable({
   );
 }
 
-/** 표 안 대화 한 줄 - 아이 말·그레텔 말은 이름 붙은 띠, 시도 장면 서술은 이름 없이 기울인 흐린 글씨. */
+/** 표 안 대화 한 줄 - 아이 말·큐돌이 말은 이름 붙은 띠, 시도 장면 서술은 이름 없이 기울인 흐린 글씨. */
 function ClassLineView({ line, childLabel }: { line: ClassLine; childLabel: string }) {
   if (line.who === 'NARRATION') {
     return <Text style={sr.tableNarration}>{line.text}</Text>;
@@ -368,7 +424,7 @@ function ClassLineView({ line, childLabel }: { line: ClassLine; childLabel: stri
   const isChild = line.who === 'CHILD';
   return (
     <View style={[sr.tableLine, isChild ? sr.childLine : sr.characterLine]}>
-      <Text style={[sr.who, isChild ? sr.childWho : sr.characterWho]}>{isChild ? childLabel : '그레텔'}</Text>
+      <Text style={[sr.who, isChild ? sr.childWho : sr.characterWho]}>{isChild ? childLabel : '큐돌이'}</Text>
       <Text style={sr.tableLineText}>{line.text}</Text>
     </View>
   );
@@ -390,15 +446,15 @@ function systemLineText(turn: PlayTurn) {
 
 function speakerLabel(turn: PlayTurn) {
   if (turn.role === 'CHILD') return '아이';
-  if (turn.helpStep && turn.fixed) return `그레텔 · 도움 ${turn.helpStep}단계`;
-  if (turn.fixed) return '그레텔 · 준비된 말';
-  if (turn.replyKind === 'ATTEMPT_SCENE') return turn.characterSpeakerId?.endsWith('NARRATOR') ? '이야기 장면' : '그레텔 · 장면';
-  if (turn.replyKind === 'TRY_FAIL' || turn.replyKind === 'ATTEMPT_END') return '그레텔 · 시도 장면';
-  return '그레텔';
+  if (turn.helpStep && turn.fixed) return `큐돌이 · 도움 ${turn.helpStep}단계`;
+  if (turn.fixed) return '큐돌이 · 준비된 말';
+  if (turn.replyKind === 'ATTEMPT_SCENE') return turn.characterSpeakerId?.endsWith('NARRATOR') ? '이야기 장면' : '큐돌이 · 장면';
+  if (turn.replyKind === 'TRY_FAIL' || turn.replyKind === 'ATTEMPT_END') return '큐돌이 · 시도 장면';
+  return '큐돌이';
 }
 
 /**
- * 대화 한 줄 - 말한 사람 이름을 줄 위에 두고, 아이 말은 따뜻한 색·그레텔 말은 푸른 색 띠로 구분한다.
+ * 대화 한 줄 - 말한 사람 이름을 줄 위에 두고, 아이 말은 따뜻한 색·큐돌이 말은 푸른 색 띠로 구분한다.
  * 말풍선 좌우 정렬 대신 한쪽 정렬로 둬서 긴 대화도 위에서 아래로 끊김 없이 읽힌다.
  */
 function DialogueLine({ turn, large }: { turn: PlayTurn; large?: boolean }) {
@@ -428,7 +484,7 @@ function DialogueLine({ turn, large }: { turn: PlayTurn; large?: boolean }) {
 const CARD_PAIR_LIMIT = 2;
 
 /**
- * "아이가 남긴 말"의 장면 하나 - 삽화와 화 제목, 아이 말과 그레텔의 바로 다음 답만 짧게 보여 주고,
+ * "아이가 남긴 말"의 장면 하나 - 삽화와 화 제목, 아이 말과 큐돌이의 바로 다음 답만 짧게 보여 주고,
  * 카드를 누르면 그 장면 대화 전체를 큰 글씨로 연다.
  */
 function SceneTalkCard({
@@ -487,7 +543,7 @@ function SceneTalkCard({
 }
 
 /**
- * 장면 대화 전체를 크게 - 그레텔이 먼저 건넨 말부터 이야기로 돌아갈 때까지 순서대로. 바깥을 누르거나
+ * 장면 대화 전체를 크게 - 큐돌이가 먼저 건넨 말부터 이야기로 돌아갈 때까지 순서대로. 바깥을 누르거나
  * Esc·닫기 버튼으로 닫는다(읽기 전용 화면이라 실수로 닫혀도 잃는 것이 없다).
  */
 function SceneDialogueSheet({
@@ -745,7 +801,7 @@ function ProgressedStory({
         const text = change
           ? (change.summary ?? change.meaning)
           : talked
-            ? '그레텔과 이야기를 나눈 뒤 이야기가 이어졌어요.'
+            ? '큐돌이와 이야기를 나눈 뒤 이야기가 이어졌어요.'
             : '이 장면은 원래 이야기대로 이어졌어요.';
         return (
           <View key={anchor.id} style={[sr.change, isWide && sr.changeWide]}>
@@ -809,6 +865,9 @@ const LEAD_BORDER = storybookTheme.color.accentSoftBorder;
 // 보호자가 태블릿으로 읽는 화면 - 본문 16px·줄간격 26px을 기준으로 두고, 보조 글도 14px 밑으로 내리지 않는다.
 const sr = StyleSheet.create({
   stack: { gap: 18 },
+  lead: { color: storybookTheme.color.onCardTitle, fontSize: 17, lineHeight: 26, fontWeight: storybookTheme.type.weight.semibold },
+  askedGroup: { gap: 8 },
+  askedLabel: { color: storybookTheme.color.onCardMuted, fontSize: storybookTheme.type.sm, lineHeight: 20, fontWeight: storybookTheme.type.weight.bold },
   panelNarrow: { padding: 20, borderRadius: 22 },
   sectionBody: { gap: 16, marginTop: 6 },
   body: { color: storybookTheme.color.onCardBody, fontSize: storybookTheme.type.md, lineHeight: 26 },
@@ -873,7 +932,7 @@ const sr = StyleSheet.create({
     top: 0,
     bottom: 0,
     zIndex: storybookTheme.zIndex.overlay,
-    backgroundColor: storybookTheme.color.scrim,
+    ...modalBackdropStyle,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
@@ -883,10 +942,8 @@ const sr = StyleSheet.create({
     width: '100%',
     maxWidth: 760,
     maxHeight: '90%',
-    borderRadius: 24,
-    backgroundColor: storybookTheme.color.surfaceWhite,
+    ...modalSurfaceStyle,
     overflow: 'hidden',
-    ...storybookTheme.elevation.modal,
   },
   sheetNarrow: { maxHeight: '92%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   sheetHeader: {

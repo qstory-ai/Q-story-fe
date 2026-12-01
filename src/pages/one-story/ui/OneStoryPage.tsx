@@ -19,7 +19,8 @@ import { DialoguePanel } from './dialogue-panel';
 import { HomeMenuModal } from './modals/home-menu-modal';
 import { IllustrationBackdrop } from './illustration-backdrop';
 import { ResumeModal } from './modals/resume-modal';
-import { PlaybackDock } from './playback-dock';
+import { PlayerCaption, PlayerChrome } from './player-chrome';
+import { QuestionInviteSpace } from './question-invite-space';
 import { ReaderCard } from './reader-card/reader-card';
 import { SceneProgressBar } from './scene-progress-bar';
 import { styles } from './styles';
@@ -31,6 +32,8 @@ export function OneStoryPage({
   lessonId,
   entry,
   utContext,
+  kiosk,
+  startSceneId,
 }: {
   storyPackage: StoryRuntimePackage;
   /** 선생님이 자신이 등록한 학생과 진행하는 세션일 때만 넘긴다(StoryPlayerRoute 참고). */
@@ -41,31 +44,32 @@ export function OneStoryPage({
   entry?: 'resume' | 'start';
   /** Q-40 UT - 회차를 시작한 곳과 진행 형태(StoryPlayerRoute가 주소에서 정한다). */
   utContext?: { entrySource?: PlayEntrySource; playSetting?: PlaySetting };
+  /** 체험 모드에서 아이가 이름을 눌러 시작한 재생 - use-one-story-runtime의 kiosk 참고. */
+  kiosk?: { childName: string; exitPath: string };
+  /** 책 상세에서 고른 장(장면 id) - use-one-story-runtime의 startSceneId 참고. */
+  startSceneId?: string;
 }) {
   // conversationId는 회차 하나 = 하나. runtime의 완주 저장·대화 기록과 chat의 대화 요청이 같은 id를
   // 공유해야 서버가 companion_chat_turn 태그와 대화 줄을 story_completion에 붙일 수 있다. 처음 값만 여기서
   // 만들고, 처음부터 다시 읽기·이어서 읽기로 바뀌는 지금 회차 id는 runtime.sessionId가 갖는다(Q-39).
   const [companionConversationId] = useState(() => crypto.randomUUID());
-  const runtime = useOneStoryRuntime(storyPackage, tutorStudentId, companionConversationId, lessonId, entry, utContext);
+  const runtime = useOneStoryRuntime(storyPackage, tutorStudentId, companionConversationId, lessonId, entry, utContext, kiosk, startSceneId);
   const {
     isWide,
     isShort,
     isNarrow,
     isCompact,
     isPlaybackDockState,
-    showPlaybackDock,
     isParentReport,
     scene,
     illustration,
   } = runtime;
   const { chaptersOpen, setChaptersOpen } = runtime;
-  const dialogue = useDialogue({
-    runtime,
-    conversationId: runtime.sessionId,
-    tutorStudentId,
-    lessonId,
-    paused: runtime.homeMenuVisible || chaptersOpen,
-  });
+  // 홈 버튼 메뉴(player-chrome) - 여는 동안은 대화 음성도 멈춘다.
+  const [playerMenuOpen, setPlayerMenuOpen] = useState(false);
+  const dialogue = useDialogue({ runtime, paused: runtime.homeMenuVisible || chaptersOpen || playerMenuOpen });
+  // 이야기 중(시작 전·리포트 제외)에는 피그마 플레이어 틀을 쓴다. 시작 화면과 리포트는 예전 상단 바를 그대로 둔다.
+  const inStory = runtime.runtimeState.status !== 'idle' && !isParentReport;
   const closeChapters = useCallback(() => setChaptersOpen(false), [setChaptersOpen]);
   // 글씨 크기(lib/reader-text-scale) - 반 수업은 "크게"로 시작한다. 상단 [글씨] 버튼이 돌아가며 바꾼다.
   const isClassLesson = runtime.isClassLesson;
@@ -89,7 +93,8 @@ export function OneStoryPage({
             illustration={illustration}
             attempt={runtime.attemptBackdrop}
             // 대화 패널이 아래를 덮는 동안 그림을 패널 위 영역에 맞추고 여백은 흐린 그림으로 채운다.
-            fitted={dialogue.open && !runtime.homeMenuVisible && !chaptersOpen}
+            // 대화창이 그림 위에 뜨므로 그림은 늘 화면을 채운다.
+            fitted={false}
             fitBottomInset={panelHeight}
             hidden={isParentReport}
             accessibilityLabel={`${scene?.title ?? runtime.storyPackage.manifest.title} 삽화`}
@@ -97,20 +102,26 @@ export function OneStoryPage({
           <View
             style={[
               styles.imageShade,
+              // 읽는 동안은 그림을 어둡게 덮지 않는다(흰 자막 카드가 글씨를 받친다).
+              inStory && isPlaybackDockState && styles.imageShadeNone,
               isParentReport && styles.reportPageBackground,
             ]}
           />
 
           {/* onOpenChapters를 항상 넘겨도 된다 - TopBar 자신이 이미 같은 조건(idle 아님 && 리포트
               아님)으로 다른 버튼들과 함께 보임/숨김을 판단한다. */}
-          <TopBar
-            runtime={runtime}
-            dialogue={dialogue}
-            onOpenChapters={() => setChaptersOpen(true)}
-            textScaleKey={textScaleKey}
-            onCycleTextScale={cycleTextScale}
-          />
-          <SceneProgressBar runtime={runtime} />
+          {!inStory && (
+            <>
+              <TopBar
+                runtime={runtime}
+                dialogue={dialogue}
+                onOpenChapters={() => setChaptersOpen(true)}
+                textScaleKey={textScaleKey}
+                onCycleTextScale={cycleTextScale}
+              />
+              <SceneProgressBar runtime={runtime} />
+            </>
+          )}
 
           <ScrollView
             contentContainerStyle={[
@@ -119,7 +130,6 @@ export function OneStoryPage({
               isShort && styles.scrollContentShort,
               isPlaybackDockState && styles.scrollContentPlayback,
               isNarrow && !isParentReport && styles.scrollContentNarrow,
-              showPlaybackDock && styles.scrollContentNarrowPlayback,
               !isPlaybackDockState && styles.scrollContentCentered,
               isShort && !isPlaybackDockState && styles.scrollContentShortCentered,
               isCompact && !isPlaybackDockState && !isParentReport && styles.scrollContentCompact,
@@ -141,7 +151,18 @@ export function OneStoryPage({
             {!dialogue.open && <ReaderCard runtime={runtime} dialogue={dialogue} />}
           </ScrollView>
 
-          {!dialogue.open && <PlaybackDock runtime={runtime} />}
+          {inStory && !dialogue.open && <PlayerCaption runtime={runtime} dialogue={dialogue} />}
+          {inStory && <QuestionInviteSpace runtime={runtime} dialogue={dialogue} />}
+          {inStory && (
+            <PlayerChrome
+              runtime={runtime}
+              menuOpen={playerMenuOpen}
+              onMenuOpenChange={setPlayerMenuOpen}
+              onOpenChapters={() => void runtime.openStoryChapters()}
+              // 대화창·질문 카드가 떠 있는 동안은 상단 바가 어두운 바탕 뒤에 그림처럼 남는다.
+              inert={dialogue.open || runtime.isQuestionInvitePlayback || runtime.runtimeState.status === 'awaiting-question'}
+            />
+          )}
           <DialoguePanel
             dialogue={dialogue}
             hidden={runtime.homeMenuVisible || chaptersOpen}

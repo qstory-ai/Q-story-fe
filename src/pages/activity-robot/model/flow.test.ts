@@ -1,0 +1,90 @@
+// @ts-nocheck -- Node test runner.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { activityPath, blueprintRows, canSpeak, createRobotState, isNoteComplete, noteItems, robotAnswers, robotHistory, robotPayload, robotReducer } from './flow';
+import { robotDesigner, certificateFields } from './script';
+import { fitsStoryActivityPayload } from '@/entities/story-activity';
+const run = (actions, from = createRobotState()) => actions.reduce(robotReducer, from);
+const say = text => [{ type: 'type' }, { type: 'edit', text }, { type: 'submit' }, { type: 'reply', text: '네 생각을 들었어.' }];
+const complete = () => run([{ type: 'start' }, ...say('네모 머리에 초록 날개'), { type: 'nextQuestion' }, ...say('꽃에 물을 줘'), { type: 'nextQuestion' }, ...say('꽃이 목말라 보여서'), { type: 'nextQuestion' }]);
+test('entry selection preserves the lesson context', () => {
+  const picked = run([{ type: 'select', id: 'author' }], createRobotState('pick'));
+  assert.equal(picked.selected, 'author');
+  assert.equal(activityPath('SLEEP', 'author', '?lessonId=l'), '/stories/SLEEP/activities/author?lessonId=l');
+});
+test('recording and recognition never manufacture an answer or advance before confirmation and reply', () => {
+  let state = run([{ type: 'start' }, { type: 'request-mic' }, { type: 'listening' }, { type: 'transcribing' }, { type: 'transcribed', text: ' 네모 머리 ' }]);
+  assert.equal(state.stage, 'heard'); assert.equal(state.draft, '네모 머리'); assert.deepEqual(robotAnswers(state), ['', '', '']);
+  state = robotReducer(state, { type: 'submit' });
+  assert.equal(state.stage, 'thinking'); assert.equal(isNoteComplete(state), false);
+  state = robotReducer(state, { type: 'reply', text: '네모 모양 머리구나!' });
+  assert.equal(robotAnswers(state)[0], '네모 머리'); assert.equal(state.turns[0].inputMode, 'VOICE');
+});
+test('failed requests retain the confirmed text and accept only one retry reply', () => {
+  let state = run([{ type: 'start' }, ...say('팔이 여섯 개').slice(0, 3), { type: 'failure', text: '잠시 뒤 다시 보내 줘' }]);
+  assert.equal(state.draft, '팔이 여섯 개'); assert.equal(state.turns.length, 0);
+  state = run([{ type: 'submit' }, { type: 'reply', text: '여섯 팔을 생각했구나!' }, { type: 'reply', text: '중복' }], state);
+  assert.equal(state.turns.length, 1);
+});
+test('pause and note cancellation ignore late recognition and model replies', () => {
+  const pending = run([{ type: 'start' }, ...say('달 모양').slice(0, 3)]);
+  for (const actions of [[{ type: 'pause' }, { type: 'resume' }], [{ type: 'openNote' }, { type: 'closeNote' }]]) {
+    const state = run([...actions, { type: 'reply', text: '취소된 답' }], pending);
+    assert.equal(state.turns.length, 0); assert.equal(state.draft, '달 모양');
+  }
+  const stopped = run([{ type: 'start' }, { type: 'request-mic' }, { type: 'listening' }, { type: 'pause' }, { type: 'resume' }, { type: 'transcribed', text: '늦은 말' }]);
+  assert.equal(stopped.stage, 'ask'); assert.equal(stopped.draft, '');
+});
+test('notes, worksheet and saved payload use actual answers for all three topics', () => {
+  const state = complete(); assert.equal(state.stage, 'review'); assert.equal(isNoteComplete(state), true);
+  assert.deepEqual(blueprintRows(state).map(row => row.status), ['done', 'done', 'done']);
+  const payload = robotPayload(state, '민서 박사');
+  assert.equal(payload.scripted, false); assert.equal(payload.robotName, '민서 박사의 로봇');
+  assert.deepEqual(payload.answers.map(item => item.answer), ['네모 머리에 초록 날개', '꽃에 물을 줘', '꽃이 목말라 보여서']);
+  assert.equal(run([{ type: 'build' }, { type: 'sheetDone' }, { type: 'keep' }, { type: 'receive' }], state).stage, 'done');
+});
+test('more speech and corrections update only the selected topic', () => {
+  let state = complete();
+  state = run([{ type: 'editQuestion', question: 0 }, ...say('세모 머리'), { type: 'nextQuestion' }], state);
+  assert.equal(state.stage, 'review'); assert.deepEqual(robotAnswers(state), ['세모 머리', '꽃에 물을 줘', '꽃이 목말라 보여서']);
+  state = run([{ type: 'editQuestion', question: 0 }, ...say('별 모양'), ...say('파란색')], state);
+  assert.equal(robotAnswers(state)[0], '별 모양\n파란색');
+  assert.ok(robotHistory(state).some(turn => turn.text === '별 모양'));
+});
+test('help, safety redirects and closing phrases are not saved as robot designs', () => {
+  for (const signal of [{ asksForHelp: true }, { wantsToEnd: true }, { redirected: true }]) {
+    const state = run([{ type: 'start' }, ...say('도와줘').slice(0, 3), { type: 'reply', text: '함께 생각해 보자.', ...signal }]);
+    assert.deepEqual(robotAnswers(state), ['', '', '']); assert.equal(isNoteComplete(state), false);
+    assert.equal(robotReducer({ ...state, stage: 'review' }, { type: 'build' }).stage, 'review');
+  }
+});
+test('bounded input, topic turns, history and payload remain within server limits', () => {
+  let state = run([{ type: 'start' }]);
+  for (let topic = 0; topic < 3; topic++) {
+    state = { ...state, stage: 'ask', question: topic };
+    for (let turn = 0; turn < 3; turn++) state = run(say('한'.repeat(500)), state);
+    assert.equal(canSpeak(state), false);
+  }
+  assert.equal(state.turns[0].child.length, 240);
+  assert.ok(robotHistory(state).length <= 12); assert.equal(fitsStoryActivityPayload(robotPayload(state, '민서 박사')), true);
+  assert.equal(noteItems(state).length, 3);
+});
+test('all designer labels follow the child or group and never invent a name', () => {
+  assert.equal(robotDesigner(' 민서 '), '민서 박사'); assert.equal(robotDesigner('민서', true), '우리'); assert.equal(robotDesigner(null), '나');
+  assert.equal(certificateFields('하늘 박사')[0].value, '하늘 박사');
+});
+
+test('a child can create from one complete idea without filling every topic', () => {
+  const state = run([{ type: 'start' }, { type: 'question', text: '어떤 로봇 친구를 상상했어?' }, ...say('파란 팔로 장난감을 꺼내 줘. 내가 작아서 그래.'), { type: 'stop' }, { type: 'build' }]);
+  assert.equal(state.stage, 'sheet');
+  assert.equal(robotAnswers(state)[0], '파란 팔로 장난감을 꺼내 줘. 내가 작아서 그래.');
+  assert.equal(robotAnswers(state)[1], '');
+});
+test('next topic clears the old live question and records only what was shown', () => {
+  const state = run([{ type: 'start' }, { type: 'question', text: '무슨 모양이 떠올라?' }, ...say('별 모양'), { type: 'nextQuestion' }]);
+  assert.equal(state.prompt, ''); assert.equal(state.promptRound, 1);
+  const next = robotReducer(state, { type: 'question', text: '별 모양 친구와 무엇을 할까?' });
+  assert.equal(robotHistory(next).at(-1).text, '별 모양 친구와 무엇을 할까?');
+  const typing = robotReducer(next, { type: 'type' });
+  assert.equal(robotReducer(typing, { type: 'question', text: '늦은 질문' }).prompt, next.prompt);
+});

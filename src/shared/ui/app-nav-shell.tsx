@@ -109,13 +109,16 @@ export function AppNavShell({ items, onBack, tone = 'console', children }: AppNa
           <View
             style={[styles.sidebar, !sidebarOpen && styles.sidebarClosed]}
             nativeID="app-nav-sidebar"
+            aria-hidden={!sidebarOpen}
+            pointerEvents={sidebarOpen ? 'auto' : 'none'}
           >
             {items.map((item) => (
               <Pressable
                 key={item.key}
                 accessibilityRole="link"
                 accessibilityLabel={item.label}
-                aria-selected={item.active}
+                tabIndex={sidebarOpen ? 0 : -1}
+                aria-current={item.active ? 'page' : undefined}
                 onPress={item.onPress}
                 style={({ pressed }) => [
                   styles.sidebarItem,
@@ -173,7 +176,7 @@ export function AppNavShell({ items, onBack, tone = 'console', children }: AppNa
               key={item.key}
               accessibilityRole="link"
               accessibilityLabel={item.label}
-              aria-selected={item.active}
+              aria-current={item.active ? 'page' : undefined}
               onPress={item.onPress}
               style={styles.bottomBarItem}
             >
@@ -214,7 +217,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    minHeight: 36,
+    minHeight: 44,
     paddingLeft: 10,
     paddingRight: 14,
     borderRadius: 18,
@@ -230,9 +233,9 @@ const styles = StyleSheet.create({
   sidebarToggle: {
     position: 'fixed' as 'absolute',
     top: 16,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: storybookTheme.color.contentSurface,

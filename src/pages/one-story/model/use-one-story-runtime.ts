@@ -1,39 +1,34 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 
 import { openExternalUrl, playResponseAudio, primeResponseAudio } from '@/shared/lib';
-import type { ResponseAudio } from '@/shared/lib';
 
 import {
   createInitialRuntimeState,
+  jumpToClip as jumpToClipTransition,
   jumpToScene as jumpToSceneTransition,
   transitionStoryRuntime,
-  type QuestionInputMode,
   type QuestionAnchorId,
   type RouteOption,
   type RoutePlan,
   type SceneId,
+  type StoryManifest,
   type StoryRuntimeEvent,
   type StoryRuntimeState,
 } from '@/entities/story-runtime';
-import { buildExitDiagnostics, sanitizeQuestionText, clearLocalStoryProgress, loadLocalStoryProgress, resumableProgressFor, saveLocalStoryProgress, createVoiceResearchConsent, getVoiceResearchAccountConsent, storeVoiceResearchSample, reportClientError, trackBetaEvent, getBetaSessionId, setInteractionPlaySessionId, setInteractionPlayerPhase, currentClientDiagnostics, viewportClassForWidth, type BetaEventName, type LocalStoryProgress, type VoiceResearchConsent } from '@/entities/analytics';
-import { buildParentReport, hasExperiencedStoryAgency, addQuestionAttempt, endQuestionAttempt, upsertQuestionOutcome, type CompanionChatSummary, type QuestionOutcome } from '@/entities/report';
+import { buildExitDiagnostics, clearLocalStoryProgress, loadLocalStoryProgress, resumableProgressFor, saveLocalStoryProgress, reportClientError, trackBetaEvent, getBetaSessionId, setInteractionPlaySessionId, setInteractionPlayerPhase, currentClientDiagnostics, viewportClassForWidth, type BetaEventName, type LocalStoryProgress } from '@/entities/analytics';
+import { buildParentReport, addQuestionAttempt, endQuestionAttempt, upsertQuestionOutcome, type CompanionChatSummary, type QuestionOutcome } from '@/entities/report';
 import {
   audioReadyWithin,
   personalizeStoryText,
 } from '@/entities/narration';
-import {
-  createConfiguredSpeechPipeline,
-  type TranscriptionSuccess,
-  STT_UNAVAILABLE_CHILD_COPY,
-  isSttUnavailableCode,
-} from '@/entities/speech-pipeline';
 import { narrationUtteranceSlug, type StoryRuntimePackage } from '@/entities/story';
 import { useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { recordStoryCompletion } from '@/entities/story-completion';
+import { readingProgressReport, readingProgressSyncChildId, useReadingProgressSync } from '@/entities/reading-progress';
 import {
   TurnRecorder,
   appendPlaySessionTurns,
@@ -47,22 +42,21 @@ import {
 import {
   useStoryNarration,
   preloadFixedNarration,
+  getQuestionNarration,
+  preloadQuestionNarration,
 } from '@/features/narrate-story';
-import {
-  LISTEN_NOW_COPY,
-  NO_SPEECH_REPROMPT_COPY,
-  primeRecorderAudio,
-  useAudioRecorderAdapter,
-  useSpeechAutoStop,
-  type RecordingResult,
-} from '@/features/record-question';
-import { getQuestionNarration, preloadQuestionNarration, getResponseNarration, prefetchResponseNarration, createChoicePrefetcher } from '@/features/route-question';
+import { primeRecorderAudio, useAudioRecorderAdapter } from '@/features/record-question';
+import { storyChaptersPath, type ChapterNavigation } from '@/features/story-library';
 
 import {
   FIXED_AUDIO_FAILURE_RECOVERY_MS,
   QUESTION_AUDIO_HEAD_START_MS,
-  RESPONSE_AUDIO_PREPARE_MS,
 } from '../lib/constants';
+import {
+  buildStoryTimeline,
+  splitQuestionOutcomesAtClip,
+  type TimelineClip,
+} from '../lib/story-timeline';
 import {
   COMPLETION_SAVE_RETRY_DELAYS_MS,
   saveWithRetry,
@@ -72,8 +66,6 @@ import {
   getBranchFamily,
   getRuntimeClip,
   getSceneIndex as getSceneIndexForPackage,
-  questionFailureCopy,
-  questionPrompt,
   runtimeTransitionFailureCopy,
   splitQuestionOutcomesAtScene,
 } from '../lib/runtime-view';
@@ -88,21 +80,10 @@ import {
 } from '../lib/question-skip';
 import { preloadImages } from '../lib/preload-images';
 import type { AttemptBackdropState } from '../lib/attempt-backdrop';
-import { playResponseWithFallback } from '../lib/play-clip-with-fallback';
-import { resolveVoiceResearchEnabled } from './voice-research-enabled';
 import { useOneStoryDerivedView } from './use-one-story-derived-view';
 import { enqueueLiveBranch } from '@/entities/live-branch';
 
 import { useLiveBranchPolling } from './use-live-branch-polling';
-
-// Q-34: 선택지 음성 미리 만들기 캐시. 모듈 단위라 409 PREFETCH_DISABLED 후 세션 내내 멈춘다.
-function disposeResponseAudio(audio: ResponseAudio) {
-  if (audio.kind === 'pcm-stream') void audio.stream.cancel().catch(() => undefined);
-}
-
-const choicePrefetcher = createChoicePrefetcher<ResponseAudio>({
-  dispose: disposeResponseAudio,
-});
 
 export function useOneStoryRuntime(
   initialStoryPackage: StoryRuntimePackage,
@@ -116,6 +97,16 @@ export function useOneStoryRuntime(
   entry?: 'resume' | 'start',
   /** Q-40 UT - 회차를 시작한 곳과 진행 형태(가정 HOME, 반 수업은 선생님이 고른 형태). */
   utContext?: { entrySource?: PlayEntrySource; playSetting?: PlaySetting },
+  /**
+   * 체험 모드(도서관 행사 등)에서 아이가 자기 이름을 눌러 시작한 재생. 같은 태블릿을 여러 아이가 차례로 쓰므로 앞 아이의
+   * 이어 읽기를 묻지 않고 남기지도 않는다. 이름은 미리 채우고, 나가면 "다음 친구" 화면(exitPath)으로 간다.
+   */
+  kiosk?: { childName: string; exitPath: string },
+  /**
+   * 책 상세의 챕터 보기에서 고른 장(장면 id). 이야기가 시작되면(처음부터든 이어서든) 한 번만 그 장의
+   * 처음으로 옮긴다. 이미 그 장을 읽던 중이면 읽던 자리를 그대로 둔다.
+   */
+  startSceneId?: string,
 ) {
   const entrySource = utContext?.entrySource ?? (lessonId ? 'lesson' : 'detail');
   const playSetting: PlaySetting = utContext?.playSetting ?? (lessonId ? 'WHOLE_CLASS' : 'HOME');
@@ -131,10 +122,7 @@ export function useOneStoryRuntime(
   const storyManifest = storyPackage.manifest;
   const storyPresentation = storyPackage.presentation;
   const TOTAL_SCENES = storyPresentation.scenes.length;
-  const speechPipeline = useMemo(
-    () => createConfiguredSpeechPipeline(storyPackage),
-    [storyPackage],
-  );
+  const storyTimeline = useMemo(() => buildStoryTimeline(storyManifest), [storyManifest]);
   const trackStoryEvent = useCallback(
     (eventName: BetaEventName, metadata: Record<string, string | number | boolean> = {}) => {
       // 재생 실패는 퍼널 이벤트와 별개로 운영 알림(Grafana client-error-spike)에도 보낸다.
@@ -160,11 +148,11 @@ export function useOneStoryRuntime(
   );
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { width, height } = useWindowDimensions();
   const isWide = width >= 900;
   const isShort = height < 720;
-  // 휴대폰 세로 폭 - 상단 바를 한 줄 압축 레이아웃(로고+회차 캡션 / 아이콘 버튼 / 진행 pill)으로
-  // 바꾸고, 재생 컨트롤은 상단이 아니라 엄지가 닿는 하단 도크(PlaybackDock)로 옮기는 기준.
+  // 휴대폰 세로 폭 - 시작/리포트의 상단 바와 읽기 카드 여백을 압축하는 기준.
   // isWide(900)와 사이의 태블릿 폭은 기존 데스크톱형 배치를 그대로 쓴다.
   const isNarrow = width < 600;
   // 휴대폰 가로처럼 아주 낮은 화면(390px 안팎) - 카드가 그림을 다 덮고 버튼이 잘렸다(10/24). 카드를 줄여 버튼까지 한 화면에.
@@ -294,52 +282,18 @@ export function useOneStoryRuntime(
   const storyStartedAtRef = useRef<number | null>(null);
   const trackedScenesRef = useRef(new Set<string>());
   const trackedQuestionInvitesRef = useRef(new Set<string>());
-  const trackedFailuresRef = useRef(new Set<string>());
   const completionTrackedRef = useRef(false);
-  const questionAttemptCountRef = useRef(0);
-  const sttAttemptCountRef = useRef(0);
-  const questionInputSwitchedRef = useRef(false);
-  const transcriptCorrectedRef = useRef(false);
-  const pendingSttMsRef = useRef<number | null>(null);
-  const questionRouteStartedAtRef = useRef<number | null>(null);
-  const firstResponseAudioMsRef = useRef<number | null>(null);
   const trackedPlaybackResultsRef = useRef(new Set<string>());
   const activeNarrationIdRef = useRef<string | null>(null);
   // 그레텔 대화(아이가 연 대화)가 열려 있는 동안 - 낭독 effect가 새 대사를 시작하지 않는다.
   const dialogueHoldRef = useRef(false);
   // 지금 재생 중인 낭독 effect의 AbortController - 대화를 열 때 질문 초대 음성·분기 응답 음성까지 끊는다.
   const playbackAbortRef = useRef<AbortController | null>(null);
-  const processingAbortRef = useRef<AbortController | null>(null);
-  const voiceResearchConsentRef = useRef<VoiceResearchConsent | null>(null);
-  const pendingVoiceResearchSampleRef = useRef<{
-    recording: RecordingResult;
-    sttDraft: string;
-  } | null>(null);
-  // 로그인한 보호자의 계정 단위 음성 연구 동의(마이페이지에서 켜고 끈다). 꺼져 있으면 세션 동의를
-  // 만들지 않아 원음을 올리지 않는다. 토큰은 업로드에 실어 서버가 동의를 다시 확인하고 녹음을 계정에
-  // 연결하게 한다(마이페이지 철회 시 삭제 대상). 비로그인·선생님 세션은 기존처럼 익명으로 저장한다.
-  const voiceResearchAccountRef = useRef<{ token: string | null; enabled: boolean; ownerId: string | null }>({
-    token: null,
-    enabled: false,
-    ownerId: null,
-  });
   // 홈에서 아이를 선택하고 들어왔으면 그 이름으로 미리 채운다. 데모(/demo)처럼 선택된 아이가
   // 없으면 빈 입력으로 남는다(IdlePanel이 이 경우에만 입력 UI를 보여준다).
-  const [childNameInput, setChildNameInput] = useState(() => selectedChild?.name ?? '');
+  const [childNameInput, setChildNameInput] = useState(() => kiosk?.childName ?? selectedChild?.name ?? '');
   const [childName, setChildName] = useState('');
   const [parentMessage, setParentMessage] = useState<string | null>(null);
-  const [lastTranscript, setLastTranscript] = useState<string | null>(null);
-  const [pendingTranscription, setPendingTranscription] =
-    useState<TranscriptionSuccess | null>(null);
-  const [isRoutingQuestion, setIsRoutingQuestion] = useState(false);
-  // "processing-question" 안에서 "라우팅 LLM 대기"와 "응답 TTS 대기"를 구분하는 UI 전용 상태
-  // (runtime state가 아니다) - 로딩 화면 문구를 단계별로 바꾸는 데 쓴다.
-  const [isPreparingResponseAudio, setIsPreparingResponseAudio] = useState(false);
-  const [pendingResponseAudio, setPendingResponseAudio] =
-    useState<ResponseAudio | null>(null);
-  const [questionMode, setQuestionMode] =
-    useState<QuestionInputMode>('voice');
-  const [typedQuestion, setTypedQuestion] = useState('');
   const [activeBranchVisualId, setActiveBranchVisualId] =
     useState<string | null>(null);
   // 질문 초대 시도 장면 배경 - 그레텔 대화가 막힌 줄에서 세우고, 시도 장면이 끝나면 푼다(lib/attempt-backdrop).
@@ -351,7 +305,6 @@ export function useOneStoryRuntime(
     progress: number | null;
   } | null>(null);
   const [captionVisible, setCaptionVisible] = useState(true);
-  const [questionInviteSpeaking, setQuestionInviteSpeaking] = useState(false);
   const [narrationAttempt, setNarrationAttempt] = useState(0);
   // 장면 끝 쉼 - 장면의 마지막 대사가 끝난 뒤 다음 장면으로 넘어가기 전 잠깐 멈춘다(아이가 물어볼 틈).
   // auto=false면 아이가 무언가를 눌러 자동 넘김을 멈춘 상태 - "이어 듣기"·"다음 장면"으로 넘어간다.
@@ -392,9 +345,13 @@ export function useOneStoryRuntime(
     return () => window.removeEventListener('online', runCompletionSave);
   }, [completionSaveStatus, runCompletionSave]);
   const [resumeCandidate, setResumeCandidate] =
-    useState<LocalStoryProgress | null>(() =>
-      resumableProgressFor(loadLocalStoryProgress(), storyPackage.storyId, selectedChild?.id),
-    );
+    useState<LocalStoryProgress | null>(() => {
+      const saved = loadLocalStoryProgress();
+      const chapterSessionId = (location.state as { chapterReturnSessionId?: string } | null)?.chapterReturnSessionId;
+      // 같은 아이가 챕터를 고르고 돌아온 체험은 이어 간다. 다음 아이의 새 체험은 여전히 처음부터 시작한다.
+      if (chapterSessionId && saved?.sessionId === chapterSessionId && saved.storyId === storyPackage.storyId) return saved;
+      return kiosk ? null : resumableProgressFor(saved, storyPackage.storyId, selectedChild?.id);
+    });
   const [homeMenuVisible, setHomeMenuVisible] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
   const parentReport = useMemo(
@@ -417,6 +374,28 @@ export function useOneStoryRuntime(
       Math.round((Date.now() - storyStartedAtRef.current) / 1000),
     );
   }, [storyDurationSeconds]);
+
+  /**
+   * 완주·중단 기록(recordStoryCompletion)에 보낼 내용 - 완주 effect와 도중 나가기(saveExitedSession)가 같은 규칙을 쓴다.
+   * 아이(childId)는 대화 원장 귀속과 같은 규칙(conversationAttribution): 선생님 세션은 없고 보호자 세션은 홈에서 고른 아이.
+   */
+  const completionInput = useCallback(
+    (endStatus: 'COMPLETED' | 'EXITED', durationSeconds: number) => ({
+      storyId: storyPackage.storyId,
+      durationSeconds,
+      outcomes: questionOutcomes,
+      tutorStudentId,
+      childId: conversationAttribution.childId,
+      companionConversationId: sessionId,
+      lessonId,
+      ...lessonPlaySetting,
+      endStatus,
+      contentVersion: storyManifest.contentVersion,
+      readFromSceneId: readFromSceneRef.current ?? undefined,
+      readThroughSceneId: readThroughSceneRef.current ?? undefined,
+    }),
+    [conversationAttribution.childId, lessonId, lessonPlaySetting, questionOutcomes, sessionId, storyManifest.contentVersion, storyPackage.storyId, tutorStudentId],
+  );
 
   const persistCurrentProgress = useCallback(() => {
     return saveLocalStoryProgress({
@@ -464,28 +443,21 @@ export function useOneStoryRuntime(
     }
   }, [authState.status, persistCurrentProgress, runtimeState]);
 
-  const parentToken =
-    authState.status === 'authenticated' && authState.user.role === 'PARENT'
-      ? authState.token
-      : null;
-  const parentUserId =
-    authState.status === 'authenticated' && authState.user.role === 'PARENT' ? authState.user.id : null;
-  useEffect(() => {
-    voiceResearchAccountRef.current = { token: parentToken, enabled: false, ownerId: parentUserId };
-    if (!parentToken) return;
-    let cancelled = false;
-    // 기본은 꺼짐 - 보호자가 현재 약관에 명시적으로 동의한 것이 확인될 때만 켜고, 조회에 실패하면 꺼 둔다(서버도 같은 기준으로 거절).
-    getVoiceResearchAccountConsent(parentToken)
-      .then((consent) => {
-        if (!cancelled) {
-          voiceResearchAccountRef.current = { token: parentToken, enabled: resolveVoiceResearchEnabled('PARENT', consent), ownerId: parentUserId };
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [parentToken, parentUserId]);
+  // 보호자가 고른 아이로 집에서 읽는 회차는 서버에도 진행을 남긴다. 다른 기기의 서재와 챕터 보기가 이걸 본다.
+  // 반 수업 · 체험 모드 · 선생님 세션 · /demo는 뺀다. 장면이나 완독 여부가 바뀔 때만 보내고 실패는 넘긴다.
+  useReadingProgressSync({
+    token: turnToken,
+    childId: readingProgressSyncChildId({
+      role: authState.status === 'authenticated' ? authState.user.role : null,
+      childId: conversationAttribution.childId,
+      lessonId,
+      tutorStudentId,
+      kiosk: Boolean(kiosk),
+      demo: entrySource === 'demo',
+    }),
+    storyId: storyManifest.storyId,
+    report: readingProgressReport(runtimeState),
+  });
 
   useEffect(() => {
     if (runtimeState.status !== 'playing-fixed') return;
@@ -504,35 +476,6 @@ export function useOneStoryRuntime(
       scene_id: runtimeState.sceneId,
     });
   }, [runtimeState, trackStoryEvent]);
-
-  useEffect(() => {
-    if (runtimeState.status !== 'failed-recoverable') return;
-    const failureKey = [
-      runtimeState.anchorId ?? 'none',
-      runtimeState.questionRound ?? 0,
-      runtimeState.failure.stage,
-      runtimeState.failure.code,
-    ].join(':');
-    if (trackedFailuresRef.current.has(failureKey)) return;
-    trackedFailuresRef.current.add(failureKey);
-    reportClientError({
-      kind: 'RUNTIME_FAILURE',
-      message: `${runtimeState.failure.stage} ${runtimeState.failure.code}`,
-      storyId: storyManifest.storyId,
-      sceneId: runtimeState.sceneId,
-    });
-    void trackStoryEvent('question_result', {
-      ...(runtimeState.anchorId ? { anchor_id: runtimeState.anchorId } : {}),
-      result: 'failed',
-      failure_stage: runtimeState.failure.stage,
-      failure_code: runtimeState.failure.code,
-      retryable: runtimeState.failure.retryable,
-      attempt_count: Math.max(1, questionAttemptCountRef.current),
-      stt_attempt_count: sttAttemptCountRef.current,
-      transcript_corrected: transcriptCorrectedRef.current,
-      switched_input: questionInputSwitchedRef.current,
-    });
-  }, [runtimeState, storyManifest.storyId, trackStoryEvent]);
 
   const rememberQuestionOutcome = useCallback(
     (
@@ -566,30 +509,12 @@ export function useOneStoryRuntime(
     [],
   );
 
-  // 선택지 초대(awaiting-choice)와 응답(playing-response) 재생 effect가 공유한다 - ref/setState만
-  // 쓰므로 identity가 고정이라 effect deps를 흔들지 않는다.
-  const markFirstResponseAudio = useCallback(() => {
-    if (
-      firstResponseAudioMsRef.current === null &&
-      questionRouteStartedAtRef.current !== null
-    ) {
-      firstResponseAudioMsRef.current =
-        Date.now() - questionRouteStartedAtRef.current;
-    }
-  }, []);
-  const setBranchCaptionProgress = useCallback(
-    (text: string, progress: number | null) => {
-      setBranchCaption((current) =>
-        current?.text === text ? { ...current, progress } : current,
-      );
-    },
-    [],
-  );
-
-  const commitEvent = useCallback((event: StoryRuntimeEvent) => {
+  // manifest: 방금 재조회한 패키지로 바로 검증해야 할 때(실시간 분기 READY) 넘긴다. setStoryPackage 직후에는
+  // 이 콜백이 아직 옛 storyManifest를 잡고 있어 새 family를 못 찾기 때문이다.
+  const commitEvent = useCallback((event: StoryRuntimeEvent, manifest: StoryManifest = storyManifest) => {
     const previousState = runtimeRef.current;
     const transition = transitionStoryRuntime(
-      storyManifest,
+      manifest,
       previousState,
       event,
     );
@@ -623,6 +548,7 @@ export function useOneStoryRuntime(
     displayedSubtitle,
     branchCaptionSpeaker,
     displayedBranchSubtitle,
+    subtitleWindow,
     illustration,
     visualAssetId,
     attemptBackdropAt,
@@ -671,9 +597,6 @@ export function useOneStoryRuntime(
     let cancelled = false;
     let recoveryTimer: ReturnType<typeof setTimeout> | null = null;
     const playCurrentClip = async () => {
-      if (questionInviteAnchor) {
-        setQuestionInviteSpeaking(true);
-      }
       // 질문 초대는 미리 녹음한 음성이 있으면 그걸 튼다(question-invite-audio.ts) - 없을 때만 실시간으로 만든다.
       if (questionInviteAnchor && inviteNeedsLiveNarration(storyPackage, questionInviteAnchor)) {
         const remoteAudio = await audioReadyWithin(
@@ -708,7 +631,6 @@ export function useOneStoryRuntime(
     playCurrentClip()
       .then(() => {
         if (!cancelled && runtimeRef.current.status === 'playing-fixed') {
-          setQuestionInviteSpeaking(false);
           // 장면의 마지막 대사 - 바로 다음 장면으로 가지 않고 잠깐 쉰다(activeNarrationIdRef는 그대로 둬
           // 같은 대사를 다시 틀지 않는다). 쉼이 끝나면 advanceFromSceneEnd가 AUDIO_ENDED를 보낸다.
           if (isSceneEndClip(storyManifest, runtimeRef.current, currentClip.id)) {
@@ -727,7 +649,6 @@ export function useOneStoryRuntime(
           return;
         }
         activeNarrationIdRef.current = null;
-        setQuestionInviteSpeaking(false);
         void trackStoryEvent('playback_issue', {
           issue_type: 'fixed_audio_failed',
           scene_id: runtimeState.sceneId,
@@ -758,7 +679,6 @@ export function useOneStoryRuntime(
         clearTimeout(recoveryTimer);
       }
       controller.abort();
-      setQuestionInviteSpeaking(false);
     };
   }, [
     commitEvent,
@@ -834,7 +754,6 @@ export function useOneStoryRuntime(
 
   useEffect(() => {
     return () => {
-      processingAbortRef.current?.abort();
       void stopNarration();
     };
   }, [stopNarration]);
@@ -862,56 +781,26 @@ export function useOneStoryRuntime(
       // 로그인한 경우에만 저장 - 익명 데모(/demo)는 계정이 없어 남길 곳이 없다. 저장이 실패하면 몇 번 더 시도하고,
       // 그래도 안 되면 완주 화면에 알린다 - 리포트·수업 완료·보호자 알림이 모두 이 기록에서 나온다.
       if (authState.status === 'authenticated') {
-        // 선생님 세션(tutorStudentId 있음)은 childId를 붙이지 않는다 - 그 세션의 아이별
-        // 필터는 부모 계정 리포트와 별개로 tutor_student_id 축에서 관리된다.
-        const childIdForRecord = !tutorStudentId
-          && authState.user.role === 'PARENT'
-          && selectedChild?.id
-          ? selectedChild.id
-          : undefined;
         const token = authState.token;
         readThroughSceneRef.current = storyManifest.endingSceneId;
-        const readRange = {
-          readFromSceneId: readFromSceneRef.current ?? undefined,
-          readThroughSceneId: readThroughSceneRef.current ?? undefined,
-        };
+        const input = completionInput('COMPLETED', durationSeconds);
         // 대화 줄을 먼저 다 보낸 뒤 완주를 저장한다 - 서버 분석이 이 회차 대화를 빠짐없이 보게.
         completionSaveRef.current = () =>
           getTurnRecorder()
             .flush()
-            .then(() =>
-              recordStoryCompletion(token, {
-                storyId: storyPackage.storyId,
-                durationSeconds,
-                outcomes: questionOutcomes,
-                tutorStudentId,
-                childId: childIdForRecord,
-                companionConversationId: sessionId,
-                lessonId,
-                ...lessonPlaySetting,
-                endStatus: 'COMPLETED',
-                contentVersion: storyManifest.contentVersion,
-                ...readRange,
-              }),
-            );
+            .then(() => recordStoryCompletion(token, input));
         runCompletionSave();
       }
     }
   }, [
     authState,
-    selectedChild,
-    tutorStudentId,
-    sessionId,
-    lessonId,
-    lessonPlaySetting,
+    completionInput,
     getTurnRecorder,
-    storyManifest.contentVersion,
     storyManifest.endingSceneId,
     parentReport.changedSceneCount,
-    questionOutcomes,
+    questionOutcomes.length,
     runtimeState.status,
     storyDurationSeconds,
-    storyPackage.storyId,
     trackStoryEvent,
     runCompletionSave,
   ]);
@@ -929,16 +818,28 @@ export function useOneStoryRuntime(
     void recorder.requestPermission();
   }, [lessonId, recorder]);
 
+  /** 화면에 남은 재생 흔적(안내 문구·분기 그림·분기 자막·재생 중 대사 id)을 비운다 - 장면을 옮기거나 이야기를 이어 갈 때. */
+  const clearPlaybackView = useCallback(() => {
+    activeNarrationIdRef.current = null;
+    setParentMessage(null);
+    setActiveBranchVisualId(null);
+    setBranchCaption(null);
+  }, []);
+
+  /** 질문·분기·리포트 추적을 비운다 - 처음부터 다시 읽거나 지난 장면으로 되감을 때. */
+  const clearSessionTracking = useCallback(() => {
+    trackedPlaybackResultsRef.current.clear();
+    trackedQuestionInvitesRef.current.clear();
+    setStoryDurationSeconds(null);
+    setParentReportVisible(false);
+    setHomeMenuVisible(false);
+    setResumeCandidate(null);
+  }, []);
+
   const startStory = useCallback(() => {
     primeResponseAudio();
     prepareMicrophoneForAutoListen();
     const normalizedName = childNameInput.trim().slice(0, 10);
-    // 질문 원음은 보호자가 온보딩/마이페이지에서 현재 약관에 동의한 계정만 저장한다(이야기 화면에 별도
-    // 동의 UI 없음) - 저장 호출부가 이 ref가 non-null인지로 판단하므로 세션 시작 시 동의된 경우에만 채운다.
-    voiceResearchConsentRef.current = voiceResearchAccountRef.current.enabled
-      ? createVoiceResearchConsent(voiceResearchAccountRef.current.ownerId)
-      : null;
-    pendingVoiceResearchSampleRef.current = null;
     // 이 화면에서 이미 한 번 읽었다면(대화 기록이나 완주 기록이 있음) 새 회차로 시작한다.
     if (getTurnRecorder().nextSeq > 1 || completionTrackedRef.current) beginNewSession();
     readFromSceneRef.current = null;
@@ -948,23 +849,12 @@ export function useOneStoryRuntime(
     storyStartedAtRef.current = Date.now();
     setStoryDurationSeconds(null);
     setChildName(normalizedName);
-    setParentMessage(null);
-    setTypedQuestion('');
-    setActiveBranchVisualId(null);
-    setBranchCaption(null);
+    clearPlaybackView();
     trackedScenesRef.current.clear();
-    trackedFailuresRef.current.clear();
     trackedPlaybackResultsRef.current.clear();
     completionTrackedRef.current = false;
     completionSaveRef.current = null;
     setCompletionSaveStatus('idle');
-    questionAttemptCountRef.current = 0;
-    sttAttemptCountRef.current = 0;
-    questionInputSwitchedRef.current = false;
-    transcriptCorrectedRef.current = false;
-    pendingSttMsRef.current = null;
-    recorder.resetRecording();
-    activeNarrationIdRef.current = null;
     storyManifest.questionAnchors.forEach((anchor) => {
       if (!inviteNeedsLiveNarration(storyPackage, anchor)) return;
       void preloadQuestionNarration({
@@ -987,11 +877,11 @@ export function useOneStoryRuntime(
   }, [
     beginNewSession,
     childNameInput,
+    clearPlaybackView,
     entrySource,
     playSetting,
     commitEvent,
     prepareMicrophoneForAutoListen,
-    recorder,
     storyManifest.questionAnchors,
     storyManifest.storyId,
     storyPackage,
@@ -999,34 +889,14 @@ export function useOneStoryRuntime(
     getTurnRecorder,
   ]);
 
-  const discardActiveQuestionAttempt = useCallback(async () => {
-    processingAbortRef.current?.abort();
-    processingAbortRef.current = null;
-    if (recorder.isRecording) {
-      await recorder.stopRecording();
-    }
-    recorder.resetRecording();
-    setPendingTranscription(null);
-    setIsRoutingQuestion(false);
-    setPendingResponseAudio(null);
-    setLastTranscript(null);
-    setBranchCaption(null);
-    pendingVoiceResearchSampleRef.current = null;
-  }, [recorder]);
-
   const continueStoryWithReason = useCallback(async (skipReason?: QuestionSkipReason) => {
     const skippedQuestion = questionSkipMetadata(runtimeRef.current, skipReason);
-    await discardActiveQuestionAttempt();
     await stopNarration();
-    setParentMessage(null);
-    setTypedQuestion('');
-    setActiveBranchVisualId(null);
-    setBranchCaption(null);
-    activeNarrationIdRef.current = null;
+    clearPlaybackView();
     if (commitEvent({ type: 'CONTINUE_SELECTED' }) && skippedQuestion) {
       void trackStoryEvent('question_skipped', skippedQuestion);
     }
-  }, [commitEvent, discardActiveQuestionAttempt, stopNarration, trackStoryEvent]);
+  }, [clearPlaybackView, commitEvent, stopNarration, trackStoryEvent]);
 
   // 버튼 onPress에 바로 넘기므로 인자를 받지 않는다(이벤트 객체가 사유로 들어가지 않게).
   const continueStory = useCallback(() => continueStoryWithReason(), [continueStoryWithReason]);
@@ -1044,524 +914,6 @@ export function useOneStoryRuntime(
     [continueStoryWithReason],
   );
 
-  const resetQuestionAttemptTracking = useCallback(() => {
-    questionAttemptCountRef.current = 0;
-    sttAttemptCountRef.current = 0;
-    questionInputSwitchedRef.current = false;
-    transcriptCorrectedRef.current = false;
-    pendingSttMsRef.current = null;
-    questionRouteStartedAtRef.current = null;
-    firstResponseAudioMsRef.current = null;
-  }, []);
-
-  /**
-   * 말/글 질문 시도 하나를 추적 ref에 반영하고 입력 모드를 바꾼다. 앵커에서 새로 시작하는
-   * 질문이면 추적을 초기화하고, 진행 중 질문에서 입력 방식만 바꾼 거면 switched로 표시한다.
-   * 반환값은 새로 시작하는 질문인지(question_started 이벤트 조건).
-   */
-  const registerQuestionAttempt = useCallback(
-    (inputMode: QuestionInputMode) => {
-      const previousQuestionState = runtimeRef.current;
-      const isFreshQuestion =
-        previousQuestionState.status === 'awaiting-question' ||
-        previousQuestionState.status === 'awaiting-clarification' ||
-        previousQuestionState.status === 'awaiting-safety-retry';
-      if (isFreshQuestion) {
-        resetQuestionAttemptTracking();
-      } else if (
-        'inputMode' in previousQuestionState &&
-        previousQuestionState.inputMode !== inputMode
-      ) {
-        questionInputSwitchedRef.current = true;
-      }
-      questionAttemptCountRef.current += 1;
-      setQuestionMode(inputMode);
-      return isFreshQuestion;
-    },
-    [resetQuestionAttemptTracking],
-  );
-
-  const beginQuestion = useCallback(
-    async () => {
-      primeResponseAudio();
-      primeRecorderAudio();
-      setParentMessage(null);
-      await stopNarration();
-      await discardActiveQuestionAttempt();
-      const granted =
-        recorder.permissionState === 'granted'
-          ? true
-          : await recorder.requestPermission();
-      if (!granted) {
-        setParentMessage(
-          recorder.error ??
-            '마이크를 사용할 수 없어요. 글로 질문하거나 기기 설정을 확인해 주세요.',
-        );
-        return;
-      }
-      const isFreshQuestion = registerQuestionAttempt('voice');
-      const questionState = runtimeRef.current;
-      if (
-        !commitEvent({
-          type: 'ASK_SELECTED',
-        })
-      ) {
-        return;
-      }
-      if (
-        isFreshQuestion &&
-        'anchorId' in questionState &&
-        questionState.anchorId
-      ) {
-        void trackStoryEvent('question_started', {
-          anchor_id: questionState.anchorId,
-          input_mode: 'voice',
-        });
-      }
-      try {
-        await recorder.startRecording();
-        commitEvent({ type: 'RECORDING_STARTED' });
-      } catch (error) {
-        commitEvent({
-          type: 'FAILURE',
-          failure: {
-            code: 'RECORDING_START_FAILED',
-            stage: 'recording',
-            retryable: true,
-            safeDetail:
-              error instanceof Error ? error.message : 'unknown',
-          },
-        });
-      }
-    },
-    [
-      commitEvent,
-      discardActiveQuestionAttempt,
-      recorder,
-      registerQuestionAttempt,
-      stopNarration,
-      trackStoryEvent,
-    ],
-  );
-
-  const beginTypedQuestion = useCallback(async () => {
-    setParentMessage(null);
-    await stopNarration();
-    await discardActiveQuestionAttempt();
-    const isFreshQuestion = registerQuestionAttempt('text');
-    const questionState = runtimeRef.current;
-    if (
-      commitEvent({ type: 'TYPE_SELECTED' }) &&
-      isFreshQuestion &&
-      'anchorId' in questionState &&
-      questionState.anchorId
-    ) {
-      void trackStoryEvent('question_started', {
-        anchor_id: questionState.anchorId,
-        input_mode: 'text',
-      });
-    }
-  }, [
-    commitEvent,
-    discardActiveQuestionAttempt,
-    registerQuestionAttempt,
-    stopNarration,
-    trackStoryEvent,
-  ]);
-
-  const transcribeRecording = useCallback(async (
-    recording: RecordingResult,
-  ) => {
-    setParentMessage(null);
-    setLastTranscript(null);
-    setPendingTranscription(null);
-    const {
-      uploadBlob,
-      ...recordingArtifact
-    } = recording;
-    if (
-      !commitEvent({
-        type: 'RECORDING_STOPPED',
-        recording: recordingArtifact,
-      })
-    ) {
-      return;
-    }
-    const state = runtimeRef.current;
-    if (state.status !== 'processing-question') {
-      return;
-    }
-    const controller = new AbortController();
-    sttAttemptCountRef.current += 1;
-    processingAbortRef.current?.abort();
-    processingAbortRef.current = controller;
-    try {
-      const result = await speechPipeline.transcribe(
-        {
-          recording: recordingArtifact,
-          recordingData: uploadBlob,
-          storyId: storyManifest.storyId,
-          sceneId: state.sceneId,
-          anchorId: state.anchorId,
-          questionRound: state.questionRound,
-          ...conversationAttribution,
-          inputMode: 'VOICE',
-        },
-        controller.signal,
-      );
-      if (result.ok) {
-        pendingSttMsRef.current = result.diagnostics?.sttMs ?? null;
-        pendingVoiceResearchSampleRef.current = voiceResearchConsentRef.current
-          ? {
-              recording,
-              sttDraft: result.speech.transcript,
-            }
-          : null;
-        setPendingTranscription(result);
-      } else if (isSttUnavailableCode(result.failure.code)) {
-        // 음성 인식이 막혔다 - 질문 기회를 쓰지 않고 안내와 함께 글 질문 입력으로 바로 넘긴다.
-        pendingVoiceResearchSampleRef.current = null;
-        await beginTypedQuestion();
-        setParentMessage(STT_UNAVAILABLE_CHILD_COPY);
-      } else {
-        pendingVoiceResearchSampleRef.current = null;
-        setParentMessage(questionFailureCopy(result.failure).help);
-        commitEvent({ type: 'FAILURE', failure: result.failure });
-      }
-    } catch (error) {
-      if (controller.signal.aborted) {
-        return;
-      }
-      commitEvent({
-        type: 'FAILURE',
-        failure: {
-          code: 'SPEECH_PIPELINE_ABORTED',
-          stage: 'stt',
-          retryable: true,
-          safeDetail: error instanceof Error ? error.message : 'unknown',
-        },
-      });
-    } finally {
-      if (processingAbortRef.current === controller) {
-        processingAbortRef.current = null;
-      }
-    }
-  }, [beginTypedQuestion, commitEvent, conversationAttribution, speechPipeline, storyManifest.storyId]);
-
-  // 무음 자동 종료·30초 상한·"다 했어요" 버튼이 겹쳐도 녹음은 한 번만 끝낸다.
-  const finishingQuestionRef = useRef(false);
-  const finishQuestion = useCallback(async () => {
-    if (finishingQuestionRef.current) return;
-    finishingQuestionRef.current = true;
-    const recording = await recorder.stopRecording().finally(() => {
-      finishingQuestionRef.current = false;
-    });
-    if (!recording) {
-      commitEvent({
-        type: 'FAILURE',
-        failure: {
-          code: 'RECORDING_FILE_MISSING',
-          stage: 'recording',
-          retryable: true,
-        },
-      });
-      return;
-    }
-    await transcribeRecording(recording);
-  }, [commitEvent, recorder, transcribeRecording]);
-
-  const isVoiceRecordingState =
-    runtimeState.status === 'recording-question' &&
-    runtimeState.inputMode === 'voice';
-  // Q-34: 말한 뒤 1.5초 조용하면 저절로 끝내고, 15초 말이 없으면 다시 묻고, 그 뒤 15초도 없으면
-  // 질문을 보내지 않고 이야기를 이어 간다. 30초 상한도 여기서 센다. "다 했어요" 버튼은 그대로 둔다.
-  const voiceAutoStop = useSpeechAutoStop(recorder, {
-    // 홈 메뉴·챕터 사이드바가 위에 떠 있는 동안은 끄고(타이머 정리), 닫히면 새로 센다.
-    enabled: isVoiceRecordingState && !homeMenuVisible && !chaptersOpen,
-    onSpeechEnd: () => void finishQuestion(),
-    onGiveUp: () => void continueStoryWithReason('no_speech_timeout'),
-  });
-
-  const routeConfirmedSpeech = useCallback(async (
-    confirmedSpeech: TranscriptionSuccess['speech'],
-  ) => {
-    if (isRoutingQuestion) {
-      return;
-    }
-    const pendingVoiceResearchSample = pendingVoiceResearchSampleRef.current;
-    pendingVoiceResearchSampleRef.current = null;
-    setLastTranscript(confirmedSpeech.transcript);
-    if (
-      !commitEvent({
-        type: 'SPEECH_RESOLVED',
-        result: confirmedSpeech,
-      })
-    ) {
-      return;
-    }
-    setPendingTranscription(null);
-    setIsRoutingQuestion(true);
-    const state = runtimeRef.current;
-    if (state.status !== 'processing-question') {
-      setIsRoutingQuestion(false);
-      return;
-    }
-    const controller = new AbortController();
-    processingAbortRef.current?.abort();
-    processingAbortRef.current = controller;
-    const routeStartedAt = Date.now();
-    questionRouteStartedAtRef.current = routeStartedAt;
-    firstResponseAudioMsRef.current = null;
-    const priorActionFamilyIds = questionOutcomes
-      .map(
-        (outcome) =>
-          outcome.selectedOption?.actionFamilyId ??
-          outcome.actionFamilyId ??
-          null,
-      )
-      .filter((familyId): familyId is string => Boolean(familyId));
-    try {
-      const result = await speechPipeline.route(
-        {
-          transcript: confirmedSpeech.transcript,
-          storyId: storyManifest.storyId,
-          sceneId: state.sceneId,
-          anchorId: state.anchorId,
-          questionRound: state.questionRound,
-          ...conversationAttribution,
-          // 글로 쓴 질문은 processTypedQuestion이 text/plain으로 만든다 - 나머지는 STT를 거친 문장.
-          inputMode: confirmedSpeech.normalizedMimeType === 'text/plain' ? 'TEXT' : 'VOICE',
-          consecutiveSafetyFailures: state.consecutiveSafetyFailures,
-          priorActionFamilyIds,
-          guaranteeAgencyChoice:
-            storyManifest.questionAnchors.findIndex(
-              (anchor) => anchor.id === state.anchorId,
-            ) > 0 && !hasExperiencedStoryAgency(questionOutcomes),
-        },
-        controller.signal,
-      );
-      if (!result.ok) {
-        if (pendingVoiceResearchSample && voiceResearchConsentRef.current) {
-          void storeVoiceResearchSample({
-            consent: voiceResearchConsentRef.current,
-            recording: pendingVoiceResearchSample.recording,
-            // storyManifest.storyId("HG")가 아니라 storyPackage.slug("hansel-gretel") - BE의
-            // VoiceResearchValidator가 story_id를 StoryRegistry.getBySlug()로 찾는다.
-            storyId: storyPackage.slug,
-            sceneId: state.sceneId,
-            anchorId: state.anchorId,
-            questionRound: state.questionRound,
-            sttDraft: pendingVoiceResearchSample.sttDraft,
-            confirmedTranscript: confirmedSpeech.transcript,
-          }, { token: voiceResearchAccountRef.current.token });
-        }
-        setParentMessage(questionFailureCopy(result.failure).help);
-        commitEvent({ type: 'FAILURE', failure: result.failure });
-        return;
-      }
-      const plan =
-        result.plan.kind === 'route'
-          ? storyPackage.repairRoutePlanForHistory(
-              state.anchorId,
-              result.plan,
-              priorActionFamilyIds,
-            )
-          : result.plan;
-      const planWasRepaired = plan !== result.plan;
-      const familyId =
-        plan.kind === 'route'
-          ? plan.actionFamilyId ?? plan.fallbackFamilyId
-          : plan.kind === 'story-change'
-            ? plan.fallbackFamilyId
-            : plan.kind === 'fallback'
-              ? plan.familyId
-              : null;
-      if (pendingVoiceResearchSample && voiceResearchConsentRef.current) {
-        void storeVoiceResearchSample({
-          consent: voiceResearchConsentRef.current,
-          recording: pendingVoiceResearchSample.recording,
-          storyId: storyPackage.slug,
-          sceneId: state.sceneId,
-          anchorId: state.anchorId,
-          questionRound: state.questionRound,
-          sttDraft: pendingVoiceResearchSample.sttDraft,
-          confirmedTranscript: confirmedSpeech.transcript,
-          ...(plan.kind === 'route'
-            ? {
-                routeOutcome: {
-                  coverageStatus: plan.coverageStatus,
-                  familyId,
-                  intentSummary: plan.childRelevantMeaning,
-                },
-              }
-            : {}),
-        }, { token: voiceResearchAccountRef.current.token });
-      }
-      void trackStoryEvent('question_result', {
-        anchor_id: state.anchorId,
-        route:
-          plan.kind === 'route' ? plan.route : plan.kind,
-        result: 'route_accepted',
-        latency_ms: Date.now() - routeStartedAt,
-        route_ms: result.diagnostics?.responseMs ?? Date.now() - routeStartedAt,
-        attempt_count: Math.max(1, questionAttemptCountRef.current),
-        stt_attempt_count: sttAttemptCountRef.current,
-        ...(pendingSttMsRef.current !== null
-          ? { stt_ms: pendingSttMsRef.current }
-          : {}),
-        ...(sttAttemptCountRef.current > 0
-          ? {
-              first_pass_accepted:
-                sttAttemptCountRef.current === 1 &&
-                !transcriptCorrectedRef.current &&
-                !questionInputSwitchedRef.current,
-            }
-          : {}),
-        transcript_corrected: transcriptCorrectedRef.current,
-        switched_input: questionInputSwitchedRef.current,
-        coverage_status:
-          plan.kind === 'route'
-            ? plan.coverageStatus
-            : 'uncovered',
-        question_text: sanitizeQuestionText(
-          confirmedSpeech.transcript,
-          childName,
-        ),
-        question_intent: sanitizeQuestionText(
-          plan.kind === 'route'
-            ? plan.childRelevantMeaning
-            : confirmedSpeech.transcript,
-          childName,
-        ),
-        uncovered_intent:
-          plan.kind !== 'route' || plan.coverageStatus === 'uncovered',
-        ...(familyId ? { family_id: familyId } : {}),
-        ...(plan.kind === 'route'
-          ? {
-              model_id: plan.versions.modelId,
-              prompt_version: plan.versions.promptVersion,
-            }
-          : {}),
-        // 백엔드가 NEW_CHOICES를 원했지만 앵커당 상한에 걸려 ANSWER_RESUME으로 폴백한 경우만
-        // true. 대시보드에서 이 flag의 발생 빈도를 세면 MAX_LIVE_FAMILIES_PER_ANCHOR 상향
-        // 조정이 필요한지 판단할 수 있다.
-        ...(plan.kind === 'route' && plan.liveBranchCapped
-          ? { live_branch_capped: true }
-          : {}),
-      });
-      if (plan.kind === 'route' && plan.route !== 'THREE_PATHS') {
-        rememberQuestionOutcome(state.anchorId, plan);
-      }
-      const anchor = storyManifest.questionAnchors.find(
-        (candidate) => candidate.id === state.anchorId,
-      );
-      const responseText = personalizeStoryText(plan.text, childName);
-      const audioAlreadyIncluded = !planWasRepaired ? result.audio : null;
-      if (!audioAlreadyIncluded && anchor) {
-        setIsPreparingResponseAudio(true);
-      }
-      const preparedAudio =
-        audioAlreadyIncluded ??
-        (anchor
-          ? await audioReadyWithin(
-              getResponseNarration(
-                {
-                  storyId: storyManifest.storyId,
-                  anchor,
-                  text: responseText,
-                },
-                controller.signal,
-              ),
-              RESPONSE_AUDIO_PREPARE_MS,
-            )
-          : null);
-      setIsPreparingResponseAudio(false);
-      if (controller.signal.aborted) {
-        return;
-      }
-      setPendingResponseAudio(preparedAudio);
-      commitEvent({ type: 'RESPONSE_READY', plan });
-    } catch (error) {
-      if (controller.signal.aborted) {
-        return;
-      }
-      commitEvent({
-        type: 'FAILURE',
-        failure: {
-          code: 'ROUTE_PIPELINE_ABORTED',
-          stage: 'response',
-          retryable: true,
-          safeDetail: error instanceof Error ? error.message : 'unknown',
-        },
-      });
-    } finally {
-      if (processingAbortRef.current === controller) {
-        processingAbortRef.current = null;
-      }
-      setIsRoutingQuestion(false);
-      setIsPreparingResponseAudio(false);
-    }
-  }, [
-    commitEvent,
-    conversationAttribution,
-    childName,
-    isRoutingQuestion,
-    questionOutcomes,
-    rememberQuestionOutcome,
-    speechPipeline,
-    storyPackage,
-    storyManifest.questionAnchors,
-    storyManifest.storyId,
-    trackStoryEvent,
-  ]);
-
-  const confirmTranscript = useCallback(async () => {
-    if (!pendingTranscription) {
-      return;
-    }
-    await routeConfirmedSpeech(pendingTranscription.speech);
-  }, [pendingTranscription, routeConfirmedSpeech]);
-
-  // 글 질문은 이미 아이가 직접 쓴 문장이라 확인 단계 없이 바로 라우팅한다.
-  const processTypedQuestion = useCallback(async () => {
-    const transcript = typedQuestion.trim().slice(0, 240);
-    if (!transcript) {
-      setParentMessage('궁금한 것을 한 글자 이상 적어 주세요.');
-      return;
-    }
-    setParentMessage(null);
-    setLastTranscript(null);
-    setPendingTranscription(null);
-    pendingSttMsRef.current = null;
-    pendingVoiceResearchSampleRef.current = null;
-    if (!commitEvent({ type: 'TEXT_SUBMITTED', transcript })) {
-      return;
-    }
-    await routeConfirmedSpeech({
-      status: 'speech',
-      transcript,
-      locale: 'ko',
-      normalizedMimeType: 'text/plain',
-    });
-  }, [commitEvent, routeConfirmedSpeech, typedQuestion]);
-
-  const retryAfterTranscript = useCallback(async () => {
-    if (questionMode === 'text') {
-      await beginTypedQuestion();
-      return;
-    }
-    await beginQuestion();
-  }, [beginQuestion, beginTypedQuestion, questionMode]);
-
-  const editTranscriptAsText = useCallback(async () => {
-    if (!pendingTranscription) return;
-    const pendingVoiceResearchSample = pendingVoiceResearchSampleRef.current;
-    transcriptCorrectedRef.current = true;
-    setTypedQuestion(pendingTranscription.speech.transcript);
-    await beginTypedQuestion();
-    pendingVoiceResearchSampleRef.current = pendingVoiceResearchSample;
-  }, [beginTypedQuestion, pendingTranscription]);
-
   const selectRouteOption = useCallback(
     async (optionId: 'OPTION_1' | 'OPTION_2' | 'OPTION_3') => {
       if (runtimeRef.current.status !== 'awaiting-choice') {
@@ -1572,70 +924,9 @@ export function useOneStoryRuntime(
         (option) => option.id === optionId,
       );
       await stopNarration();
-      setPendingResponseAudio(null);
       setBranchCaption(null);
       activeNarrationIdRef.current = null;
-
-      // 선택지의 branchLine은 LLM이 옵션마다 따로 쓴 대사라(OpenRouterClient.generatePlan() 스키마
-      // 참고) 오디오가 미리 준비되어 있지 않다 - 라우팅 응답과 같은 audioReadyWithin 경합으로 준비한다.
-      const taken = selectedOption?.branchLine
-        ? choicePrefetcher.take(selectedOption.id)
-        : null;
-      choicePrefetcher.abort(); // 고른 항목은 take로 분리돼 있어 다른 선택지만 취소된다.
-      let responseAudio: ResponseAudio | null = null;
-      if (taken?.audio) {
-        // 미리 만든 음성이 준비돼 있으면 로딩 패널 없이 바로 이어간다.
-        responseAudio = taken.audio;
-      } else if (selectedOption?.branchLine) {
-        const anchor = storyManifest.questionAnchors.find(
-          (candidate) => candidate.id === choiceState.anchorId,
-        );
-        if (anchor) {
-          setIsPreparingResponseAudio(true);
-          // 진행 중인 미리 만들기가 있으면 그것을 기다리고, 실패·시간초과일 때만 기존 요청으로 폴백한다.
-          // 시간초과면 폴백을 새로 시작하지 않는다(대기 총합 상한 = RESPONSE_AUDIO_PREPARE_MS).
-          // 빠르게 실패했다면 남은 시간만큼만 기존 요청으로 폴백한다.
-          let fallbackBudgetMs = RESPONSE_AUDIO_PREPARE_MS;
-          let skipFallback = false;
-          if (taken?.pending) {
-            const awaited = await choicePrefetcher.awaitTaken(
-              taken,
-              RESPONSE_AUDIO_PREPARE_MS,
-            );
-            responseAudio = awaited.audio;
-            skipFallback = awaited.timedOut;
-            fallbackBudgetMs = Math.max(0, RESPONSE_AUDIO_PREPARE_MS - awaited.elapsedMs);
-          }
-          if (!responseAudio && !skipFallback) {
-            const controller = new AbortController();
-            responseAudio = await audioReadyWithin(
-              getResponseNarration(
-                {
-                  storyId: storyManifest.storyId,
-                  anchor,
-                  text: selectedOption.branchLine,
-                },
-                controller.signal,
-              ),
-              fallbackBudgetMs,
-            );
-          }
-          setIsPreparingResponseAudio(false);
-        }
-      }
-      if (responseAudio && runtimeRef.current.status === 'awaiting-choice') {
-        setPendingResponseAudio(responseAudio);
-      } else if (responseAudio) {
-        disposeResponseAudio(responseAudio);
-        responseAudio = null;
-      }
-
-      const committed = commitEvent({ type: 'CHOICE_SELECTED', optionId });
-      if (!committed && responseAudio) {
-        setPendingResponseAudio(null);
-        disposeResponseAudio(responseAudio);
-      }
-      if (committed && selectedOption) {
+      if (commitEvent({ type: 'CHOICE_SELECTED', optionId }) && selectedOption) {
         rememberQuestionOutcome(
           choiceState.anchorId,
           choiceState.plan,
@@ -1649,42 +940,10 @@ export function useOneStoryRuntime(
         });
       }
     },
-    [
-      commitEvent,
-      rememberQuestionOutcome,
-      stopNarration,
-      storyManifest,
-      trackStoryEvent,
-    ],
+    [commitEvent, rememberQuestionOutcome, stopNarration, trackStoryEvent],
   );
 
-  const choiceStatus = runtimeState.status;
-  const choiceKey =
-    runtimeState.status === 'awaiting-choice'
-      ? `${runtimeState.anchorId}-${runtimeState.questionRound}`
-      : null;
-  useEffect(() => {
-    const current = runtimeRef.current;
-    if (choiceStatus !== 'awaiting-choice' || current.status !== 'awaiting-choice') {
-      return;
-    }
-    const anchor = storyManifest.questionAnchors.find(
-      (candidate) => candidate.id === current.anchorId,
-    );
-    if (!anchor) return;
-    choicePrefetcher.start(
-      current.plan.options.map((option) => ({ id: option.id, text: option.branchLine })),
-      (item, signal) =>
-        prefetchResponseNarration(
-          { storyId: storyManifest.storyId, anchor, text: item.text },
-          signal,
-        ),
-    );
-    return () => choicePrefetcher.abort();
-    // storyId가 같으면 앵커 목록도 같다 - manifest 객체 정체성 대신 안정 키를 쓴다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [choiceStatus, choiceKey, storyManifest.storyId]);
-
+  // 세 갈래 선택지가 뜨면 안내 한 줄("어떤 방법으로 더 알아볼지 골라볼까?")을 그레텔 목소리로 들려준다.
   useEffect(() => {
     if (runtimeState.status !== 'awaiting-choice') {
       return;
@@ -1697,79 +956,42 @@ export function useOneStoryRuntime(
     activeNarrationIdRef.current = responseId;
     const controller = new AbortController();
     let cancelled = false;
-    const play = async () => {
-      const responseText = personalizeStoryText(
-        choiceState.plan.text,
-        childName,
+    const responseText = personalizeStoryText(choiceState.plan.text, childName);
+    setBranchCaption({ text: responseText, speakerId: choiceState.plan.speakerId, progress: null });
+    speakNarration({
+      id: responseId,
+      text: responseText,
+      speakerId: choiceState.plan.speakerId,
+      language: 'ko-KR',
+    }).catch((error: unknown) => {
+      if (
+        cancelled ||
+        controller.signal.aborted ||
+        (error instanceof Error && error.name === 'AbortError')
+      ) {
+        return;
+      }
+      void trackStoryEvent('playback_issue', {
+        issue_type: 'choice_audio_failed',
+        scene_id: choiceState.sceneId,
+        anchor_id: choiceState.anchorId,
+        clip_id: responseId,
+        audio_state: 'failed',
+        audio_source: 'device',
+        runtime_status: choiceState.status,
+        failure_code: 'CHOICE_AUDIO_PLAYBACK_FAILED',
+        retryable: true,
+      });
+      activeNarrationIdRef.current = null;
+      setParentMessage(
+        error instanceof Error ? error.message : '선택 질문 음성을 재생하지 못했어요.',
       );
-      setBranchCaption({
-        text: responseText,
-        speakerId: choiceState.plan.speakerId,
-        progress: pendingResponseAudio ? 0 : null,
-      });
-      const remoteAudio = pendingResponseAudio;
-      await playResponseWithFallback({
-        remoteAudio,
-        responseText,
-        signal: controller.signal,
-        markFirstAudio: markFirstResponseAudio,
-        onCaptionProgress: (progress) =>
-          setBranchCaptionProgress(responseText, progress),
-        onFallbackStart: () => setBranchCaptionProgress(responseText, null),
-        speakNarration,
-        speakParams: {
-          id: responseId,
-          text: responseText,
-          speakerId: choiceState.plan.speakerId,
-          language: 'ko-KR',
-        },
-      });
-    };
-    play()
-      .then(() => {
-        if (!cancelled && !controller.signal.aborted) {
-          setPendingResponseAudio(null);
-        }
-      })
-      .catch((error: unknown) => {
-        if (
-          cancelled ||
-          controller.signal.aborted ||
-          (error instanceof Error && error.name === 'AbortError')
-        ) {
-          return;
-        }
-        void trackStoryEvent('playback_issue', {
-          issue_type: 'choice_audio_failed',
-          scene_id: choiceState.sceneId,
-          anchor_id: choiceState.anchorId,
-          clip_id: responseId,
-          audio_state: 'failed',
-          audio_source: pendingResponseAudio ? 'remote' : 'device',
-          runtime_status: choiceState.status,
-          failure_code: 'CHOICE_AUDIO_PLAYBACK_FAILED',
-          retryable: true,
-        });
-        activeNarrationIdRef.current = null;
-        setParentMessage(
-          error instanceof Error
-            ? error.message
-            : '선택 질문 음성을 재생하지 못했어요.',
-        );
-      });
+    });
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [
-    childName,
-    markFirstResponseAudio,
-    pendingResponseAudio,
-    runtimeState,
-    setBranchCaptionProgress,
-    speakNarration,
-    trackStoryEvent,
-  ]);
+  }, [childName, runtimeState, speakNarration, trackStoryEvent]);
 
   useLiveBranchPolling({
     runtimeState,
@@ -1785,15 +1007,13 @@ export function useOneStoryRuntime(
     }
     const responseState = runtimeState;
     const responseId = `response-${responseState.anchorId}-${responseState.questionRound}`;
-    const familyBridge =
-      responseState.plan.kind === 'route' && responseState.plan.actionFamilyId
-        ? storyPackage.branchInteractionCopy(responseState.plan.actionFamilyId)
-        : null;
+    const familyBridge = responseState.plan.actionFamilyId
+      ? storyPackage.branchInteractionCopy(responseState.plan.actionFamilyId)
+      : null;
     // 세 갈래에서 고른 분기, 또는 대화에서 뜻을 확인한 분기(말할 문장이 확인 문구 그대로)면
     // 미리 녹음한 확인 문구 음성을 쓴다.
     const selectedBridge =
       familyBridge &&
-      responseState.plan.kind === 'route' &&
       (responseState.plan.originRoute === 'THREE_PATHS' || responseState.plan.text === familyBridge.text)
         ? familyBridge
         : null;
@@ -1806,10 +1026,7 @@ export function useOneStoryRuntime(
     }
     activeNarrationIdRef.current = responseId;
     const responseBranch = getBranchFamily(responseState, storyPackage);
-    const branchVisualAssetId =
-      responseState.plan.kind === 'route'
-        ? storyPackage.branchIllustrationAssetId(responseState.plan.actionFamilyId)
-        : null;
+    const branchVisualAssetId = storyPackage.branchIllustrationAssetId(responseState.plan.actionFamilyId);
     const controller = new AbortController();
     playbackAbortRef.current = controller;
     let cancelled = false;
@@ -1824,55 +1041,27 @@ export function useOneStoryRuntime(
       trackedPlaybackResultsRef.current.add(playbackTrackingKey);
       void trackStoryEvent('question_result', {
         anchor_id: responseState.anchorId,
-        route:
-          responseState.plan.kind === 'route'
-            ? responseState.plan.route
-            : responseState.plan.kind,
+        route: responseState.plan.route,
         result,
         branch_playback_ms: Date.now() - branchPlaybackStartedAt,
-        ...(firstResponseAudioMsRef.current !== null
-          ? { first_audio_ms: firstResponseAudioMsRef.current }
-          : {}),
         ...(responseBranch ? { family_id: responseBranch.id } : {}),
-        attempt_count: Math.max(1, questionAttemptCountRef.current),
         ...extra,
       });
     };
     const play = async () => {
-      const responseText = personalizeStoryText(
-        responseState.plan.text,
-        childName,
-      );
-      const responseSpeakerId =
-        responseState.plan.kind === 'route'
-          ? responseState.plan.speakerId
-          : storyPackage.narratorSpeakerId;
-      setBranchCaption({
-        text: responseText,
-        speakerId: responseSpeakerId,
-        progress: pendingResponseAudio ? 0 : null,
-      });
+      const responseText = personalizeStoryText(responseState.plan.text, childName);
+      const responseSpeakerId = responseState.plan.speakerId;
+      setBranchCaption({ text: responseText, speakerId: responseSpeakerId, progress: null });
       if (branchVisualAssetId) {
-        // 검수를 마친 기본 이미지를 즉시 보여주는 동시에 오디오도 시작한다 — 이미지
+        // 검수를 마친 기본 이미지를 즉시 보여주는 동시에 오디오도 시작한다 - 이미지
         // 로딩이 TTS나 상태 갱신을 절대 막아서는 안 된다.
         setActiveBranchVisualId(branchVisualAssetId);
       }
-      const remoteAudio = pendingResponseAudio;
-      await playResponseWithFallback({
-        remoteAudio,
-        responseText,
-        signal: controller.signal,
-        markFirstAudio: markFirstResponseAudio,
-        onCaptionProgress: (progress) =>
-          setBranchCaptionProgress(responseText, progress),
-        onFallbackStart: () => setBranchCaptionProgress(responseText, null),
-        speakNarration,
-        speakParams: {
-          id: narrationId,
-          text: responseText,
-          speakerId: responseSpeakerId,
-          language: 'ko-KR',
-        },
+      await speakNarration({
+        id: narrationId,
+        text: responseText,
+        speakerId: responseSpeakerId,
+        language: 'ko-KR',
       });
       if (!responseBranch) {
         return;
@@ -1910,13 +1099,8 @@ export function useOneStoryRuntime(
           !controller.signal.aborted &&
           runtimeRef.current.status === 'playing-response'
         ) {
-          trackPlaybackResult(
-            responseState.plan.kind === 'fallback'
-              ? 'fallback_completed'
-              : 'playback_completed',
-          );
+          trackPlaybackResult('playback_completed');
           activeNarrationIdRef.current = null;
-          setPendingResponseAudio(null);
           setActiveBranchVisualId(null);
           setBranchCaption(null);
           commitEvent({ type: 'RESPONSE_AUDIO_ENDED' });
@@ -1938,7 +1122,7 @@ export function useOneStoryRuntime(
           ...(responseBranch ? { family_id: responseBranch.id } : {}),
           clip_id: failedClipId,
           audio_state: 'failed',
-          audio_source: pendingResponseAudio ? 'remote' : 'device',
+          audio_source: 'device',
           runtime_status: responseState.status,
           failure_code: 'RESPONSE_AUDIO_PLAYBACK_FAILED',
           retryable: true,
@@ -1958,12 +1142,11 @@ export function useOneStoryRuntime(
               failure_code: 'RESPONSE_AUDIO_PLAYBACK_FAILED',
               retryable: true,
             });
-            setPendingResponseAudio(null);
             setActiveBranchVisualId(null);
             setBranchCaption(null);
             commitEvent({ type: 'RESPONSE_AUDIO_ENDED' });
           }
-        }, 2_500);
+        }, FIXED_AUDIO_FAILURE_RECOVERY_MS);
       });
     return () => {
       cancelled = true;
@@ -1975,11 +1158,8 @@ export function useOneStoryRuntime(
   }, [
     childName,
     commitEvent,
-    markFirstResponseAudio,
     narrationAttempt,
-    pendingResponseAudio,
     runtimeState,
-    setBranchCaptionProgress,
     speakNarration,
     storyPackage,
     trackStoryEvent,
@@ -1987,7 +1167,7 @@ export function useOneStoryRuntime(
 
   /** 재생 조작 한 번(Q-40 UT) - 어느 장면·문장에서 멈추고 다시 듣고 건너뛰는지 본다. */
   const trackPlaybackControl = useCallback(
-    (action: 'pause' | 'resume' | 'replay' | 'skip_scene' | 'chapter_jump' | 'home_menu' | 'exit') => {
+    (action: 'pause' | 'resume' | 'replay' | 'skip_scene' | 'chapter_jump' | 'seek' | 'home_menu' | 'exit') => {
       const state = runtimeRef.current;
       void trackStoryEvent('playback_control', {
         action,
@@ -2077,7 +1257,6 @@ export function useOneStoryRuntime(
       };
       await stopNarration();
       activeNarrationIdRef.current = null;
-      setPendingResponseAudio(null);
       setBranchCaption(null);
       if (!commitEvent({ type: 'ACTION_CONFIRMED', plan })) return false;
       rememberQuestionOutcome(
@@ -2147,7 +1326,6 @@ export function useOneStoryRuntime(
       };
       await stopNarration();
       activeNarrationIdRef.current = null;
-      setPendingResponseAudio(null);
       setBranchCaption(null);
       if (!commitEvent({ type: 'LIVE_BRANCH_REQUESTED', plan })) return false;
       void trackStoryEvent('dialogue_step', {
@@ -2267,7 +1445,6 @@ export function useOneStoryRuntime(
     if (runtimeRef.current.status === 'playing-response') {
       await stopNarration();
       activeNarrationIdRef.current = null;
-      setPendingResponseAudio(null);
       setActiveBranchVisualId(null);
       setBranchCaption(null);
       setParentMessage(null);
@@ -2317,40 +1494,22 @@ export function useOneStoryRuntime(
 
   const restartStory = useCallback(async () => {
     primeResponseAudio();
-    processingAbortRef.current?.abort();
     await stopNarration();
-    recorder.resetRecording();
     const reset = createInitialRuntimeState(storyManifest);
     runtimeRef.current = reset;
     setRuntimeState(reset);
-    activeNarrationIdRef.current = null;
-    setParentMessage(null);
-    setLastTranscript(null);
-    setPendingTranscription(null);
-    setIsRoutingQuestion(false);
-    setPendingResponseAudio(null);
-    voiceResearchConsentRef.current = null;
-    pendingVoiceResearchSampleRef.current = null;
-    setActiveBranchVisualId(null);
-    setBranchCaption(null);
-    setTypedQuestion('');
+    clearPlaybackView();
     setQuestionOutcomes([]);
-    trackedPlaybackResultsRef.current.clear();
-    trackedQuestionInvitesRef.current.clear();
-    resetQuestionAttemptTracking();
+    clearSessionTracking();
     storyStartedAtRef.current = null;
-    setStoryDurationSeconds(null);
-    setParentReportVisible(false);
-    setHomeMenuVisible(false);
-    setResumeCandidate(null);
     clearLocalStoryProgress();
     beginNewSession();
-  }, [beginNewSession, recorder, resetQuestionAttemptTracking, stopNarration, storyManifest]);
+  }, [beginNewSession, clearPlaybackView, clearSessionTracking, stopNarration, storyManifest]);
 
   /**
    * 챕터 사이드바에서 지난 장면(또는 현재 장면의 처음)을 눌렀을 때 - restartStory()와 달리
    * idle로 완전히 되돌리지 않고 그 장면의 시작 지점(playing-fixed)으로 곧장 이동한다. 세션
-   * 자체(아이 이름/음성 연구 동의/시작 시각)는 유지하되, 질문·분기·재생 관련 임시 추적 상태는
+   * 자체(아이 이름/시작 시각)는 유지하되, 질문·분기·재생 관련 임시 추적 상태는
    * restartStory와 같은 항목들을 정리한다.
    *
    * 질문 기록은 되감는 장면부터 그 이후의 것만 버린다(splitQuestionOutcomesAtScene) - 사이드바가
@@ -2359,9 +1518,7 @@ export function useOneStoryRuntime(
   const jumpToScene = useCallback(
     async (sceneId: SceneId) => {
       trackPlaybackControl('chapter_jump');
-      processingAbortRef.current?.abort();
       await stopNarration();
-      recorder.resetRecording();
       const transition = jumpToSceneTransition(storyManifest, sceneId);
       if (!transition.ok) {
         setParentMessage(runtimeTransitionFailureCopy(transition.failure.code));
@@ -2369,27 +1526,37 @@ export function useOneStoryRuntime(
       }
       runtimeRef.current = transition.state;
       setRuntimeState(transition.state);
-      activeNarrationIdRef.current = null;
-      setParentMessage(null);
-      setLastTranscript(null);
-      setPendingTranscription(null);
-      setIsRoutingQuestion(false);
-      setPendingResponseAudio(null);
-      setActiveBranchVisualId(null);
-      setBranchCaption(null);
-      setTypedQuestion('');
+      clearPlaybackView();
       setQuestionOutcomes(
         (current) => splitQuestionOutcomesAtScene(current, storyManifest, sceneId).kept,
       );
-      trackedPlaybackResultsRef.current.clear();
-      trackedQuestionInvitesRef.current.clear();
-      resetQuestionAttemptTracking();
-      setStoryDurationSeconds(null);
-      setParentReportVisible(false);
-      setHomeMenuVisible(false);
-      setResumeCandidate(null);
+      clearSessionTracking();
     },
-    [recorder, resetQuestionAttemptTracking, stopNarration, storyManifest, trackPlaybackControl],
+    [clearPlaybackView, clearSessionTracking, stopNarration, storyManifest, trackPlaybackControl],
+  );
+
+  /**
+   * 상단 진행 막대를 끌어 놓았을 때 - 그 자리의 대사 처음부터 읽는다. jumpToScene과 같은 정리를 하되
+   * 질문 기록은 대사 단위로 나눈다(옮겨 간 자리보다 앞에서 열린 질문의 기록만 남긴다).
+   */
+  const seekToClip = useCallback(
+    async (target: TimelineClip) => {
+      trackPlaybackControl('seek');
+      await stopNarration();
+      const transition = jumpToClipTransition(storyManifest, target);
+      if (!transition.ok) {
+        setParentMessage(runtimeTransitionFailureCopy(transition.failure.code));
+        return;
+      }
+      runtimeRef.current = transition.state;
+      setRuntimeState(transition.state);
+      clearPlaybackView();
+      setQuestionOutcomes(
+        (current) => splitQuestionOutcomesAtClip(current, storyManifest, storyTimeline, target).kept,
+      );
+      clearSessionTracking();
+    },
+    [clearPlaybackView, clearSessionTracking, stopNarration, storyManifest, storyTimeline, trackPlaybackControl],
   );
 
   const resumeStory = useCallback(async () => {
@@ -2436,14 +1603,26 @@ export function useOneStoryRuntime(
     // 다음 틱에 실행한다 - effect 안에서 곧장 상태를 바꾸지 않고, 개발 모드의 effect 두 번 실행에도 한 번만 돈다.
     const timer = setTimeout(() => {
       entryHandledRef.current = true;
-      if (entry === 'resume' && resumeCandidate) {
+      // 장을 골라 들어왔으면 이어 들을지 묻지 않는다. 읽던 회차를 이어 받은 뒤 아래 effect가 고른 장으로 옮긴다.
+      if ((entry === 'resume' || startSceneId) && resumeCandidate) {
         void resumeStory();
-      } else if (entry === 'start' && !resumeCandidate) {
+      } else if (!resumeCandidate) {
         startStory();
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [entry, resumeCandidate, resumeStory, startStory]);
+  }, [entry, resumeCandidate, resumeStory, startSceneId, startStory]);
+
+  // 고른 장으로 옮기기 - 이야기가 idle을 벗어난 첫 순간에 한 번만.
+  const pendingStartSceneRef = useRef<string | null>(startSceneId ?? null);
+  useEffect(() => {
+    const target = pendingStartSceneRef.current;
+    if (!target || runtimeState.status === 'idle') return;
+    pendingStartSceneRef.current = null;
+    if ('sceneId' in runtimeState && String(runtimeState.sceneId) === target) return;
+    if (!storyManifest.scenes.some((scene) => String(scene.id) === target)) return;
+    void jumpToScene(target as SceneId);
+  }, [jumpToScene, runtimeState, storyManifest.scenes]);
 
   const dismissResumeAndRestart = useCallback(() => {
     clearLocalStoryProgress();
@@ -2483,51 +1662,38 @@ export function useOneStoryRuntime(
     if (authState.status !== 'authenticated' || state.status === 'idle' || state.status === 'complete') return;
     if (getTurnRecorder().nextSeq <= 1 && !readThroughSceneRef.current) return;
     const token = authState.token;
-    const childIdForRecord =
-      !tutorStudentId && authState.user.role === 'PARENT' && selectedChild?.id ? selectedChild.id : undefined;
-    const durationSeconds = elapsedStorySeconds();
-    const outcomes = questionOutcomes;
-    const readRange = {
-      readFromSceneId: readFromSceneRef.current ?? undefined,
-      readThroughSceneId: readThroughSceneRef.current ?? undefined,
-    };
+    const input = completionInput('EXITED', elapsedStorySeconds());
     void getTurnRecorder()
       .flush()
-      .then(() =>
-        recordStoryCompletion(token, {
-          storyId: storyPackage.storyId,
-          durationSeconds,
-          outcomes,
-          tutorStudentId,
-          childId: childIdForRecord,
-          companionConversationId: sessionId,
-          lessonId,
-          ...lessonPlaySetting,
-          endStatus: 'EXITED',
-          contentVersion: storyManifest.contentVersion,
-          ...readRange,
-        }),
-      )
+      .then(() => recordStoryCompletion(token, input))
       .catch(() => {});
-  }, [
-    authState,
-    elapsedStorySeconds,
-    lessonId,
-    lessonPlaySetting,
-    questionOutcomes,
-    selectedChild,
-    sessionId,
-    storyManifest.contentVersion,
-    storyPackage.storyId,
-    getTurnRecorder,
-    tutorStudentId,
-  ]);
+  }, [authState, completionInput, elapsedStorySeconds, getTurnRecorder]);
+
+  const openStoryChapters = useCallback(async () => {
+    persistCurrentProgress();
+    const current = runtimeRef.current;
+    const chapterNavigation: ChapterNavigation = {
+      storyId: storyPackage.storyId,
+      position: current.status === 'complete' ? 'complete' : 'sceneId' in current ? String(current.sceneId) : null,
+      sessionId,
+      playerPath: location.pathname + location.search,
+      playerState: location.state,
+      discardedQuestionsByScene: Object.fromEntries(storyManifest.scenes.map((candidate) => [
+        candidate.id,
+        // 같은 장으로 돌아오면 읽던 대사를 이어 가므로 질문을 지우지 않는다.
+        'sceneId' in current && current.sceneId === candidate.id ? 0 :
+          splitQuestionOutcomesAtScene(questionOutcomes, storyManifest, candidate.id).discarded.length,
+      ])),
+    };
+    await stopNarration();
+    navigate(storyChaptersPath(storyPackage.storyId, location.search), { state: { chapterNavigation } });
+  }, [location, navigate, persistCurrentProgress, questionOutcomes, sessionId, stopNarration, storyManifest, storyPackage.storyId]);
 
   // Q-34: 나가기는 한 길 - 도중이면 진행을 저장하고(돌아오면 이어 듣기), 완주 후 로그인 상태면
   // 기록을 정리한 뒤 홈(homePathForAuth)으로 간다. 비로그인 체험은 어디서 나가든 메인 홈페이지(qstory.ai.kr)로 간다.
   const leaveStory = useCallback(async () => {
     trackPlaybackControl('exit');
-    const plan = resolveExit(authState, runtimeRef.current.status);
+    const plan = resolveExit(authState, runtimeRef.current.status, kiosk?.exitPath);
     if (plan.saveProgress) persistCurrentProgress();
     // Q-39: 도중에 나가면 "멈춘 회차"(EXITED)로 저장해 리포트에 남긴다(로그인·도중일 때만, 안에서 거른다).
     saveExitedSession();
@@ -2547,7 +1713,6 @@ export function useOneStoryRuntime(
     });
     // 도중 이탈만 explicit_exit로 센다(완주 후 나가기는 제외). 전송 완료를 기다리지 않는다(fire-and-forget). 사유 설문은 없어 reason_code는 보내지 않는다.
     if (plan.saveProgress) void trackStoryEvent('explicit_exit', diagnostics);
-    processingAbortRef.current?.abort();
     await stopNarration();
     if (plan.clearProgress) clearLocalStoryProgress();
     setHomeMenuVisible(false);
@@ -2558,6 +1723,7 @@ export function useOneStoryRuntime(
     navigate(plan.path);
   }, [
     authState,
+    kiosk?.exitPath,
     navigate,
     narrationState.captionRequestId,
     narrationState.isPaused,
@@ -2600,17 +1766,9 @@ export function useOneStoryRuntime(
     setCompletionSurveyVisible(false);
   }, []);
 
-  const meterPercent =
-    typeof recorder.meteringDb === 'number'
-      ? Math.max(8, Math.min(100, ((recorder.meteringDb + 60) / 48) * 100))
-      : 8;
-  const activeQuestionPrompt =
-    runtimeState.status === 'awaiting-clarification' ||
-    runtimeState.status === 'awaiting-safety-retry'
-      ? questionPrompt(runtimeState, childName, storyPackage)
-      : activeQuestionAnchor
-        ? personalizeStoryText(activeQuestionAnchor.prompt, childName)
-        : questionPrompt(runtimeState, childName, storyPackage);
+  const activeQuestionPrompt = activeQuestionAnchor
+    ? personalizeStoryText(activeQuestionAnchor.prompt, childName)
+    : '';
   const activeQuestionOrdinal = activeQuestionAnchor
     ? storyManifest.questionAnchors.findIndex(
         (anchor) => anchor.id === activeQuestionAnchor.id,
@@ -2619,23 +1777,13 @@ export function useOneStoryRuntime(
   const plan =
     runtimeState.status === 'playing-response' ? runtimeState.plan : null;
   const isStoryChange =
-    plan?.kind === 'story-change' ||
-    (plan?.kind === 'route' &&
-      ['DIRECT_ACTION', 'SCENE_REPLACE', 'DETOUR_REJOIN'].includes(
-        plan.route,
-      ));
-  const isSafetyRedirect =
-    plan?.kind === 'route' && plan.route === 'GENTLE_REDIRECT';
+    plan !== null && ['DIRECT_ACTION', 'SCENE_REPLACE', 'DETOUR_REJOIN'].includes(plan.route);
+  const isSafetyRedirect = plan?.route === 'GENTLE_REDIRECT';
   const isParentReport =
     runtimeState.status === 'complete' && parentReportVisible;
-  const failedQuestionCopy =
-    runtimeState.status === 'failed-recoverable'
-      ? questionFailureCopy(runtimeState.failure)
-      : null;
 
   const showPlaybackControls =
     isPlaybackDockState && !isParentReport && Boolean(currentClip || isBranchPlaybackState);
-  const showPlaybackDock = isNarrow && showPlaybackControls;
 
   const readingContext = readingContextFor({
     lessonId,
@@ -2659,10 +1807,8 @@ export function useOneStoryRuntime(
     isNarrow,
     isCompact,
     isPlaybackDockState,
-    // 재생 컨트롤(일시정지/다시/다음/자막)을 보일지 - TopBar(넓은 화면)와 PlaybackDock(폰)이 같은
-    // 조건을 써야 도크 자리를 비워 둔 여백(scrollContentNarrowPlayback)과 실제 도크가 어긋나지 않는다.
+    // 현재 플레이어와 상단 바가 재생 컨트롤을 표시하는 공통 조건.
     showPlaybackControls,
-    showPlaybackDock,
     isParentReport,
     storyPackage,
     // runtime 및 파생 view 상태
@@ -2683,26 +1829,19 @@ export function useOneStoryRuntime(
     currentClip,
     isQuestionInvitePlayback,
     isBranchPlaybackState,
-    questionInviteSpeaking,
     captionVisible,
     setCaptionVisible,
     captionSpeaker,
     displayedSubtitle,
     branchCaptionSpeaker,
     displayedBranchSubtitle,
+    subtitleWindow,
     narrationState,
-    meterPercent,
-    // 녹음 중 아이에게 보이는 한 줄 - 15초 말이 없으면 다시 묻는 문구로 바뀐다(서버 음성 없이 글로만).
-    voiceListenPrompt: voiceAutoStop.reprompted
-      ? NO_SPEECH_REPROMPT_COPY
-      : LISTEN_NOW_COPY,
     activeQuestionPrompt,
     activeQuestionOrdinal,
     plan,
     isStoryChange,
     isSafetyRedirect,
-    failedQuestionCopy,
-    lastTranscript,
     // 입력 상태
     childNameInput,
     setChildNameInput,
@@ -2711,14 +1850,7 @@ export function useOneStoryRuntime(
     // (null이면 데모 등 선택된 아이가 없는 경로).
     // 보호자 가정 세션에서만 - 선생님 세션에 이 기기에 남은 보호자 아이 이름이 뜨지 않게.
     selectedChildName: readingContext === 'HOME' ? (selectedChild?.name ?? null) : null,
-    questionMode,
-    typedQuestion,
     conversationAttribution,
-    setTypedQuestion,
-    recorder,
-    pendingTranscription,
-    isRoutingQuestion,
-    isPreparingResponseAudio,
     parentMessage,
     // 선택지 / 응답
     parentReport,
@@ -2737,13 +1869,6 @@ export function useOneStoryRuntime(
     continueStory,
     continueFromInvite,
     activeQuestionAnchorId: activeQuestionAnchor?.id ?? null,
-    beginQuestion,
-    beginTypedQuestion,
-    processTypedQuestion,
-    finishQuestion,
-    confirmTranscript,
-    retryAfterTranscript,
-    editTranscriptAsText,
     selectRouteOption,
     replayCurrent,
     toggleNarration,
@@ -2756,19 +1881,19 @@ export function useOneStoryRuntime(
     pauseForDialogue,
     resumeAfterDialogue,
     speakDialogueLine,
-    stopDialogueSpeech: stopNarration,
+    stopNarration,
     skipCurrentScene,
     restartStory,
     jumpToScene,
+    seekToClip,
+    storyTimeline,
     resumeStory,
     dismissResumeAndRestart,
     openHomeMenu,
+    openStoryChapters,
     continueFromHomeMenu,
-    // onPress가 넘기는 이벤트 객체가 옵션으로 들어가지 않게 감싼다.
+    // onPress가 넘기는 이벤트 객체가 옵션으로 들어가지 않게 감싼다. 완주 화면·리포트의 "홈으로"도 같은 길이다.
     leaveStory: () => leaveStory(),
-    finishExperience: () => leaveStory(),
-    /** 리포트 끝 보라색 안내 상자의 "홈으로" - 비로그인이면 메인 홈페이지로. */
-    finishFromReport: () => leaveStory(),
     openParentReport,
     closeParentReport,
     openCompletionSurvey,
@@ -2785,7 +1910,6 @@ export function useOneStoryRuntime(
     // 완주 기록 저장 상태와 다시 저장하기 - 완주 화면의 저장 안내(complete-panel).
     completionSaveStatus,
     retryCompletionSave: runCompletionSave,
-    flushTurns: () => getTurnRecorder().flush(),
   };
 }
 

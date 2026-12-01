@@ -1,9 +1,9 @@
 import { useMemo, useReducer } from 'react';
-import { Image, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useActivityExit } from '@/features/reading-flow';
-import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidColor, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidBuddyJumpStyle, kidColor, useKidScale } from '@/shared/ui';
 
 import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
 import { pickCopy, useActivityContent } from '@/entities/story-activity';
@@ -97,7 +97,7 @@ export function AfterReadingPage() {
             />
             <Image
               source={{ uri: kidAsset('after-reading/qdori-celebrate.png') }}
-              style={[styles.fill, styles.jump]}
+              style={[styles.fill, kidBuddyJumpStyle]}
               resizeMode="cover"
               accessibilityLabel={KID_BUDDY_NAME}
             />
@@ -132,23 +132,4 @@ const styles = StyleSheet.create({
   stackedCards: { flexDirection: 'column', alignItems: 'center' },
   spacer: { flex: 1 },
   fill: { width: '100%', height: '100%' },
-  // 큐돌이만 제자리에서 통통 뛴다. 그림자는 따로 둔 이미지라 바닥에 그대로 있다.
-  // 웹 전용 CSS 애니메이션이라 동작 줄이기 설정이면 global.css가 한 번 짧게 끝내 멈춰 있는 것처럼 보인다.
-  jump: Platform.select<object>({
-    web: {
-      animationKeyframes: [{
-        '0%': { transform: 'translateY(0%) scale(1, 1)' },
-        '10%': { transform: 'translateY(0%) scale(1.06, 0.92)' },
-        '45%': { transform: 'translateY(-14%) scale(0.97, 1.04)' },
-        '75%': { transform: 'translateY(0%) scale(1, 1)' },
-        '82%': { transform: 'translateY(0%) scale(1.04, 0.95)' },
-        '100%': { transform: 'translateY(0%) scale(1, 1)' },
-      }],
-      animationDuration: '1570ms',
-      animationIterationCount: 'infinite',
-      animationTimingFunction: 'ease-in-out',
-      transformOrigin: '50% 75%',
-    },
-    default: {},
-  }),
 });

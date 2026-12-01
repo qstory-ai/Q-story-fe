@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { KID_BUDDY_NAME, KidCtaButton, KidMicButton, KidSpeechBubble, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidCtaButton, KidMicButton, KidSpeechBubble, kidAsset, kidBuddyJumpStyle, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 /**
  * 독서 전 활동 장면(피그마 「수정안」 독서 전01~10, 1189:2373 등).
@@ -62,7 +62,7 @@ export function BuddyPose({ pose }: { pose: Pose }) {
         source={{ uri: asset(spec.shadow) }}
         style={{ position: 'absolute', left: k(spec.shadowLeft), top: k(spec.shadowTop), width: k(287.656), height: k(158.092) }}
       />
-      <Image source={{ uri: asset(spec.file) }} style={{ width: size, height: size }} resizeMode="cover" accessibilityLabel={KID_BUDDY_NAME} />
+      <Image source={{ uri: asset(spec.file) }} style={[{ width: size, height: size }, pose === 'cheer' && kidBuddyJumpStyle]} resizeMode="cover" accessibilityLabel={KID_BUDDY_NAME} />
     </View>
   );
 }

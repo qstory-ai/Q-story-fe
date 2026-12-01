@@ -476,6 +476,23 @@ export function unlinkClassStudentParent(
   );
 }
 
+/**
+ * 보호자가 아직 없는 반 학생의 보호자 연결 코드를 받는다. 없으면 서버가 새로 만든다(담임·원장만).
+ * 인쇄 리포트의 가입 QR에 쓴다. 이미 보호자가 이어진 학생이면 409.
+ */
+export function ensureClassStudentClaimCode(
+  token: string,
+  classId: string,
+  studentId: string,
+  options?: RequestOptions,
+): Promise<ClassStudentResponse> {
+  return request(
+    `/v1/classes/${classId}/students/${studentId}/parent-claim-code`,
+    { method: 'POST' },
+    { ...options, token },
+  );
+}
+
 export function listClassMemberships(token: string, options?: RequestOptions): Promise<ClassMembershipResponse[]> {
   return request('/v1/classes/memberships', { method: 'GET' }, { ...options, token });
 }

@@ -14,6 +14,11 @@ export function classInviteLink(joinCode: string) {
   return `${webOrigin()}/join?code=${encodeURIComponent(joinCode)}`;
 }
 
+/** 보호자 연결 링크 - 반 초대 링크에 아이의 연결 코드를 붙인다. 열면 아이를 고르지 않고 바로 그 아이에 이어진다. */
+export function classClaimLink(joinCode: string, claimCode: string) {
+  return `${classInviteLink(joinCode)}&claim=${encodeURIComponent(claimCode)}`;
+}
+
 export function classInviteShareMessage(className: string, organizationName?: string | null) {
   const where = organizationName ? `${organizationName} ${className}` : className;
   return `${where} 부모님, Q-Story 반 초대예요. 아래 링크로 들어와 아이 이름을 확인해 주시면 반 수업 리포트를 받아 보실 수 있어요.`;

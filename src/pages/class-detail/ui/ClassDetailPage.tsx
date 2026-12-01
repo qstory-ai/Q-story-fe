@@ -16,6 +16,7 @@ import {
   listClassStudents,
   previewClassByCode,
   reportDetailPath,
+  reportPrintPath,
   unlinkClassStudentParent,
   useAuth,
   type ClassResponse,
@@ -253,6 +254,11 @@ export function ClassDetailPage() {
                     variant="secondary"
                     label="체험 모드 열기"
                     onPress={() => navigate(TUTOR_PATHS.classKiosk(effective.classGroup.id))}
+                  />
+                  <ActionButton
+                    variant="secondary"
+                    label="오늘 리포트 일괄 인쇄"
+                    onPress={() => navigate(reportPrintPath({ classId: effective.classGroup.id, today: true }))}
                   />
                 </View>
               </Card>

@@ -1,4 +1,4 @@
-import { useRef, type ComponentRef, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Image, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { KID_BUDDY_NAME, KidBuddyImage, KidIcon, KidScope, kidColor, kidModalSurface, modalBackdropStyle, useKidScale } from '@/shared/ui';
@@ -33,8 +33,14 @@ export function BuddyOverlay({ children, label, fadeIn = false }: { children: Re
   );
 }
 
+/** 큐돌이 그림. imageUri가 있으면 다른 몸짓(예: 궁금해하는 큐돌이)을 쓴다. */
+function BuddyPicture({ size, imageUri }: { size: number; imageUri?: string }) {
+  if (!imageUri) return <KidBuddyImage size={size} />;
+  return <Image source={{ uri: imageUri }} style={{ width: size, height: size }} resizeMode="contain" accessibilityLabel={KID_BUDDY_NAME} />;
+}
+
 /** 빛나는 큐돌이. 뒤에서 노란 빛이 숨 쉬듯 커졌다 작아지고, 둘레의 별 셋이 번갈아 반짝인다. */
-export function GlowingBuddy({ size }: { size: number }) {
+export function GlowingBuddy({ size, imageUri }: { size: number; imageUri?: string }) {
   const halo = size * 1.25;
   const star = Math.max(12, size * 0.14);
   const stars = [
@@ -52,7 +58,7 @@ export function GlowingBuddy({ size }: { size: number }) {
           webMotion.glow,
         ]}
       />
-      <KidBuddyImage size={size} />
+      <BuddyPicture size={size} imageUri={imageUri} />
       {stars.map(({ delay, ...place }, index) => (
         <View
           key={index}
@@ -75,8 +81,11 @@ export function BuddyQuestionCard({
   text,
   dim = false,
   glow = false,
+  wide = false,
+  buddyImageUri,
   actions,
   footer,
+  footerBottom = 60,
 }: {
   /** 카드 맨 위 작은 보라 글씨. 큐돌이가 먼저 묻는 질문에는 없다. */
   eyebrow?: string;
@@ -84,21 +93,27 @@ export function BuddyQuestionCard({
   dim?: boolean;
   /** 큐돌이가 빛나며 아이의 질문을 기다린다(질문 초대). */
   glow?: boolean;
+  /** 큐돌이가 먼저 묻는 질문 카드(1102 너비, 2차 수정안 1333:3724). 기본은 아이가 묻는 카드(868). */
+  wide?: boolean;
+  /** 카드 속 큐돌이 몸짓. 없으면 기본 큐돌이. */
+  buddyImageUri?: string;
   actions?: ReactNode;
   /** 화면 아래 가운데(자막 자리)에 놓는 것 - 큰 마이크. */
   footer?: ReactNode;
+  /** footer 아래 여백(1920 기준). 듣는 중 마이크는 107, 마이크와 안내 글은 90이다. */
+  footerBottom?: number;
 }) {
   const { k, border } = useKidScale();
   const { width } = useWindowDimensions();
   const textScale = useReaderTextScale();
-  const cardWidth = Math.min(k(868), width - 32);
+  const cardWidth = Math.min(k(wide ? 1102 : 868), width - 32);
   const stacked = cardWidth < 420;
   const textStyle = { fontSize: k(44), lineHeight: k(66), letterSpacing: k(-0.88) };
 
   return (
     <ScrollView
       style={fill}
-      contentContainerStyle={[styles.cardLayer, { paddingTop: k(220), paddingBottom: Math.max(24, k(60)), gap: Math.max(20, k(44)) }]}
+      contentContainerStyle={[styles.cardLayer, { paddingTop: k(220), paddingBottom: Math.max(24, k(footer ? footerBottom : 60)), gap: Math.max(20, k(56)) }]}
       keyboardShouldPersistTaps="handled"
     >
       <View
@@ -118,13 +133,13 @@ export function BuddyQuestionCard({
           <Text style={[styles.eyebrow, { fontSize: k(26), lineHeight: k(39), letterSpacing: k(-0.52) }]}>{eyebrow}</Text>
         ) : null}
         <View style={[styles.cardBody, { gap: k(32) }, stacked && styles.cardBodyStacked]}>
-          {glow ? <GlowingBuddy size={k(240)} /> : <KidBuddyImage size={k(240)} />}
-          <Text style={[styles.cardText, textStyle, scaledText(textStyle, textScale)]} accessibilityLiveRegion="polite">
+          {glow ? <GlowingBuddy size={k(240)} imageUri={buddyImageUri} /> : <BuddyPicture size={k(240)} imageUri={buddyImageUri} />}
+          <Text style={[styles.cardText, !stacked && styles.cardTextFill, textStyle, scaledText(textStyle, textScale)]} accessibilityLiveRegion="polite">
             {text}
           </Text>
         </View>
       </View>
-      {actions ? <View style={[styles.actions, { gap: k(48) }]}>{actions}</View> : null}
+      {actions ? <View style={[styles.actions, { gap: k(58) }]}>{actions}</View> : null}
       {footer ? <View style={styles.cardFooter}>{footer}</View> : null}
     </ScrollView>
   );
@@ -138,6 +153,8 @@ export type BuddyMessage = {
   pendingLabel?: string;
   /** 큐돌이가 생각하는 중 - 점 세 개. */
   thinking?: boolean;
+  /** 지난 말 - 흐리게 그린다(다시 말해 달라는 말이 맨 아래에 올 때, 1333:4073). */
+  faded?: boolean;
 };
 
 function Avatar({ role }: { role: BuddyMessage['role'] }) {
@@ -170,7 +187,7 @@ function Bubble({ message }: { message: BuddyMessage }) {
   const big = k(32);
   const small = k(8);
   return (
-    <View style={[styles.messageRow, { gap: k(16) }, me && styles.messageRowMe]}>
+    <View style={[styles.messageRow, { gap: k(16) }, me && styles.messageRowMe, message.faded && styles.faded]}>
       {me ? null : <Avatar role="buddy" />}
       <View
         style={[
@@ -233,6 +250,7 @@ export function BuddyChatWindow({
   const windowWidth = Math.min(k(1340), width - 32);
   const windowHeight = Math.min(height - 32, Math.max(k(770), 420));
   const avatar = k(72);
+  const [headerHeight, setHeaderHeight] = useState(0);
 
   return (
     <View style={styles.windowLayer} pointerEvents="box-none">
@@ -246,7 +264,10 @@ export function BuddyChatWindow({
           },
         ]}
       >
-        <View style={[styles.header, { gap: k(20), paddingHorizontal: k(40), paddingVertical: k(22) }]}>
+        <View
+          style={[styles.header, { gap: k(20), paddingHorizontal: k(40), paddingVertical: k(22) }]}
+          onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
+        >
           <View style={[styles.avatar, { width: avatar, height: avatar, borderRadius: avatar / 2, borderWidth: border(3), backgroundColor: kidColor.purple50 }]}>
             <KidBuddyImage size={k(79.2)} />
           </View>
@@ -272,6 +293,8 @@ export function BuddyChatWindow({
           ))}
           {extras}
         </ScrollView>
+        {/* 위쪽 흐림(1333:3935). 위로 밀려 올라간 말풍선이 머리 아래에서 부드럽게 사라진다. */}
+        <View pointerEvents="none" style={[styles.topFade, { top: headerHeight, height: k(120) }, webMotion.topFade]} />
 
         <View style={[styles.footer, { minHeight: k(152), gap: k(48), paddingHorizontal: k(40), paddingVertical: k(12), borderTopWidth: border(3) }]}>
           {footer}
@@ -317,7 +340,8 @@ const webMotion = StyleSheet.create({
     animationFillMode: 'backwards',
     animationTimingFunction: 'ease-in-out',
   }),
-} as Record<'dimIn' | 'cardIn' | 'glow' | 'twinkle', object>);
+  topFade: webOnly({ backgroundImage: `linear-gradient(to bottom, ${kidColor.white}, rgba(255, 255, 255, 0))` }),
+} as Record<'dimIn' | 'cardIn' | 'glow' | 'twinkle' | 'topFade', object>);
 
 const styles = StyleSheet.create({
   root: { ...fill, zIndex: 40 },
@@ -334,6 +358,7 @@ const styles = StyleSheet.create({
   eyebrow: { fontWeight: '700', color: kidColor.purple500, textAlign: 'center' },
   cardBody: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
   cardBodyStacked: { flexDirection: 'column' },
+  cardTextFill: { flex: 1 },
   cardText: { flexShrink: 1, minWidth: 0, fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
   cardFooter: { flexShrink: 0, marginTop: 'auto', alignItems: 'center' },
@@ -349,6 +374,8 @@ const styles = StyleSheet.create({
   messagesContent: { flexGrow: 1, justifyContent: 'flex-end' },
   messageRow: { flexDirection: 'row', alignItems: 'flex-end' },
   messageRowMe: { justifyContent: 'flex-end' },
+  faded: { opacity: 0.5 },
+  topFade: { position: 'absolute', left: 0, right: 0 },
   bubble: { flexShrink: 1 },
   bubbleText: { fontWeight: '700', color: kidColor.neutral900 },
   bubbleTextPending: { color: kidColor.neutral700 },

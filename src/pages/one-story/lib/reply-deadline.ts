@@ -21,7 +21,7 @@ export const REPLY_TIMEOUT_CHILD_COPY = '대답이 늦어지네. 한 번 더 말
  */
 export const STT_BATCH_TIMEOUT_MS = 10_000;
 export const STT_TIMEOUT_CODE = 'STT_TIMEOUT';
-export const STT_TIMEOUT_CHILD_COPY = '잘 안 들렸어. 다시 말해 줄래?';
+export const STT_TIMEOUT_CHILD_COPY = '음… 잘 못 들었어. 한 번만 더 말해 줄래?';
 
 export function isTimeoutCode(error: unknown, code: string): error is CompanionChatError {
   return error instanceof CompanionChatError && error.code === code;

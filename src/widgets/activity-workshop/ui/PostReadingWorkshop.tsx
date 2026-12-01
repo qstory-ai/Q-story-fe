@@ -74,6 +74,12 @@ function Workshop({ activity, childName }: Props) {
     if (phase === 'done' && !savedView && work.work) saveActivity({ version: 2, scripted: false, owner, selection, theme,
       notes: completed, work: work.work });
   }, [phase, savedView, owner, selection, theme, completed, work.work, saveActivity]);
+  // 활동을 마치면 서버에 알린다. 꼬마 기자단은 이때 기사 PDF가 보호자 메일로 간다.
+  const { finish } = work;
+  const hasWork = Boolean(work.work);
+  useEffect(() => {
+    if (phase === 'done' && !savedView && hasWork) void finish();
+  }, [phase, savedView, hasWork, finish]);
   const generate = () => { stop(); setPhase('result'); void work.generate(workshopNotes(state)); };
   const exportWork = () => { if (work.work) downloadActivityWork(work.work, owner); };
   return <KidScope style={styles.root}>

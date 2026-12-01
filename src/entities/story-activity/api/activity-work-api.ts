@@ -42,6 +42,16 @@ export async function generateActivityWork(storyId: string, activity: WorkActivi
   return work;
 }
 
+export type ActivityMailStatus = 'NONE' | 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED';
+/**
+ * 활동 마치기. 서버는 세션(activity_session)을 마친 것으로 두고, 꼬마 기자단이면 마지막 기사를 PDF로 만들어
+ * 보호자 메일로 보낸다. 받는 사람은 서버가 계정 연결로 정한다. 같은 기사는 한 번만 간다.
+ */
+export async function finishActivitySession(sessionId: string, signal: AbortSignal) {
+  const result = await activityRequest<{ mail?: ActivityMailStatus }>(`/v1/activity-sessions/${encodeURIComponent(sessionId)}/finish`, signal, {});
+  return result.mail ?? 'NONE';
+}
+
 export type QuestionActivity = WorkActivity | 'PRE_READING';
 export type ActivityQuestionInput = ActivityRecordAttribution & {
   activity: QuestionActivity; topic: string; selection?: string; notes: string[]; previousQuestions: string[]; sessionId?: string;

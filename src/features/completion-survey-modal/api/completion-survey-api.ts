@@ -21,6 +21,8 @@ export type CompletionSurveySubmission = {
   /** 선택 입력 - 이메일 또는 휴대전화 번호, 자유 텍스트. */
   contact?: string;
   contactConsent: string;
+  /** 화면이 그린 서버 문항 버전. 기본 문항으로 그렸으면 보내지 않는다. */
+  formVersion?: number;
 };
 
 /** auth-api.ts의 AuthApiError와 동일한 이유로, 백엔드 safeDetail을 폼 에러 메시지로 그대로 노출한다. */
@@ -44,4 +46,15 @@ export function submitCompletionSurvey(
     { method: 'POST', body: JSON.stringify(input) },
     { baseUrl: apiBaseUrl, ...options, parseResponse: false },
   );
+}
+
+/** 지금 쓰는 설문 문항({version, content}). 저장된 문항이 없으면 서버가 204를 주고 여기서는 null이다. */
+export async function fetchCompletionSurveyForm(options?: PublicRequestOptions): Promise<unknown> {
+  const body = await requestJson<unknown, CompletionSurveyApiError>(
+    CompletionSurveyApiError,
+    '/v1/completion-surveys/form',
+    { method: 'GET' },
+    { baseUrl: apiBaseUrl, ...options },
+  );
+  return body ?? null;
 }

@@ -15,7 +15,7 @@ import { CredentialPhoto } from '@/widgets/credential';
 import { KID_BUDDY_NAME, KidChoiceButton, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 import {
-  doneScript, guestArt, interviewScript, licenseCard, loadingScript, paperScript, passCard, pauseScript, photoScript, reporterArt, requestScript,
+  guestArt, licenseCard, loadingScript, passCard, pauseScript, photoScript, reporterArt, reporterScripts,
 } from '../model/script';
 import { initialReporterState, interviewNotes, reporterNotes, reporterPayload, reporterReducer, savedPaper } from '../model/steps';
 import { DoneScreen, NewspaperScreen, WritingScreen } from './article-screens';
@@ -23,6 +23,7 @@ import { BuddyChoiceCard } from './buddy-card';
 import { InterviewStage, type HintState } from './interview-stage';
 import { PressCardScreen } from './press-card-screen';
 import { PassPhotoScreen } from './press-photo';
+import { ReporterScriptsContext } from './reporter-scripts';
 import { PhotoBackdrop, ReporterShell, kidText } from './reporter-parts';
 import { IntervieweeScreen } from './select-screens';
 import { ThoughtScreen } from './thought-screen';
@@ -66,6 +67,9 @@ function ReporterActivity() {
   const [workshop, dispatchWorkshop] = useReducer(workshopReducer, initialWorkshopState);
   const work = useActivityWork(storyId, 'REPORTER');
   const { context, sessionId } = work;
+  // 화면 글은 activity-context로 받은 DB 활동 문구(REPORTER). 받기 전에는 기본 문구다.
+  const scripts = useMemo(() => reporterScripts(context?.content), [context?.content]);
+  const { doneScript, interviewScript, paperScript, requestScript } = scripts;
   // 안내자 큐돌이는 책 속 인물이 아니라 인터뷰 대상에서 뺀다. 서버도 거르지만 예전 서버 응답을 위해 한 번 더 거른다.
   const people = useMemo(
     () => (context?.characters ?? []).filter(person => person.name !== KID_BUDDY_NAME && !person.id.endsWith('-GUIDE')),
@@ -81,7 +85,7 @@ function ReporterActivity() {
   const needsGreeting = state.screen === 'interview' && workshop.stage === 'ask' && workshop.turns.length === 0 && !workshop.question && Boolean(guestName);
   useEffect(() => {
     if (needsGreeting) dispatchWorkshop({ type: 'question', text: interviewScript.greeting(guestName) });
-  }, [needsGreeting, guestName]);
+  }, [needsGreeting, guestName, interviewScript]);
 
   const conversation = useActivityConversation({
     storyId, activity: 'REPORTER', speakerId: state.guest || undefined,
@@ -227,11 +231,13 @@ function ReporterActivity() {
   }
 
   return (
+    <ReporterScriptsContext.Provider value={scripts}>
     <KidScope style={styles.root}>
       {screen}
       <ActivitySaveError result={save} />
       {workshop.paused ? <PauseOverlay onResume={() => dispatchWorkshop({ type: 'resume' })} onLibrary={goLibrary} /> : null}
     </KidScope>
+    </ReporterScriptsContext.Provider>
   );
 }
 

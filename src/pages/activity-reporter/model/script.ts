@@ -5,6 +5,7 @@
  */
 
 import { renderCredential, type CredentialContent, type IssuedCredential } from '@/entities/credential';
+import { copyFiller, mergeCopy, type ActivityContent } from '@/entities/story-activity';
 
 const DIR = 'activity-reporter/';
 
@@ -49,7 +50,7 @@ export function withJosa(word: string, batchim: string, plain: string) {
 }
 
 /** 독서 후 03. */
-export function requestScript(title: string): BuddyCardScript {
+function requestBase(title: string): BuddyCardScript {
   return {
     eyebrow: '큐돌이 편집장의 특별 취재 요청!',
     text: `「${title}」 속 친구들을\n직접 만나 취재해 줄래?`,
@@ -63,7 +64,7 @@ export function requestScript(title: string): BuddyCardScript {
 }
 
 /** 독서 후 10(덮개). */
-export const finishScript: BuddyCardScript = {
+const finishBase: BuddyCardScript = {
   eyebrow: '기자의 생각 한마디',
   text: '취재를 마칠까?',
   textSize: 46,
@@ -74,7 +75,7 @@ export const finishScript: BuddyCardScript = {
 };
 
 /** 독서 후 13. 아이가 말하기 전에는 생각을 묻고, 들은 뒤에는 받아 적은 말을 보여 주며 넣을지 묻는다. */
-export const thoughtScript = {
+const thoughtBase = {
   eyebrow: '기자의 생각 한마디',
   skip: '그냥 넘어갈래',
   ask: (guest: string) => `${withJosa(guest, '을', '를')} 만나 보니 어떤 생각이 들었어?\n기사에 넣을 한마디를 들려줘!`,
@@ -87,7 +88,7 @@ export const thoughtScript = {
 } as const;
 
 /** 독서 후 11(덮개). 예시 질문은 서버가 이 세션의 인터뷰를 보고 AI로 만든다. */
-export const hintScript = {
+const hintBase = {
   eyebrow: '큐돌이 편집장의 힌트',
   text: '이렇게 물어봐도 좋아!',
   loading: '힌트를 찾고 있어…',
@@ -170,14 +171,7 @@ export function licenseCard(issued: IssuedCredential | undefined, owner: string,
 export const PRESS_BRAND = 'Q-STORY PRESS';
 export const STAMP_LABEL = '합격';
 
-/** 독서 후 04. */
-export const whoScript = {
-  title: '누구를 인터뷰할까?',
-  cta: (guest: string) => `${guest} 만나러 가기`,
-  description: (title: string) => `「${title}」 속 친구`,
-} as const;
-
-export const interviewScript = {
+const interviewBase = {
   liveTag: '인터뷰 중',
   /** 인물의 첫 인사. 물어볼 거리를 먼저 주지 않고, 막히면 도와줘(힌트)에서 예시 질문을 받는다. */
   greeting: (guest: string) => `안녕! 나는 ${withJosa(guest, '이야', '야')}.\n궁금한 건 뭐든 물어봐!`,
@@ -197,7 +191,7 @@ export const interviewScript = {
   helpTag: '도와줘!',
 } as const;
 
-export const noteScript = {
+const noteBase = {
   title: (owner: string) => `${owner}의 취재 노트`,
   countSuffix: '개',
   more: { label: '더 취재할래', icon: `${DIR}icon-more` },
@@ -205,7 +199,7 @@ export const noteScript = {
 } as const;
 
 /** 독서 후 14. */
-export const writingScript = {
+const writingBase = {
   title: '기사를 만들고 있어!',
   guide: (owner: string) => `큐돌이 편집장이 ${owner}의 취재 노트를 신문으로 옮기는 중이야`,
   steps: ['취재 노트 정리', '제목 짓기', '신문 꾸미기'],
@@ -218,7 +212,7 @@ export const writingScript = {
  * 독서 후 15 · 신문 전체 1223:1032. 제목 · 본문 · 사진 설명 · 소제목 · 실을 인터뷰는 서버 값을 그대로 쓰고
  * 여기에는 신문 틀의 고정 글만 둔다.
  */
-export const paperScript = {
+const paperBase = {
   masthead: '큐스토리 어린이신문',
   subtitle: '궁금한 이야기를 직접 물어보고 발견해요!',
   edition: (title: string) => `《${title}》 특별호`,
@@ -238,7 +232,7 @@ export const paperScript = {
 } as const;
 
 /** 독서 후 16. 저장 상태에 따라 안내 줄만 바뀐다. */
-export const doneScript = {
+const doneBase = {
   title: '취재 완료!',
   guide: (owner: string, status: string) =>
     status === 'saved' ? `${owner}의 신문이 서재에 저장됐어. 엄마 아빠에게도 보여 줄게!`
@@ -256,3 +250,92 @@ export const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' ');
 
 /** 신문 날짜(2026년 11월 29일). */
 export const paperDate = (date: Date) => `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+
+/**
+ * DB 활동 문구(REPORTER)로 바꿀 수 있는 글. 버튼 · 로딩 · 오류 글은 위 기본 묶음에만 둔다.
+ * 변수: {title} 책 제목, {guest} 인터뷰한 인물, {reporter} 기자 이름(아이 이름), {buddy} · {hero} 이야기 변수.
+ */
+export const REPORTER_COPY = {
+  requestEyebrow: '큐돌이 편집장의 특별 취재 요청!',
+  requestText: '「{title}」 속 친구들을\n직접 만나 취재해 줄래?',
+  requestTag: '특별 취재',
+  finishEyebrow: '기자의 생각 한마디',
+  finishText: '취재를 마칠까?',
+  thoughtEyebrow: '기자의 생각 한마디',
+  thoughtAsk: '{guest:을/를} 만나 보니 어떤 생각이 들었어?\n기사에 넣을 한마디를 들려줘!',
+  thoughtConfirm: '그 생각도 기사에 넣을까?\n고쳐 써도 좋아.',
+  hintEyebrow: '큐돌이 편집장의 힌트',
+  hintText: '이렇게 물어봐도 좋아!',
+  whoTitle: '누구를 인터뷰할까?',
+  whoCta: '{guest} 만나러 가기',
+  whoDescription: '「{title}」 속 친구',
+  greeting: '안녕! 나는 {guest:이야/야}.\n궁금한 건 뭐든 물어봐!',
+  questionLabel: '{reporter}의 질문',
+  noteTitle: '{reporter}의 취재 노트',
+  writingTitle: '기사를 만들고 있어!',
+  writingGuide: '큐돌이 편집장이 {reporter}의 취재 노트를 신문으로 옮기는 중이야',
+  writingSteps: ['취재 노트 정리', '제목 짓기', '신문 꾸미기'],
+  paperMasthead: '큐스토리 어린이신문',
+  paperSubtitle: '궁금한 이야기를 직접 물어보고 발견해요!',
+  paperEdition: '《{title}》 특별호',
+  paperBand: '1면 · 특별 취재',
+  paperInterviewHead: '{reporter} 기자가 {guest}에게 물어봤어요!',
+  paperThoughtLabel: '기자의 생각 한마디',
+  paperFooter: '내가 직접 질문하고 완성한 신문',
+  doneTitle: '취재 완료!',
+  doneReady: '{reporter}의 신문이 완성됐어!',
+  doneSaving: '{reporter}의 신문을 저장하고 있어…',
+  doneSaved: '{reporter}의 신문이 서재에 저장됐어. 엄마 아빠에게도 보여 줄게!',
+};
+
+/** 기본 묶음에 서버 문구를 얹은 화면 글. 서버 값이 없거나 모양이 다르면 기본 문구 그대로다. */
+export function reporterScripts(content: ActivityContent | null | undefined) {
+  const m = mergeCopy(REPORTER_COPY, content?.REPORTER);
+  const fill = copyFiller(content);
+  return {
+    requestScript: (title: string): BuddyCardScript => ({
+      ...requestBase(title), eyebrow: fill(m.requestEyebrow, { title }), text: fill(m.requestText, { title }), tag: fill(m.requestTag, { title }),
+    }),
+    finishScript: { ...finishBase, eyebrow: fill(m.finishEyebrow), text: fill(m.finishText) } satisfies BuddyCardScript,
+    thoughtScript: {
+      ...thoughtBase, eyebrow: fill(m.thoughtEyebrow), confirm: fill(m.thoughtConfirm),
+      ask: (guest: string) => fill(m.thoughtAsk, { guest }),
+    },
+    hintScript: { ...hintBase, eyebrow: fill(m.hintEyebrow), text: fill(m.hintText) },
+    whoScript: {
+      title: fill(m.whoTitle),
+      cta: (guest: string) => fill(m.whoCta, { guest }),
+      description: (title: string) => fill(m.whoDescription, { title }),
+    },
+    interviewScript: {
+      ...interviewBase,
+      greeting: (guest: string) => fill(m.greeting, { guest }),
+      questionLabel: (reporter: string) => fill(m.questionLabel, { reporter }),
+    },
+    noteScript: { ...noteBase, title: (reporter: string) => fill(m.noteTitle, { reporter }) },
+    writingScript: {
+      ...writingBase, title: fill(m.writingTitle), steps: m.writingSteps.map((step) => fill(step)),
+      guide: (reporter: string) => fill(m.writingGuide, { reporter }),
+    },
+    paperScript: {
+      ...paperBase,
+      masthead: fill(m.paperMasthead), subtitle: fill(m.paperSubtitle), band: fill(m.paperBand),
+      thoughtLabel: fill(m.paperThoughtLabel), footer: fill(m.paperFooter),
+      edition: (title: string) => fill(m.paperEdition, { title }),
+      interviewHead: (reporter: string, guest: string) => fill(m.paperInterviewHead, { reporter, guest }),
+    },
+    doneScript: {
+      ...doneBase,
+      title: fill(m.doneTitle),
+      guide: (reporter: string, status: string) =>
+        status === 'error' ? doneBase.guide(reporter, status)
+          : fill(status === 'saved' ? m.doneSaved : status === 'saving' ? m.doneSaving : m.doneReady, { reporter }),
+    },
+  };
+}
+
+export type ReporterScripts = ReturnType<typeof reporterScripts>;
+export const DEFAULT_REPORTER_SCRIPTS = reporterScripts(null);
+export const {
+  requestScript, finishScript, thoughtScript, hintScript, whoScript, interviewScript, noteScript, writingScript, paperScript, doneScript,
+} = DEFAULT_REPORTER_SCRIPTS;

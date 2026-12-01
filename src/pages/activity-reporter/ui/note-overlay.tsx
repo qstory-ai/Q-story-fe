@@ -2,7 +2,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { KidIcon, kidColor, useKidScale } from '@/shared/ui';
 
-import { noteScript, oneLine } from '../model/script';
+import { oneLine } from '../model/script';
+import { useReporterScripts } from './reporter-scripts';
 import type { PaperInterview } from '../model/steps';
 import { DimOverlay, ReporterChoiceButton, hardShadow, kidText, reporterColor } from './reporter-parts';
 
@@ -10,6 +11,7 @@ import { DimOverlay, ReporterChoiceButton, hardShadow, kidText, reporterColor } 
 const RING_COUNT = 12;
 
 export function NoteOverlay({ reporter, notes, onMore, onWrite }: { reporter: string; notes: PaperInterview[]; onMore: () => void; onWrite: () => void }) {
+  const { noteScript } = useReporterScripts();
   const { k, border } = useKidScale();
   const line = border(6);
   const count = notes.length;

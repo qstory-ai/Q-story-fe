@@ -1,10 +1,11 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { fetchStoryEntry, type StoryCatalogEntry } from '@/entities/story';
+import { useActivityContent } from '@/entities/story-activity';
 import { KidChoiceButton, KidCircleButton, KidScope, KidTopBar, kidColor, useKidScale } from '@/shared/ui';
 
 import { useActivityQuestion } from '@/features/activity-question';
@@ -12,7 +13,7 @@ import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-a
 
 import { autoAdvanceMs, chatMessages, initialPreReadingState, isChatStage, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer } from '../model/flow';
 import { usePreReadingConversation } from '../model/use-pre-reading-conversation';
-import { preReadingScript as script } from '../model/script';
+import { preReadingCopy, preReadingScript as script } from '../model/script';
 import { ChatWindow } from './chat-window';
 import { Backdrop, ClosingScene, DoneSparkles, PauseOverlay, TalkScene, TitleScene } from './scenes';
 
@@ -76,6 +77,9 @@ function PreReadingActivity() {
 
   // 다른 이야기로 바뀌었는데 앞 이야기 표지가 남아 보이지 않게 한다.
   const story = loaded && loaded.storyId === storyId ? loaded : null;
+  // 안내 글은 DB 활동 문구(PRE_READING). 받기 전에는 기본 문구다.
+  const content = useActivityContent(storyId);
+  const copy = useMemo(() => preReadingCopy(content, { title: story?.title }), [content, story?.title]);
 
   useEffect(() => {
     const wait = paused ? null : autoAdvanceMs(stage);
@@ -106,8 +110,8 @@ function PreReadingActivity() {
 
         {stage === 'intro' ? (
           <TitleScene
-            title={script.introTitle}
-            guide={script.introGuide}
+            title={copy.introTitle}
+            guide={copy.introGuide}
             pose="reading"
             poseTop={27}
             ctaLabel={script.startLabel}
@@ -130,16 +134,16 @@ function PreReadingActivity() {
         {isChatStage(stage) ? <TalkScene {...cover} /> : null}
 
         {stage === 'closing1' ? (
-          <ClosingScene line={script.closing1} pose="agree" nextLabel="다음으로" onNext={() => dispatch({ type: 'next' })} />
+          <ClosingScene line={copy.closing1} pose="agree" nextLabel="다음으로" onNext={() => dispatch({ type: 'next' })} />
         ) : null}
         {stage === 'closing2' ? (
-          <ClosingScene line={script.closing2} pose="guide" nextLabel="다음으로" onNext={() => dispatch({ type: 'next' })} />
+          <ClosingScene line={copy.closing2} pose="guide" nextLabel="다음으로" onNext={() => dispatch({ type: 'next' })} />
         ) : null}
 
         {stage === 'done' ? (
           <TitleScene
-            title={script.doneTitle}
-            guide={script.doneGuide}
+            title={copy.doneTitle}
+            guide={copy.doneGuide}
             pose="cheer"
             poseTop={71}
             ctaLabel={script.readLabel}

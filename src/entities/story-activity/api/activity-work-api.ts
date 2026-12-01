@@ -8,7 +8,8 @@ import { apiBaseUrl } from '@/shared/config';
 export type WorkActivity = 'REPORTER' | 'AUTHOR' | 'ROBOT';
 export type ActivityContext = {
   title: string; coverImageUrl: string | null; narratorId: string; activities: string[];
-  characters: { id: string; name: string }[];
+  /** intro는 인물 고르기 카드의 한 줄 소개(BE 117). 예전 서버나 소개가 없는 인물은 없다. */
+  characters: { id: string; name: string; intro?: string | null }[];
   /** imageUrl은 장면 원래 삽화. 동화작가 그림을 기다리는 동안 흐리게 깔아 둔다(예전 서버·삽화 없는 장면은 없음). */
   scenes: { id: string; title: string; imageUrl?: string | null }[];
   /** 직업별 자격증 템플릿(BE 110). 예전 서버는 없다. 화면은 credentialTemplate으로 꺼내 쓰고 없으면 코드 문구로 그린다. */
@@ -106,6 +107,23 @@ export async function generateReporterHints(storyId: string, selection: string, 
   const hints = Array.isArray(result.hints) ? result.hints.filter((hint): hint is string => typeof hint === 'string' && Boolean(hint.trim())) : [];
   if (!hints.length) throw new Error('힌트를 준비하지 못했어. 궁금한 걸 그대로 물어봐도 좋아.');
   return hints.slice(0, 2).map(hint => hint.trim());
+}
+
+/**
+ * 꼬마 기자단 짧은 요약(BE activity-summaries, 2차 수정안 31 · 32).
+ * NOTE는 인물의 답을 노트 한 줄로, THOUGHT는 아이 생각을 큐돌이가 "아까 ~했지?"로 되짚는 말로 바꾼다.
+ * 서버가 줄이지 못했으면(summarized=false) null이다. 화면은 답 원문이나 고쳐 쓰는 칸을 그대로 쓴다.
+ */
+export type ReporterSummaryKind = 'NOTE' | 'THOUGHT';
+export async function summarizeReporterText(storyId: string, input: { selection: string; kind: ReporterSummaryKind; text: string; question?: string; sessionId?: string },
+  signal: AbortSignal): Promise<string | null> {
+  const result = await activityRequest<{ summary?: unknown; summarized?: unknown; version?: string }>(`/v1/stories/${encodeURIComponent(storyId)}/activity-summaries`, signal,
+    { activity: 'REPORTER', ...input });
+  return parseReporterSummary(result);
+}
+export function parseReporterSummary(result: { summary?: unknown; summarized?: unknown; version?: string }): string | null {
+  if (result.version !== 'REPORTER_SUMMARY_V1' || result.summarized !== true || typeof result.summary !== 'string') return null;
+  return result.summary.trim() || null;
 }
 
 /** 활동 세션 원장 한 줄(GET /v1/activity-sessions). 부모 계정이면 연결된 학생이 선생님과 한 세션도 들어 있다. */

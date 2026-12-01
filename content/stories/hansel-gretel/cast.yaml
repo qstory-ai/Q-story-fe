@@ -30,6 +30,8 @@ speakers:
     voice: Fenrir
     profile: A brave, clever ten-year-old Korean boy who protects his younger sister.
     direction: He is still a child, but he speaks up clearly and steadily at a full, confident speaking volume - never whispering, mumbling, or sounding timid. Sound youthful and warm. Even when he is scared, keep the voice firm and steady; sound determined and reassuring when he explains a plan.
+    mainCharacter: true
+    intro: 조약돌로 집에 오는 길을 찾은 오빠
   GRETEL:
     speakerId: HG-SPK-GRETEL
     role: character
@@ -37,6 +39,8 @@ speakers:
     voice: Leda
     profile: A perceptive young girl who speaks directly and kindly to the child listening.
     direction: Sound youthful, curious, and warm in questions; calm and decisive during the escape.
+    mainCharacter: true
+    intro: 열쇠를 찾아 오빠를 구한 동생
   OLD_WOMAN:
     speakerId: HG-SPK-OLD_WOMAN
     role: character

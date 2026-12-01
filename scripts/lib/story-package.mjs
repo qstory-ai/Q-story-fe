@@ -732,6 +732,15 @@ function validateStoryPackage(source) {
   if (![...speakerIds].every((id) => id.startsWith(`${story.storyId}-`))) {
     fail(story.storyId, 'cast contains an invalid story prefix');
   }
+  // 꼬마 기자 인물 고르기 카드 값(BE 115 · 117). 서버 임포트가 그대로 읽는다.
+  for (const [tag, speaker] of castEntries) {
+    if (speaker.mainCharacter !== undefined && typeof speaker.mainCharacter !== 'boolean') {
+      fail(story.storyId, `cast ${tag} mainCharacter must be true or false`);
+    }
+    if (speaker.intro !== undefined && (typeof speaker.intro !== 'string' || !speaker.intro.trim() || speaker.intro.trim().length > 80)) {
+      fail(story.storyId, `cast ${tag} intro must be text within 80 characters`);
+    }
+  }
   const speakerTags = new Set(castEntries.map(([tag]) => tag));
   for (const segment of [...scenes, ...fallbacks].flatMap((item) => item.segments)) {
     if (segment.kind === 'utterance' && !speakerTags.has(segment.speaker)) {

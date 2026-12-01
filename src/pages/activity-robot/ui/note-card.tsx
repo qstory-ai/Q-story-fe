@@ -50,7 +50,7 @@ export function NoteCard({ items, complete, onEdit }: { items: NoteItem[]; compl
                 </View>
                 <Text style={[styles.answer, kidType(k, 30)]}>{item.answer || '아직 이야기하지 않았어요'}</Text>
               </View>
-              <KidChoiceButton label={copy.questions[index].stepLabel + (item.answer ? ' 고치기' : ' 말하기')} tone="white" onPress={() => onEdit(index)} />
+              <KidChoiceButton label={copy.questions[index].stepLabel + (item.answer ? ' 고치기' : ' 말하기')} icon={robotIcon(item.answer ? 'icon-bg-pencil' : 'icon-bg-mic')} tone="white" onPress={() => onEdit(index)} />
             </View>
           </Fragment>
         ))}

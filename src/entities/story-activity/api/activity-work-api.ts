@@ -108,6 +108,16 @@ export async function generateReporterHints(storyId: string, selection: string, 
   return hints.slice(0, 2).map(hint => hint.trim());
 }
 
+/** 로봇 만들기 도와줘 큐돌이. 지금 질문과 설계 노트를 보고 서버가 대답 예시 두 개를 만든다. AI가 실패하면 서버가 기본 예시를 준다. */
+export type RobotHintInput = ActivityRecordAttribution & { topic: 'APPEARANCE' | 'JOB' | 'REASON'; question: string; notes: string[] };
+export async function generateRobotHints(storyId: string, input: RobotHintInput, signal: AbortSignal): Promise<string[]> {
+  const result = await activityRequest<{ hints: unknown; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/robot-hints`, signal,
+    { topic: input.topic, question: input.question.slice(0, 240), notes: activityNoteContext(input.notes, 3, 1000), ageBand: dialogueAgeBand(input) });
+  const hints = Array.isArray(result.hints) ? result.hints.filter((hint): hint is string => typeof hint === 'string' && Boolean(hint.trim())) : [];
+  if (!hints.length) throw new Error('힌트를 준비하지 못했어. 떠오르는 대로 말해도 좋아.');
+  return hints.slice(0, 2).map(hint => hint.trim());
+}
+
 /** 활동 세션 원장 한 줄(GET /v1/activity-sessions). 부모 계정이면 연결된 학생이 선생님과 한 세션도 들어 있다. */
 export type ActivitySessionSummary = {
   id: string; storyId: string; activity: string; childId?: string | null; tutorStudentId?: string | null; lessonId?: string | null;

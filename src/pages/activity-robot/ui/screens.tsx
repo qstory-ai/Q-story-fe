@@ -7,6 +7,7 @@ import { CredentialCard } from '@/widgets/credential';
 
 import type { PickCopy } from '@/entities/story-activity';
 
+import type { GeneratingRow } from '../model/flow';
 import { COPY, pickActivities, type ActivityId } from '../model/script';
 import { CenteredPattern, CoverBackground, LabTag, PillButton } from './parts';
 import { useRobotCopy } from './robot-copy';
@@ -210,8 +211,11 @@ function BlueprintRow({ label, value, size, last }: { label: string; value: stri
   );
 }
 
-/** 09 로봇을 만드는 중. 활동지 글과 그림을 서버에서 받는 동안 보여 준다. */
-export function GeneratingScreen() {
+/**
+ * 09 로봇을 만드는 중. 활동지 글과 그림을 서버에서 받는 동안 보여 준다.
+ * rows는 실제 진행(글 요청과 그림 작업 단계)에서 계산한 세 칸이다. 끝난 칸은 보라 바탕, 하는 칸은 흰 바탕, 남은 칸은 흐리게 그린다.
+ */
+export function GeneratingScreen({ rows }: { rows: GeneratingRow[] }) {
   const { k, border } = useKidScale();
   const copy = useRobotCopy();
   const compact = useWindowDimensions().width < 900;
@@ -228,13 +232,13 @@ export function GeneratingScreen() {
           </View>
           <Text style={[styles.subtitle, kidType(k, 26), { fontSize: Math.max(16, k(26)), lineHeight: Math.max(24, k(39)), marginTop: k(-22), paddingHorizontal: 16 }]}>{copy.generatingText}</Text>
           <View style={[styles.rowCenter, styles.wrap, { gap: k(24), marginTop: k(40), flexDirection: compact ? 'column' : 'row' }]}>
-            {COPY.generatingSteps.map((label, index) => {
-              const done = index < COPY.generatingSteps.length - 1;
+            {rows.map(({ label, status }) => {
+              const done = status === 'done';
               return (
                 <View
                   key={label}
-                  accessibilityLabel={`${label} ${done ? '끝' : '하는 중'}`}
-                  style={[styles.rowCenter, { height: Math.max(48, k(72)), gap: k(12), paddingLeft: k(28), paddingRight: k(32), borderRadius: k(36), borderWidth: border(3), borderColor: kidColor.purple500, backgroundColor: done ? kidColor.purple500 : kidColor.white }]}
+                  accessibilityLabel={`${label} ${done ? '끝' : status === 'doing' ? '하는 중' : '기다리는 중'}`}
+                  style={[styles.rowCenter, { height: Math.max(48, k(72)), gap: k(12), paddingLeft: k(28), paddingRight: k(32), borderRadius: k(36), borderWidth: border(3), borderColor: kidColor.purple500, backgroundColor: done ? kidColor.purple500 : kidColor.white, opacity: status === 'todo' ? 0.45 : 1 }]}
                 >
                   <KidIcon name={robotIcon(done ? 'icon-step-done' : 'icon-step-doing')} size={k(30)} />
                   <Text style={[styles.extra, kidType(k, 30), { color: done ? kidColor.white : kidColor.purple500 }]}>{label}</Text>
@@ -313,9 +317,9 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
         {/* 시안에 없는 보조 기능. 그림을 다시 만들거나 결과를 내려받을 때 쓴다. */}
         {onGenerate || onDownload || onCheckImage ? (
           <View style={[styles.rowCenter, styles.wrap, { gap: k(18), marginTop: k(18) }]}>
-            {onGenerate ? <KidChoiceButton label={imageUrl ? '그림 다시 만들기' : '그림 만들기'} tone="white" disabled={generating} onPress={onGenerate} /> : null}
-            {onDownload ? <KidChoiceButton label="결과 내려받기" tone="white" onPress={onDownload} /> : null}
-            {onCheckImage ? <KidChoiceButton label="그림 다시 확인하기" tone="white" onPress={onCheckImage} /> : null}
+            {onGenerate ? <KidChoiceButton label={imageUrl ? '그림 다시 만들기' : '그림 만들기'} icon={robotIcon('icon-bg-redo')} tone="white" disabled={generating} onPress={onGenerate} /> : null}
+            {onDownload ? <KidChoiceButton label="결과 내려받기" icon={robotIcon('icon-bg-download')} tone="white" onPress={onDownload} /> : null}
+            {onCheckImage ? <KidChoiceButton label="그림 다시 확인하기" icon={robotIcon('icon-bg-look')} tone="white" onPress={onCheckImage} /> : null}
           </View>
         ) : null}
       </ScrollView>

@@ -63,11 +63,19 @@ export const ROBOT_COPY = {
   generatingTitle: '로봇을 만들고 있어!',
   generatingText: '큐돌이가 {designer}의 설계 노트로 로봇을 만드는 중이야',
   madeTitle: '완성된 로봇을 확인해요',
+  // 09 만드는 중 화면의 세 단계. 설계 노트 정리는 글을 받는 동안, 로봇 그리기와 활동지 꾸미기는 그림 작업 단계(stage)에 맞춘다.
+  generatingSteps: ['설계 노트 정리', '로봇 그리기', '활동지 꾸미기'],
+  // 도와줘 큐돌이 힌트 카드
+  helpTitle: '큐돌이의 힌트',
+  helpText: '이렇게 말해 봐도 좋아!',
+  // 08 설계 노트에서 더 말할래를 누르면 큐돌이가 건네는 말
+  moreTalkPrompt: '좋아! 설계 노트에 더 보태고 싶은 생각을 들려줘.',
   questions: QUESTIONS.map(({ ask, stepLabel, noteQuestion }) => ({ ask, stepLabel, noteQuestion })),
 };
 
-export type RobotCopy = Record<Exclude<keyof typeof ROBOT_COPY, 'questions'>, string> & {
+export type RobotCopy = Record<Exclude<keyof typeof ROBOT_COPY, 'questions' | 'generatingSteps'>, string> & {
   designer: string;
+  generatingSteps: string[];
   questions: RobotQuestion[];
 };
 
@@ -80,11 +88,12 @@ export function robotCopy(content: ActivityContent | null | undefined, who: { ch
   const designer = pickWho(merged.designerNamed, merged.designerGroup, merged.designerSolo);
   const subject = pickWho(merged.introSubjectNamed, merged.introSubjectGroup, merged.introSubjectSolo);
   const vars = { name, designer, subject };
-  const { questions, ...texts } = merged;
+  const { questions, generatingSteps, ...texts } = merged;
   const filled = Object.fromEntries(Object.entries(texts).map(([key, value]) => [key, fill(value, vars)])) as Record<keyof typeof texts, string>;
   return {
     ...filled,
     designer,
+    generatingSteps: generatingSteps.map(step => fill(step, vars)),
     questions: QUESTIONS.map((question, index) => ({
       topic: question.topic,
       ask: fill(questions[index].ask, vars),
@@ -134,8 +143,6 @@ export const COPY = {
   build: '로봇 만들기',
   sheetRead: '활동지 읽어줘',
   sheetDone: '다 만들었어',
-  // 09 로봇 만드는 중. 앞의 두 단계는 끝난 칸, 마지막은 하는 중인 칸으로 그린다.
-  generatingSteps: ['설계 노트 정리', '로봇 그리기', '활동지 꾸미기'],
   blueprintBrand: 'ROBOT BLUEPRINT',
   imageSlot: 'AI가 그린 로봇 그림 자리',
   reasonRow: '만든 이유',

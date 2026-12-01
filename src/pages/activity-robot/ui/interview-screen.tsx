@@ -6,7 +6,8 @@ import type { useActivityConversation } from '@/features/record-question';
 import { blueprintRobot, blueprintRows, hasRobotIdeas, canSpeak, isNoteComplete, MAX_ROBOT_TEXT, noteItems, robotAnswers, type RobotAction, type RobotState } from '../model/flow';
 import { COPY } from '../model/script';
 import { BlueprintPanel } from './blueprint-panel';
-import { BuddyBubble, ListeningBubble, PastAnswerBubble, ThoughtBubble } from './bubbles';
+import type { RobotHelp } from '../model/use-robot-help';
+import { BuddyBubble, HelpCard, ListeningBubble, PastAnswerBubble, ThoughtBubble } from './bubbles';
 import { NoteCard } from './note-card';
 import { CoverBackground } from './parts';
 import { useRobotCopy } from './robot-copy';
@@ -15,9 +16,13 @@ import { kidType, robotColor, robotIcon } from './tokens';
 type Props = {
   question: ReturnType<typeof useActivityQuestion>;
   state: RobotState; dispatch: Dispatch<RobotAction>;
-  conversation: ReturnType<typeof useActivityConversation>; onHelp?: () => void;
+  conversation: ReturnType<typeof useActivityConversation>;
+  /** 도와줘 큐돌이 힌트(서버 robot-hints). */
+  help: RobotHelp;
+  /** 밖에서 도움말을 따로 줄 때. 넘기면 힌트 카드 대신 이것을 부른다. */
+  onHelp?: () => void;
 };
-export function InterviewScreen({ state, dispatch, conversation, onHelp, question }: Props) {
+export function InterviewScreen({ state, dispatch, conversation, onHelp, question, help }: Props) {
   const { k, border } = useKidScale();
   const copy = useRobotCopy();
   const compact = useWindowDimensions().width < 700;
@@ -31,8 +36,45 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
   const noteCount = robotAnswers(state).filter(Boolean).length;
   // 질문을 준비하거나 말을 받아 적고 읽는 동안(로딩 문구가 뜰 때)은 버튼을 누를 수 없다.
   const waiting = (step === 'ask' && !state.prompt && !question.error) || ['requesting', 'transcribing', 'thinking'].includes(step);
-  const openNote = () => { conversation.cancel(); dispatch({ type: 'openNote' }); };
+  const openNote = () => { conversation.cancel(); help.close(); dispatch({ type: 'openNote' }); };
+  // 도와줘 큐돌이는 큐돌이 말이 나와 있고 아이가 말할 차례일 때 쓴다. 듣거나 받아 적는 동안은 쉰다.
+  const helpReady = !waiting && !listening && (['ask', 'heard', 'reply', 'error'].includes(step) ? canInput : review);
+  const askHelp = () => { conversation.cancel(); if (onHelp) onHelp(); else help.show(); };
+  const moreTalk = () => { conversation.cancel(); help.close(); dispatch({ type: 'moreTalk', prompt: copy.moreTalkPrompt }); };
+  // 힌트를 고르면 그 말을 생각 칸에 넣는다. 설계 노트를 보던 중이면 더 말할래로 돌아가 지금 질문에 보탠다.
+  const pickHint = (text: string) => {
+    help.close();
+    if (review) dispatch({ type: 'moreTalk', prompt: copy.moreTalkPrompt });
+    conversation.type();
+    dispatch({ type: 'edit', text });
+  };
   const next = () => { conversation.cancel(); dispatch({ type: 'nextQuestion' }); };
+  // 왼쪽 아래 설계 노트와 오른쪽 아래 도와줘 큐돌이. 08 설계 노트를 보는 중에도 시안처럼 덮개 위에 둔다.
+  const corners = compact ? (
+    <View style={[styles.row, { position: 'absolute', top: 96, left: 16, right: 16, gap: 8, flexWrap: 'wrap' }]}>
+      {!review ? <KidChoiceButton label={COPY.note + (noteCount ? ` (${noteCount})` : '')} tone="orange" disabled={waiting} onPress={openNote} /> : null}
+      <KidChoiceButton label={COPY.help} tone="white" disabled={!helpReady} onPress={askHelp} />
+    </View>
+  ) : (
+    <>
+      {/* 왼쪽 아래 설계 노트. 채운 답 수를 분홍 배지로 붙인다. 설계 노트를 보는 중에는 눌러도 그대로다. */}
+      <View style={{ position: 'absolute', left: k(90), bottom: k(90) }}>
+        <KidChoiceButton label={COPY.note} accessibilityLabel={`${COPY.note} ${noteCount}개`} icon={robotIcon('icon-bg-note')} tone="orange" disabled={waiting} onPress={openNote} />
+        {noteCount ? (
+          <View pointerEvents="none" style={[styles.badge, { right: k(-14), top: k(-18), width: k(48), height: k(48), borderRadius: k(24), borderWidth: border(2) }]}>
+            <Text style={[styles.badgeText, kidType(k, 25.6, 1.2)]}>{noteCount}</Text>
+          </View>
+        ) : null}
+      </View>
+      {/* 오른쪽 아래 도와줘 큐돌이 */}
+      <View style={[styles.buddy, { right: k(90), bottom: k(90), paddingBottom: k(30) }]}>
+        <KidBuddyButton label={COPY.help} disabled={!helpReady} onPress={askHelp} />
+        <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, borderRadius: 999, borderWidth: border(3), borderColor: robotColor.purple400 }}>
+          <KidTag label={COPY.help} />
+        </View>
+      </View>
+    </>
+  );
   return (
     <View style={styles.fill}>
       <CoverBackground image="bg-lab.png" blur={5} />
@@ -69,54 +111,41 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
           </View>
         ) : null}
         <View style={[styles.row, { flexWrap: 'wrap', gap: Math.max(8, k(18)) }]}>
-          {/* 도와줘 큐돌이가 따로 없을 때는 큐돌이가 다른 질문을 꺼내 준다. 질문을 못 받았을 때만 이 버튼을 둔다. */}
-          {step === 'ask' && (question.error || onHelp) ? <KidChoiceButton label={question.error ? '질문 다시 준비하기' : '다른 질문 보기'} tone="white" disabled={question.loading || waiting} onPress={question.regenerate} /> : null}
-          {showDraft ? <KidChoiceButton label={step === 'error' ? '다시 보내기' : '보내기'} disabled={!state.draft.trim()} onPress={() => void conversation.submit()} /> : null}
+          {/* 질문을 못 받았을 때는 다시 준비하기, 받았으면 다른 질문 보기. 더 말할래로 돌아온 질문은 정해진 말이라 두지 않는다. */}
+          {step === 'ask' && !state.adding ? <KidChoiceButton label={question.error ? '질문 다시 준비하기' : '다른 질문 보기'} icon={robotIcon('icon-bg-redo')} tone="white" disabled={question.loading || waiting} onPress={question.regenerate} /> : null}
+          {showDraft ? <KidChoiceButton label={step === 'error' ? '다시 보내기' : '보내기'} icon={robotIcon('icon-bg-send')} disabled={!state.draft.trim()} onPress={() => void conversation.submit()} /> : null}
           {['heard', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton label={step === 'reply' ? COPY.speakMore : '다시 말하기'} icon={robotIcon('icon-bg-mic')} onPress={() => void conversation.startMic()} /> : null}
-          {['ask', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton label="글로 쓰기" tone="white" disabled={waiting} onPress={conversation.type} /> : null}
-          {step === 'reply' && hasRobotIdeas(state) ? <KidChoiceButton label="이 생각으로 만들기" tone="white" onPress={conversation.stop} /> : null}
+          {['ask', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton label="글로 쓰기" icon={robotIcon('icon-bg-pencil')} tone="white" disabled={waiting} onPress={conversation.type} /> : null}
+          {step === 'reply' && hasRobotIdeas(state) ? <KidChoiceButton label="이 생각으로 만들기" icon={robotIcon('icon-bg-robot-purple')} tone="white" onPress={conversation.stop} /> : null}
           {step === 'reply' ? <KidChoiceButton label={isNoteComplete(state) || state.wantsToEnd || (!canInput && !robotAnswers(state)[state.question]) ? '설계 노트 보기' : COPY.nextQuestion} icon={robotIcon('icon-bg-check')} tone="orange" onPress={next} /> : null}
         </View>
       </View>
-      {!review && !compact ? (
-        <>
-          {/* 왼쪽 아래 설계 노트. 채운 답 수를 분홍 배지로 붙인다. */}
-          <View style={{ position: 'absolute', left: k(90), bottom: k(90) }}>
-            <KidChoiceButton label={COPY.note} accessibilityLabel={`${COPY.note} ${noteCount}개`} icon={robotIcon('icon-bg-note')} tone="orange" disabled={waiting} onPress={openNote} />
-            {noteCount ? (
-              <View pointerEvents="none" style={[styles.badge, { right: k(-14), top: k(-18), width: k(48), height: k(48), borderRadius: k(24), borderWidth: border(2) }]}>
-                <Text style={[styles.badgeText, kidType(k, 25.6, 1.2)]}>{noteCount}</Text>
-              </View>
-            ) : null}
-          </View>
-          {/* 오른쪽 아래 도와줘 큐돌이 */}
-          <View style={[styles.buddy, { right: k(90), bottom: k(90), paddingBottom: k(30) }]}>
-            <KidBuddyButton label={COPY.help} disabled={waiting || (!onHelp && step !== 'ask')} onPress={onHelp ?? question.regenerate} />
-            <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, borderRadius: 999, borderWidth: border(3), borderColor: robotColor.purple400 }}>
-              <KidTag label={COPY.help} />
-            </View>
-          </View>
-        </>
-      ) : null}
-      {!review && compact ? (
-        <View style={[styles.row, { position: 'absolute', top: 96, left: 16, right: 16, gap: 8, flexWrap: 'wrap' }]}>
-          <KidChoiceButton label={COPY.note + (noteCount ? ` (${noteCount})` : '')} tone="orange" disabled={waiting} onPress={openNote} />
-          <KidChoiceButton label={COPY.help} tone="white" disabled={waiting || (!onHelp && step !== 'ask')} onPress={onHelp ?? question.regenerate} />
-        </View>
-      ) : null}
+      {!review ? corners : null}
       {noteVisible ? <>
         <Pressable accessibilityRole="button" accessibilityLabel="설계 노트 닫기" onPress={() => dispatch({ type: 'closeNote' })} style={[StyleSheet.absoluteFill, styles.dim]} />
         <ScrollView style={{ position: 'absolute', top: k(210), bottom: k(200), left: k(90), right: k(90) }} contentContainerStyle={{ alignItems: 'center', paddingTop: k(40), paddingBottom: k(20) }}>
-          <NoteCard items={noteItems(state, copy.questions)} complete={isNoteComplete(state)} onEdit={question => dispatch({ type: 'editQuestion', question })} />
+          <NoteCard items={noteItems(state, copy.questions)} complete={isNoteComplete(state)} onEdit={question => { help.close(); dispatch({ type: 'editQuestion', question }); }} />
         </ScrollView>
-        <View style={[styles.bottomCenter, styles.row, { bottom: k(70), gap: k(24) }]}>
-          {review ? <KidChoiceButton label={COPY.build} icon={robotIcon('icon-bg-robot')} disabled={!hasRobotIdeas(state)} tone="orange" onPress={() => dispatch({ type: 'build' })} />
-            : <KidChoiceButton label="닫기" onPress={() => dispatch({ type: 'closeNote' })} />}
+        <View style={[styles.bottomCenter, styles.row, { bottom: k(70), gap: k(24), flexWrap: 'wrap', paddingHorizontal: compact ? 16 : k(380) }]}>
+          {/* 08 아래 줄. 더 말할래는 지금 질문의 답에 이어 말하고, 로봇 만들기는 활동지로 간다. */}
+          {review ? <>
+            <KidChoiceButton label={COPY.speakMore} icon={robotIcon('icon-bg-mic')} onPress={moreTalk} />
+            <KidChoiceButton label={COPY.build} icon={robotIcon('icon-bg-robot')} disabled={!hasRobotIdeas(state)} tone="orange" onPress={() => { help.close(); dispatch({ type: 'build' }); }} />
+          </> : <KidChoiceButton label="닫기" onPress={() => dispatch({ type: 'closeNote' })} />}
+        </View>
+      </> : null}
+      {review ? corners : null}
+      {help.open ? <>
+        <Pressable accessibilityRole="button" accessibilityLabel="힌트 닫기" onPress={help.close} style={[StyleSheet.absoluteFill, styles.dim]} />
+        <View pointerEvents="box-none" style={{ position: 'absolute', top: compact ? 150 : k(240), left: compact ? 16 : k(90), right: compact ? 16 : k(90), alignItems: 'center' }}>
+          <HelpCard title={copy.helpTitle} text={copy.helpText} hints={help.hints} loading={help.loading} error={help.error}
+            onPick={pickHint} onRetry={help.show} onClose={help.close} />
         </View>
       </> : null}
     </View>
   );
 }
+
 
 /** 설계 노트가 다 찼을 때 위에 뜨는 질문 띠(08, 상단 바 가운데 자리) */
 export function ReviewChip() {

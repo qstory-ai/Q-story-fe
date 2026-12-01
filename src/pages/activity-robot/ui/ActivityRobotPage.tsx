@@ -1,5 +1,5 @@
 import { activityCardPayload, activityNoteContext } from '@/entities/story-activity';
-import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -12,18 +12,20 @@ import { useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
 
-import { activityPath, canSpeak, createRobotState, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
+import { activityPath, canSpeak, createRobotState, generatingRows, generatingStep, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
 import { COPY, robotCopy, robotCredential } from '../model/script';
 import { useRobotChildName } from '../model/use-robot-child-name';
+import { useRobotHelp } from '../model/use-robot-help';
 import { InterviewScreen, ReviewChip } from './interview-screen';
 import { PauseOverlay } from './pause-overlay';
 import { RobotCopyContext } from './robot-copy';
+import { robotIcon } from './tokens';
 import { CertificateScreen, ConfirmButtons, DoneScreen, GeneratingScreen, LabCardScreen, PickScreen, SheetScreen } from './screens';
 
 export type ActivityRobotPageProps = {
   /** 'pick'이면 활동 고르기(01)부터, 기본은 소개(02)부터 시작한다. */
   startAt?: RobotStart;
-  /** "도와줘!" 큐돌이를 눌렀을 때. 시안에 도움말 화면이 없어 밖에서 받는다. */
+  /** "도와줘!" 큐돌이를 눌렀을 때 따로 할 일. 없으면 서버 힌트(robot-hints) 카드를 연다. */
   onHelp?: () => void;
   /** 활동지 낭독을 별도로 제공할 때. 기본은 실제 TTS API를 사용한다. */
   onReadAloud?: () => void;
@@ -78,7 +80,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const question = useActivityQuestion({ storyId, activity: 'ROBOT', topic: copy.questions[state.question].topic,
     notes: robotAnswers(state), slot: `${state.question}:${state.promptRound}`,
     participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, location.search].join(':'),
-    enabled: step === 'ask' && !paused && !state.noteOpen,
+    enabled: step === 'ask' && !paused && !state.noteOpen && !state.adding,
     onQuestion: text => dispatch({ type: 'question', text }),
   });
   const conversation = useActivityConversation({
@@ -95,8 +97,22 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer, copy), work: generatedWork }));
   }, [step, state, designer, copy, generatedWork, saveActivity]);
 
-  const making = work.status === 'generating' || (work.status === 'idle' && !generatedWork);
-  const goLibrary = () => { conversation.cancel(); work.cancel(); navigate(libraryPathForAuth(auth)); };
+  const help = useRobotHelp(storyId, { topic: copy.questions[state.question].topic, question: step === 'review' ? copy.moreTalkPrompt : state.prompt || copy.questions[state.question].ask,
+    notes: robotAnswers(state), ...attribution });
+
+  // 09 만드는 중. 글을 받는 동안(설계 노트 정리)과 그림 작업이 끝날 때까지(로봇 그리기 · 활동지 꾸미기) 보여 준다.
+  // 그림이 90초 넘게 걸리면 활동지를 먼저 보여 주고 그림은 활동지 안에서 계속 기다린다.
+  const requesting = work.status === 'generating' || (work.status === 'idle' && !generatedWork);
+  const imageJob = work.status === 'ready' && generatedWork?.imageJobId && !generatedWork.imageUrl && work.imageWaiting ? generatedWork.imageJobId : null;
+  const [cappedJob, setCappedJob] = useState<string | null>(null);
+  useEffect(() => {
+    if (!imageJob) return;
+    const timer = setTimeout(() => setCappedJob(imageJob), 90_000);
+    return () => clearTimeout(timer);
+  }, [imageJob]);
+  const making = requesting || (Boolean(imageJob) && cappedJob !== imageJob);
+  const makingRows = generatingRows(copy.generatingSteps, generatingStep(requesting, work.imageProgress?.stage));
+  const goLibrary = () => { conversation.cancel(); work.cancel(); help.close(); navigate(libraryPathForAuth(auth)); };
 
   const onPickStart = () => {
     if (state.selected === 'robot') {
@@ -124,10 +140,10 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
           cta={<View style={{ gap: 16 }}><KidCtaButton label={COPY.start} onPress={() => dispatch({ type: 'start' })} /><SavedActivities storyId={storyId} activity="ROBOT" onOpen={value => { work.open(value); dispatch({ type: 'viewSaved' }); }} /></View>}
         />
       ) : null}
-      {isInterviewStep(step) ? <InterviewScreen question={question} state={state} dispatch={dispatch} conversation={conversation} onHelp={onHelp} /> : null}
+      {isInterviewStep(step) ? <InterviewScreen question={question} state={state} dispatch={dispatch} conversation={conversation} help={help} onHelp={onHelp} /> : null}
       {/* 09 활동지 글과 그림을 받는 동안은 만드는 중 화면, 다 받으면 10 로봇 만듦 화면이다. */}
       {/* 요청을 보내기 전 첫 그림(idle)도 만드는 중으로 보여 활동지가 잠깐 비어 보이지 않게 한다. */}
-      {step === 'sheet' && making ? <GeneratingScreen /> : null}
+      {step === 'sheet' && making ? <GeneratingScreen rows={makingRows} /> : null}
       {step === 'sheet' && !making ? <SheetScreen answers={robotAnswers(state)} title={generatedWork?.title}
         imageUrl={generatedWork?.imageUrl} imageMessage={work.imageStatus || work.error}
         onRead={onReadAloud ?? (() => void work.read(`${copy.robotName}. ${robotAnswers(state).join('. ')}`))}
@@ -139,7 +155,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       {step === 'saved' && generatedWork ? <ScrollView contentContainerStyle={{ padding: 30, paddingTop: 130, gap: 20, backgroundColor: kidColor.ivory }}>
         {generatedWork.imageUrl ? <Image source={{ uri: generatedWork.imageUrl }} accessibilityLabel="저장한 로봇 그림" style={{ width: '100%', height: 300 }} resizeMode="contain" /> : null}
         <Text style={{ fontSize: 28, fontWeight: '800' }}>{generatedWork.title}</Text><Text style={{ fontSize: 20, lineHeight: 32 }}>{generatedWork.body}</Text>
-        <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(generatedWork.body)} /><KidChoiceButton label="결과 내려받기" tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label="서재로" onPress={goLibrary} />
+        <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(generatedWork.body)} /><KidChoiceButton label="결과 내려받기" icon={robotIcon('icon-bg-download')} tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label="서재로" onPress={goLibrary} />
       </ScrollView> : null}
       {step === 'confirm' ? (
         <LabCardScreen heading={copy.labTag} text={copy.confirmText} textSize={46} lab>
@@ -152,7 +168,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       <KidTopBar
         left={<KidCircleButton icon="home" label="서재로 가기" onPress={goLibrary} />}
         center={step === 'review' ? <ReviewChip /> : undefined}
-        right={<KidCircleButton icon="pause" label="일시정지" onPress={() => { work.pause(); conversation.pause(); }} />}
+        right={<KidCircleButton icon="pause" label="일시정지" onPress={() => { work.pause(); conversation.pause(); help.close(); }} />}
       />
 
       {paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={goLibrary} /> : null}

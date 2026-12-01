@@ -1,7 +1,7 @@
 // @ts-nocheck -- Node test runner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activityPath, blueprintRows, canSpeak, createRobotState, isNoteComplete, noteItems, robotAnswers, robotHistory, robotPayload, robotReducer } from './flow';
+import { activityPath, blueprintRows, canSpeak, createRobotState, generatingRows, generatingStep, isNoteComplete, noteItems, robotAnswers, robotHistory, robotPayload, robotReducer } from './flow';
 import { robotDesigner, certificateFields } from './script';
 import { fitsStoryActivityPayload } from '@/entities/story-activity';
 const run = (actions, from = createRobotState()) => actions.reduce(robotReducer, from);
@@ -103,4 +103,46 @@ test('로봇 문구는 DB 값과 이야기 변수, 아이 이름으로 채운다
   assert.equal(story.questions[0].stepLabel, '생김새');
   assert.equal(story.questions[2].topic, 'REASON');
   assert.equal(ACTIVITIES[0].description, '로봇 친구를 인터뷰하고\n나만의 신문을 만들어요');
+});
+
+test('more talk from the full design note adds to the current answer without a new question', () => {
+  const full = complete();
+  assert.equal(full.stage, 'review');
+  const before = robotAnswers(full);
+  let state = robotReducer(full, { type: 'moreTalk', prompt: '더 보태고 싶은 생각을 들려줘.' });
+  assert.equal(state.stage, 'ask'); assert.equal(state.adding, true); assert.equal(state.prompt, '더 보태고 싶은 생각을 들려줘.');
+  assert.equal(state.promptRound, full.promptRound);
+  // 서버 질문이 늦게 와도 정해진 말을 덮지 않는다.
+  state = robotReducer(state, { type: 'question', text: '새 질문' });
+  assert.equal(state.prompt, '더 보태고 싶은 생각을 들려줘.');
+  state = run([...say('밤에는 별빛도 내'), { type: 'nextQuestion' }], state);
+  const after = robotAnswers(state);
+  assert.equal(after[full.question], before[full.question] + '\n밤에는 별빛도 내');
+  assert.deepEqual(after.filter((_, index) => index !== full.question), before.filter((_, index) => index !== full.question));
+  assert.equal(state.stage, 'review'); assert.equal(state.adding, false);
+  // 설계 노트를 보는 중이 아니면 더 말할래는 무시한다.
+  assert.equal(robotReducer(createRobotState(), { type: 'moreTalk', prompt: 'x' }).stage, 'intro');
+});
+test('generating rows follow the real request and image stage', () => {
+  const labels = ['설계 노트 정리', '로봇 그리기', '활동지 꾸미기'];
+  const statuses = (requesting, stage) => generatingRows(labels, generatingStep(requesting, stage)).map(row => row.status);
+  assert.deepEqual(statuses(true, null), ['doing', 'todo', 'todo']);
+  assert.deepEqual(statuses(false, 'QUEUED'), ['doing', 'todo', 'todo']);
+  assert.deepEqual(statuses(false, 'PROMPT'), ['doing', 'todo', 'todo']);
+  assert.deepEqual(statuses(false, 'DRAWING'), ['done', 'doing', 'todo']);
+  assert.deepEqual(statuses(false, 'SAVING'), ['done', 'done', 'doing']);
+  assert.deepEqual(statuses(false, 'DONE'), ['done', 'done', 'done']);
+  // 예전 서버는 stage가 없어 첫 칸에 머문다.
+  assert.deepEqual(statuses(false, undefined), ['doing', 'todo', 'todo']);
+});
+test('robot copy carries story generating steps, hint and more talk text', async () => {
+  const { robotCopy } = await import('./script');
+  const base = robotCopy(null);
+  assert.deepEqual(base.generatingSteps, ['설계 노트 정리', '로봇 그리기', '활동지 꾸미기']);
+  assert.equal(base.questions[2].noteQuestion, '왜 그런 걸 했으면 해?');
+  const story = robotCopy({ ROBOT: { generatingSteps: ['노트 모으기', '{buddy} 그리기', '꾸미기'], helpTitle: '{buddy}의 힌트', moreTalkPrompt: '더 들려줘!' }, COMMON: { vars: { buddy: '두두' } } });
+  assert.deepEqual(story.generatingSteps, ['노트 모으기', '두두 그리기', '꾸미기']);
+  assert.equal(story.helpTitle, '두두의 힌트'); assert.equal(story.moreTalkPrompt, '더 들려줘!');
+  // 칸 수가 다르면 기본 세 칸을 쓴다.
+  assert.equal(robotCopy({ ROBOT: { generatingSteps: ['하나'] } }).generatingSteps.length, 3);
 });

@@ -2,6 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { activityRequest, finishActivitySession, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityMailStatus, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
 import { playResponseAudio, primeResponseAudio, type BufferedResponseAudio } from '@/shared/lib';
 
+export type ImageStage = 'QUEUED' | 'PROMPT' | 'DRAWING' | 'SAVING' | 'DONE';
+export type ImageProgress = { stage: ImageStage; percent: number | null; failed: boolean };
+const IMAGE_STAGES = new Set<string>(['QUEUED', 'PROMPT', 'DRAWING', 'SAVING', 'DONE']);
+/** 폴링 응답의 stage · percent. 모르는 값이면 null이라 화면은 예전처럼 그린다. */
+export function parseImageProgress(result: { status?: unknown; stage?: unknown; percent?: unknown }): ImageProgress | null {
+  const stage = result.status === 'READY' ? 'DONE' : result.stage;
+  if (typeof stage !== 'string' || !IMAGE_STAGES.has(stage)) return null;
+  const percent = typeof result.percent === 'number' && Number.isFinite(result.percent) ? Math.max(0, Math.min(100, Math.round(result.percent))) : null;
+  return { stage: stage as ImageStage, percent, failed: result.status === 'FAILED' };
+}
+
 /** Real work generation and narration. Pausing invalidates outstanding replies and audio. */
 export function useActivityWork(storyId: string | undefined, activity: WorkActivity) {
   const [context, setContext] = useState<ActivityContext | null>(null);
@@ -11,6 +22,9 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
   const [status, setStatus] = useState<'idle' | 'generating' | 'ready' | 'error'>('idle');
   const [error, setError] = useState('');
   const [imageStatus, setImageStatus] = useState('');
+  // 그림 작업의 실제 단계와 진행률(BE 119). 예전 서버는 stage를 주지 않아 null로 남는다.
+  const [imageProgress, setImageProgress] = useState<ImageProgress | null>(null);
+  const [imageWaiting, setImageWaiting] = useState(false);
   const [reading, setReading] = useState(false);
   const [sessionId] = useState(() => crypto.randomUUID());
   const request = useRef<AbortController | null>(null);
@@ -42,11 +56,12 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
   const loadImage = useCallback(async (id: string) => {
     poll.current?.abort();
     const controller = new AbortController(); poll.current = controller;
-    setImageStatus('그림을 만들고 있어…');
+    setImageStatus('그림을 만들고 있어…'); setImageProgress(null); setImageWaiting(true);
     const timer = setTimeout(() => controller.abort(), 180_000);
     try {
       while (!controller.signal.aborted) {
-        const result = await activityRequest<{ status: string; imageUrl?: string }>(`/v1/realtime-images/${encodeURIComponent(id)}`, controller.signal);
+        const result = await activityRequest<{ status: string; imageUrl?: string; stage?: unknown; percent?: unknown }>(`/v1/realtime-images/${encodeURIComponent(id)}`, controller.signal);
+        if (poll.current === controller) setImageProgress(parseImageProgress(result));
         if (result.status === 'READY' && result.imageUrl) {
           setWork(previous => previous?.imageJobId === id ? { ...previous, imageUrl: result.imageUrl } : previous);
           setImageStatus(''); return;
@@ -60,12 +75,16 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
       }
     } catch (failure) {
       if (poll.current === controller) setImageStatus(controller.signal.aborted ? '그림 확인이 멈췄어. 다시 확인해 줘.' : (failure as Error).message);
-    } finally { clearTimeout(timer); }
+    } finally {
+      clearTimeout(timer);
+      // 새 확인이 이어받았으면 그쪽이 기다림 표시를 맡는다. 멈추기(cancel)로 끝났으면 poll.current가 비어 있다.
+      if (poll.current === controller || poll.current === null) setImageWaiting(false);
+    }
   }, []);
   const generate = useCallback(async (notes: string[], extra?: ActivityWorkExtra) => {
     if (!storyId || request.current) return;
     cancel(); const controller = new AbortController(); request.current = controller;
-    setStatus('generating'); setError(''); setWork(null); setImageStatus('');
+    setStatus('generating'); setError(''); setWork(null); setImageStatus(''); setImageProgress(null);
     const timer = setTimeout(() => controller.abort(), 60_000);
     try {
       const result = await generateActivityWork(storyId, activity, notes, sessionId, controller.signal, extra);
@@ -110,6 +129,6 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
     finally { clearTimeout(timer); }
   }, [sessionId]);
   return { sessionId, finish, mail, context, contextError, retryContext: () => { setContextError(''); setReload(value => value + 1); }, work, open: (value: ActivityWork) => { setWork(value); if (value.imageJobId && !value.imageUrl) void loadImage(value.imageJobId); },
-    status, error, imageStatus, reading, generate, read, pause, cancel,
+    status, error, imageStatus, imageProgress, imageWaiting, reading, generate, read, pause, cancel,
     retryImage: () => { if (work?.imageJobId) void loadImage(work.imageJobId); } };
 }

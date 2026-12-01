@@ -1,10 +1,10 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { KID_BUDDY_NAME, KidBubbleTail, kidColor, useBubbleTail, useKidScale, type BubbleTailSpec } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidBubbleTail, KidChoiceButton, KidHintButton, kidColor, useBubbleTail, useKidScale, type BubbleTailSpec } from '@/shared/ui';
 
 import { COPY } from '../model/script';
 import { useRobotCopy } from './robot-copy';
-import { hardShadow, kidType, robotAsset, robotColor } from './tokens';
+import { hardShadow, kidType, robotAsset, robotColor, robotIcon } from './tokens';
 
 function BuddyAvatar() {
   const { k } = useKidScale();
@@ -97,6 +97,40 @@ export function PastAnswerBubble({ text }: { text: string }) {
     >
       <Text style={[styles.past, kidType(k, 28)]}>{text}</Text>
       <KidBubbleTail uri={robotAsset('tail-right.svg')} geometry={geometry} background={kidColor.purple100} />
+    </View>
+  );
+}
+
+/**
+ * 도와줘 큐돌이 힌트 카드. 큰 말풍선과 같은 모양에 서버가 만든 대답 예시를 연보라 힌트 버튼으로 붙인다.
+ * 예시를 누르면 그 말이 생각 칸에 들어가고 아이가 고쳐서 보낼 수 있다.
+ */
+export function HelpCard({ title, text, hints, loading, error, onPick, onRetry, onClose }: {
+  title: string; text: string; hints: string[]; loading: boolean; error: string;
+  onPick: (hint: string) => void; onRetry: () => void; onClose: () => void;
+}) {
+  const { k, border } = useKidScale();
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.buddy,
+        hardShadow(k),
+        { width: k(1100), maxWidth: '100%', gap: k(24), paddingHorizontal: k(60), paddingVertical: k(40), borderRadius: k(48), borderWidth: border(6) },
+      ]}
+    >
+      <View style={[styles.row, { gap: k(14) }]}>
+        <BuddyAvatar />
+        <Text style={[styles.name, kidType(k, 26)]}>{title}</Text>
+      </View>
+      <Text style={[styles.big, kidType(k, 44)]}>{error || (loading ? '큐돌이가 힌트를 찾고 있어…' : text)}</Text>
+      <View style={{ gap: k(16) }}>
+        {hints.map(hint => <KidHintButton key={hint} label={hint} onPress={() => onPick(hint)} />)}
+      </View>
+      <View style={[styles.row, { justifyContent: 'center', gap: k(18), flexWrap: 'wrap' }]}>
+        {error ? <KidChoiceButton label="힌트 다시 받기" icon={robotIcon('icon-bg-redo')} tone="white" onPress={onRetry} /> : null}
+        <KidChoiceButton label="닫기" tone="white" onPress={onClose} />
+      </View>
     </View>
   );
 }

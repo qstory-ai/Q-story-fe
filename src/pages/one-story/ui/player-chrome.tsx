@@ -27,7 +27,7 @@ import { splitQuestionOutcomesAtClip, timelineClipAt, timelineFraction, type Tim
  * - 상단 바: 왼쪽 홈, 가운데 진행 바, 오른쪽 일시정지. 화면 x90 · y90(1920 기준)에 둔다.
  * - 홈을 누르면 낭독을 멈추고 메뉴를 편다. 홈 자리가 닫기(회색 X)로 바뀌고 그 둘레에
  *   챕터 보기 · 다음 장면 · 처음부터 다시가 부채꼴로 놓인다. 챕터 보기는 책 상세의 챕터 탭으로 이동한다.
- *   진행 바는 숨기고 오른쪽은 재생으로 바뀐다.
+ *   진행 바는 숨기고 오른쪽은 홈으로 바뀐다. 홈은 진행을 저장하는 나가기 확인창을 연다.
  * - 메뉴가 열린 동안 배경은 neutral900 25%로 어둡게 덮는다(피그마 삽화 딤 1184:3867).
  * - 오른쪽 일시정지 버튼은 메뉴를 열지 않고 낭독만 멈춘다.
  * - 아래 자막 카드와 큐돌이 버튼. 큐돌이를 누르면 대화를 연다.
@@ -129,7 +129,7 @@ export function PlayerChrome({
     if (!paused) void toggleNarration();
     onMenuOpenChange(true);
   };
-  // 닫기 · 메뉴 바깥 · 재생은 모두 메뉴를 닫고 이야기를 잇는다.
+  // 닫기 · 메뉴 바깥은 이야기를 잇는다. 메뉴가 닫힌 일시정지 상태에서는 재생도 같은 동작이다.
   const resume = () => {
     onMenuOpenChange(false);
     if (paused) void toggleNarration();
@@ -180,9 +180,11 @@ export function PlayerChrome({
         }
         center={menuOpen ? undefined : progress}
         right={
-          showPlaybackControls ? (
-            paused || menuOpen ? (
-              <KidCircleButton icon="play" label="이어 듣기" raised={menuOpen} onPress={resume} />
+          menuOpen ? (
+            <KidCircleButton icon="home" label="홈으로 이동" raised onPress={run(() => void runtime.openHomeMenu())} />
+          ) : showPlaybackControls ? (
+            paused ? (
+              <KidCircleButton icon="play" label="이어 듣기" onPress={resume} />
             ) : (
               <KidCircleButton icon="pause" label="일시정지" onPress={() => void toggleNarration()} />
             )

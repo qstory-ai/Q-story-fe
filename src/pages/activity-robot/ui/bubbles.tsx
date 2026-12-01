@@ -1,6 +1,6 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { KID_BUDDY_NAME, kidColor, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidBubbleTail, kidColor, useBubbleTail, useKidScale, type BubbleTailSpec } from '@/shared/ui';
 
 import { COPY } from '../model/script';
 import { hardShadow, kidType, robotAsset, robotColor } from './tokens';
@@ -15,6 +15,10 @@ function BuddyAvatar() {
     />
   );
 }
+
+// 꼬리 SVG 모양(shared/ui bubble-tail). 꼬리가 붙는 쪽 모서리는 꼬리가 시작하는 곳까지만 둥글린다.
+const THOUGHT_TAIL: BubbleTailSpec = { side: 'down', offset: 298.29, reach: 31, depth: 44.94, along: 72.57, tip: 3, gap: 1.94, cross: 2.29 };
+const PAST_TAIL: BubbleTailSpec = { side: 'right', offset: 26.14, reach: 28.02, depth: 42.47, along: 70.29, tip: 1.5, gap: 0.97, cross: 1.14 };
 
 /** 큐돌이가 묻는 큰 말풍선(03·05·06·07) */
 export function BuddyBubble({ text }: { text: string }) {
@@ -57,20 +61,20 @@ export function ListeningBubble() {
 /** 아이가 지금 말하는 내용(04). 아래 꼬리는 마이크 쪽을 가리킨다. */
 export function ThoughtBubble({ text, designer }: { text: string; designer: string }) {
   const { k, border } = useKidScale();
+  const { onLayout, corners, geometry } = useBubbleTail(THOUGHT_TAIL, k, border(6), k(48));
   return (
     <View
+      onLayout={onLayout}
       style={[
         styles.thought,
         hardShadow(k),
         { paddingHorizontal: k(60), paddingVertical: k(32), borderRadius: k(48), borderWidth: border(6) },
+        corners,
       ]}
     >
       <Text style={[styles.thoughtLabel, kidType(k, 26)]}>{COPY.thoughtLabel(designer)}</Text>
       <Text style={[styles.big, kidType(k, 44)]}>{text}</Text>
-      <Image
-        source={{ uri: robotAsset('tail-down.svg') }}
-        style={{ position: 'absolute', left: k(296), bottom: k(-34) - border(6), width: k(72.57), height: k(44.94) }}
-      />
+      <KidBubbleTail uri={robotAsset('tail-down.svg')} geometry={geometry} background={kidColor.purple100} />
     </View>
   );
 }
@@ -78,19 +82,19 @@ export function ThoughtBubble({ text, designer }: { text: string; designer: stri
 /** 이미 한 답(05). 오른쪽에 붙고 꼬리가 오른쪽으로 난다. */
 export function PastAnswerBubble({ text }: { text: string }) {
   const { k, border } = useKidScale();
+  const { onLayout, corners, geometry } = useBubbleTail(PAST_TAIL, k, border(3), k(36));
   return (
     <View
+      onLayout={onLayout}
       style={[
         styles.thought,
         styles.end,
         { width: k(780), maxWidth: '100%', paddingHorizontal: k(30), paddingVertical: k(32), borderRadius: k(36), borderWidth: border(3) },
+        corners,
       ]}
     >
       <Text style={[styles.past, kidType(k, 28)]}>{text}</Text>
-      <Image
-        source={{ uri: robotAsset('tail-right.svg') }}
-        style={{ position: 'absolute', right: k(-29.52) - border(3), top: k(25) - border(3), width: k(42.47), height: k(70.29) }}
-      />
+      <KidBubbleTail uri={robotAsset('tail-right.svg')} geometry={geometry} background={kidColor.purple100} />
     </View>
   );
 }

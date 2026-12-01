@@ -1,3 +1,4 @@
+import { activityCardPayload, activityNoteContext } from '@/entities/story-activity';
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -82,7 +83,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   });
   const conversation = useActivityConversation({
     storyId, activity: 'ROBOT', history: robotHistory(state),
-    robot: { topic: copy.questions[state.question].topic, notes: robotAnswers(state) },
+    robot: { topic: copy.questions[state.question].topic, notes: robotAnswers(state).map(note => activityNoteContext([note], 1, 722)[0] ?? '') },
     state, dispatch, canSpeak: canSpeak(state),
     attribution,
   });
@@ -91,7 +92,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const activitySave = useSaveStoryActivity(storyId, 'ROBOT', new URLSearchParams(location.search).get('childId'));
   const { save: saveActivity } = activitySave;
   useEffect(() => {
-    if (step === 'done') saveActivity({ ...robotPayload(state, designer, copy), work: generatedWork });
+    if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer, copy), work: generatedWork }));
   }, [step, state, designer, copy, generatedWork, saveActivity]);
 
   const goLibrary = () => { conversation.cancel(); work.cancel(); navigate(libraryPathForAuth(auth)); };

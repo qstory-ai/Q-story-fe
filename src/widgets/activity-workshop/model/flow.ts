@@ -25,7 +25,7 @@ export function workshopReducer(state: WorkshopState, action: WorkshopAction): W
     case 'transcribed': return state.stage === 'transcribing' ? { ...state, stage: action.text.trim() ? 'heard' : 'error', draft: action.text.trim().slice(0, 240), error: action.text.trim() ? '' : '말소리를 확인하지 못했어. 다시 말해 줘.' } : state;
     case 'type': return { ...state, stage: 'heard', inputMode: 'TEXT', error: '' };
     case 'edit': return ['heard', 'error'].includes(state.stage) ? { ...state, draft: action.text.slice(0, 240) } : state;
-    case 'submit': return ['heard', 'error'].includes(state.stage) && state.draft.trim() && (state.turns.length < 8 || state.replacing !== null) ? { ...state, stage: 'thinking', error: '' } : state;
+    case 'submit': return ['heard', 'error'].includes(state.stage) && state.draft.trim() && (!state.wantsToEnd || state.replacing !== null) ? { ...state, stage: 'thinking', error: '' } : state;
     case 'reply': {
       if (state.stage !== 'thinking') return state;
       const turn = { question: state.question, child: state.draft.trim(), buddy: action.text, topic: state.topic, inputMode: state.inputMode,

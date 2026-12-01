@@ -1,3 +1,4 @@
+import { activityCardPayload } from '@/entities/story-activity';
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -63,11 +64,11 @@ function Workshop({ activity, childName }: Props) {
   const owner = reporter ? (named ? `${named} 기자` : `${participant.isGroup ? '우리' : '꼬마'} 기자`) : author.owner;
   // 고른 적이 없거나 DB 문구가 바뀌어 목록에 없으면 첫 번째 이야기 종류다.
   const theme = author.themes.includes(themeChoice) ? themeChoice : author.themes[0];
-  const canSpeak = state.turns.length < 8 || state.replacing !== null;
+  const canSpeak = !state.wantsToEnd || state.replacing !== null;
   useTurnImages(state.turns, dispatch);
   const conversation = useActivityConversation({ storyId, activity, state, dispatch, canSpeak, sessionId: work.sessionId,
     speakerId: reporter ? selection : undefined,
-    workshop: { topic: state.topic, notes: confirmedTurns(state).map(turn => turn.child), ...(reporter ? {} : { sceneId: selection }) },
+    workshop: { topic: state.topic, notes: confirmedTurns(state).slice(-8).map(turn => turn.child), ...(reporter ? {} : { sceneId: selection }) },
     history: workshopHistory(state),
     attribution });
   const save = useSaveStoryActivity(storyId, activity, childId);
@@ -110,8 +111,8 @@ function Workshop({ activity, childName }: Props) {
   // 질문을 준비하는 동안(로딩 문구가 뜰 때)은 말하기·글쓰기·노트 버튼을 누를 수 없다.
   const waitingQuestion = state.stage === 'ask' && !state.question && !question.error;
   useEffect(() => {
-    if (phase === 'done' && !savedView && work.work) saveActivity({ version: 2, scripted: false, owner, selection, theme,
-      notes: completed, work: work.work, ...(reporter ? {} : { pages: savedBookPages(authorBookPages(work.work.panels, completed, sceneImage)) }) });
+    if (phase === 'done' && !savedView && work.work) saveActivity(activityCardPayload({ version: 2, scripted: false, owner, selection, theme,
+      notes: completed, work: work.work, ...(reporter ? {} : { pages: savedBookPages(authorBookPages(work.work.panels, completed, sceneImage)) }) }));
   }, [phase, savedView, owner, selection, theme, completed, work.work, saveActivity, reporter, sceneImage]);
   // 활동을 마치면 서버에 알린다. 꼬마 기자단은 이때 기사 PDF가 보호자 메일로 간다.
   const { finish } = work;

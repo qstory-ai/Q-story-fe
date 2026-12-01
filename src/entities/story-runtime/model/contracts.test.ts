@@ -46,6 +46,21 @@ const IDS = {
   fallback3: fallbackFamilyId('TRY-OTHER-PATH'),
 };
 
+test('continuing a chapter-end invitation advances once instead of reopening the same invitation', () => {
+  const manifest = createManifest();
+  manifest.questionAnchors[0].afterAudioGroupId = IDS.groupResume;
+  manifest.questionAnchors[0].resumeAudioGroupId = null;
+  manifest.questionAnchors[0].defaultFallbackFamilyId = null;
+  const playing = { status: 'playing-fixed', sceneId: IDS.scene1, audioGroupId: IDS.groupResume, clipIndex: 0 };
+  const invited = transitionStoryRuntime(manifest, playing, { type: 'AUDIO_ENDED', clipId: IDS.clipResume });
+  assert.equal(invited.state.status, 'awaiting-question');
+  const continued = transitionStoryRuntime(manifest, invited.state, { type: 'CONTINUE_SELECTED' });
+  assert.equal(continued.ok, true);
+  assert.equal(continued.state.status, 'playing-fixed');
+  assert.equal(continued.state.sceneId, IDS.scene2);
+  assert.equal(continued.state.audioGroupId, IDS.groupEnding);
+});
+
 function routePlan(overrides = {}) {
   return {
     kind: 'route',

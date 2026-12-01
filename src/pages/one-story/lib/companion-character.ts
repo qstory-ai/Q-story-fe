@@ -5,6 +5,8 @@
  * 아바타는 캐릭터 시트(피그마 「삽화」 등장인물) 정면 얼굴을 잘라 둔 전용 그림(public/avatars)이다. 예전에는
  * 장면 삽화에서 얼굴 위치를 숫자로 잘라 썼는데, 삽화가 스타일 01로 바뀌자 엉뚱한 곳이 잘렸다(10/24 QA).
  */
+import { KID_BUDDY_IMAGE } from '@/shared/ui';
+
 export type CompanionCharacter = {
   speakerId: string;
   displayName: string;
@@ -23,7 +25,7 @@ const COMPANION_CHARACTERS: readonly CompanionCharacter[] = [
 export const GRETEL_COMPANION: CompanionCharacter = COMPANION_CHARACTERS[1];
 
 /** 앱 안내자 큐돌이 그림(shared/ui/kid 의 KID_BUDDY_IMAGE와 같은 파일). */
-const BUDDY_AVATAR = `${import.meta.env.BASE_URL}kid/qdori.png`;
+const BUDDY_AVATAR = KID_BUDDY_IMAGE;
 
 /**
  * 이야기마다 대화 상대가 다르다. 《나 대신 좀 자 줘!》는 이야기 밖 안내자 큐돌이(SLEEP-SPK-GUIDE)와 말한다.

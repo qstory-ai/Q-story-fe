@@ -5,6 +5,7 @@ import type { GestureResponderEvent, LayoutChangeEvent, ViewProps } from 'react-
 
 import { primitives } from '../design-tokens';
 import { minTouchTarget } from '../tokens';
+import { KID_IMAGE_MAP } from './kid-image-map';
 import { useKidScale } from './use-kid-scale';
 
 /**
@@ -35,7 +36,8 @@ export const kidColor = {
   hardShadow: 'rgba(0, 0, 0, 0.25)',
 } as const;
 
-export const kidAsset = (name: string) => `${import.meta.env.BASE_URL}kid/${name}`;
+// PNG는 scripts/optimize-kid-images.mjs가 WebP로 바꿔 public/kid/img에 두었다. 원래 이름으로 부르면 표를 보고 새 파일을 준다.
+export const kidAsset = (name: string) => `${import.meta.env.BASE_URL}kid/${KID_IMAGE_MAP[name] ?? name}`;
 export const KID_BUDDY_NAME = '큐돌이';
 export const KID_BUDDY_IMAGE = kidAsset('qdori.png');
 

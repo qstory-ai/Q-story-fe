@@ -1,3 +1,4 @@
+import { learningRequest, rememberLearning, parseLearning, type LearningState } from '@/extensions/qstory-learning/learning-session';
 import { apiBaseUrl } from '@/shared/config';
 import { authorizationHeader } from '@/shared/api';
 import type { BufferedResponseAudio } from '@/shared/lib';
@@ -54,6 +55,7 @@ export type CompanionDialogueSignal = {
 };
 
 export type CompanionChatReply = {
+  learning?: LearningState;
   /** 독서 전 전용 응답인지 확인한다. 구버전 서버의 등장인물 답은 사용하지 않는다. */
   activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   responseText: string;
@@ -239,6 +241,7 @@ export async function transcribeCompanionChatAudio(
 }
 
 type CompanionChatBody = FailureEnvelope & {
+  learning?: LearningState;
   activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   responseText: string;
   safety: { mode: CompanionChatSafetyMode };
@@ -330,9 +333,11 @@ export async function sendCompanionChatMessage(
     method: 'POST',
     signal,
     headers: { 'content-type': 'application/json', ...authorizationHeader() },
-    body: JSON.stringify(input),
+    body: JSON.stringify({ ...input, ...learningRequest(input) }),
   });
-  return readCompanionReply(response, onText);
+  const reply = await readCompanionReply(response, onText);
+  if (!signal?.aborted) rememberLearning(input, reply.learning);
+  return reply;
 }
 
 /** 답 응답 읽기 - 스트리밍(NDJSON)이면 답 문장 줄을 onText로 먼저 넘기고, 아니면 평소 JSON 하나. */
@@ -345,6 +350,7 @@ export async function readCompanionReply(
     ? await readStreamedBody(response, onText)
     : await readBody<CompanionChatBody>(response, REPLY_FAILED_COPY);
   return {
+    ...(parseLearning(body.learning) ? { learning: parseLearning(body.learning) } : {}),
     ...(body.activity === 'PRE_READING' || body.activity === 'ROBOT' || body.activity === 'REPORTER' || body.activity === 'AUTHOR' ? { activity: body.activity } : {}),
     responseText: body.responseText,
     safetyMode: body.safety.mode,

@@ -83,6 +83,7 @@ export function AfterReadingPage() {
                   activity={activity}
                   stacked={narrow}
                   selected={selected?.id === activity.id}
+                  dimmed={Boolean(selected) && selected?.id !== activity.id}
                   onPress={() => dispatch({ type: 'select', id: activity.id })}
                 />
               ))}

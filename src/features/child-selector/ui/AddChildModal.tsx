@@ -7,8 +7,10 @@ import { ageYearsFromBirthYear, trackBetaEvent } from '@/entities/analytics';
 import {
   BirthYearChips,
   CHILD_AVATARS,
+  ChildPhotoField,
   ageBandFromBirthYear,
   defaultBirthYearForBand,
+  useChildPhoto,
   useChildren,
   type Child,
   type ChildAvatarKey,
@@ -26,7 +28,7 @@ type Props = {
 };
 
 /**
- * 아이 프로필 등록/편집 시트 - 이름 · 출생연도(나이는 계산) · 아바타.
+ * 아이 프로필 등록/편집 시트 - 이름 · 출생연도(나이는 계산) · 아바타 · 사진(선택, 자격증에 들어간다).
  * 부모 계정 소유임은 ChildrenProvider가 보장하므로 여기선 역할을 다시 확인하지 않는다.
  */
 export function AddChildModal({ visible, onClose, editing, onCreated, onSubmitTap }: Props) {
@@ -56,8 +58,12 @@ function ChildFormBody({
   onCreated?: (child: Child) => void;
   onSubmitTap?: () => void;
 }) {
-  const { addChild, editChild } = useChildren();
+  const { addChild, editChild, setChildPhoto } = useChildren();
   const isEdit = editing !== null;
+  // 사진은 undefined면 손대지 않은 것이다. 편집이면 지금 사진을 보여 주고, 바꾸거나 빼면 저장할 때 올린다.
+  const savedPhoto = useChildPhoto(editing);
+  const [photoDraft, setPhotoDraft] = useState<string | null | undefined>(undefined);
+  const photo = photoDraft !== undefined ? photoDraft : savedPhoto.dataUrl;
 
   const [name, setName] = useState(editing?.name ?? '');
   // 출생연도가 없는 프로필은 저장된 연령대의 가운데 나이로 초기 선택.
@@ -78,10 +84,14 @@ function ChildFormBody({
     try {
       if (editing) {
         await editChild(editing.id, { name: name.trim(), birthYear, ageBand: ageBandFromBirthYear(birthYear), avatarKey });
+        if (photoDraft !== undefined) await setChildPhoto(editing.id, photoDraft);
       } else {
         const ageBand = ageBandFromBirthYear(birthYear);
         const created = await addChild({ name: name.trim(), birthYear, ageBand, avatarKey });
         void trackBetaEvent('child_registered', { age_years: ageYearsFromBirthYear(birthYear), age_band: ageBand });
+        // 아이는 이미 만들어졌으니 사진이 안 올라가도 창을 닫는다. 다시 누르면 같은 아이가 또 생기기 때문이다.
+        // 사진은 아이 관리에서 다시 넣을 수 있다.
+        if (photoDraft) await setChildPhoto(created.id, photoDraft).catch(() => undefined);
         onClose();
         onCreated?.(created);
         return;
@@ -131,6 +141,8 @@ function ChildFormBody({
           })}
         </View>
       </View>
+
+      <ChildPhotoField value={photo} onChange={setPhotoDraft} loading={photoDraft === undefined && savedPhoto.status === 'loading'} disabled={submitting} />
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 

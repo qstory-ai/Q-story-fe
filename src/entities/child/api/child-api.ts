@@ -14,6 +14,8 @@ export type Child = {
   gender: 'FEMALE' | 'MALE' | null;
   createdAt: string;
   updatedAt: string;
+  /** 프로필 사진을 넣은 시각(be 114). 사진이 없으면 null. 예전 서버 응답에는 없다. */
+  photoUpdatedAt?: string | null;
 };
 
 /**
@@ -74,4 +76,21 @@ export function updateChild(
 export function deleteChild(token: string, childId: string, options?: RequestOptions): Promise<void> {
   // 서버는 204 No Content로 응답한다 - requestJson()이 204를 자동으로 undefined로 처리한다.
   return request(`/v1/parents/me/children/${childId}`, { method: 'DELETE' }, token, options);
+}
+
+/** 아이 프로필 사진(data URL). 사진이 없으면 서버가 204를 주고 null이 된다. */
+export async function getChildPhoto(token: string, childId: string, options?: RequestOptions): Promise<string | null> {
+  const body = await request<{ dataUrl?: string } | undefined>(
+    `/v1/parents/me/children/${childId}/photo`, { method: 'GET' }, token, options,
+  );
+  return body?.dataUrl ?? null;
+}
+
+/** 프로필 사진을 넣거나 바꾼다. dataUrl은 childPhotoFromFile로 줄인 JPEG다. */
+export function putChildPhoto(token: string, childId: string, dataUrl: string, options?: RequestOptions): Promise<{ photoUpdatedAt: string }> {
+  return request(`/v1/parents/me/children/${childId}/photo`, { method: 'PUT', body: JSON.stringify({ dataUrl }) }, token, options);
+}
+
+export function deleteChildPhoto(token: string, childId: string, options?: RequestOptions): Promise<void> {
+  return request(`/v1/parents/me/children/${childId}/photo`, { method: 'DELETE' }, token, options);
 }

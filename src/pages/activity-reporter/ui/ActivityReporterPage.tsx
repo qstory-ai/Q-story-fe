@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
-import { useChildren } from '@/entities/child';
+import { useChildPhoto, useChildren } from '@/entities/child';
 import { credentialTemplate } from '@/entities/credential';
 import { generateReporterHints } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
@@ -64,6 +64,15 @@ function ReporterActivity() {
   }), [auth, child?.id, params]);
 
   const [state, dispatch] = useReducer(reporterReducer, initialReporterState);
+  // 보호자가 아이 프로필에 사진을 넣어 두었으면 기자증은 그 사진으로 바로 나온다. 다시 찍기는 그대로 카메라다.
+  // 카메라로 찍은 사진은 프로필에 저장하지 않는다. 사진은 페이지에 들어올 때부터 받아 둔다.
+  const profilePhoto = useChildPhoto(attribution.childId ? child : null);
+  const autoPhoto = state.screen === 'pass' && !state.passIssued && !state.photo ? profilePhoto.dataUrl : null;
+  // 사진을 받는 동안(그리고 받은 사진을 넣기 직전 한 번) 카메라 화면을 띄우지 않는다. 카메라 권한 창이 잠깐 떴다 사라지지 않게.
+  const waitingProfilePhoto = state.screen === 'pass' && !state.passIssued && (profilePhoto.status === 'loading' || Boolean(autoPhoto));
+  useEffect(() => {
+    if (autoPhoto) dispatch({ type: 'photo', uri: autoPhoto });
+  }, [autoPhoto]);
   const [workshop, dispatchWorkshop] = useReducer(workshopReducer, initialWorkshopState);
   const work = useActivityWork(storyId, 'REPORTER');
   const { context, sessionId } = work;
@@ -178,6 +187,12 @@ function ReporterActivity() {
             dispatch({ type: 'openSaved', guest: typeof payload.selection === 'string' ? payload.selection : '', thought: typeof payload.thought === 'string' ? payload.thought : '' });
           }} />
         </View>
+      </ReporterShell>
+    );
+  } else if (waitingProfilePhoto) {
+    screen = (
+      <ReporterShell label={loadingScript.photo} background={kidColor.neutral900} backdrop={<PhotoBackdrop uri={kidAsset(reporterArt.requestBackdrop)} blur={10} />} {...chrome}>
+        <LoadingCard text={loadingScript.photo} />
       </ReporterShell>
     );
   } else if (state.screen === 'pass') {

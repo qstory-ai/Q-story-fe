@@ -195,6 +195,10 @@ const DYNAMIC_ROUTES = [
   // ---- 아이 프로필(부모)
   { method: 'PATCH', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}$`) },
   { method: 'DELETE', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}$`) },
+  // 아이 프로필 사진(be 114).
+  { method: 'GET', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/photo$`) },
+  { method: 'PUT', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/photo$`) },
+  { method: 'DELETE', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/photo$`) },
   // 아이별 읽기 진행(entities/reading-progress)과 독서 활동 기록(entities/story-activity).
   { method: 'GET', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/reading-progress$`) },
   { method: 'PUT', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/reading-progress/${STORY_ID_SEGMENT}$`) },
@@ -247,6 +251,9 @@ const MAX_COMPLETION_SURVEY_BODY_BYTES = 16_384;
 // Matches application.yml's spring.servlet.multipart.max-file-size/max-request-size (4MB); the
 // generic AUTH_PATH_PREFIXES cap below (8KB) would 413 every real photo.
 const MAX_PROFILE_IMAGE_BODY_BYTES = 4 * 1024 * 1024;
+// 아이 프로필 사진은 data URL JSON이다. ChildPhotoService 상한(400KB)을 base64로 늘린 크기에 여유를 둔다.
+const MAX_CHILD_PHOTO_BODY_BYTES = Math.ceil((400 * 1024) / 3) * 4 + 4_096;
+const CHILD_PHOTO_PATH = /^v1\/parents\/me\/children\/[^/]+\/photo$/;
 const AUTH_PATH_PREFIXES = ['v1/auth/', 'v1/organizations', 'v1/organization-join-requests', 'v1/classes', 'v1/tutor-students', 'v1/tutor-classes', 'v1/parents/', 'v1/payments/'];
 
 function maxBodyBytesFor(upstreamPath) {
@@ -263,6 +270,7 @@ function maxBodyBytesFor(upstreamPath) {
   if (upstreamPath === 'v1/stt/stream-tickets') return MAX_AUTH_BODY_BYTES;
   if (upstreamPath === 'v1/completion-surveys') return MAX_COMPLETION_SURVEY_BODY_BYTES;
   if (upstreamPath === 'v1/auth/me/profile-image') return MAX_PROFILE_IMAGE_BODY_BYTES;
+  if (CHILD_PHOTO_PATH.test(upstreamPath)) return MAX_CHILD_PHOTO_BODY_BYTES;
   if (AUTH_PATH_PREFIXES.some((prefix) => upstreamPath.startsWith(prefix))) return MAX_AUTH_BODY_BYTES;
   return MAX_TRANSCRIPTION_BODY_BYTES;
 }

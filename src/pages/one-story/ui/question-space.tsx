@@ -12,7 +12,7 @@ import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
  * - BuddyQuestionCard: 큐돌이 그림 + 한 줄 말. 아직 아이가 말하기 전에 쓴다. 아래 버튼은 children으로 받는다.
  * - BuddyChatWindow: 머리(큐돌이랑 이야기 중) · 말풍선 목록 · 아래 버튼 줄.
  *
- * 질문 초대는 낭독이 끝나면 화면이 천천히 어두워지고(fadeIn) 큐돌이 뒤에 빛이 일렁이며 반짝인다(glow).
+ * 질문 초대는 낭독이 끝나면 화면이 천천히 어두워지고(fadeIn) 카드가 떠오른다. 카드 속 큐돌이는 반짝이지 않는다.
  * 움직임은 react-native-web의 CSS 키프레임이라 웹에서만 돌고, 동작 줄이기 설정이면 global.css가 멈춘다.
  */
 
@@ -50,48 +50,11 @@ function BuddyPicture({ size, imageUri }: { size: number; imageUri?: string }) {
   return <Image source={{ uri: imageUri }} style={{ width: size, height: size }} resizeMode="contain" accessibilityLabel={KID_BUDDY_NAME} />;
 }
 
-/** 빛나는 큐돌이. 뒤에서 노란 빛이 숨 쉬듯 커졌다 작아지고, 둘레의 별 셋이 번갈아 반짝인다. */
-export function GlowingBuddy({ size, imageUri }: { size: number; imageUri?: string }) {
-  const halo = size * 1.25;
-  const star = Math.max(12, size * 0.14);
-  const stars = [
-    { top: size * 0.02, left: size * 0.06, delay: '0ms' },
-    { top: size * 0.12, right: size * 0.0, delay: '500ms' },
-    { bottom: size * 0.1, left: size * 0.0, delay: '1000ms' },
-  ];
-  return (
-    <View style={[styles.glowWrap, { width: size, height: size }]}>
-      <View
-        pointerEvents="none"
-        style={[
-          styles.halo,
-          { width: halo, height: halo, borderRadius: halo / 2, top: (size - halo) / 2, left: (size - halo) / 2, boxShadow: `0 0 ${Math.round(size * 0.25)}px ${Math.round(size * 0.1)}px ${kidColor.yellow500}` },
-          webMotion.glow,
-        ]}
-      />
-      <BuddyPicture size={size} imageUri={imageUri} />
-      {stars.map(({ delay, ...place }, index) => (
-        <View
-          key={index}
-          pointerEvents="none"
-          style={[
-            styles.star,
-            { ...place, width: star, height: star, borderRadius: star * 0.2 },
-            webMotion.twinkle,
-            Platform.OS === 'web' ? ({ animationDelay: delay } as object) : null,
-          ]}
-        />
-      ))}
-    </View>
-  );
-}
-
 /** 질문 카드(868 너비, 보라 테두리 6, 화면 위에서 220). actions는 카드 아래 버튼 줄이다. */
 export function BuddyQuestionCard({
   eyebrow,
   text,
   dim = false,
-  glow = false,
   wide = false,
   buddyImageUri,
   actions,
@@ -102,8 +65,6 @@ export function BuddyQuestionCard({
   eyebrow?: string;
   text: string;
   dim?: boolean;
-  /** 큐돌이가 빛나며 아이의 질문을 기다린다(질문 초대). */
-  glow?: boolean;
   /** 큐돌이가 먼저 묻는 질문 카드(1102 너비, 2차 수정안 1333:3724). 기본은 아이가 묻는 카드(868). */
   wide?: boolean;
   /** 카드 속 큐돌이 몸짓. 없으면 기본 큐돌이. */
@@ -144,7 +105,7 @@ export function BuddyQuestionCard({
           <Text style={[styles.eyebrow, { fontSize: k(26), lineHeight: k(39), letterSpacing: k(-0.52) }]}>{eyebrow}</Text>
         ) : null}
         <View style={[styles.cardBody, { gap: k(32) }, stacked && styles.cardBodyStacked]}>
-          {glow ? <GlowingBuddy size={k(240)} imageUri={buddyImageUri} /> : <BuddyPicture size={k(240)} imageUri={buddyImageUri} />}
+          <BuddyPicture size={k(240)} imageUri={buddyImageUri} />
           <Text style={[styles.cardText, !stacked && styles.cardTextFill, textStyle, scaledText(textStyle, textScale)]} accessibilityLiveRegion="polite">
             {text}
           </Text>
@@ -334,34 +295,11 @@ const webMotion = StyleSheet.create({
     animationFillMode: 'backwards',
     animationTimingFunction: 'ease-out',
   }),
-  glow: webOnly({
-    animationKeyframes: [
-      { '0%': { opacity: 0.45, transform: [{ scale: 0.9 }] }, '50%': { opacity: 1, transform: [{ scale: 1.08 }] }, '100%': { opacity: 0.45, transform: [{ scale: 0.9 }] } },
-    ],
-    animationDuration: '1600ms',
-    animationIterationCount: 'infinite',
-    animationTimingFunction: 'ease-in-out',
-  }),
-  twinkle: webOnly({
-    animationKeyframes: [
-      { '0%': { opacity: 0, transform: [{ scale: 0.4 }, { rotate: '45deg' }] }, '50%': { opacity: 1, transform: [{ scale: 1 }, { rotate: '45deg' }] }, '100%': { opacity: 0, transform: [{ scale: 0.4 }, { rotate: '45deg' }] } },
-    ],
-    animationDuration: '1500ms',
-    animationIterationCount: 'infinite',
-    animationFillMode: 'backwards',
-    animationTimingFunction: 'ease-in-out',
-  }),
   topFade: webOnly({ backgroundImage: `linear-gradient(to bottom, ${kidColor.white}, rgba(255, 255, 255, 0))` }),
-} as Record<'dimIn' | 'cardIn' | 'glow' | 'twinkle' | 'topFade', object>);
+} as Record<'dimIn' | 'cardIn' | 'topFade', object>);
 
 const styles = StyleSheet.create({
   root: { ...fill, zIndex: 40 },
-  glowWrap: { flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
-  halo: {
-    position: 'absolute',
-    backgroundColor: kidColor.yellow300,
-  },
-  star: { position: 'absolute', backgroundColor: kidColor.yellow500, transform: [{ rotate: '45deg' }] },
   dim: { ...fill, ...modalBackdropStyle },
   dimmed: { opacity: 0.7 },
   cardLayer: { flexGrow: 1, alignItems: 'center' },

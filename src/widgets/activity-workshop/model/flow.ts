@@ -51,3 +51,26 @@ export const workshopHistory = (state: WorkshopState) => [...state.turns.flatMap
   ...(turn.question && state.turns[index - 1]?.question !== turn.question ? [{ role: 'CHARACTER' as const, text: turn.question }] : []),
   { role: 'CHILD' as const, text: turn.child }, { role: 'CHARACTER' as const, text: turn.buddy },
 ]), ...(state.question && state.turns.at(-1)?.question !== state.question ? [{ role: 'CHARACTER' as const, text: state.question }] : [])].slice(-12);
+
+/** 그림책 한 쪽. drawing이면 그 생각의 그림을 아직 그리는 중이다. */
+export type BookPage = { text: string; imageUrl?: string; drawing?: boolean };
+/** 동화작가는 세 번 이야기하면 그림책이 된다. 첫 질문은 시작, 두 번째는 자세히 상상하기, 세 번째는 끝맺기. */
+export const AUTHOR_BOOK_TURNS = 3;
+export function authorStageTopic(confirmed: number, theme: string) {
+  if (confirmed <= 0) return theme;
+  if (confirmed === 1) return '자세히 상상하기: 새로 나온 인물·물건·장소의 생김새, 소리, 느낌';
+  return '이야기의 끝: 이 새 이야기가 어떻게 끝날까';
+}
+/**
+ * 서버 컷(panels)을 그림책 쪽으로 바꾼다. 시작 컷(turn null)은 원작 장면 그림을, 나머지는 그 번호 생각에서 그린 그림을 붙인다.
+ * 컷이 없으면(예전 서버) 확인한 생각을 그대로 쪽으로 쓴다.
+ */
+export function authorBookPages(panels: { turn: number | null; text: string }[] | undefined, confirmed: WorkshopTurn[], opening: string | null): BookPage[] {
+  const picture = (turn: WorkshopTurn | undefined) => turn?.imageUrl ? { imageUrl: turn.imageUrl } : turn?.imageJobId ? { drawing: true } : {};
+  if (!panels?.length) return confirmed.map(turn => ({ text: turn.child, ...picture(turn) }));
+  return panels.map(panel => panel.turn === null
+    ? { text: panel.text, ...(opening ? { imageUrl: opening } : {}) }
+    : { text: panel.text, ...picture(confirmed[panel.turn]) });
+}
+/** 저장할 쪽. 아직 그리는 중인 그림은 주소가 없어 글만 남는다. */
+export const savedBookPages = (pages: BookPage[]) => pages.map(page => ({ text: page.text, ...(page.imageUrl ? { imageUrl: page.imageUrl } : {}) }));

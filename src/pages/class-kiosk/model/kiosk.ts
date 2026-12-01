@@ -51,3 +51,14 @@ export function kioskDoneView(
   }
   return { kind: 'teacher' };
 }
+
+/**
+ * 현장 등록 때 받는 보호자 휴대폰 번호(be 113). 비워 두면 번호 없이 올린다. 숫자만 남기고 01로 시작하는 10~11자리인지 본다.
+ * 서버도 같은 규칙으로 다시 검사한다.
+ */
+export function guardianPhoneDigits(input: string): { digits: string | null; error: string | null } {
+  const digits = input.replace(/[^0-9]/g, '');
+  if (!digits) return { digits: null, error: null };
+  if (!/^01[016789]\d{7,8}$/.test(digits)) return { digits: null, error: '휴대폰 번호를 다시 확인해 주세요.' };
+  return { digits, error: null };
+}

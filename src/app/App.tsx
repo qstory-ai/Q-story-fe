@@ -79,6 +79,7 @@ const PaymentCheckoutPage = page(() => import('@/pages/payment-checkout'), 'Paym
 const PaymentSuccessPage = page(() => import('@/pages/payment-success'), 'PaymentSuccessPage');
 const InternalUiKitPage = page(() => import('@/pages/internal-ui-kit'), 'InternalUiKitPage');
 const InternalReplayPage = page(() => import('@/pages/internal-replay'), 'InternalReplayPage');
+const InternalGuardianContactsPage = page(() => import('@/pages/internal-guardian-contacts'), 'InternalGuardianContactsPage');
 const PaymentFailPage = page(() => import('@/pages/payment-fail'), 'PaymentFailPage');
 
 function RouteLoadingFallback() {
@@ -185,6 +186,7 @@ export function App() {
             <Route path="/stories/:storyId/activities/robot" element={<ActivityRobotPage />} />
             <Route path="/stories/:storyId/activities/reporter" element={<ActivityReporterPage />} />
             <Route path="/internal/replay" element={<InternalReplayPage />} />
+            <Route path="/internal/guardian-contacts" element={<InternalGuardianContactsPage />} />
             <Route path="/internal/ui-kit" element={<InternalUiKitPage />} />
             {LEGACY_ROUTE_PATHS.map((path) => (
               <Route key={path} path={path} element={<LegacyRedirect />} />

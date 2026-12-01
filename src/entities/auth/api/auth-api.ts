@@ -318,18 +318,21 @@ export function listClassStudents(
 }
 
 /**
- * 체험 모드에서 미리 가입하지 않은 아이를 그 자리에서 반 명단에 올린다(be#131) - 이름만 받는다. 응답의 parentClaimCode가
- * 보호자 연결 코드다.
+ * 체험 모드에서 미리 가입하지 않은 아이를 그 자리에서 반 명단에 올린다(be#131). 응답의 parentClaimCode가 보호자 연결 코드다.
+ * guardian은 선택이다. 체험 뒤 운영진이 보호자에게 연결 링크 문자를 보낼 번호(be 113)이고, 선생님이 동의를 받았다고
+ * 확인해야 보낸다.
  */
 export function addClassStudent(
   token: string,
   classId: string,
   name: string,
+  guardian?: { phone: string; consent: boolean } | null,
   options?: RequestOptions,
 ): Promise<ClassStudentResponse> {
+  const body = guardian ? { name, guardianPhone: guardian.phone, guardianConsent: guardian.consent } : { name };
   return request(
     `/v1/classes/${classId}/students`,
-    { method: 'POST', body: JSON.stringify({ name }) },
+    { method: 'POST', body: JSON.stringify(body) },
     { ...options, token },
   );
 }

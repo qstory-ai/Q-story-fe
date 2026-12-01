@@ -13,20 +13,23 @@ import {
   modalBackdropStyle,
   useKidScale,
 } from '@/shared/ui';
+import { narrationSpeedGlyph, narrationSpeedLabel } from '@/features/narrate-story';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { OneStoryRuntime } from '../model';
 import type { UseDialogue } from '../model/use-dialogue';
 import { sceneSpeakerAvatar } from '../lib/companion-character';
-import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
+import { scaledText, textScaleFactor, textScaleLabel, useReaderTextScale, type ReaderTextScaleKey } from '../lib/reader-text-scale';
 import { splitQuestionOutcomesAtClip, timelineClipAt, timelineFraction, type TimelineClip } from '../lib/story-timeline';
 
 /**
  * 아이 플레이어 화면 틀(피그마 1285:1347 진행중 · 1285:1348 홈버튼 누를 경우).
- * - 상단 바: 왼쪽 홈, 가운데 진행 바, 오른쪽 일시정지. 화면 x90 · y90(1920 기준)에 둔다.
- * - 홈을 누르면 낭독을 멈추고 메뉴를 편다. 홈 자리가 닫기(회색 X)로 바뀌고 그 둘레에
- *   챕터 보기 · 다음 장면 · 처음부터 다시가 부채꼴로 놓인다. 챕터 보기는 책 상세의 챕터 탭으로 이동한다.
+ * - 상단 바: 왼쪽 햄버거(세 줄), 가운데 진행 바, 오른쪽 일시정지. 화면 x90 · y90(1920 기준)에 둔다.
+ * - 햄버거를 누르면 낭독을 멈추고 메뉴를 편다. 햄버거 자리가 닫기(회색 X)로 바뀌고 그 둘레에
+ *   속도 · 글씨 크기 · 목록(챕터)이 부채꼴로 놓인다.
+ *   속도는 토끼·거북이를 오가고, 크기는 보통 → 크게 → 아주 크게를 돈다. 둘은 메뉴를 열어 둔 채 바로 바뀐다.
+ *   목록은 책 상세의 챕터 탭으로 이동한다.
  *   진행 바는 숨기고 오른쪽은 홈으로 바뀐다. 홈은 진행을 저장하는 나가기 확인창을 연다.
  * - 메뉴가 열린 동안 배경은 neutral900 25%로 어둡게 덮는다(피그마 삽화 딤 1184:3867).
  * - 오른쪽 일시정지 버튼은 메뉴를 열지 않고 낭독만 멈춘다.
@@ -70,12 +73,16 @@ export function PlayerChrome({
   menuOpen,
   onMenuOpenChange,
   onOpenChapters,
+  textScaleKey,
+  onCycleTextScale,
   inert = false,
 }: {
   runtime: OneStoryRuntime;
   menuOpen: boolean;
   onMenuOpenChange: (open: boolean) => void;
   onOpenChapters: () => void;
+  textScaleKey: ReaderTextScaleKey;
+  onCycleTextScale: () => void;
   inert?: boolean;
 }) {
   const { k } = useKidScale();
@@ -117,7 +124,11 @@ export function PlayerChrome({
     return (
       <KidScope style={chrome.layer} pointerEvents="none" aria-hidden>
         <KidTopBar
-          left={<KidCircleButton icon="home" label="홈" onPress={noop} />}
+          left={
+            <KidCircleButton label="메뉴" onPress={noop}>
+              <MenuLines />
+            </KidCircleButton>
+          }
           center={progress}
           right={showPlaybackControls ? <KidCircleButton icon="pause" label="일시정지" onPress={noop} /> : undefined}
         />
@@ -147,7 +158,7 @@ export function PlayerChrome({
       {(menuOpen || showPausedOverlay) && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={menuOpen ? '홈 메뉴 닫기' : '이어 듣기'}
+          accessibilityLabel={menuOpen ? '메뉴 닫기' : '이어 듣기'}
           style={[chrome.backdrop, chrome.dim]}
           onPress={resume}
         />
@@ -175,7 +186,9 @@ export function PlayerChrome({
           menuOpen ? (
             <KidCircleButton icon="close" label="메뉴 닫기" tone="neutral" raised expanded onPress={resume} />
           ) : (
-            <KidCircleButton icon="home" label="홈 메뉴 열기" expanded={false} onPress={openMenu} />
+            <KidCircleButton label="메뉴 열기" expanded={false} onPress={openMenu}>
+              <MenuLines />
+            </KidCircleButton>
           )
         }
         center={menuOpen ? undefined : progress}
@@ -194,24 +207,27 @@ export function PlayerChrome({
 
       {menuOpen && (
         // 닫기 버튼(90, 90)을 중심으로 한 부채꼴 - 시안 좌표 그대로(277.5·90 / 217·220 / 90·264).
+        // 지금 고른 값은 버튼 그림이 보여 준다(토끼·거북이 얼굴, 가 글자 크기).
         <>
-          <KidCircleButton label="챕터 보기" raised onPress={run(onOpenChapters)} style={[chrome.fan, { left: k(277.5), top: k(90) }]}>
-            <MenuLines />
+          <KidCircleButton
+            label={`${narrationSpeedLabel(runtime.narrationSpeed)}. 눌러서 속도 바꾸기`}
+            raised
+            onPress={runtime.toggleNarrationSpeed}
+            style={[chrome.fan, { left: k(277.5), top: k(90) }]}
+          >
+            <Text style={[chrome.fanGlyph, { fontSize: k(44), lineHeight: k(52) }]}>{narrationSpeedGlyph(runtime.narrationSpeed)}</Text>
           </KidCircleButton>
           <KidCircleButton
-            icon="player-fast-forward"
-            label="다음 장면"
+            label={`글씨 크기 ${textScaleLabel(textScaleKey)}. 눌러서 크기 바꾸기`}
             raised
-            onPress={run(() => void runtime.skipCurrentScene())}
+            onPress={onCycleTextScale}
             style={[chrome.fan, { left: k(217), top: k(220) }]}
-          />
-          <KidCircleButton
-            icon="restart"
-            label="처음부터 다시"
-            raised
-            onPress={run(runtime.requestRestart)}
-            style={[chrome.fan, { left: k(90), top: k(264) }]}
-          />
+          >
+            <Text style={[chrome.fanGlyph, chrome.sizeGlyph, { fontSize: k(30 * textScaleFactor(textScaleKey)) }]}>가</Text>
+          </KidCircleButton>
+          <KidCircleButton label="챕터 목록 보기" raised onPress={run(onOpenChapters)} style={[chrome.fan, { left: k(90), top: k(264) }]}>
+            <MenuLines />
+          </KidCircleButton>
         </>
       )}
       <Modal
@@ -239,6 +255,7 @@ export function PlayerChrome({
 }
 
 const noop = () => undefined;
+
 
 /** 낱말 단위로 자른 지금 줄 - 읽은 낱말 · 지금 낱말 · 아직 안 읽은 낱말. */
 function splitByProgress(text: string, cueProgress: number) {
@@ -324,6 +341,8 @@ const chrome = StyleSheet.create({
   pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
   topBar: { zIndex: 3 },
   fan: { position: 'absolute', zIndex: 3 },
+  fanGlyph: { textAlign: 'center' },
+  sizeGlyph: { fontWeight: '800', color: kidColor.white },
   backdrop: { ...fill, zIndex: 1 },
   dim: modalBackdropStyle,
   centerLayer: { ...fill, zIndex: 2, alignItems: 'center', justifyContent: 'center' },

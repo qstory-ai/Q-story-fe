@@ -1,6 +1,13 @@
 import type { StoryRuntimeState } from '@/entities/story-runtime';
 
-export type QuestionSkipReason = 'continue_listening' | 'no_speech_timeout';
+/**
+ * continue_listening: 아이가 [이어보기]를 눌렀다. no_speech_timeout: 마이크를 켰지만 말이 없었다.
+ * invite_timeout: 질문 초대에서 아무것도 누르지 않아 저절로 다음 장면으로 넘어갔다.
+ */
+export type QuestionSkipReason = 'continue_listening' | 'no_speech_timeout' | 'invite_timeout';
+
+/** 질문 초대 대사가 끝난 뒤 아이가 아무것도 하지 않으면 이만큼 기다렸다가 다음 장면으로 넘어간다. */
+export const INVITE_AUTO_CONTINUE_MS = 10_000;
 
 /**
  * 이야기가 아직 이 앵커의 질문 초대(awaiting-question)를 기다리는지(Q-34). 늦게 끝난 대화 닫기·무응답 포기가

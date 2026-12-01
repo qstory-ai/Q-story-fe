@@ -4,23 +4,25 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
+import { credentialTemplate } from '@/entities/credential';
 import { generateReporterHints } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { SavedActivities, useActivityWork } from '@/features/activity-work';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { confirmedTurns, initialWorkshopState, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
+import { CredentialPhoto } from '@/widgets/credential';
 import { KID_BUDDY_NAME, KidChoiceButton, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 import {
-  doneScript, guestArt, interviewScript, licenseScript, loadingScript, paperScript, passScript, pauseScript, photoScript, reporterArt, requestScript,
+  doneScript, guestArt, interviewScript, licenseCard, loadingScript, paperScript, passCard, pauseScript, photoScript, reporterArt, requestScript,
 } from '../model/script';
 import { initialReporterState, interviewNotes, reporterNotes, reporterPayload, reporterReducer, savedPaper } from '../model/steps';
 import { DoneScreen, NewspaperScreen, WritingScreen } from './article-screens';
 import { BuddyChoiceCard } from './buddy-card';
 import { InterviewStage, type HintState } from './interview-stage';
 import { PressCardScreen } from './press-card-screen';
-import { PassPhotoScreen, PressPhoto } from './press-photo';
+import { PassPhotoScreen } from './press-photo';
 import { PhotoBackdrop, ReporterShell, kidText } from './reporter-parts';
 import { IntervieweeScreen } from './select-screens';
 import { ThoughtScreen } from './thought-screen';
@@ -109,8 +111,8 @@ function ReporterActivity() {
   // 기사 만들기. 화면에 들어올 때 한 번 요청하고, 실패하면 다시 만들기로만 또 보낸다.
   const { generate } = work;
   const startWriting = useCallback(() => {
-    void generate(reporterNotes(workshop.turns), { selection: state.guest, thought: state.thought, ...attribution });
-  }, [generate, workshop.turns, state.guest, state.thought, attribution]);
+    void generate(reporterNotes(workshop.turns), { selection: state.guest, thought: state.thought, owner: reporter, ...attribution });
+  }, [generate, workshop.turns, state.guest, state.thought, reporter, attribution]);
   const writingStarted = useRef(false);
   useEffect(() => {
     if (state.screen !== 'writing') { writingStarted.current = false; return; }
@@ -175,7 +177,7 @@ function ReporterActivity() {
       </ReporterShell>
     );
   } else if (state.screen === 'pass') {
-    screen = <PassPhotoScreen script={passScript(reporter, title, guestName)} owner={reporter} photo={state.photo}
+    screen = <PassPhotoScreen script={passCard(credentialTemplate(work.context?.credentials, 'REPORTER', 'PASS'), reporter, title, guestName)} owner={reporter} photo={state.photo}
       issued={state.passIssued} retaking={state.retaking}
       onPhoto={uri => dispatch({ type: 'photo', uri })} onIssueWithoutPhoto={() => dispatch({ type: 'issuePass' })}
       onRetake={() => dispatch({ type: 'retakePhoto' })} onNext={() => dispatch({ type: 'next' })} {...chrome} />;
@@ -217,8 +219,8 @@ function ReporterActivity() {
       onRead={() => void work.read(`${work.work?.title}. ${work.work?.body}`)}
       onNext={() => { if (work.reading) void work.read(''); if (state.savedView) goLibrary(); else dispatch({ type: 'next' }); }} {...chrome} />;
   } else if (state.screen === 'license' && work.work?.paper) {
-    screen = <PressCardScreen script={licenseScript(reporter, { title: work.work.title, ...work.work.paper })} look="license"
-      photo={state.photo ? <PressPhoto uri={state.photo} label={photoScript.photoLabel(reporter)} /> : null}
+    screen = <PressCardScreen script={licenseCard(work.work.credential, reporter, { title: work.work.title, ...work.work.paper })} look="license"
+      photo={state.photo ? <CredentialPhoto uri={state.photo} label={photoScript.photoLabel(reporter)} /> : null}
       onNext={() => dispatch({ type: 'next' })} {...chrome} />;
   } else if (state.screen === 'done') {
     screen = <DoneScreen guide={doneScript.guide(reporter, save.status)} onBack={goLibrary} onHome={goLibrary} />;

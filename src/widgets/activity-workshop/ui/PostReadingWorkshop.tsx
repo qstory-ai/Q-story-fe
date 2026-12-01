@@ -1,13 +1,15 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
+import type { CredentialContent } from '@/entities/credential';
 import { useActivityQuestion } from '@/features/activity-question';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
+import { CredentialCard } from '@/widgets/credential';
 import { KidChoiceButton, KidCircleButton, KidMicButton, KidScope, KidTopBar, kidAsset, kidColor } from '@/shared/ui';
 import { confirmedTurns, initialWorkshopState, workshopHistory, workshopNotes, workshopReducer, type WorkshopTurn } from '../model/flow';
 import { useTurnImages } from '../model/use-turn-images';
@@ -29,6 +31,9 @@ function Workshop({ activity, childName }: Props) {
   const owner = named ? `${named} ${role}` : `${participant.isGroup ? '우리' : '꼬마'} ${role}`;
   const params = new URLSearchParams(search); const childId = params.get('childId');
   const child = childId ? children.find(value => value.id === childId) : selectedChild;
+  const parentChildId = auth.status === 'authenticated' && auth.user.role === 'PARENT' ? child?.id : undefined;
+  const lessonId = params.get('lessonId') ?? undefined; const tutorStudentId = params.get('tutorStudentId') ?? undefined;
+  const attribution = useMemo(() => ({ childId: parentChildId, lessonId, tutorStudentId }), [parentChildId, lessonId, tutorStudentId]);
   const [state, dispatch] = useReducer(workshopReducer, initialWorkshopState);
   const [phase, setPhase] = useState<'intro' | 'choose' | 'talk' | 'review' | 'result' | 'done'>('intro');
   const [selection, setSelection] = useState(''); const [theme, setTheme] = useState('새로운 모험');
@@ -41,8 +46,7 @@ function Workshop({ activity, childName }: Props) {
     speakerId: reporter ? selection : undefined,
     workshop: { topic: state.topic, notes: confirmedTurns(state).map(turn => turn.child), ...(reporter ? {} : { sceneId: selection }) },
     history: workshopHistory(state),
-    attribution: { childId: auth.status === 'authenticated' && auth.user.role === 'PARENT' ? child?.id : undefined,
-      lessonId: params.get('lessonId') ?? undefined, tutorStudentId: params.get('tutorStudentId') ?? undefined } });
+    attribution });
   const save = useSaveStoryActivity(storyId, activity, childId);
   const { save: saveActivity } = save;
   const completed = confirmedTurns(state);
@@ -80,7 +84,7 @@ function Workshop({ activity, childName }: Props) {
   useEffect(() => {
     if (phase === 'done' && !savedView && hasWork) void finish();
   }, [phase, savedView, hasWork, finish]);
-  const generate = () => { stop(); setPhase('result'); void work.generate(workshopNotes(state)); };
+  const generate = () => { stop(); setPhase('result'); void work.generate(workshopNotes(state), { ...attribution, owner }); };
   const exportWork = () => { if (work.work) downloadActivityWork(work.work, owner); };
   return <KidScope style={styles.root}>
     <ActivitySaveError result={save} />
@@ -148,8 +152,11 @@ function Workshop({ activity, childName }: Props) {
             </> : null}
             {!savedView && work.status !== 'generating' ? <View style={styles.buttons}><KidChoiceButton label={work.status === 'error' ? '다시 만들기' : '생각 고치기'} tone="white" onPress={work.status === 'error' ? generate : () => { stop(); setPhase('review'); }} /></View> : null}
           </View> : null}
-          {phase === 'done' ? <View style={styles.card}><Text style={styles.label}>{reporter ? '꼬마 기자 활동증' : '동화작가 활동증'}</Text><Text style={styles.title}>{owner}</Text>
-            <Text style={styles.text}>{work.work?.title}</Text><Text style={styles.text}>{save.status === 'saved' ? '네 작품을 저장했어. 다음에 이 활동에서 다시 볼 수 있어.' : save.status === 'saving' ? '네 작품을 저장하고 있어…' : save.status === 'error' ? '아직 저장하지 못했어. 다시 시도하거나 결과를 내려받아 줘.' : '네 작품이 완성됐어! 결과를 내려받아 간직할 수 있어.'}</Text>
+          {phase === 'done' ? <View style={styles.card}>
+            {reporter ? <><Text style={styles.label}>꼬마 기자 활동증</Text><Text style={styles.title}>{owner}</Text></>
+              // 동화작가 자격증. 서버가 작품을 만들며 발급한 카드(BE 110)가 있으면 그대로, 없으면 기본 문구로 그린다.
+              : <View style={styles.credential}><CredentialCard content={work.work?.credential?.rendered ?? authorCredential(owner, work.work?.title ?? '')} compact={narrow} /></View>}
+            {reporter ? <Text style={styles.text}>{work.work?.title}</Text> : null}<Text style={styles.text}>{save.status === 'saved' ? '네 작품을 저장했어. 다음에 이 활동에서 다시 볼 수 있어.' : save.status === 'saving' ? '네 작품을 저장하고 있어…' : save.status === 'error' ? '아직 저장하지 못했어. 다시 시도하거나 결과를 내려받아 줘.' : '네 작품이 완성됐어! 결과를 내려받아 간직할 수 있어.'}</Text>
             <View style={styles.buttons}><KidChoiceButton label="결과 내려받기" tone="white" onPress={exportWork} /><KidChoiceButton label="서재로" disabled={save.status === 'saving'} onPress={goLibrary} /></View>
           </View> : null}
         </>}
@@ -161,6 +168,15 @@ function Workshop({ activity, childName }: Props) {
   </KidScope>;
 }
 type BookPage = { text: string; imageUrl?: string };
+/** 서버 템플릿(BE 110 AUTHOR LICENSE)이 없을 때 쓰는 동화작가 자격증 기본 문구. */
+function authorCredential(owner: string, workTitle: string): CredentialContent {
+  return {
+    screenTitle: '동화 작가 자격증이 나왔어!', cardTitle: '동화 작가 자격증', brand: 'Q-STORY STORY LAB', theme: 'license',
+    icon: 'credential/icon-book', stamp: '합격', photo: 'none',
+    fields: [{ label: '이름', value: owner }, { label: '내 작품', value: workTitle }, { label: '발급', value: '큐스토리 동화연구소' }],
+    guide: '', cta: '자격증 받기',
+  };
+}
 /** 저장된 작품을 다시 열 때 그림책 쪽을 되살린다. 예전 저장본은 그림이 없어 빈 목록이 된다. */
 function bookPagesOf(payload: Record<string, unknown>): BookPage[] {
   if (!Array.isArray(payload.notes)) return [];
@@ -184,6 +200,7 @@ const styles = StyleSheet.create({
   title: { color: kidColor.neutral900, fontSize: 32, fontWeight: '800', textAlign: 'center' },
   text: { color: kidColor.neutral900, fontSize: 20, lineHeight: 32 }, label: { color: kidColor.purple500, fontWeight: '800', fontSize: 22 },
   card: { backgroundColor: kidColor.white, padding: 24, borderRadius: 24, gap: 22, borderWidth: 2, borderColor: kidColor.purple500 },
+  credential: { alignItems: 'center' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
   input: { borderWidth: 2, borderColor: kidColor.purple500, borderRadius: 14, padding: 16, minHeight: 110, fontSize: 20, color: kidColor.neutral900 },
   page: { gap: 12, paddingBottom: 20, borderBottomWidth: 1, borderColor: kidColor.purple100 },

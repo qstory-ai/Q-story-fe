@@ -67,6 +67,8 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/me/push-tokens', true],
   ['POST v1/me/push-tokens/remove', true],
   ['GET v1/me/bookmarks', true],
+  // 서재 자격증 모음(?childId= 또는 ?tutorStudentId=).
+  ['GET v1/credentials', true],
   ['POST v1/me/bookmarks', true],
   ['GET v1/tutor-lessons', true],
   ['POST v1/tutor-lessons', true],

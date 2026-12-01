@@ -4,6 +4,8 @@
  * 그림 경로는 public/kid 아래 상대 경로다.
  */
 
+import { renderCredential, type CredentialContent, type IssuedCredential } from '@/entities/credential';
+
 const DIR = 'activity-reporter/';
 
 export const reporterArt = {
@@ -92,13 +94,8 @@ export const hintScript = {
   retry: '힌트 다시 받기',
 } as const;
 
-export type PressCardScript = {
-  title: string;
-  cardTitle: string;
-  fields: Array<{ label: string; value: string }>;
-  guide?: string;
-  cta: string;
-};
+/** 기자증 · 자격증 화면 글. 서버 템플릿(BE 110)과 같은 모양이고, 아래 함수들은 서버 값이 없을 때 쓰는 기본 문구다. */
+export type PressCardScript = CredentialContent;
 
 /**
  * 독서 후 04/5(발급 전 회색 → 발급 뒤 보라). 인터뷰를 마친 뒤에 발급한다.
@@ -106,8 +103,13 @@ export type PressCardScript = {
  */
 export function passScript(owner: string, title: string, guest: string): PressCardScript {
   return {
-    title: '꼬마 기자증이 나왔어!',
+    screenTitle: '꼬마 기자증이 나왔어!',
     cardTitle: '꼬마 기자증',
+    brand: PRESS_BRAND,
+    theme: 'pass',
+    icon: `${DIR}icon-newspaper`,
+    stamp: null,
+    photo: 'camera',
     fields: [
       { label: '이름', value: owner },
       { label: '취재 사건', value: `「${title}」 ${guest} 인터뷰` },
@@ -116,6 +118,11 @@ export function passScript(owner: string, title: string, guest: string): PressCa
     guide: `${withJosa(guest, '을', '를')} 멋지게 인터뷰했어! 이제 진짜 꼬마 기자야.`,
     cta: '기사 쓰러 가기',
   };
+}
+
+/** 기자증. activity-context 템플릿이 있으면 그 글로 채우고, 없으면 기본 문구다. */
+export function passCard(template: CredentialContent | null, owner: string, title: string, guest: string): PressCardScript {
+  return template ? renderCredential(template, { owner, title, guest }) : passScript(owner, title, guest);
 }
 
 /**
@@ -138,8 +145,13 @@ export const photoScript = {
  */
 export function licenseScript(owner: string, paper: { title: string; articleLabel: string; editorComment: string }): PressCardScript {
   return {
-    title: '꼬마 기자 자격증이 나왔어!',
+    screenTitle: '꼬마 기자 자격증이 나왔어!',
     cardTitle: '꼬마 기자 자격증',
+    brand: PRESS_BRAND,
+    theme: 'license',
+    icon: `${DIR}icon-newspaper-cert`,
+    stamp: STAMP_LABEL,
+    photo: 'camera',
     fields: [
       { label: '이름', value: owner },
       { label: paper.articleLabel, value: paper.title },
@@ -148,6 +160,11 @@ export function licenseScript(owner: string, paper: { title: string; articleLabe
     guide: paper.editorComment || `${owner}의 ${withJosa(paper.articleLabel, '이', '가')} 자격증에 기록됐어!`,
     cta: '자격증 받기',
   };
+}
+
+/** 자격증. 서버가 신문을 만들며 발급한 카드(work.credential)가 있으면 그대로, 없으면(예전 서버 · 서재 다시 보기) 기본 문구다. */
+export function licenseCard(issued: IssuedCredential | undefined, owner: string, paper: { title: string; articleLabel: string; editorComment: string }): PressCardScript {
+  return issued?.kind === 'LICENSE' ? issued.rendered : licenseScript(owner, paper);
 }
 
 export const PRESS_BRAND = 'Q-STORY PRESS';

@@ -1,3 +1,5 @@
+import type { CredentialContent, IssuedCredential } from '@/entities/credential';
+
 import { hasKoreanBatchim } from '@/shared/lib';
 
 /** 로봇 만들기의 안내 문구. 답과 응답은 실제 대화로 채운다. */
@@ -26,6 +28,15 @@ export const certificateFields = (designer: string) => [
   { label: '만든 로봇', value: robotName(designer) },
   { label: '발급', value: '큐스토리 로봇 연구소' },
 ];
+/** 로봇공학자 자격증. 서버가 발급한 카드(work.credential)가 있으면 그대로, 없으면(예전 서버 · 발급 실패) 기본 문구다. */
+export function robotCredential(issued: IssuedCredential | undefined, designer: string): CredentialContent {
+  if (issued?.kind === 'LICENSE') return issued.rendered;
+  return {
+    screenTitle: COPY.certTitle, cardTitle: COPY.certName, brand: COPY.sheetBrand, theme: 'license',
+    icon: 'activity-robot/icon-robot', stamp: COPY.certStamp, photo: 'none',
+    fields: certificateFields(designer), guide: '', cta: COPY.certReceive,
+  };
+}
 
 export const COPY = {
   pickTitle: '책 읽은 후 활동',

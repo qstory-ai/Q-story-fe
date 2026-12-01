@@ -1,3 +1,4 @@
+import { parseIssuedCredential, type CredentialTemplates, type IssuedCredential } from '@/entities/credential';
 import { authorizationHeader } from '@/shared/api';
 import { apiBaseUrl } from '@/shared/config';
 
@@ -7,6 +8,8 @@ export type ActivityContext = {
   characters: { id: string; name: string }[];
   /** imageUrl은 장면 원래 삽화. 동화작가 그림을 기다리는 동안 흐리게 깔아 둔다(예전 서버·삽화 없는 장면은 없음). */
   scenes: { id: string; title: string; imageUrl?: string | null }[];
+  /** 직업별 자격증 템플릿(BE 110). 예전 서버는 없다. 화면은 credentialTemplate으로 꺼내 쓰고 없으면 코드 문구로 그린다. */
+  credentials?: CredentialTemplates;
 };
 /** 꼬마 기자단 신문 지면. 서버가 대화 원장의 인터뷰로 AI에 만들게 한 값이고 activity_work에 같이 남는다. */
 export type ReporterPaper = {
@@ -15,10 +18,12 @@ export type ReporterPaper = {
   articleNumber: number; articleLabel: string;
 };
 /** id는 서버 activity_work 행. */
-export type ActivityWork = { id?: string; title: string; body: string; imageJobId: string | null; imageUrl?: string; paper?: ReporterPaper };
+/** credential은 이 작품으로 받은 자격증. 예전 서버나 발급 실패면 없다. */
+export type ActivityWork = { id?: string; title: string; body: string; imageJobId: string | null; imageUrl?: string; paper?: ReporterPaper; credential?: IssuedCredential };
 /** 원장에 남길 때 함께 보내는 선택 값. */
 export type ActivityRecordAttribution = { childId?: string; tutorStudentId?: string; lessonId?: string };
-export type ActivityWorkExtra = ActivityRecordAttribution & { selection?: string; thought?: string };
+/** owner는 자격증 이름 칸(예: 아름 기자). 40자 이내. */
+export type ActivityWorkExtra = ActivityRecordAttribution & { selection?: string; thought?: string; owner?: string };
 
 export async function activityRequest<T>(path: string, signal: AbortSignal, input?: unknown): Promise<T> {
   const response = await fetch(`${apiBaseUrl}${path}`, {
@@ -39,7 +44,8 @@ export async function getActivityContext(storyId: string, signal: AbortSignal) {
 export async function generateActivityWork(storyId: string, activity: WorkActivity, notes: string[], sessionId: string, signal: AbortSignal, extra: ActivityWorkExtra = {}) {
   const work = await activityRequest<ActivityWork>(`/v1/stories/${encodeURIComponent(storyId)}/activity-results`, signal, { activity, notes, sessionId, ...extra });
   if (!work.title?.trim() || !work.body?.trim()) throw new Error('활동 결과를 확인하지 못했어. 다시 만들어 줘.');
-  return work;
+  // 형식이 틀린 자격증은 버린다. 화면이 코드 문구로 그린다.
+  return { ...work, credential: parseIssuedCredential(work.credential) ?? undefined };
 }
 
 export type ActivityMailStatus = 'NONE' | 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED';

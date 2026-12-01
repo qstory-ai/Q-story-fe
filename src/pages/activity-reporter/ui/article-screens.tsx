@@ -119,8 +119,8 @@ function InterviewCard({ index, question, answer, guest }: { index: number; ques
   const { k } = useKidScale();
   return (
     <View style={[styles.grow, { backgroundColor: kidColor.purple50, borderRadius: k(24), padding: k(24), gap: k(16) }]}>
-      <Text style={paperText(k, 20, '700', kidColor.purple500)}>{`Q${index + 1}`}</Text>
-      <Text style={paperText(k, 26, '700', kidColor.neutral900, 1.45)}>{`“${question}”`}</Text>
+      <Text style={paperText(k, 20, '500', kidColor.purple500)}>{`Q${index + 1}`}</Text>
+      <Text style={paperText(k, 26, '500', kidColor.neutral900, 1.45)}>{`“${question}”`}</Text>
       <View style={{ backgroundColor: reporterColor.green100, borderRadius: k(12), paddingHorizontal: k(20), paddingVertical: k(16), gap: k(8) }}>
         <Text style={paperText(k, 20, '900', reporterColor.green600)}>{paperScript.answerLabel(guest)}</Text>
         <Text style={paperText(k, 24, '700', kidColor.neutral900, 1.5)}>{answer}</Text>
@@ -139,7 +139,7 @@ function Credit({ label, name, color }: { label: string; name: string; color: st
   );
 }
 
-/** 신문 지면(신문 전체 1223:1032, 1200 너비). 화면에서는 790 높이 창 안에서 세로로 넘겨 본다. */
+/** 신문 지면(신문 전체 1333:3620, 1200 너비). 화면에서는 790 높이 창 안에서 세로로 넘겨 본다. */
 function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date }: {
   paper: ReporterPaper; title: string; body: string; bookTitle: string; coverUrl: string | null; owner: string; date: Date;
 }) {

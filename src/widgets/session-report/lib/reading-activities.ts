@@ -1,0 +1,177 @@
+import type { ActivityMailStatus, ActivitySessionDetail, StoryActivityType } from '@/entities/story-activity';
+
+/**
+ * 리포트의 "읽기 전 · 읽은 뒤 활동" 계산. 저장된 활동 기록(payload)이나 활동 세션 원장을 화면용 한 모양으로 바꾸고,
+ * 이 회차와 이어진 기록만 고른다. 아이가 한 말과 만든 글은 원문 그대로 쓴다.
+ */
+
+/** 활동 기록 한 줄. 보호자 기록(child_story_activity)·선생님 기록(tutor_story_activity)·활동 세션 원장이 이 모양으로 모인다. */
+export type ActivitySource = {
+  id: string;
+  activityType: StoryActivityType;
+  createdAt: string;
+  payload: Record<string, unknown>;
+  lessonId?: string | null;
+  tutorStudentId?: string | null;
+  mail?: ActivityMailStatus;
+};
+
+export type ActivityPair = { question: string; answer: string };
+
+export type ReadingActivity = {
+  id: string;
+  activityType: StoryActivityType;
+  label: string;
+  createdAt: string;
+  /** 결과물 제목(기사 제목·장면 제목·로봇 이름). 읽기 전 활동은 처음 받은 질문. */
+  title: string;
+  body: string;
+  /** 대화 · 인터뷰 · 설계 답. */
+  pairsTitle: string;
+  pairs: ActivityPair[];
+  notes: { heading: string; text: string }[];
+  mail?: ActivityMailStatus;
+};
+
+export const ACTIVITY_LABEL: Record<StoryActivityType, string> = {
+  PRE_READING: '읽기 전 이야기 나누기',
+  REPORTER: '꼬마 기자단',
+  AUTHOR: '오늘은 내가 동화작가',
+  ROBOT: '나만의 로봇 만들기',
+};
+
+const ORDER: StoryActivityType[] = ['PRE_READING', 'REPORTER', 'AUTHOR', 'ROBOT'];
+const DAY = 24 * 60 * 60 * 1000;
+const MAX_PAIRS = 6;
+
+const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+const record = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+function pairsOf(value: unknown, questionKey: string, answerKey: string): ActivityPair[] {
+  return list(value)
+    .map((item) => ({ question: text(record(item)[questionKey]), answer: text(record(item)[answerKey]) }))
+    .filter((pair) => pair.answer)
+    .slice(0, MAX_PAIRS);
+}
+
+/** 읽기 전 대화. 질문이 바뀌지 않은 턴은 질문을 비워 저장하므로 앞 질문을 이어 쓴다. */
+function preReadingPairs(payload: Record<string, unknown>): ActivityPair[] {
+  let current = text(payload.question);
+  return list(payload.turns)
+    .map((item) => {
+      const turn = record(item);
+      current = text(turn.question) || current;
+      return { question: current, answer: text(turn.child) };
+    })
+    .filter((pair) => pair.answer)
+    .slice(0, MAX_PAIRS);
+}
+
+/** 기록 하나를 화면 모양으로. 보여 줄 내용이 없으면 null. */
+export function toReadingActivity(source: ActivitySource): ReadingActivity | null {
+  const payload = source.payload;
+  const work = record(payload.work);
+  const base = {
+    id: source.id,
+    activityType: source.activityType,
+    label: ACTIVITY_LABEL[source.activityType],
+    createdAt: source.createdAt,
+    mail: source.mail,
+  };
+  switch (source.activityType) {
+    case 'PRE_READING': {
+      const pairs = preReadingPairs(payload);
+      if (!pairs.length) return null;
+      return { ...base, title: '', body: '', pairsTitle: '나눈 이야기', pairs, notes: [] };
+    }
+    case 'REPORTER': {
+      const paper = record(work.paper);
+      const title = text(work.title);
+      if (!title) return null;
+      const guest = text(paper.guestName) || text(payload.interviewee) || text(payload.selection);
+      return {
+        ...base, title, body: text(work.body),
+        pairsTitle: guest ? `${guest} 인터뷰` : '인터뷰',
+        pairs: pairsOf(paper.interviews, 'question', 'answer'),
+        notes: [
+          { heading: '기자의 생각', text: text(paper.thought) || text(payload.thought) },
+          { heading: '편집장 한마디', text: text(paper.editorComment) },
+        ].filter((note) => note.text),
+      };
+    }
+    case 'AUTHOR': {
+      const title = text(work.title);
+      if (!title) return null;
+      return { ...base, title, body: text(work.body), pairsTitle: '', pairs: [], notes: [] };
+    }
+    case 'ROBOT': {
+      const title = text(payload.robotName) || text(work.title);
+      const pairs = pairsOf(payload.answers, 'question', 'answer');
+      if (!title && !pairs.length) return null;
+      return { ...base, title: title || ACTIVITY_LABEL.ROBOT, body: text(work.body), pairsTitle: '로봇 설계', pairs, notes: [] };
+    }
+  }
+}
+
+export type ActivityScope = {
+  /** 이 회차를 마친 시각과 걸린 시간. 시작 시각을 어림하는 데 쓴다. */
+  completedAt: string;
+  durationSeconds: number | null;
+  lessonId?: string | null;
+  tutorStudentId?: string | null;
+};
+
+/**
+ * 이 회차와 이어진 활동만 고른다.
+ * - 선생님 기록은 같은 학생이거나, 학생 없이 남긴 같은 수업 기록만.
+ * - 읽기 전 활동은 읽기 시작 하루 전부터 다 읽을 때까지, 읽은 뒤 활동은 읽기 시작부터 다 읽고 하루 뒤까지.
+ * - 활동마다 가장 최근 것 하나만 남긴다.
+ */
+export function selectReadingActivities(sources: ActivitySource[], scope: ActivityScope): ReadingActivity[] {
+  const completed = Date.parse(scope.completedAt);
+  if (Number.isNaN(completed)) return [];
+  const started = completed - Math.max(0, scope.durationSeconds ?? 0) * 1000;
+  const inWindow = (source: ActivitySource) => {
+    const at = Date.parse(source.createdAt);
+    if (Number.isNaN(at)) return false;
+    return source.activityType === 'PRE_READING' ? at >= started - DAY && at <= completed : at >= started && at <= completed + DAY;
+  };
+  const sameLearner = (source: ActivitySource) => {
+    if (!scope.tutorStudentId && !scope.lessonId) return true;
+    if (source.tutorStudentId) return source.tutorStudentId === scope.tutorStudentId;
+    return Boolean(scope.lessonId) && source.lessonId === scope.lessonId;
+  };
+  const latest = new Map<StoryActivityType, ReadingActivity>();
+  const sorted = [...sources].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  for (const source of sorted) {
+    if (latest.has(source.activityType) || source.payload.scripted === true) continue;
+    if (!inWindow(source) || !sameLearner(source)) continue;
+    const activity = toReadingActivity(source);
+    if (activity) latest.set(source.activityType, activity);
+  }
+  return ORDER.flatMap((type) => latest.get(type) ?? []);
+}
+
+/** 활동 세션 원장(GET /v1/activity-sessions/{id})을 기록 모양으로. 꼬마 기자단 지면(layout)은 paper와 같은 칸을 쓴다. */
+export function sessionToSource(session: ActivitySessionDetail): ActivitySource | null {
+  if (!ORDER.includes(session.activity as StoryActivityType)) return null;
+  const activityType = session.activity as StoryActivityType;
+  const work = session.works?.at(-1);
+  const answers = (session.turns ?? []).map((turn) => ({ question: turn.question ?? '', answer: turn.child ?? '' }));
+  return {
+    id: session.id,
+    activityType,
+    createdAt: work?.createdAt ?? session.finishedAt ?? session.startedAt,
+    lessonId: session.lessonId,
+    tutorStudentId: session.tutorStudentId,
+    mail: work?.mail,
+    payload: {
+      scripted: false,
+      thought: session.thought ?? '',
+      answers,
+      work: work ? { title: work.title ?? '', body: work.body ?? '', paper: work.layout ?? {} } : {},
+    },
+  };
+}

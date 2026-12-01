@@ -34,17 +34,9 @@ export function useReadingActivities(token: string, role: string | null, detail:
   useEffect(() => {
     if (role !== 'TUTOR' && role !== 'PARENT') return;
     const controller = new AbortController();
-    const scope = { completedAt: target.completedAt, durationSeconds: target.durationSeconds, lessonId: target.lessonId, tutorStudentId: target.tutorStudentId };
-    loadSources(token, role, target, controller.signal)
-      .then(async (sources) => {
-        const selected = selectReadingActivities(sources, scope);
-        const withMail = await Promise.all(selected.map(async (activity) => {
-          const sessionId = activity.activityType === 'REPORTER' && !activity.mail ? reporterSessionId(sources, activity.id) : null;
-          if (!sessionId) return activity;
-          const session = await getActivitySession(sessionId, controller.signal).catch(() => null);
-          return { ...activity, mail: session?.works?.at(-1)?.mail };
-        }));
-        if (!controller.signal.aborted) setLoad({ key, activities: withMail });
+    loadReadingActivities(token, role, target, controller.signal)
+      .then((activities) => {
+        if (!controller.signal.aborted) setLoad({ key, activities });
       })
       .catch(() => {
         if (!controller.signal.aborted) setLoad({ key, activities: [] });
@@ -53,6 +45,20 @@ export function useReadingActivities(token: string, role: string | null, detail:
   }, [token, role, target, key]);
 
   return load.key === key ? load.activities : [];
+}
+
+/** 훅 없이 한 번 불러온다. 인쇄 화면처럼 다 모은 뒤 그려야 하는 곳에서 쓴다. 실패하면 던지므로 부르는 쪽이 빈 목록으로 받는다. */
+export async function loadReadingActivities(token: string, role: string | null, detail: StoryCompletionDetail, signal: AbortSignal): Promise<ReadingActivity[]> {
+  if (role !== 'TUTOR' && role !== 'PARENT') return [];
+  const sources = await loadSources(token, role, detail, signal);
+  const scope = { completedAt: detail.completedAt, durationSeconds: detail.durationSeconds, lessonId: detail.lessonId, tutorStudentId: detail.tutorStudentId };
+  const selected = selectReadingActivities(sources, scope);
+  return Promise.all(selected.map(async (activity) => {
+    const sessionId = activity.activityType === 'REPORTER' && !activity.mail ? reporterSessionId(sources, activity.id) : null;
+    if (!sessionId) return activity;
+    const session = await getActivitySession(sessionId, signal).catch(() => null);
+    return { ...activity, mail: session?.works?.at(-1)?.mail };
+  }));
 }
 
 async function loadSources(token: string, role: string | null, detail: StoryCompletionDetail, signal: AbortSignal): Promise<ActivitySource[]> {

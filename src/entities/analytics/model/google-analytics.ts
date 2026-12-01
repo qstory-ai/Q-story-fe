@@ -52,6 +52,7 @@ export const GA_ROUTE_TEMPLATES: readonly string[] = [
   '/tutor/classes/:classId',
   '/tutor/classes/:classId/kiosk',
   '/tutor/classes/:classId/kiosk/done/:studentId',
+  '/print/reports',
   '/tutor/lessons',
   '/tutor/class-groups',
   '/tutor/class-groups/new',

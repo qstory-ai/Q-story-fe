@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import {
+  ActionButton,
   Checkbox,
   ErrorState,
   LoadingState,
@@ -17,6 +18,7 @@ import { messageForError } from '@/shared/api';
 import {
   TUTOR_PATHS,
   addClassStudent,
+  reportPrintPath,
   fetchClass,
   listClassStudents,
   useAuth,
@@ -298,6 +300,13 @@ export function ClassKioskPage() {
         negativeAction={{ label: '계속하기', onPress: () => setExitOpen(false) }}
       >
         <ModalBody>반 화면으로 돌아가요. 아이들이 읽은 기록은 그대로 남아요.</ModalBody>
+        {classId ? (
+          <ActionButton
+            variant="secondaryFull"
+            label="오늘 읽은 아이 리포트 일괄 인쇄"
+            onPress={() => navigate(reportPrintPath({ classId, today: true }))}
+          />
+        ) : null}
       </Modal>
     </SafeAreaView>
   );

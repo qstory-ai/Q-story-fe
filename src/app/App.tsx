@@ -29,6 +29,7 @@ const LoginPage = page(() => import('@/pages/login'), 'LoginPage');
 const ClassDetailPage = page(() => import('@/pages/class-detail'), 'ClassDetailPage');
 const ClassKioskPage = page(() => import('@/pages/class-kiosk'), 'ClassKioskPage');
 const ClassKioskDonePage = page(() => import('@/pages/class-kiosk'), 'ClassKioskDonePage');
+const ReportPrintPage = page(() => import('@/pages/report-print'), 'ReportPrintPage');
 const TutorClassGroupNewPage = page(() => import('@/pages/tutor-class-group'), 'TutorClassGroupNewPage');
 const JoinClassPage = page(() => import('@/pages/join-class'), 'JoinClassPage');
 const SignupPage = page(() => import('@/pages/signup'), 'SignupPage');
@@ -146,6 +147,7 @@ export function App() {
             <Route path="/tutor/classes/:classId" element={<ClassDetailPage />} />
             <Route path="/tutor/classes/:classId/kiosk" element={<ClassKioskPage />} />
             <Route path="/tutor/classes/:classId/kiosk/done/:studentId" element={<ClassKioskDonePage />} />
+            <Route path="/print/reports" element={<ReportPrintPage />} />
             <Route path="/tutor/lessons" element={<TutorLessonsPage />} />
             <Route path="/tutor/reports" element={<TutorReportsPage />} />
             <Route path="/tutor/join-organization" element={<TutorJoinOrganizationPage />} />

@@ -31,3 +31,15 @@ export const ORGANIZATION_PATHS = {
 export function reportDetailPath(completionId: string): string {
   return `/reports/${completionId}`;
 }
+
+/**
+ * 인쇄용 리포트(A4 한 장씩). ids를 주면 그 기록들을, today면 반의 오늘 기록을 아이마다 하나씩 모은다.
+ * classId가 있으면 보호자가 없는 아이 장에 가입 QR을 붙인다.
+ */
+export function reportPrintPath(input: { ids?: readonly string[]; classId?: string | null; today?: boolean }): string {
+  const params = new URLSearchParams();
+  if (input.ids && input.ids.length > 0) params.set('ids', input.ids.join(','));
+  if (input.classId) params.set('classId', input.classId);
+  if (input.today) params.set('today', '1');
+  return `/print/reports?${params.toString()}`;
+}

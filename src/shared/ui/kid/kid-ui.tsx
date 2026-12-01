@@ -490,15 +490,17 @@ export function KidTag({ label }: { label: string }) {
  * 큐돌이 버튼(168 원, 아이보리 바탕). tag를 주면 버튼 위에 태그를 얹는다.
  * imageUri를 주면 큐돌이 대신 그 그림(지금 말하는 등장인물 얼굴)을 원에 꽉 채워 보여 준다.
  */
-export function KidBuddyButton({ label, onPress, tag, imageUri }: { label: string; onPress: () => void; tag?: string; imageUri?: string | null }) {
+export function KidBuddyButton({ label, onPress, tag, imageUri, disabled = false }: { label: string; onPress: () => void; tag?: string; imageUri?: string | null; disabled?: boolean }) {
   const { k, border } = useKidScale();
   const box = k(168);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [{ width: box, height: box, alignItems: 'center' }, pressed && pressedStyle]}
+      style={({ pressed }) => [{ width: box, height: box, alignItems: 'center' }, pressed && pressedStyle, disabled && styles.disabled]}
     >
       <View
         style={[

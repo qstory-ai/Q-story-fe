@@ -74,6 +74,8 @@ function Workshop({ activity, childName }: Props) {
     onQuestion: text => dispatch({ type: 'question', text }),
   });
   const prompt = state.question || question.error || '네 생각과 이어지는 이야깃거리를 찾고 있어…';
+  // 질문을 준비하는 동안(로딩 문구가 뜰 때)은 말하기·글쓰기·노트 버튼을 누를 수 없다.
+  const waitingQuestion = state.stage === 'ask' && !state.question && !question.error;
   useEffect(() => {
     if (phase === 'done' && !savedView && work.work) saveActivity({ version: 2, scripted: false, owner, selection, theme,
       notes: completed, work: work.work });
@@ -110,7 +112,7 @@ function Workshop({ activity, childName }: Props) {
           {phase === 'talk' ? <View style={styles.card}>
             <Text style={styles.label}>{topicLabel}</Text>
             <Text style={styles.text}>{state.stage === 'ask' ? prompt : state.stage === 'requesting' ? '마이크를 준비하고 있어. 권한을 허용해 줘.' : state.stage === 'listening' ? (conversation.reprompted ? NO_SPEECH_REPROMPT_COPY : '네 말을 듣고 있어…') : state.stage === 'transcribing' ? '네 말을 받아 적고 있어…' : state.stage === 'thinking' ? '네 말을 읽고 답을 준비하고 있어…' : ''}</Text>
-            {state.stage === 'ask' ? <KidChoiceButton label={question.error ? '질문 다시 준비하기' : '다른 질문 보기'} tone="white" disabled={question.loading} onPress={question.regenerate} /> : null}
+            {state.stage === 'ask' ? <KidChoiceButton label={question.error ? '질문 다시 준비하기' : '다른 질문 보기'} tone="white" disabled={question.loading || waitingQuestion} onPress={question.regenerate} /> : null}
             {state.stage === 'reply' && last && !reporter ? <TurnPicture turn={last} fallback={sceneImage} height={narrow ? 220 : 340} /> : null}
             {state.stage === 'reply' && last ? <><Text style={styles.label}>{owner}의 {reporter ? '질문' : '생각'}</Text><Text style={styles.text}>{last.child}</Text>
               <Text style={styles.label}>{reporter && selected && 'name' in selected ? selected.name : '큐돌이'}</Text><Text style={styles.text}>{last.buddy}</Text></> : null}
@@ -121,9 +123,9 @@ function Workshop({ activity, childName }: Props) {
             {state.error ? <Text accessibilityLiveRegion="assertive" style={styles.text}>{state.error}</Text> : null}
             {state.stage === 'listening' ? <KidMicButton listening onPress={() => void conversation.finishMic()} /> : null}
             <View style={styles.buttons}>
-              {!busy && canSpeak ? <><KidChoiceButton label="말로 이야기하기" onPress={() => void conversation.startMic()} /><KidChoiceButton label="글로 쓰기" tone="white" onPress={conversation.type} /></> : null}
+              {!busy && canSpeak ? <><KidChoiceButton label="말로 이야기하기" disabled={waitingQuestion} onPress={() => void conversation.startMic()} /><KidChoiceButton label="글로 쓰기" tone="white" disabled={waitingQuestion} onPress={conversation.type} /></> : null}
               {busy ? <KidChoiceButton label="멈추기" tone="white" onPress={conversation.stop} /> : null}
-              {!busy && completed.length ? <KidChoiceButton label={reporter ? '취재 노트 보기' : '생각 노트 보기'} tone="orange" onPress={() => { stop(); setPhase('review'); }} /> : null}
+              {!busy && completed.length ? <KidChoiceButton label={reporter ? '취재 노트 보기' : '생각 노트 보기'} tone="orange" disabled={waitingQuestion} onPress={() => { stop(); setPhase('review'); }} /> : null}
               {state.stage === 'reply' && canSpeak && !state.wantsToEnd ? <KidChoiceButton label={reporter ? '더 물어보기' : '다음 장면 이야기하기'} tone="white" onPress={() => { stop(); dispatch({ type: 'more' }); }} /> : null}
             </View>
           </View> : null}

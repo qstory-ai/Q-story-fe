@@ -99,6 +99,13 @@ function ReporterActivity() {
     saveActivity(reporterPayload(state, work.work, sessionId));
   }, [state, work.work, sessionId, saveActivity]);
 
+  // 마지막 화면에 오면 세션을 마친다. 서버가 이때 기사 PDF를 보호자 메일로 보낸다. 다시 보기(savedView)는 보내지 않는다.
+  const { finish } = work;
+  const hasWork = Boolean(work.work);
+  useEffect(() => {
+    if (state.screen === 'done' && !state.savedView && hasWork) void finish();
+  }, [state.screen, state.savedView, hasWork, finish]);
+
   // 기사 만들기. 화면에 들어올 때 한 번 요청하고, 실패하면 다시 만들기로만 또 보낸다.
   const { generate } = work;
   const startWriting = useCallback(() => {

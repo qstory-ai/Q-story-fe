@@ -19,7 +19,6 @@ import { DialoguePanel } from './dialogue-panel';
 import { HomeMenuModal } from './modals/home-menu-modal';
 import { IllustrationBackdrop } from './illustration-backdrop';
 import { ResumeModal } from './modals/resume-modal';
-import { PlaybackDock } from './playback-dock';
 import { PlayerCaption, PlayerChrome } from './player-chrome';
 import { QuestionInviteSpace } from './question-invite-space';
 import { ReaderCard } from './reader-card/reader-card';
@@ -61,7 +60,6 @@ export function OneStoryPage({
     isNarrow,
     isCompact,
     isPlaybackDockState,
-    showPlaybackDock,
     isParentReport,
     scene,
     illustration,
@@ -132,7 +130,6 @@ export function OneStoryPage({
               isShort && styles.scrollContentShort,
               isPlaybackDockState && styles.scrollContentPlayback,
               isNarrow && !isParentReport && styles.scrollContentNarrow,
-              showPlaybackDock && styles.scrollContentNarrowPlayback,
               !isPlaybackDockState && styles.scrollContentCentered,
               isShort && !isPlaybackDockState && styles.scrollContentShortCentered,
               isCompact && !isPlaybackDockState && !isParentReport && styles.scrollContentCompact,
@@ -154,7 +151,6 @@ export function OneStoryPage({
             {!dialogue.open && <ReaderCard runtime={runtime} dialogue={dialogue} />}
           </ScrollView>
 
-          {!inStory && !dialogue.open && <PlaybackDock runtime={runtime} />}
           {inStory && !dialogue.open && <PlayerCaption runtime={runtime} dialogue={dialogue} />}
           {inStory && <QuestionInviteSpace runtime={runtime} dialogue={dialogue} />}
           {inStory && (

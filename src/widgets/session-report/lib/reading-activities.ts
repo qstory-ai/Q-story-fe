@@ -14,6 +14,8 @@ export type ActivitySource = {
   lessonId?: string | null;
   tutorStudentId?: string | null;
   mail?: ActivityMailStatus;
+  /** 반 수업 리포트에서 누가 한 활동인지 보여 줄 이름. */
+  learnerName?: string;
 };
 
 export type ActivityPair = { question: string; answer: string };
@@ -31,6 +33,8 @@ export type ReadingActivity = {
   pairs: ActivityPair[];
   notes: { heading: string; text: string }[];
   mail?: ActivityMailStatus;
+  tutorStudentId?: string | null;
+  learnerName?: string;
 };
 
 export const ACTIVITY_LABEL: Record<StoryActivityType, string> = {
@@ -79,6 +83,8 @@ export function toReadingActivity(source: ActivitySource): ReadingActivity | nul
     label: ACTIVITY_LABEL[source.activityType],
     createdAt: source.createdAt,
     mail: source.mail,
+    tutorStudentId: source.tutorStudentId ?? null,
+    learnerName: source.learnerName,
   };
   switch (source.activityType) {
     case 'PRE_READING': {
@@ -125,9 +131,10 @@ export type ActivityScope = {
 
 /**
  * 이 회차와 이어진 활동만 고른다.
- * - 선생님 기록은 같은 학생이거나, 학생 없이 남긴 같은 수업 기록만.
- * - 읽기 전 활동은 읽기 시작 하루 전부터 다 읽을 때까지, 읽은 뒤 활동은 읽기 시작부터 다 읽고 하루 뒤까지.
- * - 활동마다 가장 최근 것 하나만 남긴다.
+ * - 한 학생 리포트면 그 학생 기록과, 학생 없이 남긴 같은 수업 기록만. 반 수업 리포트(학생 없음)면 같은 수업의 모든 학생 기록.
+ * - 같은 수업 기록은 그날 수업으로 보고 다 읽은 시각 앞뒤 하루 안이면 고른다.
+ * - 수업이 없으면 읽기 전 활동은 읽기 시작 하루 전부터 다 읽을 때까지, 읽은 뒤 활동은 읽기 시작부터 다 읽고 하루 뒤까지.
+ * - 활동마다(반 수업이면 학생마다) 가장 최근 것 하나만 남긴다.
  */
 export function selectReadingActivities(sources: ActivitySource[], scope: ActivityScope): ReadingActivity[] {
   const completed = Date.parse(scope.completedAt);
@@ -136,22 +143,25 @@ export function selectReadingActivities(sources: ActivitySource[], scope: Activi
   const inWindow = (source: ActivitySource) => {
     const at = Date.parse(source.createdAt);
     if (Number.isNaN(at)) return false;
+    if (scope.lessonId && source.lessonId === scope.lessonId) return at >= started - DAY && at <= completed + DAY;
     return source.activityType === 'PRE_READING' ? at >= started - DAY && at <= completed : at >= started && at <= completed + DAY;
   };
   const sameLearner = (source: ActivitySource) => {
     if (!scope.tutorStudentId && !scope.lessonId) return true;
-    if (source.tutorStudentId) return source.tutorStudentId === scope.tutorStudentId;
+    if (scope.tutorStudentId && source.tutorStudentId) return source.tutorStudentId === scope.tutorStudentId;
     return Boolean(scope.lessonId) && source.lessonId === scope.lessonId;
   };
-  const latest = new Map<StoryActivityType, ReadingActivity>();
+  const latest = new Map<string, ReadingActivity>();
   const sorted = [...sources].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   for (const source of sorted) {
-    if (latest.has(source.activityType) || source.payload.scripted === true) continue;
+    const key = `${source.activityType}:${scope.tutorStudentId ? '' : source.tutorStudentId ?? ''}`;
+    if (latest.has(key) || source.payload.scripted === true) continue;
     if (!inWindow(source) || !sameLearner(source)) continue;
     const activity = toReadingActivity(source);
-    if (activity) latest.set(source.activityType, activity);
+    if (activity) latest.set(key, activity);
   }
-  return ORDER.flatMap((type) => latest.get(type) ?? []);
+  const rank = (activity: ReadingActivity) => ORDER.indexOf(activity.activityType);
+  return [...latest.values()].sort((a, b) => rank(a) - rank(b) || (a.learnerName ?? '').localeCompare(b.learnerName ?? '', 'ko'));
 }
 
 /** 활동 세션 원장(GET /v1/activity-sessions/{id})을 기록 모양으로. 꼬마 기자단 지면(layout)은 paper와 같은 칸을 쓴다. */

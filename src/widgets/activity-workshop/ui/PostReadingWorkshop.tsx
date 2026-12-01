@@ -1,3 +1,4 @@
+import { activityCardPayload } from '@/entities/story-activity';
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -40,11 +41,11 @@ function Workshop({ activity, childName }: Props) {
   const [savedView, setSavedView] = useState(false);
   const [savedPages, setSavedPages] = useState<BookPage[]>([]);
   const work = useActivityWork(storyId, activity);
-  const canSpeak = state.turns.length < 8 || state.replacing !== null;
+  const canSpeak = !state.wantsToEnd || state.replacing !== null;
   useTurnImages(state.turns, dispatch);
   const conversation = useActivityConversation({ storyId, activity, state, dispatch, canSpeak, sessionId: work.sessionId,
     speakerId: reporter ? selection : undefined,
-    workshop: { topic: state.topic, notes: confirmedTurns(state).map(turn => turn.child), ...(reporter ? {} : { sceneId: selection }) },
+    workshop: { topic: state.topic, notes: confirmedTurns(state).slice(-8).map(turn => turn.child), ...(reporter ? {} : { sceneId: selection }) },
     history: workshopHistory(state),
     attribution });
   const save = useSaveStoryActivity(storyId, activity, childId);
@@ -77,8 +78,8 @@ function Workshop({ activity, childName }: Props) {
   // 질문을 준비하는 동안(로딩 문구가 뜰 때)은 말하기·글쓰기·노트 버튼을 누를 수 없다.
   const waitingQuestion = state.stage === 'ask' && !state.question && !question.error;
   useEffect(() => {
-    if (phase === 'done' && !savedView && work.work) saveActivity({ version: 2, scripted: false, owner, selection, theme,
-      notes: completed, work: work.work });
+    if (phase === 'done' && !savedView && work.work) saveActivity(activityCardPayload({ version: 2, scripted: false, owner, selection, theme,
+      notes: completed, work: work.work }));
   }, [phase, savedView, owner, selection, theme, completed, work.work, saveActivity]);
   // 활동을 마치면 서버에 알린다. 꼬마 기자단은 이때 기사 PDF가 보호자 메일로 간다.
   const { finish } = work;

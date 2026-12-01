@@ -8,7 +8,7 @@ export function options(env: Env = environment) {
     childSpeech: env.VITE_QSTORY_CHILD_SPEECH_ENABLED === 'true',
     forceBatch: env.VITE_QSTORY_CHILD_SPEECH_ENABLED === 'true'
       && env.VITE_QSTORY_COMPANION_BATCH === 'true',
-    ageBand: ['5-6', '7-9'].includes(env.VITE_QSTORY_CHILD_AGE_BAND ?? '')
+    ageBand: ['4-5', '6-7', '8-9', '5-6', '7-9'].includes(env.VITE_QSTORY_CHILD_AGE_BAND ?? '')
       ? env.VITE_QSTORY_CHILD_AGE_BAND! : 'UNKNOWN',
   };
 }

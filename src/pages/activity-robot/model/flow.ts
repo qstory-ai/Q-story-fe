@@ -15,7 +15,6 @@ export type RobotAction = ActivityConversationAction
   | { type: 'viewSaved' | 'start' | 'nextQuestion' | 'build' | 'sheetDone' | 'keep' | 'fix' | 'receive' | 'openNote' | 'closeNote' | 'resume' };
 export type RobotStart = 'pick' | 'intro';
 export const MAX_ROBOT_TEXT = 240;
-export const MAX_TOPIC_TURNS = 3;
 export const createRobotState = (start: RobotStart = 'intro'): RobotState => ({
   stage: start, question: 0, prompt: '', promptRound: 0, turns: [], draft: '', inputMode: 'VOICE', selected: 'robot',
   noteOpen: false, paused: false, error: null, replacing: false, wantsToEnd: false,
@@ -23,7 +22,7 @@ export const createRobotState = (start: RobotStart = 'intro'): RobotState => ({
 const inputStages = ['ask', 'heard', 'reply', 'error'];
 const pendingStages = ['requesting', 'listening', 'transcribing', 'thinking'];
 export function canSpeak(state: RobotState) {
-  return !state.wantsToEnd && (state.replacing || state.turns.filter(turn => turn.question === state.question).length < MAX_TOPIC_TURNS);
+  return !state.wantsToEnd;
 }
 
 /** 확인한 발화에 실제 응답을 받은 뒤에만 노트에 반영한다. */

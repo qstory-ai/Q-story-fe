@@ -58,12 +58,12 @@ test('help, safety redirects and closing phrases are not saved as robot designs'
     assert.equal(robotReducer({ ...state, stage: 'review' }, { type: 'build' }).stage, 'review');
   }
 });
-test('bounded input, topic turns, history and payload remain within server limits', () => {
+test('topic conversation can continue while individual input and history stay bounded', () => {
   let state = run([{ type: 'start' }]);
   for (let topic = 0; topic < 3; topic++) {
     state = { ...state, stage: 'ask', question: topic };
     for (let turn = 0; turn < 3; turn++) state = run(say('한'.repeat(500)), state);
-    assert.equal(canSpeak(state), false);
+    assert.equal(canSpeak(state), true);
   }
   assert.equal(state.turns[0].child.length, 240);
   assert.ok(robotHistory(state).length <= 12); assert.equal(fitsStoryActivityPayload(robotPayload(state, '민서 박사')), true);

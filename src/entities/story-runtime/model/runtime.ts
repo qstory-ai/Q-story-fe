@@ -272,10 +272,11 @@ function nextAfterAudioGroup(
   scene: StoryScene,
   group: AudioGroup,
   questionRound: number,
+  resolvedAnchorId?: string,
 ): RuntimeTransition {
   const anchor = manifest.questionAnchors.find(
     (candidate) =>
-      candidate.sceneId === scene.id &&
+      candidate.id !== resolvedAnchorId && candidate.sceneId === scene.id &&
       candidate.afterAudioGroupId === group.id,
   );
 
@@ -398,7 +399,7 @@ function continueFromAnchor(
 
   const group = findAudioGroup(manifest, anchor.afterAudioGroupId);
   return group
-    ? nextAfterAudioGroup(manifest, scene, group, state.questionRound)
+    ? nextAfterAudioGroup(manifest, scene, group, state.questionRound, anchor.id)
     : invalidTransition(state, { type: 'CONTINUE_SELECTED' });
 }
 

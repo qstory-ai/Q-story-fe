@@ -398,7 +398,6 @@ export function buildStoryRuntimePackage({
       const invite = scene.segments[previousIndex];
       if (
         !afterGroup ||
-        !resumeGroup ||
         invite?.kind !== 'utterance' ||
         invite.role !== `QUESTION_INVITE:${segment.slot}`
       ) {
@@ -416,7 +415,8 @@ export function buildStoryRuntimePackage({
         interactionMode: 'curiosity',
         acceptedInputKinds: ['question', 'guess', 'warning', 'plan'],
         allowedActions: ['ask', 'type', 'continue-story'],
-        resumeAudioGroupId: audioGroupId(resumeGroup),
+        // 장면 끝의 질문초대는 본편의 다음 장면으로 이어진다.
+        resumeAudioGroupId: resumeGroup ? audioGroupId(resumeGroup) : null,
         allowedRejoinAnchorIds: Array.from(
           rejoinTargets.get(segment.slot) ?? [],
         ).map(rejoinAnchorId),

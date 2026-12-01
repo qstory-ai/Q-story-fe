@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { generateActivityQuestion, type ActivityQuestionInput, type ActivityRecordAttribution } from '@/entities/story-activity';
+import { activityNoteContext, generateActivityQuestion, type ActivityQuestionInput, type ActivityRecordAttribution } from '@/entities/story-activity';
 
 /** Only short generated prompts, scoped to this participant, survive a reload in the same tab. */
 function recentQuestions(key: string): string[] {
@@ -31,7 +31,7 @@ export function useActivityQuestion({ storyId, activity, topic, selection, notes
     setResult({ key, loading: true, error: '' });
     const timer = setTimeout(() => controller.abort(), 40_000);
     void generateActivityQuestion(storyId, { activity, topic: input.topic, selection: input.selection,
-      notes: input.notes.slice(-10).map(note => note.slice(0, 1000)), previousQuestions, ...input.record }, controller.signal)
+      notes: activityNoteContext(input.notes), previousQuestions, ...input.record }, controller.signal)
       .then(question => {
         if (!active || controller.signal.aborted) return;
         completed.current = key;

@@ -6,8 +6,10 @@ import { authorCopy } from './author-copy';
 test('동화 작가 문구는 기본 값 위에 DB 값을 얹고 이름을 채운다', () => {
   const base = authorCopy(null, { name: '민서' });
   assert.equal(base.owner, '민서 작가');
-  assert.equal(base.notesTitle, '민서 작가의 생각 노트');
-  assert.equal(base.intro('나 대신 좀 자 줘!'), '「나 대신 좀 자 줘!」 다음에는 어떤 일이 생길까? 네 생각으로 새 장면을 만들어 보자!');
+  assert.equal(base.notesTitle, '민서 작가의 이야기 노트');
+  assert.equal(base.doneSaved, '민서 작가가 만든 새 장면이 서재에 저장됐어. 엄마 아빠에게도 보여 줄게!');
+  assert.equal(base.themeNotes.length, base.themes.length);
+  assert.equal(base.intro('나 대신 좀 자 줘!'), '「나 대신 좀 자 줘!」의 다음 이야기,\n네가 작가가 되어 이어 줄래?');
   assert.equal(base.topic('이야기의 마지막', '다른 결말'), '이야기의 마지막 뒤 · 다른 결말');
   assert.equal(authorCopy(null, { isGroup: true }).owner, '우리 작가');
   assert.equal(authorCopy(null).owner, '꼬마 작가');

@@ -17,7 +17,7 @@ import {
   workshopHistory, workshopNotes, workshopReducer, type BookPage,
 } from '@/widgets/activity-workshop';
 import { CredentialCard } from '@/widgets/credential';
-import { KidChoiceButton, KidCtaButton, KidTag, kidColor, useKidScale } from '@/shared/ui';
+import { KidCtaButton, KidTag, kidColor, useKidScale } from '@/shared/ui';
 
 import { sceneGroups, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, type SceneNo } from '../model/scenes';
 import {
@@ -44,7 +44,6 @@ export function ActivityAuthorPage(props: ActivityAuthorPageProps) {
 }
 
 type Phase = 'intro' | 'overview' | 'plan' | 'talk' | 'sceneDone' | 'theme' | 'drawing' | 'scenes' | 'view' | 'done' | 'credential';
-const THEME_ICONS = ['icon-cookie.svg', 'icon-dino.svg', 'icon-star.svg', 'icon-island.svg'];
 
 function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const { k } = useKidScale();
@@ -102,8 +101,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const content = work.context?.content;
   const author = useMemo(() => authorCopy(content, { name: named, isGroup: participant.isGroup }), [content, named, participant.isGroup]);
   const owner = author.owner;
-  // 고른 적이 없거나 DB 문구가 바뀌어 목록에 없으면 첫 번째 이야기 종류다.
-  const theme = author.themes.includes(themeChoice) ? themeChoice : author.themes[0];
+  // 고른 적이 없거나 DB 문구가 바뀌어 목록에 없으면 첫 번째 이야기 종류다. "내 마음대로 말할래"(freeTheme)는 카드 목록 밖이라 따로 받는다.
+  const theme = author.themes.includes(themeChoice) || (themeChoice && themeChoice === author.freeTheme) ? themeChoice : author.themes[0];
   const canSpeak = !state.wantsToEnd || state.replacing !== null;
   useTurnImages(state.turns, dispatch);
   const conversation = useActivityConversation({
@@ -239,7 +238,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       return (
         <AuthorShell label={author.title} background={authorColor.pink100} backdrop={deskBackdrop} {...shell}>
           <BuddyCard eyebrow={author.introLabel} text={work.contextError || '이야기 정보를 불러오고 있어…'}
-            actions={work.contextError ? <KidChoiceButton label="다시 불러오기" tone="white" onPress={work.retryContext} /> : undefined} />
+            actions={work.contextError ? <PillButton label="다시 불러오기" glyph="glyph-refresh.svg" onPress={work.retryContext} /> : undefined} />
         </AuthorShell>
       );
     }
@@ -328,7 +327,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           buddy = state.stage === 'transcribing' ? '네 말을 받아 적고 있어…' : '네 말을 읽고 답을 준비하고 있어…';
           buddySmall = true;
           thought = state.draft ? { label: thoughtLabel, text: state.draft } : undefined;
-          bottom = <KidChoiceButton label="멈추기" tone="white" onPress={conversation.stop} />;
+          bottom = <PillButton label="멈추기" glyph="glyph-stop.svg" onPress={conversation.stop} />;
         } else if (state.stage === 'heard' || state.stage === 'error') {
           buddy = fixing ? author.fixPrompt : state.question || '이렇게 보내면 될까? 틀린 말은 고칠 수 있어.';
           thought = { label: thoughtLabel, draft: state.draft, onChange: (text) => dispatch({ type: 'edit', text }) };
@@ -378,7 +377,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       case 'sceneDone':
         return (
           <AuthorShell label={author.sceneDoneText} background={authorColor.pink100} backdrop={deskBackdrop} {...shell}
-            footer={<KidCtaButton label="모험 고르러 가기" onPress={() => { stop(); setPhase('theme'); }} />}>
+            footer={<KidCtaButton label={author.themeCta} onPress={() => { stop(); setPhase('theme'); }} />}>
             <BuddyCard tag="장면 1 ✓" eyebrow="첫 번째 장면 완성!" text={author.sceneDoneText} />
           </AuthorShell>
         );
@@ -388,12 +387,12 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           <AuthorShell label={author.themeLabel} background={authorColor.pink100} title={author.themeLabel} subtitle={author.themeText} {...shell}
             footer={<PillButton label="내 마음대로 말할래" glyph="glyph-mic.svg" tone="orange" onPress={() => startSceneTwo(author.freeTheme)} />}>
             <CardRow>
-              {author.themes.map((value, index) => {
-                const on = value === theme;
+              {author.themeCards.map((card) => {
+                const on = card.title === theme;
                 return (
-                  <PinkCard key={value} kind="pick" selected={on} title={value} text={author.themeNotes[index] ?? ''}
-                    media={<CardIcon icon={THEME_ICONS[index % THEME_ICONS.length]} circle={on ? 'strong' : 'gray'} />}
-                    onPress={() => startSceneTwo(value)} />
+                  <PinkCard key={card.title} kind="pick" selected={on} title={card.title} text={card.note}
+                    media={<CardIcon icon={`icon-${card.icon}.svg`} circle={on ? 'strong' : 'gray'} />}
+                    onPress={() => startSceneTwo(card.title)} />
                 );
               })}
             </CardRow>
@@ -410,8 +409,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
               caption={work.status === 'error' ? work.error || '그림을 만들지 못했어.' : author.generating}>
               {work.status === 'error' ? (
                 <PillRow>
-                  <PillButton label="다시 만들기" glyph="glyph-check.svg" onPress={generate} />
-                  <PillButton label="이야기 고치기" glyph="glyph-mic.svg" tone="orange" onPress={() => { stop(); setPhase('talk'); }} />
+                  <PillButton label="다시 만들기" glyph="glyph-refresh.svg" onPress={generate} />
+                  <PillButton label="이야기 고치기" glyph="glyph-pencil.svg" tone="orange" onPress={() => { stop(); setPhase('talk'); }} />
                 </PillRow>
               ) : (
                 <StepPills steps={[
@@ -480,7 +479,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           <AuthorShell label={author.doneTitle} background={authorColor.pink100} title={author.doneTitle} {...shell}
             footer={(
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: k(24) }}>
-                <PillButton label="결과 내려받기" glyph="glyph-note.svg" tone="orange" onPress={exportWork} />
+                <PillButton label="결과 내려받기" glyph="glyph-download.svg" tone="orange" onPress={exportWork} />
                 <KidCtaButton label="자격증 받기" onPress={() => { stop(); setPhase('credential'); }} />
               </View>
             )}>

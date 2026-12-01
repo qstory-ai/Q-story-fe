@@ -134,23 +134,40 @@ const PILL_TONE: Record<PillTone, { bg: string; border: string; circle: string }
 };
 
 /**
+ * 알약 버튼 글리프. 시안에 있는 것은 check · mic · note다.
+ * 시안에 없는 버튼(다시 불러오기, 멈추기, 다시 만들기, 이야기 고치기, 결과 내려받기, 글로 쓸래)은
+ * 같은 굵기(2)의 흰 선 글리프 refresh · stop · pencil · download를 따로 그려서 쓴다.
+ */
+export type PillGlyph =
+  | 'glyph-check.svg' | 'glyph-mic.svg' | 'glyph-note.svg'
+  | 'glyph-refresh.svg' | 'glyph-stop.svg' | 'glyph-pencil.svg' | 'glyph-download.svg';
+const PILL_SIZE = {
+  // 시안 기본 알약. 높이 72, 동그라미 48, Bold 36.
+  regular: { height: 72, circle: 48, glyph: 1, text: 36, left: 12, right: 32, gap: 14 },
+  // 마이크 옆 "글로 쓸래"처럼 주 버튼 곁에 붙는 작은 알약.
+  small: { height: 56, circle: 36, glyph: 0.75, text: 26, left: 10, right: 24, gap: 10 },
+};
+
+/**
  * 동그란 아이콘이 앞에 붙는 알약 버튼(높이 72, 테두리 3, Bold 36).
  * 공통 KidChoiceButton은 동그라미까지 그려진 아이콘 파일을 받는데 시안은 색 동그라미와 글리프가 따로라 여기서 만든다.
  */
 export function PillButton({
-  label, glyph, tone = 'purple', width, disabled = false, onPress,
+  label, glyph, tone = 'purple', size = 'regular', width, disabled = false, onPress,
 }: {
   label: string;
-  glyph: 'glyph-check.svg' | 'glyph-mic.svg' | 'glyph-note.svg';
+  glyph: PillGlyph;
   tone?: PillTone;
+  size?: keyof typeof PILL_SIZE;
   width?: number;
   disabled?: boolean;
   onPress: () => void;
 }) {
   const { k, border } = useKidScale();
   const colors = PILL_TONE[tone];
-  const circle = k(48);
-  const glyphSize = k(glyph === 'glyph-note.svg' ? 26.6667 : 26.4);
+  const box = PILL_SIZE[size];
+  const circle = k(box.circle);
+  const glyphSize = k((glyph === 'glyph-check.svg' || glyph === 'glyph-mic.svg' ? 26.4 : 26.6667) * box.glyph);
   return (
     <Pressable
       accessibilityRole="button"
@@ -161,8 +178,8 @@ export function PillButton({
       style={({ pressed }) => [
         styles.pill,
         {
-          minHeight: k(72), minWidth: width ? k(width) : undefined, borderRadius: k(36), borderWidth: border(3),
-          borderColor: colors.border, backgroundColor: colors.bg, paddingLeft: k(12), paddingRight: k(32), gap: k(14),
+          minHeight: k(box.height), minWidth: width ? k(width) : undefined, borderRadius: k(box.height / 2), borderWidth: border(3),
+          borderColor: colors.border, backgroundColor: colors.bg, paddingLeft: k(box.left), paddingRight: k(box.right), gap: k(box.gap),
         },
         pressed && styles.pressed,
         disabled && styles.disabled,
@@ -171,7 +188,7 @@ export function PillButton({
       <View style={[styles.center, { width: circle, height: circle, borderRadius: circle / 2, backgroundColor: colors.circle }]}>
         <Image source={{ uri: authorAsset(glyph) }} style={{ width: glyphSize, height: glyphSize }} />
       </View>
-      <Text style={aText(k, 36, '700')}>{label}</Text>
+      <Text style={aText(k, box.text, '700')}>{label}</Text>
     </Pressable>
   );
 }

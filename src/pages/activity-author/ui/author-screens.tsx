@@ -36,20 +36,25 @@ export function BuddyCard({
   );
 }
 
-/** 마이크와 "눌러서 말해줘!" 안내. 듣는 중이면 후광이 생기고 안내는 숨긴다. */
+/**
+ * 마이크와 "눌러서 말해줘!" 안내. 듣는 중이면 후광이 생기고 안내는 숨긴다.
+ * "글로 쓸래"는 시안에 없는 버튼이다. 마이크가 가운데에 그대로 있도록 마이크 오른쪽에 띄워 둔다.
+ */
 export function MicBlock({ listening, disabled, hint = '눌러서 말해줘!', onPress, onType }: {
   listening: boolean; disabled?: boolean; hint?: string; onPress: () => void; onType?: () => void;
 }) {
   const { k } = useKidScale();
   return (
     <View style={[styles.center, { gap: k(16) }]}>
-      <KidMicButton listening={listening} disabled={disabled} onPress={onPress} label={listening ? '다 말했어' : '말하기'} />
+      <View style={styles.center}>
+        <KidMicButton listening={listening} disabled={disabled} onPress={onPress} label={listening ? '다 말했어' : '말하기'} />
+        {onType && !listening ? (
+          <View style={[styles.typeSlot, { marginLeft: k(32), width: k(200) }]}>
+            <PillButton label="글로 쓸래" glyph="glyph-pencil.svg" size="small" disabled={disabled} onPress={onType} />
+          </View>
+        ) : null}
+      </View>
       {listening ? null : <Text style={[aText(k, 26, '700'), styles.centerText]}>{hint}</Text>}
-      {onType && !listening ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="글로 쓸래" disabled={disabled} onPress={onType} hitSlop={k(12)}>
-          <Text style={[aText(k, 22, '700', authorColor.neutral600), styles.underline]}>글로 쓸래</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -314,7 +319,7 @@ const styles = StyleSheet.create({
   cardBody: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
   flexText: { flex: 1, textAlign: 'center' },
   centerText: { textAlign: 'center' },
-  underline: { textDecorationLine: 'underline' },
+  typeSlot: { position: 'absolute', left: '100%', top: 0, bottom: 0, justifyContent: 'center', alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center' },
   wrap: { flexWrap: 'wrap' },
   shrink: { flexShrink: 1 },

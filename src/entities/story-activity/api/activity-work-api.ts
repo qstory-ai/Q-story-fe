@@ -24,7 +24,10 @@ export type ReporterPaper = {
 };
 /** id는 서버 activity_work 행. */
 /** credential은 이 작품으로 받은 자격증. 예전 서버나 발급 실패면 없다. */
-export type ActivityWork = { id?: string; title: string; body: string; imageJobId: string | null; imageUrl?: string; paper?: ReporterPaper; credential?: IssuedCredential };
+/** panels는 동화작가 그림책 컷. turn이 null이면 이어 간 원작 장면, 숫자면 아이가 확인한 생각 번호(0부터). 예전 서버는 없다. */
+export type AuthorPanel = { turn: number | null; text: string };
+export type ActivityWork = { id?: string; title: string; body: string; imageJobId: string | null; imageUrl?: string; paper?: ReporterPaper; credential?: IssuedCredential;
+  panels?: AuthorPanel[] };
 /** 원장에 남길 때 함께 보내는 선택 값. */
 export type ActivityRecordAttribution = { childId?: string; tutorStudentId?: string; lessonId?: string };
 /** owner는 자격증 이름 칸(예: 아름 기자). 40자 이내. */
@@ -50,7 +53,29 @@ export async function generateActivityWork(storyId: string, activity: WorkActivi
   const work = await activityRequest<ActivityWork>(`/v1/stories/${encodeURIComponent(storyId)}/activity-results`, signal, { activity, notes: activityNoteContext(notes), sessionId, ...extra });
   if (!work.title?.trim() || !work.body?.trim()) throw new Error('활동 결과를 확인하지 못했어. 다시 만들어 줘.');
   // 형식이 틀린 자격증은 버린다. 화면이 코드 문구로 그린다.
-  return { ...work, credential: parseIssuedCredential(work.credential) ?? undefined };
+  return { ...work, credential: parseIssuedCredential(work.credential) ?? undefined, panels: parseAuthorPanels(work.panels) };
+}
+
+/** 동화작가 시작 계획. 서버가 읽기 대화에서 이어 갈 장면을 고르고 첫 말(recap)과 첫 질문을 만든다. 기록이 없으면 이야기 마지막 뒤. */
+export type AuthorPlan = { sceneId: string; sceneTitle: string; imageUrl: string | null; recap: string; question: string; fromReading: boolean };
+export type AuthorPlanInput = { readingSessionId?: string; betaSessionId?: string; childId?: string; tutorStudentId?: string };
+export async function getAuthorPlan(storyId: string, input: AuthorPlanInput, signal: AbortSignal): Promise<AuthorPlan> {
+  const plan = await activityRequest<AuthorPlan & { version?: string }>(`/v1/stories/${encodeURIComponent(storyId)}/author-plan`, signal, input);
+  if (plan.version !== 'AUTHOR_PLAN_V1' || !plan.sceneId || !plan.recap?.trim() || !plan.question?.trim()) throw new Error('이어 갈 장면을 고르지 못했어.');
+  return { sceneId: plan.sceneId, sceneTitle: plan.sceneTitle || '이야기의 마지막 뒤', imageUrl: plan.imageUrl ?? null,
+    recap: plan.recap.trim(), question: plan.question.trim(), fromReading: Boolean(plan.fromReading) };
+}
+/** 서버가 준 컷만 남긴다. 형식이 틀리면 버리고 화면은 예전처럼 글로 보여 준다. */
+export function parseAuthorPanels(value: unknown): AuthorPanel[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const panels = value.flatMap((item): AuthorPanel[] => {
+    if (!item || typeof item !== 'object') return [];
+    const { turn, text } = item as { turn?: unknown; text?: unknown };
+    if (typeof text !== 'string' || !text.trim()) return [];
+    if (turn === null || turn === undefined) return [{ turn: null, text: text.trim() }];
+    return typeof turn === 'number' && Number.isInteger(turn) && turn >= 0 ? [{ turn, text: text.trim() }] : [];
+  });
+  return panels.length ? panels : undefined;
 }
 
 export type ActivityMailStatus = 'NONE' | 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED';

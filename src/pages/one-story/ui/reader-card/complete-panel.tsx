@@ -22,6 +22,7 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
     completionSaveStatus,
     retryCompletionSave,
     liveTurns,
+    sessionId,
   } = runtime;
   const navigate = useNavigate();
   const location = useLocation();
@@ -32,7 +33,8 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
   // 서버가 이 이야기의 독서 후 활동을 비워 두었으면 버튼을 숨긴다. 못 받았거나 필드가 없으면 예전처럼 보여 준다.
   const storyEntry = useStoryEntryQuietly(afterReadingEligible ? storyId : null);
   const noAfterReading = afterReadingKinds(storyEntry)?.length === 0;
-  const afterReadingPath = afterReadingEligible && !noAfterReading ? `/stories/${storyId}/after${location.search}` : null;
+  // 방금 읽은 회차 id를 같이 넘겨, 동화작가가 이 회차 대화로 이어 갈 장면을 고르게 한다.
+  const afterReadingPath = afterReadingEligible && !noAfterReading ? `/stories/${storyId}/after${withReadingSession(location.search, sessionId)}` : null;
   // 오늘 아이가 한 말 - 끝나는 순간 "내가 한 생각"을 한 번 돌아보게 한다(10/19 QA). 도와줘 버튼 말은 뺀다.
   const childLines = liveTurns
     .filter((turn) => turn.role === 'CHILD' && turn.text && !HELP_LABELS.has(turn.text.trim()))
@@ -111,3 +113,9 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
 }
 
 const HELP_LABELS = new Set(['도와줘', '응, 도와줘']);
+
+function withReadingSession(search: string, sessionId: string) {
+  const params = new URLSearchParams(search);
+  params.set('readingSessionId', sessionId);
+  return `?${params}`;
+}

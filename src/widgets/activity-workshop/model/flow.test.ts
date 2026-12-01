@@ -12,7 +12,7 @@ test('a child can continue beyond eight turns and stop explicitly', () => {
   assert.equal(run([{ type: 'type' }, { type: 'edit', text: '늦은 입력' }, { type: 'submit' }], ended).stage, 'heard');
 });
 import assert from 'node:assert/strict';
-import { confirmedTurns, initialWorkshopState, workshopNotes, workshopReducer } from './flow';
+import { authorBookPages, authorStageTopic, confirmedTurns, initialWorkshopState, savedBookPages, workshopNotes, workshopReducer } from './flow';
 const run = (actions, state = initialWorkshopState) => actions.reduce(workshopReducer, state);
 const say = text => [{ type: 'type' }, { type: 'edit', text }, { type: 'submit' }, { type: 'reply', text: `${text}에 대한 실제 답` }];
 test('microphone and transcription do not invent notes or send before child confirmation', () => {
@@ -55,4 +55,22 @@ test('author turn pictures attach to their own turn, even while paused, and a fa
   const drawn = run([{ type: 'turn-image', jobId: 'job-2', imageUrl: 'https://cdn/2.jpg' }, { type: 'turn-image', jobId: 'job-1', imageUrl: null }], both);
   assert.equal(drawn.turns[1].imageUrl, 'https://cdn/2.jpg');
   assert.equal(drawn.turns[0].imageJobId, undefined); assert.equal(drawn.turns[0].imageUrl, undefined);
+});
+test('author book pages put the original scene first and attach each thought picture by number', () => {
+  const confirmed = [{ child: '용', imageUrl: 'https://cdn/0.jpg' }, { child: '불', imageJobId: 'job-1' }, { child: '끝' }];
+  const pages = authorBookPages([{ turn: null, text: '로봇이 잠들었어.' }, { turn: 0, text: '용이 왔어.' }, { turn: 1, text: '불을 뿜었어.' }, { turn: 2, text: '잘 자.' }], confirmed, 'https://cdn/scene.jpg');
+  assert.deepEqual(pages, [
+    { text: '로봇이 잠들었어.', imageUrl: 'https://cdn/scene.jpg' }, { text: '용이 왔어.', imageUrl: 'https://cdn/0.jpg' },
+    { text: '불을 뿜었어.', drawing: true }, { text: '잘 자.' }]);
+  assert.deepEqual(savedBookPages(pages).map(page => Object.keys(page)), [['text', 'imageUrl'], ['text', 'imageUrl'], ['text'], ['text']]);
+});
+test('author book pages fall back to confirmed thoughts when the server sends no panels', () => {
+  assert.deepEqual(authorBookPages(undefined, [{ child: '용', imageUrl: 'https://cdn/0.jpg' }], null), [{ text: '용', imageUrl: 'https://cdn/0.jpg' }]);
+  assert.deepEqual(authorBookPages([{ turn: null, text: '시작' }], [], null), [{ text: '시작' }]);
+});
+test('author questions move from the chosen theme to details and then to the ending', () => {
+  assert.equal(authorStageTopic(0, '새로운 모험'), '새로운 모험');
+  assert.match(authorStageTopic(1, '새로운 모험'), /자세히 상상하기/);
+  assert.match(authorStageTopic(2, '새로운 모험'), /이야기의 끝/);
+  assert.match(authorStageTopic(5, '새로운 모험'), /이야기의 끝/);
 });

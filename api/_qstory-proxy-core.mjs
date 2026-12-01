@@ -106,6 +106,7 @@ const DYNAMIC_ROUTES = [
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-results$`) },
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-questions$`) },
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-hints$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/author-plan$`) },
   // 활동 세션(백엔드 db/schema/109). 마치기는 꼬마 기자단 기사 PDF를 보호자 메일로 보낸다. 목록 · 상세는 활동별 대화 열람용.
   { method: 'POST', pattern: new RegExp(`^v1/activity-sessions/${UUID_SEGMENT}/finish$`) },
   { method: 'GET', pattern: /^v1\/activity-sessions$/ },

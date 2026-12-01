@@ -46,6 +46,8 @@ function PreReadingActivity() {
     onQuestion: text => dispatch({ type: 'question', text }),
   });
   const opening = question || generatedQuestion.error || '표지를 살펴보며 이야깃거리를 찾고 있어…';
+  // 첫 질문을 준비하는 동안(로딩 문구가 뜰 때)은 마이크를 누를 수 없다.
+  const waitingQuestion = !question && !generatedQuestion.error;
   const params = new URLSearchParams(search);
   const conversation = usePreReadingConversation({
     storyId, question, state, dispatch,
@@ -114,10 +116,10 @@ function PreReadingActivity() {
         ) : null}
 
         {stage === 'ask' ? (
-          <TalkScene line={opening} mic="idle" onMic={() => void conversation.startMic()} {...cover} />
+          <TalkScene line={opening} mic="idle" micDisabled={waitingQuestion} onMic={() => void conversation.startMic()} {...cover} />
         ) : null}
         {stage === 'prompt' ? (
-          <TalkScene line={opening} mic="idle" micHint={script.micHint} onMic={() => void conversation.startMic()} {...cover} />
+          <TalkScene line={opening} mic="idle" micHint={script.micHint} micDisabled={waitingQuestion} onMic={() => void conversation.startMic()} {...cover} />
         ) : null}
         {stage === 'requesting' ? <TalkScene line="마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘." {...cover} /> : null}
         {stage === 'listening' ? (

@@ -284,6 +284,8 @@ export function InterviewStage(props: InterviewStageProps) {
   const lastTurn = turns.at(-1);
   const noteAdded = stage === 'reply' && Boolean(lastTurn && !lastTurn.ignored);
   const count = notes.length;
+  // 첫 인사를 기다리거나 말을 받아 적고 답을 생각하는 동안(로딩 문구가 뜰 때)은 버튼을 누를 수 없다.
+  const waiting = (stage === 'ask' && !workshop.question && turns.length === 0) || stage === 'transcribing' || stage === 'thinking';
 
   const overlayNode =
     overlay === 'hint' ? (
@@ -321,11 +323,11 @@ export function InterviewStage(props: InterviewStageProps) {
   } else if (stage === 'ask' || listening) {
     center = (
       <>
-        <KidMicButton listening={listening} disabled={stage === 'requesting'} size={compactMic ? 122.4 : 144} onPress={props.onMic} label={listening ? '다 물어봤어요' : interviewScript.micGuide} />
+        <KidMicButton listening={listening} disabled={stage === 'requesting' || waiting} size={compactMic ? 122.4 : 144} onPress={props.onMic} label={listening ? '다 물어봤어요' : interviewScript.micGuide} />
         {listening ? null : (
           <View style={[styles.row, { gap: k(24) }]}>
             <Text style={kidText(k, 26, '700', kidColor.white)}>{interviewScript.micGuide}</Text>
-            <ReporterChoiceButton label={interviewScript.typeInstead} icon="activity-reporter/icon-write" tone="white" onPress={props.onType} />
+            <ReporterChoiceButton label={interviewScript.typeInstead} icon="activity-reporter/icon-write" tone="white" disabled={waiting} onPress={props.onType} />
           </View>
         )}
       </>
@@ -362,6 +364,7 @@ export function InterviewStage(props: InterviewStageProps) {
           icon="activity-reporter/icon-note"
           tone="white"
           emphasized={noteAdded}
+          disabled={waiting}
           onPress={props.onOpenNote}
         />
         {count > 0 ? (
@@ -376,7 +379,7 @@ export function InterviewStage(props: InterviewStageProps) {
       </View>
 
       <View style={[styles.buddySlot, { right: k(90), bottom: k(90), width: k(168), height: k(198) }]}>
-        <KidBuddyButton label={`${KID_BUDDY_NAME}. ${interviewScript.helpTag}`} onPress={props.onOpenHint} />
+        <KidBuddyButton label={`${KID_BUDDY_NAME}. ${interviewScript.helpTag}`} disabled={waiting} onPress={props.onOpenHint} />
         <View style={styles.helpTag} pointerEvents="none">
           <KidTag label={interviewScript.helpTag} />
         </View>

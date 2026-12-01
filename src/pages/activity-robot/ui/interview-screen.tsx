@@ -27,6 +27,8 @@ export function InterviewScreen({ state, dispatch, designer, conversation, onHel
   const last = state.turns.at(-1);
   const showDraft = step === 'heard' || (step === 'error' && Boolean(state.draft));
   const noteCount = robotAnswers(state).filter(Boolean).length;
+  // 질문을 준비하거나 말을 받아 적고 읽는 동안(로딩 문구가 뜰 때)은 버튼을 누를 수 없다.
+  const waiting = (step === 'ask' && !state.prompt && !question.error) || ['requesting', 'transcribing', 'thinking'].includes(step);
   const openNote = () => { conversation.cancel(); dispatch({ type: 'openNote' }); };
   const next = () => { conversation.cancel(); dispatch({ type: 'nextQuestion' }); };
   return (
@@ -58,16 +60,16 @@ export function InterviewScreen({ state, dispatch, designer, conversation, onHel
         </View>
       </ScrollView>
       <View style={[styles.bottomCenter, { bottom: k(45), gap: k(18) }]}>
-        {step === 'ask' || listening ? <KidMicButton listening={listening} onPress={() => void (listening ? conversation.finishMic() : conversation.startMic())} /> : null}
+        {step === 'ask' || listening ? <KidMicButton listening={listening} disabled={waiting} onPress={() => void (listening ? conversation.finishMic() : conversation.startMic())} /> : null}
         <View style={[styles.row, { flexWrap: 'wrap', gap: Math.max(8, k(18)) }]}>
-          {step === 'ask' ? <KidChoiceButton label={question.error ? '질문 다시 준비하기' : '다른 질문 보기'} tone="white" disabled={question.loading} onPress={question.regenerate} /> : null}
+          {step === 'ask' ? <KidChoiceButton label={question.error ? '질문 다시 준비하기' : '다른 질문 보기'} tone="white" disabled={question.loading || waiting} onPress={question.regenerate} /> : null}
           {showDraft ? <KidChoiceButton label={step === 'error' ? '다시 보내기' : '보내기'} disabled={!state.draft.trim()} onPress={() => void conversation.submit()} /> : null}
           {['heard', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton label={step === 'reply' ? COPY.speakMore : '다시 말하기'} onPress={() => void conversation.startMic()} /> : null}
-          {['ask', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton label="글로 쓰기" onPress={conversation.type} /> : null}
+          {['ask', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton label="글로 쓰기" disabled={waiting} onPress={conversation.type} /> : null}
           {step === 'reply' && hasRobotIdeas(state) ? <KidChoiceButton label="이 생각으로 만들기" tone="white" onPress={conversation.stop} /> : null}
           {step === 'reply' ? <KidChoiceButton label={isNoteComplete(state) || state.wantsToEnd || (!canInput && !robotAnswers(state)[state.question]) ? '설계 노트 보기' : COPY.nextQuestion} tone="orange" onPress={next} /> : null}
-          {!review ? <KidChoiceButton label={COPY.note + (noteCount ? ` (${noteCount})` : '')} tone="white" onPress={openNote} /> : null}
-          {onHelp && step === 'ask' ? <KidChoiceButton label={COPY.help} onPress={onHelp} /> : null}
+          {!review ? <KidChoiceButton label={COPY.note + (noteCount ? ` (${noteCount})` : '')} tone="white" disabled={waiting} onPress={openNote} /> : null}
+          {onHelp && step === 'ask' ? <KidChoiceButton label={COPY.help} disabled={waiting} onPress={onHelp} /> : null}
         </View>
       </View>
       {noteVisible ? <>

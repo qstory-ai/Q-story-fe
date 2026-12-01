@@ -157,6 +157,7 @@ export function TalkScene({
   line,
   mic,
   micHint,
+  micDisabled = false,
   onMic,
   coverUrl,
   title,
@@ -164,6 +165,8 @@ export function TalkScene({
   line?: string;
   mic?: 'idle' | 'listening';
   micHint?: string;
+  /** 로딩 문구가 떠 있는 동안 마이크를 막는다. */
+  micDisabled?: boolean;
   onMic?: () => void;
   coverUrl: string | null;
   title: string | null;
@@ -181,7 +184,7 @@ export function TalkScene({
       </View> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 }}>
         <Image source={{ uri: asset(POSE.curious.file) }} accessibilityLabel={KID_BUDDY_NAME} resizeMode="contain" style={{ width: 110, height: 120 }} />
-        {mic && onMic ? <KidMicButton listening={mic === 'listening'} onPress={onMic} /> : null}
+        {mic && onMic ? <KidMicButton listening={mic === 'listening'} disabled={micDisabled} onPress={onMic} /> : null}
       </View>
       {mic && micHint ? <Text style={{ fontSize: 16, lineHeight: 24, color: kidColor.neutral900, textAlign: 'center' }}>{micHint}</Text> : null}
     </ScrollView>
@@ -198,7 +201,7 @@ export function TalkScene({
           <BuddyPose pose="curious" />
           {/* 듣는 중 후광(248)이 생겨도 버튼 가운데가 움직이지 않게 자리를 고정한다. */}
           <View style={[styles.micSlot, { width: slot, height: slot, marginLeft: k(-26), marginBottom: k(189) }]}>
-            {mic && onMic ? <KidMicButton listening={mic === 'listening'} onPress={onMic} /> : null}
+            {mic && onMic ? <KidMicButton listening={mic === 'listening'} disabled={micDisabled} onPress={onMic} /> : null}
             {mic && micHint ? (
               <Text style={[styles.micHint, { top: k(220), left: k(-80), right: k(-80), fontSize: k(26), lineHeight: k(39), letterSpacing: k(-0.52) }]}>
                 {micHint}

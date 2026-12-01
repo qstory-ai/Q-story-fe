@@ -6,7 +6,7 @@ import { useChildren } from '@/entities/child';
 import { useActivityQuestion } from '@/features/activity-question';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
-import { useActivityConversation } from '@/features/record-question';
+import { NO_SPEECH_REPROMPT_COPY, useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidChoiceButton, KidCircleButton, KidMicButton, KidScope, KidTopBar, kidAsset, kidColor } from '@/shared/ui';
 import { confirmedTurns, initialWorkshopState, workshopHistory, workshopNotes, workshopReducer } from '../model/flow';
@@ -89,7 +89,7 @@ function Workshop({ activity, childName }: Props) {
           </View> : null}
           {phase === 'talk' ? <View style={styles.card}>
             <Text style={styles.label}>{topicLabel}</Text>
-            <Text style={styles.text}>{state.stage === 'ask' ? prompt : state.stage === 'requesting' ? '마이크를 준비하고 있어. 권한을 허용해 줘.' : state.stage === 'listening' ? '네 말을 듣고 있어…' : state.stage === 'transcribing' ? '네 말을 받아 적고 있어…' : state.stage === 'thinking' ? '네 말을 읽고 답을 준비하고 있어…' : ''}</Text>
+            <Text style={styles.text}>{state.stage === 'ask' ? prompt : state.stage === 'requesting' ? '마이크를 준비하고 있어. 권한을 허용해 줘.' : state.stage === 'listening' ? (conversation.reprompted ? NO_SPEECH_REPROMPT_COPY : '네 말을 듣고 있어…') : state.stage === 'transcribing' ? '네 말을 받아 적고 있어…' : state.stage === 'thinking' ? '네 말을 읽고 답을 준비하고 있어…' : ''}</Text>
             {state.stage === 'ask' ? <KidChoiceButton label={question.error ? '질문 다시 준비하기' : '다른 질문 보기'} tone="white" disabled={question.loading} onPress={question.regenerate} /> : null}
             {state.stage === 'reply' && last ? <><Text style={styles.label}>{owner}의 {reporter ? '질문' : '생각'}</Text><Text style={styles.text}>{last.child}</Text>
               <Text style={styles.label}>{reporter && selected && 'name' in selected ? selected.name : '큐돌이'}</Text><Text style={styles.text}>{last.buddy}</Text></> : null}

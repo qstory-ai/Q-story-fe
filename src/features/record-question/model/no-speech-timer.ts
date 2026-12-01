@@ -10,7 +10,11 @@ const realClock: NoSpeechClock = {
   now: () => Date.now(),
 };
 
-export const NO_SPEECH_WAIT_MS = 15_000;
+/**
+ * 마이크가 켜진 뒤 말이 없을 때 기다리는 시간. 이만큼 지나면 다시 묻고, 또 이만큼 지나면 듣기를 끝낸다(합쳐 14초).
+ * 15초씩(합쳐 30초)이던 때는 아이가 말을 안 하면 마이크가 안 꺼지는 것처럼 보였다.
+ */
+export const NO_SPEECH_WAIT_MS = 7_000;
 
 /**
  * 무응답 처리(Q-34). 마이크가 켜진 뒤 firstWaitMs 동안 말이 없으면 onReprompt를 한 번 부르고,

@@ -8,7 +8,7 @@ import { generateReporterHints } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { useActivityQuestion } from '@/features/activity-question';
 import { SavedActivities, useActivityWork } from '@/features/activity-work';
-import { useActivityConversation } from '@/features/record-question';
+import { NO_SPEECH_REPROMPT_COPY, useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { confirmedTurns, initialWorkshopState, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
 import { KidChoiceButton, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
@@ -140,6 +140,8 @@ function ReporterActivity() {
   const goLibrary = () => { conversation.cancel(); work.cancel(); hintRequest.current?.abort(); navigate(libraryPathForAuth(auth)); };
   const pause = () => { work.pause(); conversation.pause(); };
   const chrome = { onHome: goLibrary, onPause: pause };
+  // 듣는 중 말풍선 글. 받아 적은 말이 있으면 그것을, 한참 말이 없으면 다시 묻는 말을 보인다.
+  const heard = conversation.partial || (conversation.reprompted ? NO_SPEECH_REPROMPT_COPY : '');
   const mic = () => { if (workshop.stage === 'listening') void conversation.finishMic(); else void conversation.startMic(); };
   const editDraft = (text: string) => dispatchWorkshop({ type: 'edit', text });
 
@@ -174,7 +176,7 @@ function ReporterActivity() {
   } else if (state.screen === 'interview') {
     screen = (
       <InterviewStage
-        guestName={guestName} coverUrl={coverUrl} reporter={reporter} workshop={workshop} partial={conversation.partial}
+        guestName={guestName} coverUrl={coverUrl} reporter={reporter} workshop={workshop} partial={heard}
         questionError={question.error} notes={notes} overlay={state.overlay} hint={hint}
         onMic={mic} onSubmit={() => void conversation.submit()} onType={conversation.type} onEdit={editDraft}
         onAskMore={() => dispatchWorkshop({ type: 'more' })}
@@ -190,7 +192,7 @@ function ReporterActivity() {
     );
   } else if (state.screen === 'thought') {
     const keep = (text: string) => { conversation.cancel(); dispatchWorkshop({ type: 'more' }); dispatch({ type: 'keepThought', text }); };
-    screen = <ThoughtScreen guestName={guestName} workshop={workshop} partial={conversation.partial}
+    screen = <ThoughtScreen guestName={guestName} workshop={workshop} partial={heard}
       onMic={mic} onType={conversation.type} onEdit={editDraft}
       onKeep={() => keep(workshop.draft)} onSkip={() => keep('')} {...chrome} />;
   } else if (state.screen === 'writing') {

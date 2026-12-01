@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { KID_BUDDY_NAME, KidCtaButton, KidIcon, kidColor, kidModalSurface, useKidScale } from '@/shared/ui';
+import type { CredentialContent } from '@/entities/credential';
+import { KID_BUDDY_NAME, KidCtaButton, kidColor, kidModalSurface, useKidScale } from '@/shared/ui';
+import { CredentialCard } from '@/widgets/credential';
 
 import { ACTIVITIES, COPY, robotName, type ActivityId } from '../model/script';
 import { CenteredPattern, CoverBackground, LabTag, PillButton } from './parts';
-import { hardShadow, kidType, robotAsset, robotColor, robotIcon } from './tokens';
+import { hardShadow, kidType, robotAsset, robotColor } from './tokens';
 
 /** 제목(위 92)과 아래 버튼(아래 90) 사이에 내용을 세로로 쌓는 틀 */
 function TitledColumn({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
@@ -249,53 +251,20 @@ export function SheetScreen({ onRead, onDone, designer, answers, imageUrl, image
   );
 }
 
-/** 12 자격증. 사진 자리는 시안처럼 비워 둔다(사람 아이콘). */
-export function CertificateScreen({ fields, onReceive }: { fields: Array<{ label: string; value: string }>; onReceive: () => void }) {
-  const { k, border } = useKidScale();
+/**
+ * 12 자격증. 카드는 공통 CredentialCard이고 글은 서버가 로봇을 만들며 발급한 카드(BE 110) 또는 기본 문구다.
+ * 사진 자리는 시안처럼 비워 둔다(사람 아이콘).
+ */
+export function CertificateScreen({ credential, onReceive }: { credential: CredentialContent; onReceive: () => void }) {
+  const { k } = useKidScale();
   const { width, height } = useWindowDimensions();
   const compact = width < 900 || height < 600;
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.yellow50 }]}>
       <CenteredPattern image="bg-sunburst-yellow.svg" size={4968.56} />
-      <TitledColumn title={COPY.certTitle} footer={<KidCtaButton label={COPY.certReceive} onPress={onReceive} />}>
-        <View style={[styles.cert, hardShadow(k), { marginTop: k(47), width: k(900), borderRadius: k(36), borderWidth: border(6) }]}>
-          {/* 그림자가 잘리지 않게 안쪽 상자에서만 둥근 모서리로 자른다. */}
-          <View style={[styles.certClip, { borderRadius: k(36) - border(6) }]}>
-            <View style={[styles.between, styles.certHead, { paddingHorizontal: k(50), paddingVertical: k(22) }]}>
-              <View style={styles.shrink}>
-                <Text style={[styles.bold, kidType(k, 26), { color: robotColor.neutral50 }]}>{COPY.sheetBrand}</Text>
-                <Text style={[styles.extra, kidType(k, 44), styles.white]}>{COPY.certName}</Text>
-              </View>
-              <KidIcon name={robotIcon('icon-robot')} size={k(64)} />
-            </View>
-            <View style={[styles.certBody, { gap: k(50), paddingHorizontal: k(50), paddingVertical: k(32) }]}>
-              <View style={[styles.photo, { width: k(220), height: k(270), borderRadius: k(24), borderWidth: border(3) }]}>
-                <KidIcon name={robotIcon('icon-person')} size={k(120)} />
-              </View>
-              <View style={[styles.shrink, { gap: k(16) }]}>
-                {fields.map((field) => (
-                  <View key={field.label}>
-                    <Text style={[styles.bold, kidType(k, 26), { color: kidColor.neutral500, fontSize: Math.max(14, k(26)), lineHeight: Math.max(21, k(39)) }]}>{field.label}</Text>
-                    <Text style={[styles.extra, kidType(k, 32), { fontSize: Math.max(16, k(32)), lineHeight: Math.max(24, k(48)) }]}>{field.value}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-            {/* 도장은 12도 기울어 있다. 시안 좌표는 기울인 뒤의 바깥 상자(201.63) 기준이라 원(170) 자리로 옮겼다. */}
-            <View
-              pointerEvents="none"
-              style={[styles.stamp, { width: k(170), height: k(170) }, compact
-                ? { position: 'relative', alignSelf: 'flex-end', marginRight: 16, marginBottom: 16 }
-                : { left: k(684 + 15.815) - border(6), top: k(309.66 + 15.815) - border(6) }]}
-            >
-              <Image source={{ uri: robotAsset('stamp-outer.svg') }} style={[styles.abs, { width: k(170), height: k(170) }]} />
-              <Image
-                source={{ uri: robotAsset('stamp-inner.svg') }}
-                style={[styles.abs, { left: k(12), top: k(12), width: k(146), height: k(146) }]}
-              />
-              <Text style={[styles.extra, kidType(k, 52), { color: robotColor.pink500 }]}>{COPY.certStamp}</Text>
-            </View>
-          </View>
+      <TitledColumn title={credential.screenTitle} footer={<KidCtaButton label={credential.cta} onPress={onReceive} />}>
+        <View style={{ marginTop: k(47), maxWidth: '100%' }}>
+          <CredentialCard content={credential} compact={compact} />
         </View>
         {compact ? <Image source={{ uri: robotAsset('qdori-cheer.png') }} style={{ marginTop: 24, width: 128, height: 128 }} accessibilityLabel={KID_BUDDY_NAME} /> : null}
       </TitledColumn>
@@ -367,10 +336,4 @@ const styles = StyleSheet.create({
   sheetImage: { alignItems: 'center', justifyContent: 'center', backgroundColor: kidColor.purple50 },
   band: { backgroundColor: kidColor.purple500 },
 
-  cert: { maxWidth: '100%', backgroundColor: kidColor.white, borderColor: kidColor.neutral700 },
-  certClip: { overflow: 'hidden' },
-  certHead: { backgroundColor: kidColor.neutral700 },
-  certBody: { flexDirection: 'row', alignItems: 'center' },
-  photo: { alignItems: 'center', justifyContent: 'center', backgroundColor: robotColor.neutral50, borderColor: kidColor.neutral200 },
-  stamp: { position: 'absolute', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-12deg' }] },
 });

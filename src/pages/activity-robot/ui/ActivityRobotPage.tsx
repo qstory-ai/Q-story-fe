@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from 'react';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -11,7 +11,7 @@ import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-a
 import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
 
 import { activityPath, canSpeak, createRobotState, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
-import { certificateFields, COPY, QUESTIONS, robotDesigner } from '../model/script';
+import { COPY, QUESTIONS, robotCredential, robotDesigner } from '../model/script';
 import { useRobotChildName } from '../model/use-robot-child-name';
 import { InterviewScreen, ReviewChip } from './interview-screen';
 import { PauseOverlay } from './pause-overlay';
@@ -52,16 +52,22 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const answersKey = JSON.stringify(robotAnswers(state));
   const generatedWork = work.work;
   const { generate } = work;
-  useEffect(() => {
-    if (step !== 'sheet' || generatedNotes.current === answersKey) return;
-    generatedNotes.current = answersKey;
-    void generate((JSON.parse(answersKey) as string[]).filter(Boolean));
-  }, [step, answersKey, generate]);
   const designer = robotDesigner(childName, isGroup);
   const { children, selectedChild } = useChildren();
   const params = new URLSearchParams(location.search);
   const requestedChildId = params.get('childId');
   const child = requestedChildId ? children.find(value => value.id === requestedChildId) : selectedChild;
+  const parentChildId = auth.status === 'authenticated' && auth.user.role === 'PARENT' ? child?.id : undefined;
+  const tutorStudentId = params.get('tutorStudentId') ?? undefined;
+  const lessonId = params.get('lessonId') ?? undefined;
+  const attribution = useMemo(() => ({ childId: parentChildId, tutorStudentId, lessonId }), [parentChildId, tutorStudentId, lessonId]);
+  // 작품과 함께 자격증을 받는다. 이름 칸(owner)과 아이 정보를 같이 보내야 서재 자격증 모음에 그 아이 몫으로 남는다.
+  const workExtra = useMemo(() => ({ ...attribution, owner: designer }), [attribution, designer]);
+  useEffect(() => {
+    if (step !== 'sheet' || generatedNotes.current === answersKey) return;
+    generatedNotes.current = answersKey;
+    void generate((JSON.parse(answersKey) as string[]).filter(Boolean), workExtra);
+  }, [step, answersKey, generate, workExtra]);
   const question = useActivityQuestion({ storyId, activity: 'ROBOT', topic: QUESTIONS[state.question].topic,
     notes: robotAnswers(state), slot: `${state.question}:${state.promptRound}`,
     participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, location.search].join(':'),
@@ -72,11 +78,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     storyId, activity: 'ROBOT', history: robotHistory(state),
     robot: { topic: QUESTIONS[state.question].topic, notes: robotAnswers(state) },
     state, dispatch, canSpeak: canSpeak(state),
-    attribution: {
-      childId: auth.status === 'authenticated' && auth.user.role === 'PARENT' ? child?.id : undefined,
-      tutorStudentId: params.get('tutorStudentId') ?? undefined,
-      lessonId: params.get('lessonId') ?? undefined,
-    },
+    attribution,
   });
 
   // 활동을 마치면 선택한 아이의 설계 노트를 저장하고 실패 시 다시 시도할 수 있게 한다.
@@ -118,7 +120,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
         imageUrl={generatedWork?.imageUrl} imageMessage={work.status === 'generating' ? '네 생각으로 로봇을 만들고 있어…' : work.imageStatus || work.error}
         onRead={onReadAloud ?? (() => void work.read(`${designer}의 로봇. ${robotAnswers(state).join('. ')}`))}
         readLabel={work.reading ? '읽기 멈추기' : COPY.sheetRead}
-        onGenerate={() => void work.generate(robotAnswers(state).filter(Boolean))}
+        onGenerate={() => void work.generate(robotAnswers(state).filter(Boolean), workExtra)}
         onDownload={() => downloadActivityWork(generatedWork ?? { title: `${designer}의 로봇`, body: robotAnswers(state).join('\n\n'), imageJobId: null }, designer)} generating={work.status === 'generating'}
         onCheckImage={generatedWork?.imageJobId && !generatedWork.imageUrl ? work.retryImage : undefined}
         onDone={() => { work.pause(); dispatch({ type: 'sheetDone' }); }} /> : null}
@@ -132,7 +134,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
           <ConfirmButtons onKeep={() => dispatch({ type: 'keep' })} onFix={() => dispatch({ type: 'fix' })} />
         </LabCardScreen>
       ) : null}
-      {step === 'certificate' ? <CertificateScreen fields={certificateFields(designer)} onReceive={() => dispatch({ type: 'receive' })} /> : null}
+      {step === 'certificate' ? <CertificateScreen credential={robotCredential(generatedWork?.credential, designer)} onReceive={() => dispatch({ type: 'receive' })} /> : null}
       {step === 'done' ? <DoneScreen designer={designer} onLibrary={goLibrary} /> : null}
 
       <KidTopBar

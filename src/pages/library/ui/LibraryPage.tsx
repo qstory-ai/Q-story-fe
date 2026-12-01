@@ -23,10 +23,13 @@ import { useChildren, type Child } from '@/entities/child';
 import { completedOnly, listStoryCompletions, type StoryCompletionSummary } from '@/entities/story-completion';
 import { loadLocalStoryProgress, progressForSelectedChild, type LocalStoryProgress } from '@/entities/analytics';
 import { mergeReadingShelves, useChildReadingProgress } from '@/entities/reading-progress';
+import { listCredentials, type IssuedCredential } from '@/entities/credential';
+import { CredentialMiniCard } from '@/widgets/credential';
 
 import { applyQuery, bylineFor, pickForTab, sortByTitle, type LibraryTab } from '../model/library-list';
 
 type CatalogLoad = { status: 'loading' } | { status: 'ready'; stories: StoryCatalogEntry[] } | { status: 'error'; message: string };
+type CredentialsLoad = { status: 'loading' } | { status: 'ready'; credentials: IssuedCredential[] } | { status: 'error' };
 type CompletionsLoad = { status: 'loading' } | { status: 'ready'; completions: StoryCompletionSummary[] } | { status: 'error' };
 
 const TABS: ReadonlyArray<{ value: LibraryTab; label: string }> = [
@@ -164,6 +167,8 @@ export function LibraryPage() {
           </View>
         </View>
 
+        {selectedChildId ? <CredentialShelf key={selectedChildId} childId={selectedChildId} childName={selectedChild?.name ?? null} /> : null}
+
         <View accessibilityRole="tablist" style={[styles.tabs, { marginTop: k(52) }]}>
           {TABS.map((entry) => {
             const selected = entry.value === tab;
@@ -259,6 +264,61 @@ export function LibraryPage() {
   );
 }
 
+/**
+ * 고른 아이의 자격증 모음. 활동을 마치면 서버가 발급해 둔 카드를 최근 순으로 가로로 늘어놓는다.
+ * 못 불러와도 책 목록은 그대로 보이게 이 칸만 안내 글로 바꾼다.
+ */
+function CredentialShelf({ childId, childName }: { childId: string; childName: string | null }) {
+  const { k } = useKidScale();
+  const t = (px: number) => Math.max(13, k(px));
+  const [load, setLoad] = useState<CredentialsLoad>({ status: 'loading' });
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    // 아이가 바뀌면 key로 새로 그려서 loading부터 시작한다. 다시 시도는 누를 때 loading으로 바꾼다.
+    const controller = new AbortController();
+    listCredentials({ childId }, controller.signal)
+      .then((credentials) => setLoad({ status: 'ready', credentials }))
+      .catch(() => {
+        if (!controller.signal.aborted) setLoad({ status: 'error' });
+      });
+    return () => controller.abort();
+  }, [childId, reload]);
+
+  const caption = (text: string) => (
+    <Text style={{ fontSize: t(18), lineHeight: t(18) * 1.6, color: kidColor.neutral500 }}>{text}</Text>
+  );
+
+  return (
+    <View style={{ marginTop: k(52), gap: k(16) }}>
+      <View style={styles.shelfHead}>
+        <Text accessibilityRole="header" style={{ fontSize: t(28), lineHeight: t(28) * 1.5, fontWeight: '700', color: kidColor.neutral900 }}>
+          {childName ? `${childName}의 자격증` : '내 자격증'}
+        </Text>
+        {load.status === 'ready' && load.credentials.length > 0 ? caption(`${load.credentials.length}개`) : null}
+      </View>
+      {load.status === 'loading' ? (
+        caption('자격증을 불러오는 중이에요…')
+      ) : load.status === 'error' ? (
+        <Pressable accessibilityRole="button" onPress={() => {
+            setLoad({ status: 'loading' });
+            setReload((n) => n + 1);
+          }}>
+          {caption('자격증을 불러오지 못했어요. 눌러서 다시 시도해 주세요.')}
+        </Pressable>
+      ) : load.credentials.length === 0 ? (
+        caption('아직 받은 자격증이 없어요. 독서 후 활동을 마치면 여기에 모여요.')
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingBottom: 8 }}>
+          {load.credentials.map((credential, index) => (
+            <CredentialMiniCard key={credential.id ?? `${credential.job}-${index}`} credential={credential} />
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
 /** 책 카드(282×440, 테두리 2, radius 12). 표지 210×288 아래에 제목과 저자(없으면 갈래). */
 function BookCard({
   story,
@@ -350,5 +410,6 @@ const styles = StyleSheet.create({
   cover: { overflow: 'hidden', backgroundColor: '#f3f0f7' },
   pressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
   empty: { alignItems: 'center' },
+  shelfHead: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
   navLayer: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });

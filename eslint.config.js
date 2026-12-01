@@ -35,8 +35,11 @@ const SAME_LAYER_ALLOWED = {
   'entities/report': ['entities/story', 'entities/story-runtime'], // 리포트는 이야기 패키지·런타임 상태로 계산한다
   'entities/session-recording': ['entities/analytics'], // 통계 세션 id·상호작용 추적을 함께 쓴다
   'entities/story': ['entities/auth', 'entities/story-runtime'],
+  'entities/story-activity': ['entities/credential'], // 작품 생성 응답에 실려 오는 자격증 타입
   'entities/story-completion': ['entities/play-session', 'entities/report'],
   'entities/tutor': ['entities/story-completion'],
+  // ── widgets: 독후활동 공통 화면이 자격증 카드를 쓴다 ──
+  'widgets/activity-workshop': ['widgets/credential'],
   // ── features: 화면 흐름을 조립하는 feature가 작은 feature를 쓴다 ──
   'features/onboarding': ['features/institution-search', 'features/oauth-login', 'features/terms-consent'],
   'features/reconsent': ['features/terms-consent'],

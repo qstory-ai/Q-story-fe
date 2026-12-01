@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { NO_SPEECH_REPROMPT_COPY } from '@/features/record-question';
 import { Icon, KID_BUDDY_NAME, KidChoiceButton, KidMicButton, kidColor, storybookTheme, useKidScale } from '@/shared/ui';
 
-import { countdownSeconds, createAutoConfirm } from '../lib/auto-confirm';
-import { AUTO_CONFIRM_MS } from '../lib/constants';
 import { punctuateChildQuestion } from '../lib/question-punctuation';
 import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
 import { CHAT_OPEN_LINE, type UseDialogue } from '../model/use-dialogue';
@@ -186,10 +184,6 @@ function PhaseControls({ dialogue, onContinue }: { dialogue: UseDialogue; onCont
   const { phase } = dialogue;
   const textScale = useReaderTextScale();
 
-  if (phase === 'confirm') {
-    return <ConfirmControls dialogue={dialogue} />;
-  }
-
   if (phase === 'typing') {
     return (
       <View style={panel.column}>
@@ -283,93 +277,6 @@ function PhaseControls({ dialogue, onContinue }: { dialogue: UseDialogue; onCont
   return null;
 }
 
-/**
- * 받아 적은 말 확인(Q-34 결정 5) - 5초 카운트다운(남은 시간 막대) 뒤 저절로 보낸다. 아이가 확인 영역을 건드리면
- * (문장을 누르기, "다시 말하기"·"고쳐 쓰기") 자동 전송을 멈춘다 - 멈춘 뒤엔 "응, 이렇게 말했어"로만 보낸다.
- * 닫기·단계 변경이면 이 컴포넌트가 사라지며 카운트다운도 취소된다. 확인 버튼을 먼저 눌러도 한 번만 보낸다
- * (confirmTranscript 가드).
- */
-function ConfirmControls({ dialogue }: { dialogue: UseDialogue }) {
-  const confirmRef = useRef(dialogue.confirmTranscript);
-  useEffect(() => {
-    confirmRef.current = dialogue.confirmTranscript;
-  }, [dialogue.confirmTranscript]);
-  const { draft } = dialogue;
-  const [remainingMs, setRemainingMs] = useState(AUTO_CONFIRM_MS);
-  // 아이가 건드려 자동 전송을 멈춘 문장 - 다른 문장을 받아 적으면 다시 카운트다운한다.
-  const [heldDraft, setHeldDraft] = useState<string | null>(null);
-  const held = heldDraft === draft;
-  const controllerRef = useRef<ReturnType<typeof createAutoConfirm> | null>(null);
-
-  useEffect(() => {
-    if (held) return undefined;
-    const controller = createAutoConfirm(AUTO_CONFIRM_MS, () => {
-      confirmRef.current();
-    });
-    controllerRef.current = controller;
-    controller.start();
-    const ticker = setInterval(() => {
-      setRemainingMs(controller.remainingMs());
-    }, 100);
-    return () => {
-      clearInterval(ticker);
-      controller.cancel();
-      setRemainingMs(AUTO_CONFIRM_MS);
-      if (controllerRef.current === controller) controllerRef.current = null;
-    };
-  }, [draft, held]);
-
-  const hold = () => {
-    controllerRef.current?.cancel();
-    setHeldDraft(draft);
-  };
-  const textScale = useReaderTextScale();
-  const secondsLeft = countdownSeconds(remainingMs);
-  const counting = !held && secondsLeft > 0;
-
-  return (
-    <View style={panel.column}>
-      {/* 받아 적은 문장은 위 아이 말풍선에 보인다. 이 줄을 누르면 자동 전송을 멈춘다. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="보내지 말고 기다리기"
-        accessibilityHint="누르면 자동으로 보내지 않아요"
-        onPress={hold}
-      >
-        {counting ? (
-          <View style={panel.countdownRow}>
-            <Text style={[panel.status, scaledText(panel.status, textScale)]} accessibilityLiveRegion="polite">
-              {secondsLeft}초 뒤에 {KID_BUDDY_NAME}에게 보낼게
-            </Text>
-            <View style={panel.countdownTrack}>
-              <View style={[panel.countdownFill, { width: `${(remainingMs / AUTO_CONFIRM_MS) * 100}%` }]} />
-            </View>
-          </View>
-        ) : (
-          <Text style={[panel.status, scaledText(panel.status, textScale)]}>맞으면 "응, 이렇게 말했어"를 눌러 줘</Text>
-        )}
-      </Pressable>
-      <View style={panel.controls}>
-        <Chip primary label="응, 이렇게 말했어" onPress={dialogue.confirmTranscript} />
-        <Chip
-          label="다시 말하기"
-          onPress={() => {
-            hold();
-            void dialogue.startTalking();
-          }}
-        />
-        <Chip
-          label="고쳐 쓰기"
-          onPress={() => {
-            hold();
-            dialogue.startTyping();
-          }}
-        />
-      </View>
-    </View>
-  );
-}
-
 function Chip({
   label,
   onPress,
@@ -415,9 +322,6 @@ const panel = StyleSheet.create({
     borderRadius: 24,
     backgroundColor: '#ffffff',
   },
-  countdownRow: { gap: 8 },
-  countdownTrack: { height: 6, borderRadius: 3, backgroundColor: '#ffffff', overflow: 'hidden' },
-  countdownFill: { height: 6, backgroundColor: '#7550d3' },
   input: {
     minHeight: 56,
     paddingHorizontal: 18,

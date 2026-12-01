@@ -5,6 +5,7 @@ import { SafeAreaView, ThemeModeProvider } from '@/shared/ui';
 import type { StoryRuntimePackage } from '@/entities/story';
 import type { PlayEntrySource, PlaySetting } from '@/entities/play-session';
 import { CompletionSurveyModal } from '@/features/completion-survey-modal';
+import { StoryReadingGate } from '@/features/reading-flow';
 
 import { useDialogue, useOneStoryRuntime } from '../model';
 import {
@@ -28,7 +29,13 @@ import { SceneProgressBar } from './scene-progress-bar';
 import { styles } from './styles';
 import { TopBar } from './top-bar';
 
-export function OneStoryPage({
+export function OneStoryPage(props: Parameters<typeof StoryReader>[0]) {
+  return <StoryReadingGate storyId={props.storyPackage.storyId}>
+    <StoryReader {...props} />
+  </StoryReadingGate>;
+}
+
+function StoryReader({
   storyPackage,
   tutorStudentId,
   lessonId,

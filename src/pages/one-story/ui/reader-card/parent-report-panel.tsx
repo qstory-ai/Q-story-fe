@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
 import { ActionButton, storybookTheme } from '@/shared/ui';
@@ -21,7 +21,7 @@ export function ParentReportPanel({
   afterReadingPath,
 }: {
   runtime: OneStoryRuntime;
-  /** 완주 화면과 같은 활동 허용 조건·수업/학생 정보를 사용한다. 데모·체험 등은 null. */
+  /** 완주 화면과 같은 활동 허용 조건·수업/학생 정보를 사용한다. */
   afterReadingPath: string | null;
 }) {
   const {
@@ -40,6 +40,7 @@ export function ParentReportPanel({
   } = runtime;
   const { state: authState } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const token = authState.status === 'authenticated' ? authState.token : null;
   // 방금 저장한 기록을 받아 와 서버 분석(관심·대화 카드)과 이어 읽기 전 대화까지 채운다(Q-39).
   const { detail, retry } = useCompletionDetail(token, completedRecordId);
@@ -77,7 +78,7 @@ export function ParentReportPanel({
     <ActionButton
       variant="primary"
       label="독서 후 활동 하러 가기"
-      onPress={() => navigate(afterReadingPath)}
+      onPress={() => navigate(afterReadingPath, { state: location.state })}
     />
   ) : null;
 

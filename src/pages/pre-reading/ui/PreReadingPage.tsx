@@ -2,7 +2,8 @@ import { useEffect, useMemo, useReducer, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { libraryPathForAuth, useAuth } from '@/entities/auth';
+import { useAuth } from '@/entities/auth';
+import { completedPreReadingNavigation, useActivityExit } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
 import { fetchStoryEntry, type StoryCatalogEntry } from '@/entities/story';
 import { useActivityContent } from '@/entities/story-activity';
@@ -31,7 +32,9 @@ export function PreReadingPage() {
 function PreReadingActivity() {
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const location = useLocation();
+  const { search } = location;
+  const exit = useActivityExit(true);
   const { k } = useKidScale();
   const { state: auth } = useAuth();
   const { children, selectedChild } = useChildren();
@@ -96,7 +99,13 @@ function PreReadingActivity() {
     if (stage === 'done') saveActivity(preReadingPayload(state, question));
   }, [stage, state, saveActivity, question]);
 
-  const goLibrary = () => { conversation.cancel(); navigate(libraryPathForAuth(auth)); };
+  const goLibrary = () => { conversation.cancel(); navigate(exit.path); };
+  const startReading = () => {
+    if (!storyId) return;
+    conversation.cancel();
+    const next = completedPreReadingNavigation(storyId, search, location.state);
+    navigate(next.to, { state: next.state, replace: true });
+  };
   const cover ={ coverUrl: story?.coverImageUrl ?? null, title: story?.title ?? null };
   const backdrop = stage === 'intro' ? 'start' : stage === 'done' ? 'done' : 'room';
 
@@ -147,12 +156,12 @@ function PreReadingActivity() {
             pose="cheer"
             poseTop={71}
             ctaLabel={script.readLabel}
-            onCta={() => navigate(`/stories/${storyId}/play${search}`)}
+            onCta={startReading}
           />
         ) : null}
 
         <KidTopBar
-          left={<KidCircleButton icon="home" label="서재로 가기" onPress={goLibrary} />}
+          left={<KidCircleButton icon="home" label={exit.label} onPress={goLibrary} />}
           right={<KidCircleButton icon="pause" label="잠깐 멈추기" onPress={conversation.pause} />}
         />
         {['ask', 'prompt', 'requesting', 'listening'].includes(stage) ? (
@@ -204,7 +213,7 @@ function PreReadingActivity() {
       {paused ? (
         <PauseOverlay>
           <KidChoiceButton label={script.resumeLabel} icon="choice-continue" onPress={() => dispatch({ type: 'resume' })} />
-          <KidChoiceButton label={script.libraryLabel} tone="white" onPress={goLibrary} />
+          <KidChoiceButton label={exit.label} tone="white" onPress={goLibrary} />
         </PauseOverlay>
       ) : null}
     </KidScope>

@@ -2,7 +2,7 @@ import { useMemo, useReducer } from 'react';
 import { Image, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { libraryPathForAuth, useAuth } from '@/entities/auth';
+import { useActivityExit } from '@/features/reading-flow';
 import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
@@ -22,14 +22,14 @@ export function AfterReadingPage() {
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const { state: auth } = useAuth();
+  const exit = useActivityExit();
   const { k } = useKidScale();
   const { width, height } = useWindowDimensions();
   const narrow = width < 700;
   const compact = narrow || height < 600;
   const [state, dispatch] = useReducer(afterReadingReducer, initialAfterReadingState);
 
-  const goLibrary = () => navigate(libraryPathForAuth(auth));
+  const goLibrary = () => navigate(exit.path);
   const picking = state.step === 'pick';
   const allowed = afterReadingKinds(useStoryEntryQuietly(storyId));
   // 제목과 카드 글은 DB 활동 문구(PICK). 받기 전에는 기본 문구로 그린다.
@@ -51,7 +51,7 @@ export function AfterReadingPage() {
       goLibrary();
       return;
     }
-    navigate(activityPath(storyId, target, location.search));
+    navigate(activityPath(storyId, target, location.search), { state: location.state });
   };
 
   return (
@@ -112,7 +112,7 @@ export function AfterReadingPage() {
       </View> : null}
 
       <KidTopBar
-        left={<KidCircleButton icon="home" label="서재로 가기" onPress={goLibrary} />}
+        left={<KidCircleButton icon="home" label={exit.label} onPress={goLibrary} />}
         right={<KidCircleButton icon="pause" label="일시정지" onPress={() => dispatch({ type: 'pause' })} />}
       />
 

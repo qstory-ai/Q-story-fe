@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useActivityExit } from '@/features/reading-flow';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { KidCircleButton, KidIcon, KidScope, KidTopBar, kidAsset, kidColor, useKidScale } from '@/shared/ui';
@@ -111,6 +112,7 @@ export function ReporterShell({
   onPause?: () => void;
   children: ReactNode;
 }) {
+  const exit = useActivityExit();
   const { k } = useKidScale();
   return (
     <KidScope style={[styles.root, { backgroundColor: background }]} accessibilityLabel={label}>
@@ -132,7 +134,7 @@ export function ReporterShell({
         </View>
       ) : null}
       <KidTopBar
-        left={<KidCircleButton icon="home" label="서재로 가기" onPress={onHome} />}
+        left={<KidCircleButton icon="home" label={exit.label} onPress={onHome} />}
         right={onPause ? <KidCircleButton icon="pause" label="일시정지" onPress={onPause} /> : undefined}
       />
       {overlay}

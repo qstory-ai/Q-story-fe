@@ -3,7 +3,8 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { libraryPathForAuth, useAuth } from '@/entities/auth';
+import { useAuth } from '@/entities/auth';
+import { useActivityExit } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
 import { pickCopy } from '@/entities/story-activity';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
@@ -45,6 +46,7 @@ export function ActivityRobotPage(props: ActivityRobotPageProps) {
 }
 
 function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobotPageProps) {
+  const exit = useActivityExit();
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -112,7 +114,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   }, [imageJob]);
   const making = requesting || (Boolean(imageJob) && cappedJob !== imageJob);
   const makingRows = generatingRows(copy.generatingSteps, generatingStep(requesting, work.imageProgress?.stage));
-  const goLibrary = () => { conversation.cancel(); work.cancel(); help.close(); navigate(libraryPathForAuth(auth)); };
+  const goLibrary = () => { conversation.cancel(); work.cancel(); help.close(); navigate(exit.path); };
 
   const onPickStart = () => {
     if (state.selected === 'robot') {
@@ -120,7 +122,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       return;
     }
     // 다른 활동은 그 활동 페이지로 보낸다. 주소에 이야기 id가 없으면 갈 곳이 없어 서재로 간다.
-    if (storyId) navigate(activityPath(storyId, state.selected, location.search));
+    if (storyId) navigate(activityPath(storyId, state.selected, location.search), { state: location.state });
     else goLibrary();
   };
 
@@ -155,7 +157,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       {step === 'saved' && generatedWork ? <ScrollView contentContainerStyle={{ padding: 30, paddingTop: 130, gap: 20, backgroundColor: kidColor.ivory }}>
         {generatedWork.imageUrl ? <Image source={{ uri: generatedWork.imageUrl }} accessibilityLabel="저장한 로봇 그림" style={{ width: '100%', height: 300 }} resizeMode="contain" /> : null}
         <Text style={{ fontSize: 28, fontWeight: '800' }}>{generatedWork.title}</Text><Text style={{ fontSize: 20, lineHeight: 32 }}>{generatedWork.body}</Text>
-        <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(generatedWork.body)} /><KidChoiceButton label="결과 내려받기" icon={robotIcon('icon-bg-download')} tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label="서재로" onPress={goLibrary} />
+        <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(generatedWork.body)} /><KidChoiceButton label="결과 내려받기" icon={robotIcon('icon-bg-download')} tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label={exit.label} onPress={goLibrary} />
       </ScrollView> : null}
       {step === 'confirm' ? (
         <LabCardScreen heading={copy.labTag} text={copy.confirmText} textSize={46} lab>
@@ -166,7 +168,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       {step === 'done' ? <DoneScreen onLibrary={goLibrary} /> : null}
 
       <KidTopBar
-        left={<KidCircleButton icon="home" label="서재로 가기" onPress={goLibrary} />}
+        left={<KidCircleButton icon="home" label={exit.label} onPress={goLibrary} />}
         center={step === 'review' ? <ReviewChip /> : undefined}
         right={<KidCircleButton icon="pause" label="일시정지" onPress={() => { work.pause(); conversation.pause(); help.close(); }} />}
       />

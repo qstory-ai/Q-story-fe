@@ -44,6 +44,10 @@ import {
   preloadFixedNarration,
   getQuestionNarration,
   preloadQuestionNarration,
+  loadNarrationSpeed,
+  narrationSpeedRate,
+  nextNarrationSpeed,
+  saveNarrationSpeed,
 } from '@/features/narrate-story';
 import { primeRecorderAudio, useAudioRecorderAdapter } from '@/features/record-question';
 import { storyChaptersPath, type ChapterNavigation } from '@/features/story-library';
@@ -265,13 +269,22 @@ export function useOneStoryRuntime(
     readFromSceneRef.current = null;
     readThroughSceneRef.current = null;
   }, [getTurnRecorder]);
+  // 낭독 속도(토끼·거북이) - 플레이어 햄버거 메뉴에서 바꾼다. 이 기기에만 남는다.
+  const [narrationSpeed, setNarrationSpeed] = useState(loadNarrationSpeed);
+  const toggleNarrationSpeed = useCallback(() => {
+    setNarrationSpeed((key) => {
+      const next = nextNarrationSpeed(key);
+      saveNarrationSpeed(next);
+      return next;
+    });
+  }, []);
   const {
     speak: speakNarration,
     stop: stopNarration,
     pause: pauseNarration,
     resume: resumeNarration,
     state: narrationState,
-  } = useStoryNarration(storyPackage.audioAssets, storyManifest.storyId);
+  } = useStoryNarration(storyPackage.audioAssets, storyManifest.storyId, narrationSpeedRate(narrationSpeed));
   const initialState = useMemo(
     () => createInitialRuntimeState(storyManifest),
     [storyManifest],
@@ -1792,6 +1805,8 @@ export function useOneStoryRuntime(
   });
 
   return {
+    narrationSpeed,
+    toggleNarrationSpeed,
     // 반 수업(lessonId)으로 연 이야기 - 선생님이 반 아이들과 읽으니 "부모님과 함께" 문구를 바꾼다.
     isClassLesson: Boolean(lessonId),
     // 누가 아이와 읽는지(가정·선생님 한 명·반 수업) - 시작 화면 문구가 "부모님/선생님"을 고른다.

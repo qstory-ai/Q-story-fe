@@ -1,6 +1,8 @@
 import type { ActivityConversationAction } from '@/features/record-question';
 
-export type WorkshopTurn = { question?: string; child: string; buddy: string; topic: string; inputMode: 'VOICE' | 'TEXT'; ignored: boolean };
+/** imageJobId는 동화작가 답마다 서버가 그리기 시작한 그림, imageUrl은 다 그린 주소다. 그리다 실패하면 둘 다 비운다. */
+export type WorkshopTurn = { question?: string; child: string; buddy: string; topic: string; inputMode: 'VOICE' | 'TEXT'; ignored: boolean;
+  imageJobId?: string; imageUrl?: string };
 export type WorkshopState = {
   stage: 'ask' | 'requesting' | 'listening' | 'transcribing' | 'heard' | 'thinking' | 'reply' | 'error';
   question: string; round: number; draft: string; inputMode: 'VOICE' | 'TEXT'; paused: boolean; error: string; topic: string;
@@ -8,8 +10,11 @@ export type WorkshopState = {
 };
 export const initialWorkshopState: WorkshopState = { stage: 'ask', question: '', round: 0, draft: '', inputMode: 'TEXT', paused: false, error: '', topic: '', turns: [], lastReply: -1, replacing: null, wantsToEnd: false };
 export type WorkshopAction = ActivityConversationAction | { type: 'edit'; text: string } | { type: 'topic'; topic: string } | { type: 'question'; text: string }
-  | { type: 'resume' | 'more' } | { type: 'replace'; index: number };
+  | { type: 'resume' | 'more' } | { type: 'replace'; index: number } | { type: 'turn-image'; jobId: string; imageUrl: string | null };
 export function workshopReducer(state: WorkshopState, action: WorkshopAction): WorkshopState {
+  // 그림은 쉬는 동안에도 뒤에서 완성되므로 일시정지와 상관없이 받아 둔다.
+  if (action.type === 'turn-image') return { ...state, turns: state.turns.map(turn => turn.imageJobId !== action.jobId ? turn
+    : action.imageUrl ? { ...turn, imageUrl: action.imageUrl } : { ...turn, imageJobId: undefined }) };
   if (state.paused && action.type !== 'resume') return state;
   switch (action.type) {
     case 'question': return state.stage === 'ask' ? { ...state, question: action.text } : state;
@@ -24,7 +29,8 @@ export function workshopReducer(state: WorkshopState, action: WorkshopAction): W
     case 'reply': {
       if (state.stage !== 'thinking') return state;
       const turn = { question: state.question, child: state.draft.trim(), buddy: action.text, topic: state.topic, inputMode: state.inputMode,
-        ignored: Boolean(action.asksForHelp || action.redirected || action.wantsToEnd) };
+        ignored: Boolean(action.asksForHelp || action.redirected || action.wantsToEnd),
+        ...(action.imageJobId ? { imageJobId: action.imageJobId } : {}) };
       const turns = [...state.turns];
       if (state.replacing !== null && !turn.ignored) turns[state.replacing] = turn;
       else turns.push(turn);

@@ -9,7 +9,8 @@ import { downloadActivityWork, SavedActivities, useActivityWork } from '@/featur
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidChoiceButton, KidCircleButton, KidMicButton, KidScope, KidTopBar, kidAsset, kidColor } from '@/shared/ui';
-import { confirmedTurns, initialWorkshopState, workshopHistory, workshopNotes, workshopReducer } from '../model/flow';
+import { confirmedTurns, initialWorkshopState, workshopHistory, workshopNotes, workshopReducer, type WorkshopTurn } from '../model/flow';
+import { useTurnImages } from '../model/use-turn-images';
 
 type Props = { activity: 'REPORTER' | 'AUTHOR'; childName?: string };
 export function PostReadingWorkshop(props: Props) {
@@ -22,19 +23,24 @@ function Workshop({ activity, childName }: Props) {
   const { storyId } = useParams(); const { search } = useLocation(); const navigate = useNavigate();
   const { state: auth } = useAuth(); const { children, selectedChild } = useChildren();
   const participant = useActivityParticipant(search);
-  const name = childName?.trim() || participant.name?.trim() || (participant.isGroup ? '우리' : '나');
-  const owner = `${name} ${reporter ? '기자' : '작가'}`;
+  // 이름을 모르면(체험·아이 미선택) "나 작가"처럼 어색해지므로 "꼬마 작가", 모둠이면 "우리 작가"로 부른다.
+  const named = childName?.trim() || participant.name?.trim();
+  const role = reporter ? '기자' : '작가';
+  const owner = named ? `${named} ${role}` : `${participant.isGroup ? '우리' : '꼬마'} ${role}`;
   const params = new URLSearchParams(search); const childId = params.get('childId');
   const child = childId ? children.find(value => value.id === childId) : selectedChild;
   const [state, dispatch] = useReducer(workshopReducer, initialWorkshopState);
   const [phase, setPhase] = useState<'intro' | 'choose' | 'talk' | 'review' | 'result' | 'done'>('intro');
   const [selection, setSelection] = useState(''); const [theme, setTheme] = useState('새로운 모험');
   const [savedView, setSavedView] = useState(false);
+  const [savedPages, setSavedPages] = useState<BookPage[]>([]);
   const work = useActivityWork(storyId, activity);
   const canSpeak = state.turns.length < 8 || state.replacing !== null;
-  const conversation = useActivityConversation({ storyId, activity, state, dispatch, canSpeak,
+  useTurnImages(state.turns, dispatch);
+  const conversation = useActivityConversation({ storyId, activity, state, dispatch, canSpeak, sessionId: work.sessionId,
     speakerId: reporter ? selection : undefined,
-    workshop: { topic: state.topic, notes: confirmedTurns(state).map(turn => turn.child) }, history: workshopHistory(state),
+    workshop: { topic: state.topic, notes: confirmedTurns(state).map(turn => turn.child), ...(reporter ? {} : { sceneId: selection }) },
+    history: workshopHistory(state),
     attribution: { childId: auth.status === 'authenticated' && auth.user.role === 'PARENT' ? child?.id : undefined,
       lessonId: params.get('lessonId') ?? undefined, tutorStudentId: params.get('tutorStudentId') ?? undefined } });
   const save = useSaveStoryActivity(storyId, activity, childId);
@@ -50,6 +56,10 @@ function Workshop({ activity, childName }: Props) {
   const context = work.context;
   const selected = reporter ? context?.characters.find(item => item.id === selection) : context?.scenes.find(item => item.id === selection);
   const topicLabel = reporter ? `${selected && 'name' in selected ? selected.name : '등장인물'} 인터뷰` : `${selected && 'title' in selected ? selected.title : '이야기의 마지막'} 뒤 · ${theme}`;
+  // 그림을 기다리는 동안 깔아 둘 그림. 고른 장면의 원래 삽화, 없으면 표지.
+  const sceneImage = reporter ? null : (selection === 'ENDING' ? context?.scenes.at(-1)?.imageUrl : selected && 'title' in selected ? selected.imageUrl : null) || context?.coverImageUrl || null;
+  const pages: BookPage[] = savedView ? savedPages : completed.map(turn => ({ text: turn.child, imageUrl: turn.imageUrl }));
+  const picturebook = !reporter && pages.some(page => page.imageUrl);
   const begin = () => { dispatch({ type: 'topic', topic: topicLabel }); setPhase('talk'); };
   const intro = reporter ? `「${context?.title ?? ''}」 속 친구에게 궁금한 것을 물어보고, 우리만의 신문을 만들어 볼까?`
     : `「${context?.title ?? ''}」 다음에는 어떤 일이 생길까? 네 생각으로 새 장면을 만들어 보자!`;
@@ -78,7 +88,7 @@ function Workshop({ activity, childName }: Props) {
               <Text style={styles.label}>큐돌이의 부탁</Text><Text style={styles.text}>{intro}</Text>
               <View style={styles.buttons}><KidChoiceButton label={reporter ? '취재할래!' : '시작하기'} onPress={() => { stop(); setPhase('choose'); }} />
                 <KidChoiceButton label={work.reading ? '읽기 멈추기' : '한 번 더 들을래'} tone="white" onPress={() => void work.read(intro)} /></View>
-            </View><SavedActivities storyId={storyId} activity={activity} onOpen={value => { setSavedView(true); work.open(value); setPhase('result'); }} />
+            </View><SavedActivities storyId={storyId} activity={activity} onOpen={(value, payload) => { setSavedView(true); setSavedPages(bookPagesOf(payload)); work.open(value); setPhase('result'); }} />
           </> : null}
           {phase === 'choose' ? <View style={styles.card}>
             <Text style={styles.label}>{reporter ? `${owner}의 취재 수첩 · 누구에게 물어볼까?` : '어디서 이야기를 이어 볼까?'}</Text>
@@ -91,6 +101,7 @@ function Workshop({ activity, childName }: Props) {
             <Text style={styles.label}>{topicLabel}</Text>
             <Text style={styles.text}>{state.stage === 'ask' ? prompt : state.stage === 'requesting' ? '마이크를 준비하고 있어. 권한을 허용해 줘.' : state.stage === 'listening' ? (conversation.reprompted ? NO_SPEECH_REPROMPT_COPY : '네 말을 듣고 있어…') : state.stage === 'transcribing' ? '네 말을 받아 적고 있어…' : state.stage === 'thinking' ? '네 말을 읽고 답을 준비하고 있어…' : ''}</Text>
             {state.stage === 'ask' ? <KidChoiceButton label={question.error ? '질문 다시 준비하기' : '다른 질문 보기'} tone="white" disabled={question.loading} onPress={question.regenerate} /> : null}
+            {state.stage === 'reply' && last && !reporter ? <TurnPicture turn={last} fallback={sceneImage} height={narrow ? 220 : 340} /> : null}
             {state.stage === 'reply' && last ? <><Text style={styles.label}>{owner}의 {reporter ? '질문' : '생각'}</Text><Text style={styles.text}>{last.child}</Text>
               <Text style={styles.label}>{reporter && selected && 'name' in selected ? selected.name : '큐돌이'}</Text><Text style={styles.text}>{last.buddy}</Text></> : null}
             {state.stage === 'listening' && conversation.partial ? <Text style={styles.text}>{conversation.partial}</Text> : null}
@@ -107,7 +118,9 @@ function Workshop({ activity, childName }: Props) {
             </View>
           </View> : null}
           {phase === 'review' ? <View style={styles.card}><Text style={styles.label}>{owner}의 {reporter ? '취재 노트' : '생각 노트'}</Text>
-            {state.turns.map((turn, index) => turn.ignored ? null : <View key={index} style={styles.note}><Text style={styles.text}>{turn.child}</Text>
+            {state.turns.map((turn, index) => turn.ignored ? null : <View key={index} style={styles.note}>
+              {!reporter ? <TurnPicture turn={turn} fallback={sceneImage} height={narrow ? 160 : 220} /> : null}
+              <Text style={styles.text}>{turn.child}</Text>
               {reporter ? <Text style={styles.text}>{turn.buddy}</Text> : null}
               <KidChoiceButton label={`${index + 1}번 생각 고치기`} tone="white" onPress={() => { dispatch({ type: 'replace', index }); setPhase('talk'); }} /></View>)}
             <View style={styles.buttons}><KidChoiceButton label={reporter ? '신문 만들기' : '새 장면 만들기'} disabled={!completed.length} onPress={generate} />
@@ -116,10 +129,13 @@ function Workshop({ activity, childName }: Props) {
           {phase === 'result' ? <View style={styles.card}>
             {work.status === 'generating' ? <Text accessibilityLiveRegion="polite" style={styles.text}>{reporter ? '취재 내용을 정리해 신문을 만들고 있어…' : '네 생각으로 새 이야기를 만들고 있어…'}</Text> : null}
             {work.work ? <><Text style={styles.label}>{owner}의 작품</Text><Text accessibilityRole="header" style={styles.title}>{work.work.title}</Text>
-              {(work.work.imageUrl || (reporter && context.coverImageUrl)) ? <Image accessibilityLabel={reporter ? '읽은 책의 표지' : '내 생각으로 만든 그림'} source={{ uri: work.work.imageUrl || context.coverImageUrl! }} style={{ width: '100%', height: narrow ? 240 : 360 }} resizeMode="contain" /> : null}
+              {picturebook ? <View style={{ gap: 20 }}>{pages.map((page, index) => <View key={index} style={styles.page}>
+                {page.imageUrl ? <Image accessibilityLabel={`${index + 1}번째 장면 그림`} source={{ uri: page.imageUrl }} style={{ width: '100%', height: narrow ? 220 : 340 }} resizeMode="contain" /> : null}
+                <Text style={styles.text}>{page.text}</Text></View>)}</View>
+              : (work.work.imageUrl || (reporter && context.coverImageUrl)) ? <Image accessibilityLabel={reporter ? '읽은 책의 표지' : '내 생각으로 만든 그림'} source={{ uri: work.work.imageUrl || context.coverImageUrl! }} style={{ width: '100%', height: narrow ? 240 : 360 }} resizeMode="contain" /> : null}
               <Text style={styles.text}>{work.work.body}</Text>
-              {work.imageStatus ? <Text accessibilityLiveRegion="polite" style={styles.text}>{work.imageStatus}</Text> : null}
-              {work.work.imageJobId && !work.work.imageUrl ? <KidChoiceButton label="그림 다시 확인하기" tone="white" onPress={work.retryImage} /> : null}
+              {work.imageStatus && !picturebook ? <Text accessibilityLiveRegion="polite" style={styles.text}>{work.imageStatus}</Text> : null}
+              {work.work.imageJobId && !work.work.imageUrl && !picturebook ? <KidChoiceButton label="그림 다시 확인하기" tone="white" onPress={work.retryImage} /> : null}
               <View style={styles.buttons}><KidChoiceButton label={work.reading ? '읽기 멈추기' : reporter ? '신문 읽어줘' : '이야기 읽어줘'} onPress={() => void work.read(`${work.work!.title}. ${work.work!.body}`)} />
                 <KidChoiceButton label="결과 내려받기" tone="white" onPress={exportWork} />
                 <KidChoiceButton label={savedView ? '서재로' : '좋아! 활동 마치기'} tone="orange" onPress={() => { stop(); if (savedView) goLibrary(); else setPhase('done'); }} /></View>
@@ -138,6 +154,25 @@ function Workshop({ activity, childName }: Props) {
     {state.paused ? <View style={styles.overlay}><View style={styles.card}><Text style={styles.title}>잠깐 쉬어 갈까?</Text><KidChoiceButton label="이어 하기" onPress={() => dispatch({ type: 'resume' })} /><KidChoiceButton label="서재로" tone="white" onPress={goLibrary} /></View></View> : null}
   </KidScope>;
 }
+type BookPage = { text: string; imageUrl?: string };
+/** 저장된 작품을 다시 열 때 그림책 쪽을 되살린다. 예전 저장본은 그림이 없어 빈 목록이 된다. */
+function bookPagesOf(payload: Record<string, unknown>): BookPage[] {
+  if (!Array.isArray(payload.notes)) return [];
+  return payload.notes.flatMap(note => {
+    if (!note || typeof note !== 'object') return [];
+    const { child, imageUrl } = note as { child?: unknown; imageUrl?: unknown };
+    return typeof child === 'string' ? [{ text: child, ...(typeof imageUrl === 'string' && imageUrl ? { imageUrl } : {}) }] : [];
+  });
+}
+/** 턴 그림. 다 그렸으면 그 그림, 그리는 중이면 고른 장면 그림을 흐리게 깔고 "그리는 중"을 띄운다. 그리지 않는 턴은 비운다. */
+function TurnPicture({ turn, fallback, height }: { turn: WorkshopTurn; fallback: string | null; height: number }) {
+  if (turn.imageUrl) return <Image accessibilityLabel="내 생각으로 그린 그림" source={{ uri: turn.imageUrl }} style={{ width: '100%', height }} resizeMode="contain" />;
+  if (!turn.imageJobId) return null;
+  return <View style={{ width: '100%', height, alignItems: 'center', justifyContent: 'center' }}>
+    {fallback ? <Image source={{ uri: fallback }} style={{ position: 'absolute', width: '100%', height, opacity: 0.3 }} resizeMode="contain" /> : null}
+    <Text accessibilityLiveRegion="polite" style={styles.drawing}>큐돌이가 그리는 중…</Text>
+  </View>;
+}
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: kidColor.ivory }, content: { width: '100%', maxWidth: 1000, gap: 24 },
   title: { color: kidColor.neutral900, fontSize: 32, fontWeight: '800', textAlign: 'center' },
@@ -145,6 +180,8 @@ const styles = StyleSheet.create({
   card: { backgroundColor: kidColor.white, padding: 24, borderRadius: 24, gap: 22, borderWidth: 2, borderColor: kidColor.purple500 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
   input: { borderWidth: 2, borderColor: kidColor.purple500, borderRadius: 14, padding: 16, minHeight: 110, fontSize: 20, color: kidColor.neutral900 },
+  page: { gap: 12, paddingBottom: 20, borderBottomWidth: 1, borderColor: kidColor.purple100 },
+  drawing: { color: kidColor.purple500, fontWeight: '800', fontSize: 22, backgroundColor: kidColor.white, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20 },
   note: { gap: 12, paddingBottom: 20, borderBottomWidth: 1, borderColor: kidColor.purple100 },
   overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: kidColor.hardShadow, alignItems: 'center', justifyContent: 'center', padding: 20 },
 });

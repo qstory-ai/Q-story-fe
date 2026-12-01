@@ -14,7 +14,7 @@ import { playResponseAudio, primeResponseAudio } from '@/shared/lib';
 export type ActivityConversationAction =
   | { type: 'request-mic' | 'listening' | 'transcribing' | 'submit' | 'pause' | 'stop' | 'type' }
   | { type: 'failure' | 'transcribed'; text: string }
-  | { type: 'reply'; text: string; wantsToEnd?: boolean; asksForHelp?: boolean; redirected?: boolean };
+  | { type: 'reply'; text: string; wantsToEnd?: boolean; asksForHelp?: boolean; redirected?: boolean; imageJobId?: string };
 export type ActivityConversationState = {
   stage: string; paused: boolean; draft: string; inputMode: 'VOICE' | 'TEXT';
 };
@@ -167,7 +167,8 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
         throw new Error('큐돌이의 답을 준비하지 못했어. 잠시 뒤 다시 보내 줘.');
       }
       dispatch({ type: 'reply', text: reply.responseText, wantsToEnd: reply.dialogue.childWantsToEnd,
-        asksForHelp: reply.dialogue.asksForHelp, redirected: reply.safetyMode === 'GENTLE_REDIRECT' });
+        asksForHelp: reply.dialogue.asksForHelp, redirected: reply.safetyMode === 'GENTLE_REDIRECT',
+        ...(reply.dialogue.imageJobId ? { imageJobId: reply.dialogue.imageJobId } : {}) });
       if (reply.audio) {
         const audioController = new AbortController();
         audioRef.current = audioController;

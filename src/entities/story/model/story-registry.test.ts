@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hanselGretelStoryPackage } from '../hansel-gretel/manifest';
-import generatedContent from '../hansel-gretel/generated-story-content.json';
-import packageData from '../hansel-gretel/story-package.generated.json';
+import {
+  hanselGretelGeneratedContent as generatedContent,
+  hanselGretelPackageData as packageData,
+  hanselGretelStoryPackage,
+} from '@/test-fixtures/hansel-gretel/manifest';
 import {
   loadStoryPackage,
   refetchStoryPackage,
@@ -11,7 +13,7 @@ import {
   StoryLoadError,
   DEFAULT_BETA_STORY_ID,
 } from './story-registry';
-import { buildStoryRuntimePackage } from './story-package';
+import { availableAttemptBackdrops, buildStoryRuntimePackage } from './story-package';
 import { setRequestAuthToken } from '@/shared/api';
 import {
   fallbackFamilyId,
@@ -252,4 +254,60 @@ test('loadStoryPackage sends the signed-in token so entitlement-gated stories ar
     setRequestAuthToken(null);
   }
   assert.deepEqual(authHeaders, ['Bearer signed-in-token']);
+});
+
+test('attempt backdrops are declared per question and only the pictures the story actually has are offered', () => {
+  const backdrops = hanselGretelStoryPackage.dialogue.attemptBackdrops;
+  assert.deepEqual(
+    backdrops['HG-Q-A']?.map((backdrop) => backdrop.id),
+    ['a-try-thick-bushes', 'a-try-thorn-brambles', 'a-try-back-to-start'],
+  );
+  assert.deepEqual(
+    backdrops['HG-Q-C']?.map((backdrop) => backdrop.id),
+    ['c-try-high-window', 'c-try-locked-door', 'c-try-narrow-chimney'],
+  );
+  for (const backdrop of [...(backdrops['HG-Q-A'] ?? []), ...(backdrops['HG-Q-C'] ?? [])]) {
+    assert.ok(hanselGretelStoryPackage.imageAssets[backdrop.id], `${backdrop.id} has a picture`);
+    assert.ok(backdrop.description.length > 0 && backdrop.description.length <= 120);
+  }
+  // 서버 자산 목록에 아직 없는 그림(올리기 전)은 후보에서 빠진다 - 예전 콘텐츠(선언 없음)면 빈 값이다.
+  assert.deepEqual(
+    availableAttemptBackdrops(
+      { 'HG-Q-C': [{ id: 'c-try-high-window', description: '높은 창문' }, { id: 'not-uploaded', description: '없는 그림' }] },
+      { 'c-try-high-window': { uri: 'https://cdn.test/x.webp' } },
+    ),
+    { 'HG-Q-C': [{ id: 'c-try-high-window', description: '높은 창문' }] },
+  );
+  assert.deepEqual(availableAttemptBackdrops(undefined, {}), {});
+});
+
+test('a fallback whose rejoin target is no longer an anchor is skipped instead of failing the whole story', () => {
+  // 운영에서 실제로 난 일: 2026-08-31에 실시간 생성된 LIVE_C_* 분기가 그 뒤 이름이 바뀐 앵커
+  // (HG-F07-DEMONSTRATION → HG-F07-KEYS-TAKEN)로 돌아가려 해서 이야기 전체가 열리지 않았다.
+  const staleContent = structuredClone(generatedContent);
+  const authored = staleContent.fallbacks.find((fallback) => fallback.id === 'C_DISTRACT_AND_TAKE_KEYS');
+  assert.ok(authored);
+  staleContent.fallbacks.push({
+    ...structuredClone(authored),
+    id: 'LIVE_C_STALE_0',
+    rejoin: { slot: 'C', target: 'HG-F07-DEMONSTRATION' },
+  });
+  const warnings: string[] = [];
+  const originalWarn = console.warn;
+  console.warn = (message: unknown) => warnings.push(String(message));
+  try {
+    const storyPackage = buildStoryRuntimePackage({
+      generatedContent: staleContent as Parameters<typeof buildStoryRuntimePackage>[0]['generatedContent'],
+      packageData: packageData as Parameters<typeof buildStoryRuntimePackage>[0]['packageData'],
+      imageAssets: hanselGretelStoryPackage.imageAssets,
+      audioAssets: hanselGretelStoryPackage.audioAssets,
+    });
+    assert.ok(!storyPackage.presentation.fallbacks.some((fallback) => fallback.id === 'LIVE_C_STALE_0'));
+    assert.ok(!storyPackage.manifest.fallbackFamilies.some((family) => family.id.includes('LIVE_C_STALE_0')));
+    assert.ok(storyPackage.presentation.fallbacks.some((fallback) => fallback.id === 'C_DISTRACT_AND_TAKE_KEYS'));
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /LIVE_C_STALE_0.*HG-F07-DEMONSTRATION/);
+  } finally {
+    console.warn = originalWarn;
+  }
 });

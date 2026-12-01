@@ -1,8 +1,10 @@
-import { speechApiUrl } from '@/entities/speech-pipeline';
+import { apiBaseUrl } from '@/shared/config';
 import { authorizationHeader } from '@/shared/api';
-import type { BufferedResponseAudio } from '@/features/route-question';
+import type { BufferedResponseAudio } from '@/shared/lib';
 
 export type CompanionChatSafetyMode = 'ANSWER' | 'GENTLE_REDIRECT';
+/** STT의 식별자 계약에 맞춰 밑줄 대신 하이픈을 쓴다. */
+export const PRE_READING_SCENE_ID = 'PRE-READING';
 
 /**
  * 질문 초대 시도 장면(서버 스위치 QSTORY_TRY_AND_FAIL_ENABLED):
@@ -11,13 +13,31 @@ export type CompanionChatSafetyMode = 'ANSWER' | 'GENTLE_REDIRECT';
  * - ATTEMPT_END: 시도 장면을 마치고 "다른 방법을 찾아보자"며 원래 질문 지점으로 돌아왔다.
  * 이야기 진행은 어느 쪽도 바꾸지 않는다.
  */
-export type CompanionReplyKind = 'ANSWER' | 'EMPATHY' | 'WAIT' | 'CLOSE' | 'REDIRECT' | 'TRY_FAIL' | 'ATTEMPT_END';
+export type CompanionReplyKind =
+  | 'ANSWER'
+  | 'EMPATHY'
+  | 'WAIT'
+  | 'CLOSE'
+  | 'REDIRECT'
+  | 'TRY_FAIL'
+  | 'ATTEMPT_END'
+  // 아이가 준비된 행동에 없는, 해 볼 만한 계획을 냈다 - 그레텔이 '그럼 그렇게 해 볼까?'라고 물었고, 수락하면 새 선택지를 만든다.
+  | 'NEW_BRANCH';
 
 /** 시도 장면 한 줄 - 내레이터 줄은 내레이터 목소리, 인물 줄은 그 인물 목소리로 읽는다. */
 export type AttemptSceneLine = { speakerId: string; text: string };
 
-/** TRY_FAIL 답에만 - 장면 줄과 장면 안에서 아이가 말할 수 있는 횟수(서버 설정). */
-export type CompanionAttemptStart = { scene: AttemptSceneLine[]; maxTurns: number };
+/**
+ * TRY_FAIL 답에만 - 장면 줄과 장면 안에서 아이가 말할 수 있는 횟수(서버 설정), 막힌 줄에서 보여 줄 배경 그림(요청에 실은
+ * 후보 중 하나, 맞는 그림이 없거나 예전 서버면 null).
+ */
+export type CompanionAttemptStart = {
+  scene: AttemptSceneLine[];
+  maxTurns: number;
+  backdropAssetId: string | null;
+  /** 아이 말대로 실시간으로 만드는 막힌 그림의 작업 id(GET /v1/realtime-images/{id}) - 상한에 닿았거나 꺼져 있으면 null. */
+  imageJobId: string | null;
+};
 
 /** Q-31 대화 표시 - 종료·도움·행동 확인 단계를 정하는 데 쓴다. 예전 서버면 기본값으로 채운다. */
 export type CompanionDialogueSignal = {
@@ -29,15 +49,24 @@ export type CompanionDialogueSignal = {
   proposedActionFamilyId: string | null;
   /** TRY_FAIL일 때만. */
   attempt?: CompanionAttemptStart;
+  /** NEW_BRANCH일 때만 - 아이가 수락하면 이 말(transcript)로 실시간 분기를 만든다. meaning은 아이 말의 뜻(확인 카드 문구). */
+  newBranch?: { transcript: string; meaning: string };
 };
 
 export type CompanionChatReply = {
+  /** 독서 전 전용 응답인지 확인한다. 구버전 서버의 등장인물 답은 사용하지 않는다. */
+  activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   responseText: string;
   safetyMode: CompanionChatSafetyMode;
   audio: BufferedResponseAudio | null;
   /** deferAudio로 보냈더니 서버가 음성 없이 글만 먼저 돌려줬다 - 음성은 따로 받는다(fetchLineNarration). */
   audioDeferred: boolean;
   dialogue: CompanionDialogueSignal;
+  /**
+   * 서버가 LLM 실패 대신 돌려준 준비된 한 줄이면 그 실패 코드(예: SPEECH_PIPELINE_FAILED). 보통 답처럼 보여 주되
+   * 운영 지표(dialogue_step REPLY fallback_code)에 남긴다. 평소엔 null.
+   */
+  fallbackCode: string | null;
 };
 
 /**
@@ -51,11 +80,15 @@ export function textOnlyCompanionReply(responseText: string): CompanionChatReply
     audio: null,
     audioDeferred: true,
     dialogue: { replyKind: 'ANSWER', childWantsToEnd: false, childMeaning: '', asksForHelp: false, proposedActionFamilyId: null },
+    fallbackCode: null,
   };
 }
 
 /** 그레텔 대화가 한 턴마다 같이 보내는 맥락(BE DialogueInput). 모두 선택. */
 export type CompanionDialogueContext = {
+  workshop?: { topic: string; notes: string[] };
+  robot?: { topic: 'APPEARANCE' | 'JOB' | 'REASON'; notes: string[] };
+  activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   history?: { role: 'CHILD' | 'CHARACTER'; text: string }[];
   scene?: { title: string; storySoFar: string[]; recentLines: string[]; visual: string } | null;
   executedActions?: string[];
@@ -71,7 +104,12 @@ export type CompanionDialogueContext = {
    * 질문 초대 시도 장면 상태(BE DialogueInput.Attempt) - 이 질문 지점에서 이미 만든 시도 장면 수와, 지금 장면 안이면
    * 그 장면(해 본 것, 장면 글, 이번 말이 장면 안 몇 번째인지).
    */
-  attempt?: { tried: number; active: { tried: string; scene: string; turn: number } | null };
+  attempt?: {
+    tried: number;
+    active: { tried: string; scene: string; turn: number } | null;
+    /** 새 시도 장면을 만들 수 있을 때만 - 이 질문 지점의 배경 그림 후보(그림 id와 막힌 모습). 서버가 그중 하나를 고른다. */
+    backdrops?: { id: string; description: string }[];
+  };
   /** true면 서버가 음성을 만들지 않고 글 답만 바로 돌려준다 - 말풍선을 먼저 띄우려고(음성이 기다림의 대부분). */
   deferAudio?: boolean;
   /**
@@ -99,7 +137,7 @@ export class CompanionChatError extends Error {
  * 요청 상한(서버 429 - 보안 점검 M1)에 걸렸을 때 그레텔이 하는 짧은 말. 글로만 보여 주고 기기 음성으로 읽지 않는다
  * (목소리가 달라지고, 음성을 또 만들면 같은 상한에 걸린다).
  */
-export const RATE_LIMITED_CHILD_COPY = '그레텔이 잠깐 쉬고 있어. 잠시 후에 다시 말해 줘.';
+export const RATE_LIMITED_CHILD_COPY = '큐돌이가 잠깐 쉬고 있어. 잠시 후에 다시 말해 줘.';
 
 export function isRateLimitedError(error: unknown): boolean {
   return (
@@ -163,7 +201,7 @@ export type CompanionChatAttribution = {
 };
 
 /**
- * 질문 흐름의 http-speech-pipeline.ts와 같은 base64 업로드 방식이다 - speechApiUrl은 항상
+ * base64 업로드 방식이다 - apiBaseUrl은 항상
  * same-origin 프록시 경로라 raw binary 업로드가 필요 없다. 컴패니언 챗에는 anchor/questionRound가
  * 없어 전용 엔드포인트를 쓰고, 텍스트만 돌려받는다.
  */
@@ -171,10 +209,10 @@ export async function transcribeCompanionChatAudio(
   input: { storyId: string; sceneId: string; audioBlob: Blob; mimeType: string; sessionId?: string } & CompanionChatAttribution,
   signal?: AbortSignal,
 ): Promise<string> {
-  if (!speechApiUrl) {
+  if (!apiBaseUrl) {
     throw new CompanionChatError('VITE_QSTORY_API_URL is not configured.');
   }
-  const response = await fetch(`${speechApiUrl}/v1/companion-chat/transcriptions/base64`, {
+  const response = await fetch(`${apiBaseUrl}/v1/companion-chat/transcriptions/base64`, {
     method: 'POST',
     signal,
     headers: { 'content-type': 'application/json', ...authorizationHeader() },
@@ -201,11 +239,14 @@ export async function transcribeCompanionChatAudio(
 }
 
 type CompanionChatBody = FailureEnvelope & {
+  activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   responseText: string;
   safety: { mode: CompanionChatSafetyMode };
   audio?: { mimeType: string; dataBase64: string };
   audioDeferred?: boolean;
   dialogue?: Partial<CompanionDialogueSignal>;
+  /** LLM 실패를 준비된 한 줄로 대신했을 때 - 어떤 실패였는지. */
+  fallback?: { code?: string; stage?: string };
 };
 
 const REPLY_FAILED_COPY = '지금은 대답을 준비하지 못했어요.';
@@ -282,10 +323,10 @@ export async function sendCompanionChatMessage(
   signal?: AbortSignal,
   onText?: (responseText: string) => void,
 ): Promise<CompanionChatReply> {
-  if (!speechApiUrl) {
+  if (!apiBaseUrl) {
     throw new CompanionChatError('VITE_QSTORY_API_URL is not configured.');
   }
-  const response = await fetch(`${speechApiUrl}/v1/companion-chat/messages`, {
+  const response = await fetch(`${apiBaseUrl}/v1/companion-chat/messages`, {
     method: 'POST',
     signal,
     headers: { 'content-type': 'application/json', ...authorizationHeader() },
@@ -304,6 +345,7 @@ export async function readCompanionReply(
     ? await readStreamedBody(response, onText)
     : await readBody<CompanionChatBody>(response, REPLY_FAILED_COPY);
   return {
+    ...(body.activity === 'PRE_READING' || body.activity === 'ROBOT' || body.activity === 'REPORTER' || body.activity === 'AUTHOR' ? { activity: body.activity } : {}),
     responseText: body.responseText,
     safetyMode: body.safety.mode,
     audio: body.audio ? { mimeType: body.audio.mimeType, dataBase64: body.audio.dataBase64 } : null,
@@ -316,14 +358,24 @@ export async function readCompanionReply(
       asksForHelp: body.dialogue?.asksForHelp ?? false,
       proposedActionFamilyId: body.dialogue?.proposedActionFamilyId ?? null,
       ...attemptOf(body.dialogue?.attempt),
+      ...newBranchOf(body.dialogue?.newBranch),
     },
+    fallbackCode: typeof body.fallback?.code === 'string' && body.fallback.code ? body.fallback.code : null,
   };
+}
+
+/** 새 선택지 제안 정보 - transcript가 없으면(예전 서버) 제안으로 보지 않는다. */
+function newBranchOf(value: unknown): { newBranch?: { transcript: string; meaning: string } } {
+  if (!value || typeof value !== 'object') return {};
+  const raw = value as { transcript?: unknown; meaning?: unknown };
+  if (typeof raw.transcript !== 'string' || !raw.transcript.trim()) return {};
+  return { newBranch: { transcript: raw.transcript, meaning: typeof raw.meaning === 'string' ? raw.meaning : '' } };
 }
 
 /** 시도 장면 시작 정보 - 형식이 어긋난 줄은 버린다. 장면 줄이 없어도 시작은 한다(그레텔 말로 이어 간다). */
 function attemptOf(value: unknown): { attempt?: CompanionAttemptStart } {
   if (!value || typeof value !== 'object') return {};
-  const raw = value as { scene?: unknown; maxTurns?: unknown };
+  const raw = value as { scene?: unknown; maxTurns?: unknown; backdropAssetId?: unknown; imageJobId?: unknown };
   const scene = Array.isArray(raw.scene)
     ? raw.scene.filter(
         (line): line is AttemptSceneLine =>
@@ -334,5 +386,8 @@ function attemptOf(value: unknown): { attempt?: CompanionAttemptStart } {
       )
     : [];
   const maxTurns = typeof raw.maxTurns === 'number' && raw.maxTurns >= 1 ? Math.floor(raw.maxTurns) : 4;
-  return { attempt: { scene, maxTurns } };
+  const backdropAssetId =
+    typeof raw.backdropAssetId === 'string' && raw.backdropAssetId.trim() ? raw.backdropAssetId.trim() : null;
+  const imageJobId = typeof raw.imageJobId === 'string' && raw.imageJobId.trim() ? raw.imageJobId.trim() : null;
+  return { attempt: { scene, maxTurns, backdropAssetId, imageJobId } };
 }

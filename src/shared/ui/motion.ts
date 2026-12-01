@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 import { storybookTheme } from './theme';
 
@@ -14,6 +15,8 @@ export const EASE_IN_SINE = 'cubic-bezier(0.12, 0, 0.39, 0)';
  * mounted/entered가 엉뚱한 세대로 되돌아가서, effect 안에서 mount -> 다음 프레임에 entered ->
  * 언마운트는 setTimeout인 표준 패턴을 쓴다.
  */
+const ENTER_FALLBACK_MS = 60;
+
 export function usePresenceAnimation(
   visible: boolean,
   durationMs: number = storybookTheme.motion.durationMs.moderate,
@@ -29,7 +32,13 @@ export function usePresenceAnimation(
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMounted(true);
       const frame = requestAnimationFrame(() => setEntered(true));
-      return () => cancelAnimationFrame(frame);
+      // 다음 프레임이 늦게 오는 환경(백그라운드 탭, 바쁜 화면)에서도 카드가 투명한 채로 남지 않게 - 10/24 1분 후기 카드가
+      // 배경만 어둡고 몇 초 동안 안 보였다.
+      const fallback = setTimeout(() => setEntered(true), ENTER_FALLBACK_MS);
+      return () => {
+        cancelAnimationFrame(frame);
+        clearTimeout(fallback);
+      };
     }
 
     setEntered(false);
@@ -38,4 +47,43 @@ export function usePresenceAnimation(
   }, [visible, durationMs]);
 
   return { mounted, entered, durationMs };
+}
+
+/**
+ * 랜딩식 은은한 등장 - 아래에서 8px 올라오며 나타난다(400ms, easeOutSine). 화면 첫 묶음(카드·폼)에만 한 번.
+ * fill-mode를 두지 않아 끝나면 원래 스타일로 돌아간다(transform이 남아 position:fixed·z-index 자식을 가두지 않고,
+ * 애니메이션이 돌지 않는 환경에서도 투명하게 남지 않는다). prefers-reduced-motion이면 global.css가 0.01ms로 줄인다.
+ * animationKeyframes는 react-native-web 전용이라 웹에서만 넣고 네이티브는 빈 스타일이다.
+ */
+export const enterFadeUp: object = Platform.select<object>({
+  web: {
+    animationKeyframes: [
+      { from: { opacity: 0, transform: [{ translateY: 8 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } },
+    ],
+    animationDuration: '400ms',
+    animationTimingFunction: EASE_OUT_SINE,
+  },
+  default: {},
+});
+
+/**
+ * 기기의 "동작 줄이기"(웹은 prefers-reduced-motion) 설정. JS로 돌리는 애니메이션(RN Animated)은 global.css의 CSS 규칙이
+ * 닿지 않아서 이 값으로 직접 시간을 줄이거나 움직임을 뺀다. 알 수 없으면 false.
+ */
+export function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((value) => {
+        if (active) setReduced(Boolean(value));
+      })
+      .catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (value) => setReduced(Boolean(value)));
+    return () => {
+      active = false;
+      subscription?.remove?.();
+    };
+  }, []);
+  return reduced;
 }

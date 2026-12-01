@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hanselGretelStoryPackage as storyPackage } from '@/entities/story/hansel-gretel/manifest';
+import { hanselGretelStoryPackage as storyPackage } from '@/test-fixtures/hansel-gretel/manifest';
 
 import { buildDialogueScene, wrapUpFor } from './dialogue-context';
 
@@ -34,5 +34,12 @@ test('turn budget suggests returning after three exchanges and closes after two 
   assert.equal(wrapUpFor(1, false), 'NONE');
   assert.equal(wrapUpFor(3, false), 'SUGGEST_RETURN');
   assert.equal(wrapUpFor(4, true), 'NONE');
-  assert.equal(wrapUpFor(5, true), 'CLOSE');
+  assert.equal(wrapUpFor(5, true), 'NONE');
+});
+
+test('continuing a conversation never forces closure by turn count', () => {
+  for (const turn of [4, 5, 10, 50]) {
+    assert.equal(wrapUpFor(turn, true), 'NONE');
+    assert.equal(wrapUpFor(turn, false), 'NONE');
+  }
 });

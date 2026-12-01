@@ -22,6 +22,7 @@ test('플레이어 경로는 아이와 이어듣기 여부를 쿼리로 싣는�
   assert.equal(storyPlayPath('HG'), '/stories/HG/play');
   assert.equal(storyPlayPath('HG', { childId: 'child-a' }), '/stories/HG/play?childId=child-a');
   assert.equal(storyPlayPath('HG', { childId: 'child-a', resume: true }), '/stories/HG/play?childId=child-a&resume=1');
+  assert.equal(storyPlayPath('HG', { childId: 'child-a', sceneId: 'scene-7' }), '/stories/HG/play?childId=child-a&scene=scene-7');
   assert.equal(storyPlayPath('a b'), '/stories/a%20b/play');
   assert.equal(storyPlayPath('HG', { childId: 'child-a', from: 'report' }), '/stories/HG/play?childId=child-a&from=report');
   assert.equal(

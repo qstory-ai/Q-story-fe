@@ -1,7 +1,5 @@
 const ALLOWED_ROUTES = new Map([
   ['GET health', true],
-  ['POST v1/transcriptions/base64', true],
-  ['POST v1/questions/route', true],
   ['POST v1/narrations', true],
   ['POST v1/narrations/stream', true],
   ['POST v1/beta-events', true],
@@ -100,11 +98,23 @@ const INVITE_TOKEN_SEGMENT = '[A-Za-z0-9_-]{16,64}';
 const SHORT_CODE_SEGMENT = '[A-Z0-9]{4,16}';
 const DYNAMIC_ROUTES = [
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-results$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-questions$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-hints$`) },
+  { method: 'GET', pattern: /^v1\/tutor\/story-activities$/ },
+  { method: 'POST', pattern: /^v1\/tutor\/story-activities$/ },
   // 종합 리포트가 이야기별 전략 표(strategyByFamily)를 읽는 가벼운 경로(entities/story/api/story-api.ts).
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/report-copy$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}$`) },
+  // 책 상세의 장 목록(entities/story/api/story-api.ts fetchStoryChapters).
+  { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/chapters$`) },
   // NEW_CHOICES 실시간 생성 job 폴링(entities/live-branch/api/live-branch-api.ts) - jobId는 UUID.
   { method: 'GET', pattern: new RegExp(`^v1/live-branch/${UUID_SEGMENT}$`) },
+  // 그레텔이 제안한 새 계획을 아이가 수락하면 실시간 분기 생성을 큐에 넣는다(같은 파일 enqueueLiveBranch).
+  { method: 'POST', pattern: /^v1\/live-branch$/ },
+  // 시도 장면 막힌 그림 실시간 생성 상태(entities/realtime-image/api/realtime-image-api.ts) - id는 UUID.
+  { method: 'GET', pattern: new RegExp(`^v1/realtime-images/${UUID_SEGMENT}$`) },
   { method: 'GET', pattern: new RegExp(`^v1/story-completions/${UUID_SEGMENT}$`) },
   // Q-39: 교사 메모 저장, 분석 다시 시도, 회차 대화 줄 저장(sessionId = conversationId, UUID).
   { method: 'PUT', pattern: new RegExp(`^v1/story-completions/${UUID_SEGMENT}/teacher-note$`) },
@@ -120,6 +130,8 @@ const DYNAMIC_ROUTES = [
   { method: 'GET', pattern: new RegExp(`^v1/classes/by-code/${SHORT_CODE_SEGMENT}$`) },
   { method: 'GET', pattern: new RegExp(`^v1/classes/by-code/${SHORT_CODE_SEGMENT}/roster$`) },
   { method: 'GET', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/students$`) },
+  // 체험 모드 - 미리 가입하지 않은 아이를 그 자리에서 반 명단에 올린다(be#131).
+  { method: 'POST', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/students$`) },
   // 원장 반 상세의 최근 리포트·학생별 리포트·담임 변경 이력.
   { method: 'GET', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/reports$`) },
   { method: 'GET', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/students/${UUID_SEGMENT}/reports$`) },
@@ -171,6 +183,11 @@ const DYNAMIC_ROUTES = [
   // ---- 아이 프로필(부모)
   { method: 'PATCH', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}$`) },
   { method: 'DELETE', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}$`) },
+  // 아이별 읽기 진행(entities/reading-progress)과 독서 활동 기록(entities/story-activity).
+  { method: 'GET', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/reading-progress$`) },
+  { method: 'PUT', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/reading-progress/${STORY_ID_SEGMENT}$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/story-activities$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/story-activities$`) },
   // ---- 북마크
   { method: 'DELETE', pattern: new RegExp(`^v1/me/bookmarks/${STORY_ID_SEGMENT}$`) },
   // ---- 인앱 알림

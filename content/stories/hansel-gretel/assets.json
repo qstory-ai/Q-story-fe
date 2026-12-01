@@ -8,272 +8,320 @@
       "category": "BRANCH_ART",
       "familyId": "A_OBSERVE_BIRD",
       "panel": 1,
-      "file": "illustrations/fb-a-observe-bird-v1.webp",
-      "integrity": "sha256-G+opgbqUUHHGXueWu6yEL+tSOHupXywZlaaMhAp+yqU="
+      "file": "illustrations/fb-a-observe-bird-s3.webp",
+      "integrity": "sha256-01J0i+7h0OcxgyfRqjhS9Spuy0HJNodPcZxWVsg2MZI="
     },
     {
       "slug": "a-speak-to-bird-01",
       "category": "BRANCH_ART",
       "familyId": "A_SPEAK_TO_BIRD",
       "panel": 1,
-      "file": "illustrations/fb-a-speak-to-bird-v1.webp",
-      "integrity": "sha256-sm7WiODs27PIYTEWghG97Iy5i6sSc3TUViPJMKVZnZY="
+      "file": "illustrations/fb-a-speak-to-bird-s3.webp",
+      "integrity": "sha256-D7kTFKfpYWweUyYj1vYCo6ketF+C9WNvpw1aiNcrA5w="
     },
     {
       "slug": "c-wait-for-witch-turn-01",
       "category": "BRANCH_ART",
       "familyId": "C_WAIT_FOR_WITCH_TURN",
       "panel": 1,
-      "file": "illustrations/fb-c-wait-for-witch-turn-v2.webp",
-      "integrity": "sha256-g2F0YtWM3EhsqdKl8ZL2GUIAmrH+9Cox/xBZMUaQQuw="
+      "file": "illustrations/fb-c-wait-for-witch-turn-s3.webp",
+      "integrity": "sha256-shZ+cgQJOKmM9ZtIryd918ogGpPIZm7fsjmG5h360Ds="
     },
     {
       "slug": "c-distract-and-take-keys-01",
       "category": "BRANCH_ART",
       "familyId": "C_DISTRACT_AND_TAKE_KEYS",
       "panel": 1,
-      "file": "illustrations/fb-c-distract-and-take-keys-v3.webp",
-      "integrity": "sha256-8PpyEEzQc3o8LuZTCBq5Kb05GwuFVVOuPILOlwI619s="
+      "file": "illustrations/fb-c-distract-and-take-keys-s4.webp",
+      "integrity": "sha256-LQBhAWsUxYMPjTp3kW9nZZ2kgTT+SWcw/aZVd8TYcJQ="
     },
     {
       "slug": "home-table",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-01-home-table.webp",
-      "integrity": "sha256-OgZW17it40IBKYAoXZUjVUjKpRohBXkYxdLRqpAgBsg="
+      "file": "illustrations/hg-art-01-home-table-s2.webp",
+      "integrity": "sha256-K9rj3pj0oiwq3gtW4DK+M6rGhv/H8zNJFHvEVjnGR30="
     },
     {
       "slug": "night-plan",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-02-night-plan.webp",
-      "integrity": "sha256-DeCkH4TITpkbo+z0LwrhEg+qVE7F4L7hje4Cc1Tyv9c="
+      "file": "illustrations/hg-art-02-night-plan-s2.webp",
+      "integrity": "sha256-WE+fZ/Ubwq2izOR9xuJG0u+vPXoSkxdwNBmb5fgzEho="
     },
     {
       "slug": "pebble-collection",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-19-pebble-collection.webp",
-      "integrity": "sha256-3cCzVoAM78smsDrDGFB1lbG9hRVk17OP6h5S3UIdJmw="
+      "file": "illustrations/hg-art-19-pebble-collection-s2.webp",
+      "integrity": "sha256-OylOBkkVoa1A5PxGAnhIaJg0kcfIV3llbEo+hfhIXqo="
     },
     {
       "slug": "first-walk-pebbles",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-03-first-walk-pebbles.webp",
-      "integrity": "sha256-wU324oXPKP1ZHatP1/GRFtvs04d+cnw3MtUcWtHoYWg="
+      "file": "illustrations/hg-art-03-first-walk-pebbles-s2.webp",
+      "integrity": "sha256-3pg9dkV51rSJF6y0JtTEllwQp12121VJQ7shJzBN/uw="
     },
     {
       "slug": "forest-waiting",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-20-forest-waiting.webp",
-      "integrity": "sha256-mjIL0V49EZgHqgcK3PtdKl0yoHL2weKSsvgmNuST6cc="
+      "file": "illustrations/hg-art-20-forest-waiting-s2.webp",
+      "integrity": "sha256-6Jt99Vsx1BvRK8QRkWd39Wu8IeHzriM/7U6D137JIyA="
     },
     {
       "slug": "forest-night-waiting",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-47-forest-night-waiting-v2.webp",
-      "integrity": "sha256-QkzIY2km/gwq6sxiRXsCMU5NBQoyIyt2PFSINRkE4LU="
+      "file": "illustrations/hg-art-47-forest-night-waiting-s2.webp",
+      "integrity": "sha256-znYFuCET7x9XpKVLUOkg/WtJ+PGXze5NwgZm/+gA5PQ="
     },
     {
       "slug": "moonlit-return",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-04-moonlit-return.webp",
-      "integrity": "sha256-oBTmgm8tvlVfbKZ10v1ZigNLcom4VS3KqkxYbdh/L3w="
+      "file": "illustrations/hg-art-04-moonlit-return-s2.webp",
+      "integrity": "sha256-hC6vjJhutMQPGPOzCnMg6Qj28FDkHk5M/AsSbMrBo/o="
     },
     {
       "slug": "first-homecoming",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-21-first-homecoming.webp",
-      "integrity": "sha256-Q/6s/sF7tvN0BvspqTAl1Lud5qeuiXvpLncqJXqauVc="
+      "file": "illustrations/hg-art-21-first-homecoming-s2.webp",
+      "integrity": "sha256-kylySGirwkjPm/Z/+a8efMiArFlv4Fsx+Jq9zvg5dLg="
     },
     {
       "slug": "second-night-plan",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-36-second-night-plan.webp",
-      "integrity": "sha256-3TJImtrPoh3t8cuSPyaxRpAHsbnmZMQH63PRDskTXjo="
+      "file": "illustrations/hg-art-36-second-night-plan-s2.webp",
+      "integrity": "sha256-HY9CxlOwvgHnWKWjcuPSVy2Hddg1/4ewGAz3NaEAli0="
     },
     {
       "slug": "locked-door-night",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-40-locked-door-night-v2.webp",
-      "integrity": "sha256-2+0oYSoL/MnbbnBcb0di/32jS2bMyibsIWB9hABmRSs="
+      "file": "illustrations/hg-art-40-locked-door-night-s2.webp",
+      "integrity": "sha256-ukMcDhmUXBmJSLeN5b5Sow4CZcy84cwMwqZq3oi4/XI="
     },
     {
       "slug": "morning-bread-plan",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-41-morning-bread-plan-v2.webp",
-      "integrity": "sha256-Ai2bax/GcUhrciu609kckoF3X30QQa4H7psNV87JD5E="
+      "file": "illustrations/hg-art-41-morning-bread-plan-s2.webp",
+      "integrity": "sha256-85V8+wQNDZzy7ncf9vix6D+CnYJB2yr5QqpQ6ZvqeNU="
     },
     {
       "slug": "second-walk-breadcrumbs",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-22-second-walk-breadcrumbs.webp",
-      "integrity": "sha256-xuoEZCI7yhyQtIeBewT98/lC7N9tejBNIcBMRCvRVzI="
+      "file": "illustrations/hg-art-22-second-walk-breadcrumbs-s2.webp",
+      "integrity": "sha256-uVU2VHmR60ujBlxivyWFYP099NJJSpYbKcFeF/yJrcA="
     },
     {
       "slug": "deep-forest-waiting",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-48-deep-forest-waiting-v2.webp",
-      "integrity": "sha256-RzQ8ZBFrur3sEaPFycInnj9fdWIyw6ByAsD9hPN6jnk="
+      "file": "illustrations/hg-art-48-deep-forest-waiting-s2.webp",
+      "integrity": "sha256-Ohc+22RgbE+/QiG0L2JLb3cnm8IBeWiUYbSVrTZV0Pc="
     },
     {
       "slug": "birds-eat-breadcrumbs",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-27-birds-eat-breadcrumbs.webp",
-      "integrity": "sha256-Htf5PK1i1AmrRmZhX68X1PlRXjxXOIZkh7CGMP3dCRs="
+      "file": "illustrations/hg-art-27-birds-eat-breadcrumbs-s3.webp",
+      "integrity": "sha256-JZxuMdSIgt6K+73VZd8q8LONCkfLEikxUydajeg5SgM="
     },
     {
       "slug": "lost-forest",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-06-lost-forest-walking-v2.webp",
-      "integrity": "sha256-fagBqHU3943pivASMZauUGY35/X716ociDMe3Hx3zq8="
+      "file": "illustrations/hg-art-06-lost-forest-walking-s2.webp",
+      "integrity": "sha256-CvtiSfQuV26RY+RSXqeJEKs5euPf6AduxZrBmJN3h0c="
     },
     {
       "slug": "morning-song",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-28-morning-song.webp",
-      "integrity": "sha256-LfTwWiN+5WjI9qQVpylTtof0NEAnt5ia75e8qEJ6AFM="
+      "file": "illustrations/hg-art-28-morning-song-s2.webp",
+      "integrity": "sha256-RROYtpL4rnjByazfRL9aQnx8EIy/l7IlmXayBadbKyA="
     },
     {
       "slug": "white-bird",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-07-white-bird.webp",
-      "integrity": "sha256-c/lWb3LkIKx235OuBoFzHfRdtlp3ZHQ1Dt/0pmCvyWs="
+      "file": "illustrations/hg-art-07-white-bird-s3.webp",
+      "integrity": "sha256-+mO71//cpDeNeeGVL7KV1imgEbDlWc9/CAkg4ZW5V6c="
     },
     {
       "slug": "white-bird-leads",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-29-white-bird-leads.webp",
-      "integrity": "sha256-G99py36T6ye0bhQgMxWG6qCPxN2/7mPXhSRyIHLyVLI="
+      "file": "illustrations/hg-art-29-white-bird-leads-s3.webp",
+      "integrity": "sha256-jEq1Ni81emkgTbvtaD7wboXAdNvMH3kf5tRNTsgwQoc="
     },
     {
       "slug": "candy-house-reveal",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-08-candy-house-reveal.webp",
-      "integrity": "sha256-9v/oZB5den0/Xr6OU/iYqFp6vQwfV1ERNiFTBRQmNe8="
+      "file": "illustrations/hg-art-08-candy-house-reveal-s3.webp",
+      "integrity": "sha256-DS4b9W3+Wb0e1qdrKFOee+vHTz4jk9XfNNihHmKnOJo="
     },
     {
       "slug": "candy-house-close",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-09-candy-house-close-v3.webp",
-      "integrity": "sha256-ERJhr4R9MLbZ/JJvgkOC3USGHlZVmDbpiuq7zVpcQqU="
+      "file": "illustrations/hg-art-09-candy-house-close-s2.webp",
+      "integrity": "sha256-FhKddnYINqVttc8h0lS25+H2ZqbMcOxHxvx4jy/9ZHE="
     },
     {
       "slug": "old-woman-door",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-10-old-woman-door-v2.webp",
-      "integrity": "sha256-+T9NeVbuaYpdiQlf/y7IDlLoP4tFd/8yhm+8sruiE+4="
+      "file": "illustrations/hg-art-10-old-woman-door-s2.webp",
+      "integrity": "sha256-luHpc3HkQkq9MXDlZ37q+BHM+hu20Hbu47PGdZSDifg="
     },
     {
       "slug": "candy-house-interior",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-23-candy-house-interior-v2.webp",
-      "integrity": "sha256-2N1ecuYg/cKZW527CAhPTE68S/Y/mowxQqoqb3xD1Pk="
+      "file": "illustrations/hg-art-23-candy-house-interior-s2.webp",
+      "integrity": "sha256-VeXTKFSrqRBh47rnFOpXY7OrJ9IT7X2P1V6VdbN3ppU="
+    },
+    {
+      "slug": "candy-house-sleep",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg-art-23b-candy-house-sleep-s1.webp",
+      "integrity": "sha256-S8Gsl1SyOP5glhnPnZ+nQbe5YJeV8LHp4+qeONQE7rw="
     },
     {
       "slug": "kitchen-door-locked",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-49-kitchen-door-locked-v2.webp",
-      "integrity": "sha256-WesVQLp2y9gyi8iC4/4ulfKz/MdRK8t/iEKLPs4Nlbs="
+      "file": "illustrations/hg-art-49-kitchen-door-locked-s3.webp",
+      "integrity": "sha256-aCp1igTh5+RmrckSyWtmLEGKB5jar69DPBN/7fqIKSE="
     },
     {
       "slug": "witch-reveal",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-11-witch-reveal-v4.webp",
-      "integrity": "sha256-pMlmDntVNYkSFtZUB4Jybkav9cDcPNPv5MHho3w5p7s="
+      "file": "illustrations/hg-art-11-witch-reveal-s3.webp",
+      "integrity": "sha256-bjVMhbMVztQoVnUY+G3a0Ztk2fw3qsRlsTR1oYd0K+4="
     },
     {
       "slug": "gretel-watches-keys",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-31-gretel-watches-keys-v2.webp",
-      "integrity": "sha256-KxzLZ7Rcz56UPBicuKDNaQHYIna6dcdz2kFU2H0w5g4="
+      "file": "illustrations/hg-art-31-gretel-watches-keys-s4.webp",
+      "integrity": "sha256-2D06U3ijwKtzfxbkjlUCao6dZxvO9v0ODI8AZEOUvvQ="
     },
     {
       "slug": "gretel-whispers-keys",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-50-gretel-whispers-keys-v2.webp",
-      "integrity": "sha256-FnSo2uUFAbmypyYQRkk2VcZdcXF15ZRCzsbKEhsuWoE="
+      "file": "illustrations/hg-art-50-gretel-whispers-keys-s4.webp",
+      "integrity": "sha256-R2PThJlfbTRa+O8aamysLoc95JBzD2vjUT8d/BujFKA="
     },
     {
       "slug": "witch-cooking-keys",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-51-witch-cooking-keys-v2.webp",
-      "integrity": "sha256-94ypZ75PLZIbnUwWxJ4oQ/OxIhl2zFfSnxiB+vFyY6M="
+      "file": "illustrations/hg-art-51-witch-cooking-keys-s4.webp",
+      "integrity": "sha256-bywfEaJZYgOwUAvjEBLlP6SQeeymbWAoR0fMUEdQDTo="
     },
     {
       "slug": "wait-and-take-keys",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-52-wait-and-take-keys-v2.webp",
-      "integrity": "sha256-g2F0YtWM3EhsqdKl8ZL2GUIAmrH+9Cox/xBZMUaQQuw="
+      "file": "illustrations/hg-art-52-wait-and-take-keys-s4.webp",
+      "integrity": "sha256-PEBM79agxdTq/6Vvksunvo9mFKgfcOvpBAuoOGrwBFA="
     },
     {
       "slug": "cage-unlock-oven-secured",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-45-cage-unlock-oven-secured-v3.webp",
-      "integrity": "sha256-wBNnfLDcR33E5vsT3wAPMk7XaOVdhNUL4aepLZFiQV4="
+      "file": "illustrations/hg-art-45-cage-unlock-oven-secured-s5.webp",
+      "integrity": "sha256-0+Il0+FO/TVulk4AmKh7+Mj1MsAwqMaPNV0hs9Ruqbw="
     },
     {
       "slug": "black-key-side-door",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-46-black-key-side-door-v3.webp",
-      "integrity": "sha256-++m3frm2vzwt5HyLoD39rH6VmF1bEaCEwquj/1fLUZw="
+      "file": "illustrations/hg-art-46-black-key-side-door-s4.webp",
+      "integrity": "sha256-48QGImcfOEfKeF8/iY/P/E+NvZ+nuAdhwKwu94ZG1DE="
     },
     {
       "slug": "corridor-lock-door",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-53-corridor-lock-door-v2.webp",
-      "integrity": "sha256-IU3fKsFTfAtADjTbg+WCK1Ye+gFt4osjofAq+ZW4/vA="
+      "file": "illustrations/hg-art-53-corridor-lock-door-s3.webp",
+      "integrity": "sha256-/zJz4jzHly1sLen09o9RBBuohoyQ07ZHkCILc7OYevA="
     },
     {
       "slug": "escape-corridor",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-34-escape-corridor-v2.webp",
-      "integrity": "sha256-Gsz2jp7SQVrLSs4Xm/LBl3NeSRZnJ356P2vswyEZu9U="
+      "file": "illustrations/hg-art-34-escape-corridor-s4.webp",
+      "integrity": "sha256-9sujLNQiojaFn95jDuK7IoFOG73Qjqb3OeBMYmxi4IY="
     },
     {
       "slug": "storehouse",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-16-storehouse-v3.webp",
-      "integrity": "sha256-XvP1Onv1jf8WLRcSz2ZuC9iuWsqJV9lBQXoyYjWWvEs="
+      "file": "illustrations/hg-art-16-storehouse-s2.webp",
+      "integrity": "sha256-cAEV3oKWZoHgmLA4lVJHLCmXPqPGzGg3Ig0HxYydGFQ="
     },
     {
       "slug": "packing-food",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-54-packing-food-v2.webp",
-      "integrity": "sha256-QkneCWiAo8BKSWVq/gFSD4C9AZHsZPxp/k3SMkQEht0="
+      "file": "illustrations/hg-art-54-packing-food-s2.webp",
+      "integrity": "sha256-kOtluuABpNX6dW4cn2/Mf7cCmbmFQuWz3rWZkzk7xlI="
     },
     {
       "slug": "candy-house-exit",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-35-candy-house-exit.webp",
-      "integrity": "sha256-AT6k5UTKoHJQq/UY75XegMcBbfYO2gV31cv440RMFbs="
+      "file": "illustrations/hg-art-35-candy-house-exit-s3.webp",
+      "integrity": "sha256-4FrssH+0mhMm6PzthzmThuEWkmGQxoCTsN7PWFEPIV8="
     },
     {
       "slug": "waterway-obstacle",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-38-waterway-obstacle.webp",
-      "integrity": "sha256-uK9UFWB/KouJvIb/u4WYP4pLFdrx7Rge7r1+IU10Ifs="
+      "file": "illustrations/hg-art-38-waterway-obstacle-s3.webp",
+      "integrity": "sha256-/U0QDxwvPjLlf6NkUOW0HQhgZ3UZ4IVdh+gFCMqwlR4="
     },
     {
       "slug": "water-return",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-17-water-crossing-v2.webp",
-      "integrity": "sha256-s7xtZUK4/tWOxnC5dATuttl2Ec6Y0jasw5KmkyG1deY="
+      "file": "illustrations/hg-art-17-water-crossing-s2.webp",
+      "integrity": "sha256-94rRw2/GPGxBJnVaYuANGMGDyySbJkRDpxu9wxQ5njU="
     },
     {
       "slug": "marked-return-path",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-24-marked-return-path.webp",
-      "integrity": "sha256-yNzyPRjHXN6Q05VmDnrX234ARmRiZjUFdsH7BkQWIy8="
+      "file": "illustrations/hg-art-24-marked-return-path-s2.webp",
+      "integrity": "sha256-QrfpY3/9IEtHVx354/SDJ2bBTglIl+dyzM7QA0RC0BA="
+    },
+    {
+      "slug": "father-runs-home",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg-art-24b-father-runs-home-s1.webp",
+      "integrity": "sha256-csBV4kJeg+AFRdK9uvN4w3+dDLgj0A4ZLQg/G+Qqdq0="
     },
     {
       "slug": "home-promise",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-18-home-apology-v2.webp",
-      "integrity": "sha256-toiAZftmgK1t8F3SDT7YLc422Kiq7/wAMWh3Cw2e5wc="
+      "file": "illustrations/hg-art-18-home-apology-s2.webp",
+      "integrity": "sha256-poA+bRIydkdQYgmAjiGVxgUD8wqLN1Kd/UilTNunOpE="
     },
     {
       "slug": "window-epilogue",
       "category": "SCENE_ART",
-      "file": "illustrations/hg-art-26-window-epilogue-v3.webp",
-      "integrity": "sha256-bmP9fREWVQxHU6oAVBQyOhZrKH600xlQHfQMZsRtYrs="
+      "file": "illustrations/hg-art-26-window-epilogue-s3.webp",
+      "integrity": "sha256-D6Z96q9+tP6l5AAuWYPPBidQACtwDJzddQon04RuqWs="
+    },
+    {
+      "slug": "a-try-thick-bushes",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg-attempt-a-try-thick-bushes-s3.webp",
+      "integrity": "sha256-ti5RWLs5VdhmWs2x+HFPtmOWWtL1RbwHobOBOXXJZAg="
+    },
+    {
+      "slug": "a-try-thorn-brambles",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg-attempt-a-try-thorn-brambles-s3.webp",
+      "integrity": "sha256-rxw8TGEuqgPoYv+u8E8eRqmQ628vC3CWBUrmBVsOQg4="
+    },
+    {
+      "slug": "a-try-back-to-start",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg-attempt-a-try-back-to-start-s3.webp",
+      "integrity": "sha256-16jWfuxu64Fo7ILT0XL/n8KW/ra+IIqHRCAUUgfpoRw="
+    },
+    {
+      "slug": "c-try-high-window",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg-attempt-c-try-high-window-s3.webp",
+      "integrity": "sha256-c+XaPnjaylff1DGBWWdkcaT4MURvVLQrw9P1xxI0N0Q="
+    },
+    {
+      "slug": "c-try-locked-door",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg-attempt-c-try-locked-door-s4.webp",
+      "integrity": "sha256-eEgu6P0ERZidEAn+EnQstzFGVGyjaGKCfTBjRRvJV1o="
+    },
+    {
+      "slug": "c-try-narrow-chimney",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg-attempt-c-try-narrow-chimney-s3.webp",
+      "integrity": "sha256-9tvluhm0UkTInevU4XlTRYC8iuXV5QHfEpHARTOwxI4="
     },
     {
       "slug": "f01-002",
@@ -732,7 +780,7 @@
       "integrity": "sha256-H7V9y3ZlJh+7QYbeHOyemMusLZh3WzZ9RnJa7ORYZUw="
     },
     {
-      "slug": "f05-020",
+      "slug": "f05-021",
       "category": "NARRATION",
       "file": "audio/q32-narrator-a3284023ed90.mp3",
       "integrity": "sha256-zdmfcdJ5GRo2m+sVf5xvXA570MImr3Vy/J0EdKdqrd4="
@@ -1050,79 +1098,79 @@
       "integrity": "sha256-MqaiyeqhS5H8k/wH2hs0E7LuIc+rVtN69lsZsDtM/Fs="
     },
     {
-      "slug": "f10-004",
+      "slug": "f10-005",
       "category": "NARRATION",
       "file": "audio/q33-narrator-3b7c53aa9057.mp3",
       "integrity": "sha256-M+ZNoimcBuaGDKJw7McTOcui/6huUMjwOIBhcHb2XIc="
     },
     {
-      "slug": "f10-005",
+      "slug": "f10-006",
       "category": "NARRATION",
       "file": "audio/q33-father-cba442cbd5ba.mp3",
       "integrity": "sha256-Djng7t82Bk24UsXJeuKDluW/1H8gpzW2g3kta9QdFMo="
     },
     {
-      "slug": "f10-006",
+      "slug": "f10-007",
       "category": "NARRATION",
       "file": "audio/q33-father-9b9153d1abc0.mp3",
       "integrity": "sha256-AzNGYDj1xcMIO+FBzcsw3BKuKWpI0ZSI4wqGbkvkbws="
     },
     {
-      "slug": "f10-007",
+      "slug": "f10-008",
       "category": "NARRATION",
       "file": "audio/q32-gretel-5bf02fa84e2a.mp3",
       "integrity": "sha256-8H69QSFG1b8+3zx81PJn/vt4wLprLwePMa0zD/ALsWg="
     },
     {
-      "slug": "f10-008",
+      "slug": "f10-009",
       "category": "NARRATION",
       "file": "audio/q33-father-388686157993.mp3",
       "integrity": "sha256-VRedxPrhBCpN9UV/1UAx1rx4qcGd8/Ew2uvyXML3bsM="
     },
     {
-      "slug": "f10-009",
+      "slug": "f10-010",
       "category": "NARRATION",
       "file": "audio/q33-father-978b4f20f946.mp3",
       "integrity": "sha256-EmgdpbnPg6Q0nG896ILELYdeiE2F+k4bNBfIUQOUv7A="
     },
     {
-      "slug": "f10-010",
+      "slug": "f10-011",
       "category": "NARRATION",
       "file": "audio/q33-father-ed7339681550.mp3",
       "integrity": "sha256-hFitK6V9vAp9UzmjZbzdEtkS3KHEAqA2blQvrkLAnek="
     },
     {
-      "slug": "f10-011",
+      "slug": "f10-012",
       "category": "NARRATION",
       "file": "audio/q33-narrator-1a5f7dbc489d.mp3",
       "integrity": "sha256-3qaOautGOTH2awuNYe9UkEu5/OrUgwI6zPAbh6UIbBc="
     },
     {
-      "slug": "f10-012",
+      "slug": "f10-013",
       "category": "NARRATION",
       "file": "audio/q33-narrator-3753f8e2c7b9.mp3",
       "integrity": "sha256-VZx/IW8qsvnUuLDaMhP6giM7ciPlKbJD/0lXDiwfB1o="
     },
     {
-      "slug": "f10-013",
+      "slug": "f10-014",
       "category": "NARRATION",
       "file": "audio/q33-narrator-c30e17663d57.mp3",
       "integrity": "sha256-8DGCFmZhX/XD7q4dBxSck1lYXOinUa8awaGoBxWYHFQ="
     },
     {
-      "slug": "f10-015",
+      "slug": "f10-016",
       "category": "NARRATION",
       "file": "audio/q33-narrator-091776d4a071.mp3",
       "integrity": "sha256-YYOL3rASGF1ejev5oPMVRUhEtiJu8HtoFXOW6f/EicI="
     },
     {
-      "slug": "f10-016",
+      "slug": "f10-017",
       "category": "NARRATION",
       "file": "audio/q33-narrator-c5ebe952d553.mp3",
       "integrity": "sha256-2VLlXJhzZyBikPKM79O6DP+ECnS7fB4aqAe3DAOfdZw="
     },
     {
-      "slug": "f10-017",
+      "slug": "f10-018",
       "category": "NARRATION",
       "file": "audio/hg-f10-clip-022.mp3",
       "integrity": "sha256-kUnu/K0XLbC1kXiibwcK1Ivg/wpE3cEO8pHj510fU/8="

@@ -1,0 +1,113 @@
+
+export type PreReadingStage =
+  | 'intro' | 'ask' | 'prompt' | 'requesting' | 'listening' | 'transcribing'
+  | 'heard' | 'thinking' | 'reply' | 'error' | 'closing1' | 'closing2' | 'done';
+export type PreReadingTurn = { question?: string; child: string; buddy: string; inputMode: 'VOICE' | 'TEXT' };
+export type PreReadingState = {
+  stage: PreReadingStage; question: string;
+  turns: PreReadingTurn[];
+  draft: string;
+  inputMode: 'VOICE' | 'TEXT';
+  error: string | null;
+  paused: boolean;
+  wantsToEnd: boolean;
+};
+export type PreReadingAction =
+  | { type: 'start' | 'tick' | 'request-mic' | 'listening' | 'transcribing' | 'submit' | 'type' | 'stop' | 'next' | 'pause' | 'resume' }
+  | { type: 'transcribed' | 'edit' | 'failure'; text: string }
+  | { type: 'question'; text: string }
+  | { type: 'reply'; text: string; wantsToEnd?: boolean };
+
+export const MAX_PRE_READING_TEXT = 240;
+// 활동 저장 payload(16KB)에 실제 대화를 온전히 담을 수 있는 범위.
+export const MAX_PRE_READING_TURNS = 10;
+export const initialPreReadingState: PreReadingState = {
+  stage: 'intro', question: '', turns: [], draft: '', inputMode: 'VOICE', error: null, paused: false, wantsToEnd: false,
+};
+const TICK_NEXT: Partial<Record<PreReadingStage, PreReadingStage>> = { ask: 'prompt', closing1: 'closing2', closing2: 'done' };
+const AUTO_ADVANCE_MS: Partial<Record<PreReadingStage, number>> = { ask: 4000, closing1: 3500, closing2: 3000 };
+export function autoAdvanceMs(stage: PreReadingStage): number | null { return AUTO_ADVANCE_MS[stage] ?? null; }
+export function isChatStage(stage: PreReadingStage): boolean {
+  return ['transcribing', 'heard', 'thinking', 'reply', 'error'].includes(stage);
+}
+export function preReadingReducer(state: PreReadingState, action: PreReadingAction): PreReadingState {
+  if (action.type === 'resume') return { ...state, paused: false };
+  if (state.paused) return state;
+  switch (action.type) {
+    case 'pause':
+      return {
+        ...state, paused: true,
+        stage: ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage)
+          ? (state.draft ? 'heard' : 'prompt') : state.stage,
+      };
+    case 'question': return ['intro', 'ask', 'prompt'].includes(state.stage) ? { ...state, question: action.text } : state;
+    case 'start': return state.stage === 'intro' ? { ...state, stage: 'ask' } : state;
+    case 'tick': return TICK_NEXT[state.stage] ? { ...state, stage: TICK_NEXT[state.stage]! } : state;
+    case 'request-mic':
+      if (!['ask', 'prompt', 'heard', 'reply', 'error'].includes(state.stage) || state.wantsToEnd || state.turns.length >= MAX_PRE_READING_TURNS) return state;
+      return { ...state, stage: 'requesting', draft: '', inputMode: 'VOICE', error: null };
+    case 'listening': return state.stage === 'requesting' ? { ...state, stage: 'listening' } : state;
+    case 'transcribing': return state.stage === 'listening' ? { ...state, stage: 'transcribing' } : state;
+    case 'transcribed':
+      if (state.stage !== 'transcribing') return state;
+      return action.text.trim()
+        ? { ...state, stage: 'heard', draft: action.text.trim().slice(0, MAX_PRE_READING_TEXT), error: null }
+        : { ...state, stage: 'error', error: '잘 안 들렸어. 다시 말하거나 글로 적어 줄래?' };
+    case 'type':
+      return ['prompt', 'ask', 'heard', 'reply', 'error'].includes(state.stage) && !state.wantsToEnd && state.turns.length < MAX_PRE_READING_TURNS
+        ? { ...state, stage: 'heard', inputMode: 'TEXT', error: null } : state;
+    case 'edit':
+      return state.stage === 'heard' || state.stage === 'error'
+        ? { ...state, stage: 'heard', draft: action.text.slice(0, MAX_PRE_READING_TEXT), inputMode: 'TEXT', error: null } : state;
+    case 'submit':
+      return (state.stage === 'heard' || state.stage === 'error') && state.draft.trim()
+        ? { ...state, stage: 'thinking', draft: state.draft.trim(), error: null } : state;
+    case 'reply':
+      if (state.stage !== 'thinking' || !action.text.trim()) return state;
+      return {
+        ...state, stage: 'reply', draft: '', error: null, wantsToEnd: action.wantsToEnd === true,
+        turns: [...state.turns, { question: [...state.turns].reverse().find(turn => turn.question)?.question === state.question ? undefined : state.question, child: state.draft, buddy: action.text.trim(), inputMode: state.inputMode }],
+      };
+    case 'failure':
+      return ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage)
+        ? { ...state, stage: 'error', error: action.text } : state;
+    case 'stop': return state.stage !== 'intro' && state.stage !== 'done' ? { ...state, stage: 'closing1', draft: '', error: null } : state;
+    case 'next':
+      return state.stage === 'closing1' ? { ...state, stage: 'closing2' }
+        : state.stage === 'closing2' ? { ...state, stage: 'done' } : state;
+  }
+}
+
+export function preReadingPayload(state: PreReadingState, question = state.question) {
+  return { scripted: false, question, turns: state.turns };
+}
+export type PreReadingMessage = { key: string; role: 'buddy' | 'me'; text: string; pending?: boolean; thinking?: boolean };
+export function chatMessages(state: PreReadingState): PreReadingMessage[] {
+  const messages: PreReadingMessage[] = state.turns.flatMap((turn, index) => [
+    { key: 'me-' + index, role: 'me', text: turn.child },
+    { key: 'buddy-' + index, role: 'buddy', text: turn.buddy },
+  ]);
+  if (state.draft.trim()) messages.push({ key: 'draft', role: 'me', text: state.draft, pending: state.stage === 'heard' });
+  if (state.stage === 'transcribing') messages.push({ key: 'transcribing', role: 'me', text: '받아 적는 중…', pending: true });
+  if (state.stage === 'thinking') messages.push({ key: 'thinking', role: 'buddy', text: '', thinking: true });
+  return messages;
+}
+
+/** 이미 끝난 대화만 맥락에 넣는다. 이번 발화는 transcript 필드로 한 번만 보낸다. */
+export function preReadingHistory(state: PreReadingState, question: string) {
+  const history: { role: 'CHARACTER' | 'CHILD'; text: string }[] = [];
+  let lastQuestion = '';
+  if (!state.turns.some(turn => turn.question) && question) {
+    history.push({ role: 'CHARACTER', text: question });
+    lastQuestion = question;
+  }
+  for (const turn of state.turns) {
+    if (turn.question && turn.question !== lastQuestion) {
+      history.push({ role: 'CHARACTER', text: turn.question });
+      lastQuestion = turn.question;
+    }
+    history.push({ role: 'CHILD', text: turn.child }, { role: 'CHARACTER', text: turn.buddy });
+  }
+  if (state.question && state.question !== lastQuestion) history.push({ role: 'CHARACTER', text: state.question });
+  return history.slice(-12);
+}

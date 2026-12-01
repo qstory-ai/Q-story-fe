@@ -1,13 +1,15 @@
 import { Image, Pressable, Text, View } from 'react-native';
 
-import { Icon, storybookTheme } from '@/shared/ui';
+import { BrandLockup, Icon, storybookTheme } from '@/shared/ui';
 
 import type { OneStoryRuntime } from '../model';
 import type { UseDialogue } from '../model/use-dialogue';
 import { playbackControls } from '../lib/playback-controls';
+import { textScaleLabel, type ReaderTextScaleKey } from '../lib/reader-text-scale';
 import { styles } from './styles';
 
-const TOP_ICON_COLOR = storybookTheme.color.gold;
+// 반투명 버튼이 밝은 장면 위에 놓여도 읽히게 - readerControlBackground 위 Purple 200.
+const TOP_ICON_COLOR = storybookTheme.color.accentOnDark;
 // topControlButton은 시각적으로 38px로 촘촘하게 배치돼 있어(기존 gap 6~9px 유지),
 // 터치 영역만 WCAG 44px 권장치에 가깝게 넓힌다 - 인접 버튼과는 겹치지 않는 선에서.
 const TOP_CONTROL_HIT_SLOP = { top: 4, bottom: 4, left: 3, right: 3 };
@@ -15,17 +17,22 @@ const TOP_CONTROL_HIT_SLOP = { top: 4, bottom: 4, left: 3, right: 3 };
 /**
  * 넓은 화면: [로고+제목+회차] … [챕터][홈][채팅] [재생 컨트롤 4개] [N / M]
  * 휴대폰(isNarrow): [작은 로고 + "N화 · 제목" 한 줄] … [챕터][홈][채팅] [N / M]
- *   - 폰에선 폭이 모자라 재생 컨트롤을 PlaybackDock(하단)이 맡는다.
+ * 이야기 재생 중에는 OneStoryPage가 이 바 대신 PlayerChrome을 표시한다.
  */
 export function TopBar({
   runtime,
   dialogue,
   onOpenChapters,
+  textScaleKey,
+  onCycleTextScale,
 }: {
   runtime: OneStoryRuntime;
   dialogue: UseDialogue;
   /** 챕터 사이드바 토글 - 없으면(예: 스토리를 아직 안 시작해 챕터 개념이 없는 idle 화면) 버튼을 숨긴다. */
   onOpenChapters?: () => void;
+  /** 지금 글씨 크기와 다음 크기로 바꾸기(lib/reader-text-scale) - 이야기 중에만 버튼을 보인다. */
+  textScaleKey: ReaderTextScaleKey;
+  onCycleTextScale: () => void;
 }) {
   const {
     isWide,
@@ -59,31 +66,29 @@ export function TopBar({
         <View
           style={[
             styles.brandLogoFrame,
-            compactLockup && styles.brandLogoFrameNarrow,
+            compactLockup ? styles.brandLogoFrameNarrow : styles.brandWordmarkFrame,
             isParentReport && styles.reportBrandLogoFrame,
           ]}
         >
-          <Image
-            source={{ uri: '/brand/q-story-question-book-logo.svg' }}
-            resizeMode="contain"
-            style={[styles.brandLogo, compactLockup && styles.brandLogoNarrow]}
-            accessibilityLabel="Q-Story 로고"
-          />
+          {compactLockup ? (
+            <Image
+              source={{ uri: '/brand/qstory-mark.svg' }}
+              resizeMode="contain"
+              style={styles.brandLogoNarrow}
+              accessibilityLabel="Q-Story 로고"
+            />
+          ) : (
+            <BrandLockup size="mini" />
+          )}
         </View>
         {compactLockup ? (
-          // 폰에선 "Q-STORY" 워드마크를 빼고 회차 캡션 한 줄만 - 이 자리에서 실제로 필요한
+          // 폰에선 워드마크 대신 Q 마크만 두고 회차 캡션 한 줄만 - 이 자리에서 실제로 필요한
           // 정보는 "지금 몇 화, 무슨 장면인지"뿐이고 브랜드는 로고로 충분하다.
           <Text style={styles.storyTitleNarrow} numberOfLines={1}>
             {chapterCaption ?? parentReport.storyTitle}
           </Text>
         ) : (
           <View style={styles.brandTextLockup}>
-            <Text style={styles.brand}>
-              <Text style={styles.brandQ}>Q</Text>
-              <Text style={isParentReport && styles.reportTopText}>
-                -STORY
-              </Text>
-            </Text>
             <Text
               style={[
                 styles.storyTitle,
@@ -128,6 +133,19 @@ export function TopBar({
             {isWide && <Text style={styles.topControlText}>챕터</Text>}
           </Pressable>
         )}
+        {/* 글씨 크기 - 반 수업에서 선생님이 아이들 자리에 맞춰 바로 키울 수 있게 늘 같은 자리에 둔다. */}
+        {inStory && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`글씨 크기 ${textScaleLabel(textScaleKey)}, 눌러서 바꾸기`}
+            style={styles.topControlButton}
+            hitSlop={TOP_CONTROL_HIT_SLOP}
+            onPress={onCycleTextScale}
+          >
+            <Text style={styles.topTextScaleGlyph}>가</Text>
+            {isWide && <Text style={styles.topControlText}>글씨 {textScaleLabel(textScaleKey)}</Text>}
+          </Pressable>
+        )}
         {inStory && !dialogue.open && (
           <Pressable
             accessibilityRole="button"
@@ -146,7 +164,7 @@ export function TopBar({
             )}
           </Pressable>
         )}
-        {/* 재생 컨트롤 - 폰에선 PlaybackDock이 같은 네 버튼을 하단에 라벨과 함께 그린다. */}
+        {/* 넓은 화면용 상단 재생 컨트롤. */}
         {!isNarrow && showPlaybackControls && (
           <View style={styles.topPlaybackControls}>
             {playbackControls(runtime).map((control) => {
@@ -163,7 +181,12 @@ export function TopBar({
                   key={control.key}
                   accessibilityRole="button"
                   accessibilityLabel={control.accessibilityLabel}
-                  style={[styles.topControlButton, control.primary && styles.topControlButtonPrimary]}
+                  style={[
+                    styles.topControlButton,
+                    control.primary && styles.topControlButtonPrimary,
+                    // "다음 장면"은 한 화를 통째로 넘기니 다른 버튼과 떼어 둬 잘못 누르지 않게 한다.
+                    control.key === 'next' && styles.topControlButtonApart,
+                  ]}
                   hitSlop={TOP_CONTROL_HIT_SLOP}
                   onPress={control.onPress}
                 >

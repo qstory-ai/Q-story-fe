@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, Card, ErrorState, FilterChip, LoadingState, SearchField, StoryCard, storybookTheme } from '@/shared/ui';
+import { ActionButton, AppNavShell, Card, ErrorState, FILTER_CHIP_ROW_GAP, FilterChip, LoadingState, PillTabs, SearchField, type PillTabOption, storybookTheme, StoryCard } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
-import { dashboardNavItems, useAuth, type AuthState } from '@/entities/auth';
+import { dashboardNavItems, useAuth, useRoleGuard, type AuthState } from '@/entities/auth';
 import { listStories, unlockStateFor, type StoryCatalogEntry } from '@/entities/story';
 import { storyDestination } from '@/features/story-library';
 import { useBookmarks } from '@/entities/bookmark';
@@ -14,10 +14,10 @@ type Tab = 'all' | 'saved' | 'recent';
 type CatalogLoad = { status: 'loading' } | { status: 'ready'; stories: StoryCatalogEntry[] } | { status: 'error'; message: string };
 type CompletionsLoad = { status: 'loading' } | { status: 'ready'; completions: StoryCompletionSummary[] } | { status: 'error' };
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'all', label: '전체 작품' },
-  { key: 'saved', label: '저장한 작품' },
-  { key: 'recent', label: '최근 본 작품' },
+const TABS: ReadonlyArray<PillTabOption<Tab>> = [
+  { value: 'all', label: '전체 작품' },
+  { value: 'saved', label: '저장한 작품' },
+  { value: 'recent', label: '최근 본 작품' },
 ];
 
 /**
@@ -42,12 +42,7 @@ export function TutorLibraryPage() {
   const [category, setCategory] = useState<string | null>(null);
   const [catalogReload, setCatalogReload] = useState(0);
 
-  useEffect(() => {
-    if (state.status === 'loading') return;
-    if (state.status !== 'authenticated' || state.user.role !== 'TUTOR') {
-      navigate('/', { replace: true });
-    }
-  }, [state, navigate]);
+  useRoleGuard(navigate, ['TUTOR']);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,7 +120,7 @@ export function TutorLibraryPage() {
   if (state.status !== 'authenticated') return null;
 
   return (
-    <AppNavShell items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/tutor')}>
+    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/tutor')}>
       <View style={styles.content}>
         <Text style={styles.title} accessibilityRole="header">서재</Text>
         <Text style={styles.subtitle}>다음 수업에 쓸 이야기를 미리 살펴보고 저장해 두세요.</Text>
@@ -151,19 +146,14 @@ export function TutorLibraryPage() {
           </View>
         ) : null}
 
-        <View style={styles.tabRow} accessibilityRole="tablist">
-          {TABS.map((entry) => (
-            <FilterChip
-              key={entry.key}
-              accessibilityRole="tab"
-              tone="filled"
-              label={entry.label}
-              selected={entry.key === tab}
-              onPress={() => setTab(entry.key)}
-              count={tabCounts[entry.key]}
-            />
-          ))}
-        </View>
+        <PillTabs
+          accessibilityLabel="서재 보기"
+          value={tab}
+          onChange={setTab}
+          options={TABS.map((entry) => ({ ...entry, count: tabCounts[entry.value] }))}
+          // 탭을 바꾸면 목록을 다시 그리므로 화살표는 포커스만, Enter/Space로 선택.
+          activation="manual"
+        />
 
         {catalog.status === 'loading' ? (
           <LoadingState label="이야기를 불러오는 중이에요…" />
@@ -315,9 +305,10 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     width: '100%',
-    maxWidth: storybookTheme.layout.wideMaxWidth,
+    // 보호자 서재(LibraryPage)와 같은 폭.
+    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
     alignSelf: 'center',
-    gap: 14,
+    gap: 16,
     paddingHorizontal: storybookTheme.spacing.ml,
     paddingTop: storybookTheme.spacing.lg,
     paddingBottom: storybookTheme.spacing.xl,
@@ -331,8 +322,7 @@ const styles = StyleSheet.create({
     fontSize: storybookTheme.type.sm,
     color: storybookTheme.color.onContentMuted,
   },
-  categoryRow: { flexDirection: 'row', gap: storybookTheme.spacing.xs, flexWrap: 'wrap' },
-  tabRow: { flexDirection: 'row', gap: storybookTheme.spacing.sm, flexWrap: 'wrap' },
+  categoryRow: { flexDirection: 'row', gap: storybookTheme.spacing.xs, rowGap: FILTER_CHIP_ROW_GAP, flexWrap: 'wrap' }, // 칩이 여러 줄로 감길 때 터치 영역(44)이 겹치지 않게
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cardSlot: { padding: storybookTheme.spacing.sm },
   stubBody: {

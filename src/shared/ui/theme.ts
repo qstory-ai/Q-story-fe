@@ -1,84 +1,142 @@
+import { primitives as p } from './design-tokens';
+import { alpha, overlay, radius as r, rawExtensions, semanticColors, shadow, space } from './tokens';
+
+const L = semanticColors.light;
+const D = semanticColors.dark;
+/** 리더 어두운 바탕·전역 그림자 색(Figma 변수 아님 - rawExtensions). */
+const INK = rawExtensions.ink;
+
 /**
- * Q-Story 앱 전역 디자인 토큰. 콘솔 세계(대시보드·인증·마이페이지)는 라이트 배경 + 네이비
- * primary, 리더(one-story)·랜딩·우측 사이드바는 다크 배경 + 골드 강조 + 크림 카드를 쓴다.
+ * Q-Story 앱 전역 의미(semantic) 토큰. 값은 디자인 시스템 primitive(design-tokens.ts, Figma 변수)를 참조한다 -
+ * 대응표는 qstory/docs/planning/디자인-시스템.md 6장(2026-10-15 CTO 결정). 콘솔 세계(대시보드·인증·마이페이지)는
+ * Neutral 50 바탕 + Purple 500 primary, 리더(one-story)·랜딩·사이드바는 어두운 바탕 + Purple 400 강조 + ivory 카드.
+ * 골드는 쓰지 않는다(보라 하나로 통일) - 예전 gold 토큰 이름은 그대로 두고 값만 Purple로 바꿨다.
+ *
+ * 2026-10 토큰 3계층 재구성 이후: 이 객체의 이름들은 `tokens.ts` Semantic(L = Light, D = Dark)의 **별칭**이다.
+ * 새 코드는 `semanticColors`·`space`·`radius`·`shadow()`·`textStyles`를 직접 쓰고, 여기 이름은 화면을 옮기면서 줄인다.
+ * 아직 Semantic에 대응이 없는 값(리더 전용 톤, 반투명 막 등)은 primitive를 그대로 둔다.
  */
 export const storybookTheme = {
   color: {
     // 메인 컨텐츠 배경은 라이트. 다크 계열 토큰(onDark 등)은 다크로 남는 사이드바/리더용.
-    background: '#F7F8FA',
+    background: L.bg.secondary,
     // ── 라이트 컨텐츠 팔레트 ────────────────────────────────────────────
     /** 메인 컨텐츠 영역의 카드/시트. 순백. */
-    contentSurface: '#FFFFFF',
+    contentSurface: L.bg.primary,
     /** contentSurface의 경계 - 흰 배경 위에 살짝 뜨는 hairline. */
-    contentSurfaceBorder: 'rgba(15, 23, 42, 0.08)',
+    contentSurfaceBorder: L.border.secondary,
     /** 컨텐츠 위 서브 패널 - 흰 카드 안의 sub-section이나 리스트 아이템 배경. */
-    contentPanel: 'rgba(15, 23, 42, 0.03)',
-    contentPanelBorder: 'rgba(15, 23, 42, 0.08)',
-    /** 컨텐츠 위 텍스트 - 네이비 계열. onCard*와 별개로 페이지 배경 직접 위의 텍스트에 씀. */
-    onContent: '#1E293B',
-    onContentMuted: 'rgba(30, 41, 59, 0.68)',
-    onContentSubtle: 'rgba(30, 41, 59, 0.5)',
+    /** Neutral 50 - 위에 얹는 흐린 글자(onContentMuted, Neutral 600)가 4.75:1이 되게 한다(Neutral 100이면 4.45). */
+    contentPanel: L.bg.secondary,
+    contentPanelBorder: L.border.secondary,
+    /** 컨텐츠 위 텍스트. onCard*와 별개로 페이지 배경 직접 위의 텍스트에 씀. */
+    onContent: L.text.primary,
+    onContentMuted: L.text.tertiary,
     // ── 사이드바 전용(다크 유지) ────────────────────────────────────────────
-    /** AppNavShell wide 사이드바 - 가비아 네이비 그대로 차용. */
-    sidebarBackground: '#242D38',
+    /** AppNavShell wide 사이드바. */
+    sidebarBackground: D.bg.secondary,
     sidebarBorder: 'rgba(255, 255, 255, 0.08)',
     sidebarActive: 'rgba(255, 255, 255, 0.10)',
     // ── 서피스 토큰 ──────────────────────────────────────────────────────
     /** 콘솔 세계(대시보드·인증·마이페이지)의 카드 - contentSurface와 같은 순백 + hairline. */
-    surfaceCard: '#FFFFFF',
-    surfaceCardBorder: 'rgba(15, 23, 42, 0.08)',
+    surfaceCard: L.bg.primary,
+    surfaceCardBorder: L.border.secondary,
     /** 리더(one-story)·랜딩 전용 - 다크 배경 위에 앉는 따뜻한 크림 카드. 콘솔 페이지에서는 쓰지 않는다. */
-    storybookCard: 'rgba(255, 252, 245, 0.96)',
-    gold: '#F6C64D',
-    /** 앱 전역 CTA/링크/키 컬러의 밑바탕(네이비). */
-    primary: '#1E293B',
-    onDark: '#FFFFFF',
+    storybookCard: alpha(p.base.ivory, 0.96),
+    /**
+     * 강조 채움·마커(캘린더 오늘, 사이드바 활성 아이콘, 진행 막대 등). 이름은 예전 골드에서 왔고 값은 Purple 400 -
+     * 흰 바탕 3.4:1이라 글자색으로는 goldText를 쓴다.
+     */
+    gold: L.bg.indicator,
+    /**
+     * 강조 "채움 위 글자" 짝 - 예전 골드 채움 버튼·탭·번호 원 자리. 채움 Purple 500 + 흰 글자 5.46:1.
+     * 글자·아이콘이 없는 채움(진행 막대·점·라디오 점)은 gold(Purple 400)를 쓴다.
+     */
+    accentFill: L.bg.interactive.primary.default,
+    accentFillHover: L.bg.interactive.primary.hover,
+    onAccentFill: L.text.interactive.inverse,
+    /** accentFill 위에 얹는 점·마커(캘린더 선택일의 일정 점 등). */
+    markerOnAccentFill: p.base.white,
+    /**
+     * 어두운 바탕(리더 캡션·사이드바·장면 위 반투명 패널) 위 강조 글자 - Purple 200. 리더 어두운 패널 #2D1935 위 10.1:1,
+     * Purple 900 위 8.57:1.
+     */
+    accentOnDark: D.text.interactive.primary.default,
+    /** 리더 상단 강조 버튼의 어두운 반투명 바탕. */
+    readerControlBackground: alpha(p.purple[900], 0.86),
+    /** 강조색을 옅게 깐 바탕(배지·도크 버튼·알림 아이콘 바탕) - 예전 골드 16% 자리. */
+    accentSoft: alpha(p.purple[400], 0.16),
+    /** accentSoft보다 진한 강조 바탕(눌러야 할 버튼 강조). */
+    accentSoftStrong: alpha(p.purple[400], 0.28),
+    /** 강조 바탕의 테두리. */
+    accentSoftBorder: alpha(p.purple[400], 0.5),
+    /** 리더·리포트 카드의 옅은 보라 테두리. */
+    accentBorderLight: p.purple[200],
+    /** 앱 전역 CTA/링크/키 컬러의 밑바탕 - 흰 글자 5.46:1. */
+    primary: L.bg.interactive.primary.default,
+    onDark: D.text.primary,
     onDarkMuted: 'rgba(255, 255, 255, 0.72)',
     // 카드 위 텍스트 3단 - onContent*와 같은 hue. muted는 흰 카드 기준 4.8:1(AA).
-    onCardTitle: '#1E293B',
-    onCardBody: '#475569',
-    onCardMuted: '#64748B',
+    onCardTitle: L.text.primary,
+    onCardBody: L.text.secondary,
+    onCardMuted: L.text.tertiary,
     /** 라이트 카드 위 은은한 배지 배경. */
-    pillBackground: 'rgba(30, 41, 59, 0.06)',
-    pillBorder: 'rgba(30, 41, 59, 0.14)',
+    pillBackground: L.bg.tertiary,
+    pillBorder: L.border.secondary,
     /** 스토리북 테마 페이지(landing/detail/story-card)의 모든 카드가 공유하는 shadowColor. */
-    shadow: '#12091F',
-    /** 이야기에 아직 커버 아트가 없을 때의 커버 이미지 자리표시자 배경 - 네이비 딥. */
-    coverFallback: '#243447',
+    shadow: INK,
+    /** 삽화 위 글자·배지를 받치는 어두운 막(그림자 색 기반). */
+    imageScrim: alpha(INK, 0.6),
+    imageScrimStrong: alpha(INK, 0.72),
+    /** 어두운 바탕 위 반투명 흰 막(배지 바탕·hairline). */
+    onDarkOverlay: 'rgba(255, 255, 255, 0.16)',
+    onDarkHairline: 'rgba(255, 255, 255, 0.1)',
+    /** 리더 대화 패널 바탕(삽화 위 90%). */
+    readerPanelBackground: alpha(INK, 0.9),
+    /** 삽화 위에 아주 옅게 까는 막. */
+    imageShade: alpha(INK, 0.12),
+    /** 삽화 위 글자 그림자. */
+    textShadow: alpha(INK, 0.6),
+    /** 녹음·재생 중 점·음량 막대 채움 - Pink 500. */
+    recording: D.bg.recording,
+    /** 삽화가 오기 전 자리 - Neutral 100. */
+    imagePlaceholder: L.bg.tertiary,
+    /** 이야기에 아직 커버 아트가 없을 때의 커버 이미지 자리표시자 배경. */
+    coverFallback: D.bg.secondary,
     /**
-     * 라이트 배경 위에 "글자"로 놓는 골드. 브랜드 골드(#F6C64D)는 흰 배경에서 1.6:1이라 글자로 못
-     * 쓴다 - 선택된 아이 이름, 워드마크의 Q, 강조 라벨처럼 골드 hue를 유지해야 하는 텍스트는 이
-     * 앰버(흰 배경 5.9:1)를 쓴다. 채움·마커(캘린더 오늘, 사이드바 활성 아이콘)는 계속 gold.
+     * 밝은 바탕 위 강조 글자(선택된 아이 이름, 강조 라벨, 눌리는 글자) - Purple 800, 흰 바탕 6.94:1. 이름은 예전 골드
+     * 글자 토큰에서 왔다. 채움·마커는 gold, 어두운 바탕 위 강조 글자는 accentOnDark.
      */
-    goldText: '#8A6300',
+    goldText: L.text.interactive.selected,
     /** 모달 뒤 배경 딤 처리. */
-    scrim: 'rgba(15, 8, 25, 0.72)',
+    scrim: overlay.backdrop,
     /** 모달 카드처럼 배경이 완전히 비쳐 보이면 안 되는 서피스용. 콘솔 세계에서는 순백. */
-    surfaceCardOpaque: '#FFFFFF',
+    surfaceCardOpaque: L.bg.primary,
     /** 입력창/체크박스 박스처럼 항상 순수한 흰색이어야 하는 서피스. */
-    surfaceWhite: '#FFFFFF',
+    surfaceWhite: L.bg.primary,
     /**
-     * 인증·온보딩·대시보드의 "라이트 셸" 계열. onLightHeading은 값이 primary와 같지만
-     * ("브랜드 버튼 채우기"가 아니라 "밝은 카드 위 제목") 의미가 달라 별도 토큰으로 둔다.
+     * 인증·온보딩·대시보드의 "라이트 셸" 계열 - Neutral 50 바탕, 제목 900 / 본문 700 / 흐린 글자 600 / 테두리 300.
      */
-    shellBackground: '#F7F8FA',
-    onLightHeading: '#1E293B',
-    onLightBody: '#475569',
-    onLightMuted: '#64748B',
-    lightCardBorder: 'rgba(15, 23, 42, 0.14)',
-    linkOnDark: '#DCD1FF',
-    /** 라이트 배경 위 링크 - 본문 네이비와 구분되는 한 단계 밝은 블루(흰 배경 7:1). 밑줄과 함께 쓴다. */
-    linkOnLight: '#2451B2',
-    /** 에러/위험 상태 - 흰 배경 기준 WCAG AA 4.5:1. */
-    error: '#C24A2E',
+    shellBackground: L.bg.secondary,
+    onLightHeading: L.text.primary,
+    onLightBody: L.text.secondary,
+    onLightMuted: L.text.tertiary,
+    lightCardBorder: L.border.secondary,
+    linkOnDark: D.text.link,
+    /** 라이트 배경 위 링크 - Purple 800(흰 바탕 6.94:1). 본문과 구분되게 밑줄과 함께 쓴다. */
+    linkOnLight: L.text.link,
+    /** 에러/위험 상태 - Pink 700, 흰 바탕 5.47:1. */
+    error: L.text.error,
+    /** 어두운 바탕(리더 대화 패널·캡션) 위 오류 글자 - Pink 500, 리더 어두운 패널 위 6.7:1. */
+    errorOnDark: D.text.error,
     /** 로고 프레임(brand-lockup, 리더 top-bar) 배경. */
-    brandFrameBackground: 'rgba(255, 249, 237, 0.96)',
+    brandFrameBackground: alpha(p.base.ivory, 0.96),
     /** 어두운 배경 위 반투명 패널의 테두리. */
     panelOnDarkBorder: 'rgba(255, 252, 245, 0.16)',
-    /** 폼 필드의 비활성 상태 - primary 네이비에서 파생시켜 pillBackground/pillBorder와 톤을 맞춘다. */
-    disabledBackground: 'rgba(30, 41, 59, 0.06)',
-    disabledBorder: 'rgba(30, 41, 59, 0.18)',
-    disabledText: '#8A94A6',
+    /** 비활성 버튼도 라벨은 읽혀야 한다(ActionButton) - Neutral 600 on Neutral 50 = 4.75:1. 테두리로 바탕과 구분한다. */
+    disabledBackground: L.bg.disabled,
+    disabledBorder: L.border.disabled,
+    disabledText: L.text.disabled,
     /**
      * 리더(one-story) 전용 톤 - 리더 여러 화면(제목/카드/그림자/본문 3단)에서 반복되는 값.
      * 리더의 크림 배경 위 대비를 위해 primary와 별도로 둔다.
@@ -89,9 +147,14 @@ export const storybookTheme = {
     readerBodyMuted: '#746987',   // 리포트 hero body/panel description 등 보조 본문
     readerShadow: '#2E1948',      // 리포트 카드/topBar 전용 그림자 (전역 shadow #12091F보다 밝음)
     readerCard: '#FFF7E9',        // 리포트 카드 배경 (surfaceCardOpaque #FFFCF5보다 따뜻한 크림)
-    /** 캘린더 주말 컬러 - 국내 캘린더 관행. 어두운 배경/크림 카드 양쪽에서 4.5:1 이상인 파스텔 톤. */
-    calendarSunday: '#FF9AA2',
-    calendarSaturday: '#9EC8FF',
+    /**
+     * 캘린더 주말 글자 - 국내 캘린더 관행. 흰 카드 위 일요일 Pink 700 5.47:1, 토요일 Skyblue 700 4.53:1(흰 바탕 전용 -
+     * Neutral 50 위는 4.3이라 캘린더는 흰 카드에 둔다). *Soft는 요일 칩 테두리.
+     */
+    calendarSunday: L.text.error,
+    calendarSaturday: L.text.info,
+    calendarSundaySoft: alpha(p.pink[500], 0.6),
+    calendarSaturdaySoft: alpha(p.skyblue[500], 0.6),
   },
   /**
    * 시맨틱 컬러 램프 - 카테고리별 default/secondary/hover/on-X 구조. danger는 error/status.warning과
@@ -99,53 +162,64 @@ export const storybookTheme = {
    */
   semantic: {
     brand: {
-      default: '#1E293B',
-      // primary보다 한 톤 어둡게.
-      hover: '#0F172A',
-      secondary: 'rgba(30, 41, 59, 0.08)',
-      onBrand: '#FFFFFF',
+      default: L.bg.interactive.primary.default,
+      /** hover·pressed - 흰 글자 6.94:1. */
+      hover: L.bg.interactive.primary.hover,
+      secondary: L.bg.brandSubtle,
+      onBrand: L.text.interactive.inverse,
     },
-    /** 골드 CTA 전용 계열 - brand(네이비)와 별개로 둔다. */
+    /** 강조 채움 CTA(ActionButton variant="gold") - color.accentFill 짝과 같은 값. */
     accent: {
-      default: '#F6C64D',
-      hover: '#E8B93D',
-      onAccent: '#1E293B',
+      default: L.bg.interactive.primary.default,
+      hover: L.bg.interactive.primary.hover,
+      onAccent: L.text.interactive.inverse,
     },
+    /** 성공 - Figma Green(50 바탕 · 200 테두리 · 800 글자, 2026-10-15 2차 변수). */
     positive: {
-      default: '#2F9E62',
-      background: '#E6F6EC',
-      border: '#BFE6CC',
-      text: '#1F7A48',
+      /** 흰 글자를 얹는 채움(복사 완료 버튼 등) - successBold(흰 글자 5.53:1). */
+      default: L.bg.successBold,
+      background: L.bg.successSubtle,
+      border: L.border.successSubtle,
+      text: L.text.success,
     },
+    /** 오류·위험 - Figma Pink(50 바탕 · 200 테두리 · 700 글자). 글자 Pink 700은 Pink 50 위 5.02:1. */
     danger: {
-      default: '#C24A2E',
-      background: '#FBEAE3',
-      border: '#F0C3AE',
-      text: '#AC4A2A',
+      default: L.bg.error,
+      background: L.bg.errorSubtle,
+      border: L.border.errorSubtle,
+      text: L.text.error,
     },
   },
   /** 경고/정보 배너(StatusBanner 등) 한 벌. */
   status: {
+    /**
+     * Skyblue 계열. Skyblue 700 글자는 흰 바탕에서만 4.53:1이고 하늘색 바탕 위에서는 4.2:1대라, 이 바탕 위 글자는
+     * Neutral 700/900을 쓴다(text는 흰 바탕 위 정보 글자용).
+     */
     info: {
-      background: '#E8EEF7',
-      border: '#C7D3E6',
+      background: L.bg.infoSubtle,
+      border: L.border.infoSubtle,
+      rule: p.skyblue[500],
+      text: L.text.info,
     },
     warning: {
-      background: '#FBEAE3',
-      border: '#F0C3AE',
-      /** 배경 대비 WCAG AA 4.5:1. */
-      text: '#AC4A2A',
+      background: L.bg.errorSubtle,
+      border: L.border.errorSubtle,
+      /** 오류 분홍을 그대로 쓴다(41곳). Semantic warning(Yellow)으로 바꿀지는 화면별로 판단 - 3단계 제안. */
+      text: L.text.error,
     },
   },
   /** 라운드 토큰. `pill`은 "완전히 둥글게", `control`은 체크박스/라디오 박스 전용. */
   radius: {
-    card: 16,
+    card: r[16],
     pill: 999,
-    logoFrame: 12,
+    logoFrame: r[12],
+    /** 스케일(16·32) 밖 - 2단계 컴포넌트 정리 때 맞춘다. */
     modalCard: 20,
+    /** 스케일 밖 - 2단계에서 정리. */
     button: 14,
-    input: 12,
-    control: 4,
+    input: r[12],
+    control: r[4],
   },
   /** 화면에 겹쳐지는 것들의 쌓임 순서 - 실제로 쓰는 만큼만 둔다. */
   zIndex: {
@@ -196,35 +270,30 @@ export const storybookTheme = {
    */
   elevation: {
     low: {
-      shadowColor: '#12091F',
+      shadowColor: INK,
       shadowOpacity: 0.06,
       shadowRadius: 18,
       shadowOffset: { width: 0, height: 6 },
     },
     high: {
-      shadowColor: '#12091F',
+      shadowColor: INK,
       shadowOpacity: 0.1,
       shadowRadius: 30,
       shadowOffset: { width: 0, height: 14 },
     },
-    /** 모달 카드 - low/high보다 진하다. */
-    modal: {
-      shadowColor: '#12091F',
-      shadowOpacity: 0.22,
-      shadowRadius: 40,
-      shadowOffset: { width: 0, height: 18 },
-    },
+    /** 일반 모달 표면과 같은 elevation 5의 호환 별칭. */
+    modal: shadow(5),
   },
   /** 4px 배수 스페이싱 스케일. */
   spacing: {
-    xs: 4,
-    sm: 8,
-    ms: 12,
-    md: 16,
-    ml: 20,
-    lg: 24,
-    xl: 32,
-    xxl: 40,
+    xs: space[4],
+    sm: space[8],
+    ms: space[12],
+    md: space[16],
+    ml: space[20],
+    lg: space[24],
+    xl: space[32],
+    xxl: space[40],
   },
   /**
    * 페이지 콘텐츠 폭. `contentMaxWidth`는 로그인/가입처럼 순수 단일 컬럼 입력 폼 전용이고,
@@ -239,7 +308,11 @@ export const storybookTheme = {
     dashboardCardWideMaxWidth: 760,
     /** 학생/일정 리스트처럼 폼보다 넓고 대시보드보다 좁은 중간 밀도 페이지. */
     narrowMaxWidth: 560,
-    /** 튜터 홈처럼 밀도가 높지만 라이브러리 그리드만큼 넓을 필요는 없는 페이지. */
-    tabletMaxWidth: 720,
+    /**
+     * 튜터 홈·수업·리포트처럼 밀도가 높지만 라이브러리 그리드만큼 넓을 필요는 없는 선생님 화면.
+     * 1280 가로 태블릿에서 사이드바(220)를 빼고도 720이면 가운데 좁은 기둥만 남아 960으로 넓혔다 -
+     * 더 좁은 화면에서는 어차피 본문 폭을 다 쓴다.
+     */
+    tabletMaxWidth: 960,
   },
 } as const;

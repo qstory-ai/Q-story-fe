@@ -1,11 +1,34 @@
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+/* 디자인 토큰(Raw → Semantic). 이 파일은 Semantic --color-* 만 쓴다(Raw --purple-500 등 직접 사용 금지 - css-tokens.test.ts). */
+@import '../shared/ui/design-tokens.css';
+
+/* 아이 화면 글꼴(나눔스퀘어라운드, OFL). CSP가 font-src 'self'라 파일을 같이 싣는다. */
+@font-face {
+  font-family: 'NanumSquareRound';
+  src: url('./fonts/NanumSquareRoundR.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'NanumSquareRound';
+  src: url('./fonts/NanumSquareRoundB.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'NanumSquareRound';
+  src: url('./fonts/NanumSquareRoundEB.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
 
 :root {
   --font-display:
     'Pretendard Variable', Pretendard, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji,
     Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
-  --focus-ring: #1E293B;
-  --focus-ring-offset: #F7F8FA;
+  --font-kid: 'NanumSquareRound', var(--font-display);
+  --focus-ring: var(--color-border-focus);
+  --focus-ring-offset: var(--color-bg-secondary);
 }
 
 html,
@@ -41,12 +64,18 @@ body,
   font-family: var(--font-display) !important;
 }
 
+/* 아이 화면 범위(shared/ui/kid 의 KidScope가 data-kid를 붙인다). 선택자가 위 규칙보다 구체적이라 이긴다. */
+[data-kid],
+[data-kid] * {
+  font-family: var(--font-kid) !important;
+}
+
 body {
   overflow-x: hidden;
   font-family: var(--font-display);
   /* 페이지 최외곽 배경(라이트). 개별 페이지가 자기 wrapper에 다른 색을 칠하면 그게 덮인다. */
-  background-color: #F7F8FA;
-  color: #1E293B;
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-primary);
   /* 짧은-중간 길이 텍스트에서 마지막 줄에 단어 하나만 남는 orphan을 방지 -
      문단 전체 wrapping을 조정. 긴 텍스트(10줄+)에는 조용히 무시되므로 전역 안전. */
   text-wrap: pretty;
@@ -57,16 +86,17 @@ body {
 }
 
 ::selection {
-  background: #F6C64D;
-  color: #1E293B;
+  background: var(--color-bg-selection);
+  color: var(--color-text-primary);
 }
 
+/* 공통 입력(TextField·Textarea·SearchField)은 data-field-ring을 달고 자기 포커스 링(tokens focusRing)을 그린다 - 이중 링 방지. */
 :where(
   a,
   button,
-  input,
+  input:not([data-field-ring]),
   select,
-  textarea,
+  textarea:not([data-field-ring]),
   [role='button'],
   [role='link'],
   [role='menuitem'],

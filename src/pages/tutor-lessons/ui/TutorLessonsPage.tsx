@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, EmptyState, ErrorState, FilterChip, Icon, LoadingState, Pill, storybookTheme } from '@/shared/ui';
+import { ActionButton, AppNavShell, FILTER_CHIP_ROW_GAP, FilterChip, Icon, Pill, LoadingState, EmptyState, ErrorState, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
-import { TUTOR_PATHS, dashboardNavItems, useAuth } from '@/entities/auth';
+import { TUTOR_PATHS, dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
 import { listLessons, type Lesson, type LessonStatus } from '@/entities/lesson';
 import { LessonFormModal } from '@/features/lesson-form';
 
@@ -18,7 +18,7 @@ const TABS: { key: Tab; label: string }[] = [
 
 type LoadState =
   | { status: 'loading' }
-  | { status: 'ready'; lessons: Lesson[] }
+  | { status: 'ready'; lessons: Lesson[]; tab: Tab; reloadKey: number }
   | { status: 'error'; message: string };
 
 /**
@@ -36,12 +36,7 @@ export function TutorLessonsPage() {
   const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  useEffect(() => {
-    if (state.status === 'loading') return;
-    if (state.status !== 'authenticated' || state.user.role !== 'TUTOR') {
-      navigate('/', { replace: true });
-    }
-  }, [state, navigate]);
+  useRoleGuard(navigate, ['TUTOR']);
 
   const token = state.status === 'authenticated' ? state.token : null;
 
@@ -51,7 +46,7 @@ export function TutorLessonsPage() {
     // 이전 데이터는 그대로 두고 응답 도착 시 갈아 낀다(setState-in-effect 규칙 회피).
     listLessons(token, { status: tab as LessonStatus })
       .then((lessons) => {
-        if (!cancelled) setLoad({ status: 'ready', lessons });
+        if (!cancelled) setLoad({ status: 'ready', lessons, tab, reloadKey });
       })
       .catch((failure: unknown) => {
         if (cancelled) return;
@@ -64,11 +59,15 @@ export function TutorLessonsPage() {
   }, [token, tab, reloadKey]);
 
   const refresh = useCallback(() => setReloadKey((n) => n + 1), []);
+  // 탭을 바꾼 직후에는 앞 탭 목록이 남아 있다 - 다른 탭의 수업이 잠깐 보이지 않게 새 응답이 올 때까지 불러오는 중으로 둔다.
+  // 새로 만든 뒤 다시 불러올 때(reloadKey)는 지금 목록을 둔 채 아래에 작게 알린다.
+  const staleTab = load.status === 'ready' && load.tab !== tab;
+  const refreshing = load.status === 'ready' && !staleTab && load.reloadKey !== reloadKey;
 
   if (state.status !== 'authenticated') return null;
 
   return (
-    <AppNavShell items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/tutor')}>
+    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/tutor')}>
       <View style={styles.content}>
         <View style={styles.headerRow}>
           <Text style={styles.title} accessibilityRole="header">수업</Text>
@@ -88,13 +87,14 @@ export function TutorLessonsPage() {
           ))}
         </View>
 
-        {load.status === 'loading' ? (
+        {refreshing && <Text style={styles.refreshing}>목록을 새로 불러오는 중이에요…</Text>}
+        {load.status === 'loading' || staleTab ? (
           <LoadingState label="수업을 불러오는 중이에요…" />
         ) : load.status === 'error' ? (
           <ErrorState message={load.message} onRetry={refresh} />
-        ) : load.lessons.length === 0 ? (
+        ) : load.status === 'ready' && load.lessons.length === 0 && !refreshing ? (
           <EmptyForTab tab={tab} onNewLesson={() => setFormOpen(true)} />
-        ) : (
+        ) : load.status === 'ready' ? (
           <View style={styles.list}>
             {load.lessons.map((lesson) => (
               <LessonRow
@@ -105,7 +105,7 @@ export function TutorLessonsPage() {
               />
             ))}
           </View>
-        )}
+        ) : null}
       </View>
 
       {/* key로 open/closed(+ 편집 대상)를 걸어 열 때마다 폼을 초기값으로 remount한다. */}
@@ -206,13 +206,15 @@ function formatShortTime(iso: string) {
   return SHORT_TIME_FORMAT.format(new Date(iso));
 }
 
+const L = semanticColors.light;
+
 const styles = StyleSheet.create({
   content: {
     flex: 1,
     width: '100%',
-    maxWidth: storybookTheme.layout.tabletMaxWidth,
+    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
     alignSelf: 'center',
-    gap: storybookTheme.spacing.md,
+    gap: 16,
     paddingHorizontal: storybookTheme.spacing.ml,
     paddingTop: storybookTheme.spacing.lg,
     paddingBottom: storybookTheme.spacing.xl,
@@ -229,15 +231,18 @@ const styles = StyleSheet.create({
     fontWeight: storybookTheme.type.weight.black,
     color: storybookTheme.color.onContent,
   },
-  tabRow: { flexDirection: 'row', gap: storybookTheme.spacing.sm, flexWrap: 'wrap' },
+  refreshing: { color: storybookTheme.color.onLightMuted, fontSize: storybookTheme.type.xs },
+  tabRow: { flexDirection: 'row', gap: storybookTheme.spacing.sm, rowGap: FILTER_CHIP_ROW_GAP, flexWrap: 'wrap' }, // 칩이 여러 줄로 감길 때 터치 영역(44)이 겹치지 않게
   list: { gap: 8 },
   row: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    backgroundColor: storybookTheme.color.contentPanel,
-    borderRadius: storybookTheme.radius.card,
+    // 보호자 화면 흰 행(HomeListRow)과 같은 카드 - 편집 버튼을 형제로 둬야 해서 직접 그린다.
+    backgroundColor: L.bg.primary,
+    borderRadius: radius[16],
     borderWidth: 1,
-    borderColor: storybookTheme.color.contentPanelBorder,
+    borderColor: L.border.secondary,
+    ...shadow(1),
   },
   rowWithEdit: { paddingRight: 4 },
   rowAction: {
@@ -245,27 +250,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
   rowPressed: { opacity: 0.9 },
   rowEditButton: {
     alignSelf: 'center',
     padding: 10,
-    borderRadius: storybookTheme.radius.card,
+    borderRadius: radius[12],
   },
-  rowEditButtonPressed: { backgroundColor: storybookTheme.color.contentPanelBorder },
+  rowEditButtonPressed: { backgroundColor: L.bg.secondary },
   // "12월 25일"까지 한 줄에 들어가는 폭 - 60일 땐 두 자리 일자에서 "10월 / 8일"로 줄이 갈렸다.
   rowLead: {
     width: 76,
     gap: 2,
     paddingRight: 8,
     borderRightWidth: 1,
-    borderRightColor: storybookTheme.color.contentPanelBorder,
+    borderRightColor: L.border.secondary,
   },
   rowLeadDay: {
     fontSize: storybookTheme.type.sm,
     fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.primary,
+    color: storybookTheme.color.goldText,
   },
   rowLeadTime: {
     fontSize: storybookTheme.type.xxs,
@@ -273,7 +279,7 @@ const styles = StyleSheet.create({
   },
   rowBody: { flex: 1, gap: 4 },
   rowTitle: {
-    fontSize: storybookTheme.type.md,
+    fontSize: storybookTheme.type.sm,
     fontWeight: storybookTheme.type.weight.bold,
     color: storybookTheme.color.onContent,
   },

@@ -31,6 +31,14 @@ export function libraryPathFor(user: UserSummary): string {
   return homePathFor(user);
 }
 
+/**
+ * 아이용 화면의 "서재로" 목적지. 활동 화면은 부모·선생님 모두에서 열리므로,
+ * 하드코딩한 /library 대신 로그인한 역할의 서재로 돌려보낸다.
+ */
+export function libraryPathForAuth(state: AuthState): string {
+  return state.status === 'authenticated' ? libraryPathFor(state.user) : '/library';
+}
+
 export function subscriptionPathFor(user: UserSummary): string {
   return user.role === 'DIRECTOR' ? '/organization/subscription' : '/mypage/subscription';
 }

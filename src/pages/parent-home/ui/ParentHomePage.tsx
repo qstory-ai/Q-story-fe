@@ -1,23 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { BrandLockup, AppNavShell, Card, EmptyState, Icon, LoadingState, Pill, StoryCard, storybookTheme } from '@/shared/ui';
+import { AppNavShell, BrandLockup, Card, EmptyState, Icon, LoadingState, Pill, storybookTheme, StoryCard } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
-import { relativeDayLabel, withParticle } from '@/shared/lib';
+import { formatMonthDay, primeResponseAudio, relativeDayLabel, withParticle } from '@/shared/lib';
 import { NotificationBell } from '@/features/notification-center';
-import { dashboardNavItems, useAuth } from '@/entities/auth';
+import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
 import { listStories, unlockStateFor, type StoryCatalogEntry } from '@/entities/story';
 import { resumeStart, startStoryFromHome, storyDestination, storyPlayPath, type StartDecision } from '@/features/story-library';
-import { HomeSection } from '@/features/home-section';
+import { HomeGreetingCard, HomeHeroCard, HomeListRow, HomeSection, timeOfDayGreeting } from '@/features/home-section';
 import { ChildPickerModal, ChildSelector } from '@/features/child-selector';
-import { primeResponseAudio } from '@/features/route-question';
 import { AGE_BAND_CATEGORY_HINTS, AGE_BAND_LABELS, useChildren, type AgeBand } from '@/entities/child';
 import { hasKoreanBatchim } from '@/entities/narration';
 import { loadLocalStoryProgress, progressForSelectedChild, type LocalStoryProgress } from '@/entities/analytics';
 import { EXITED_BADGE_LABEL, isExitedSession, listStoryCompletions, type StoryCompletionSummary } from '@/entities/story-completion';
 import { listParentTutorReports, tutorReportSource, type TutorReportSummary } from '@/entities/tutor';
-import { formatReportDuration } from '@/pages/one-story';
+import { formatReportDuration } from '@/widgets/session-report';
 
 /**
  * 부모 홈("/parent") - IA "[1] 홈"의 아이 중심 큐레이션 화면:
@@ -39,9 +38,7 @@ export function ParentHomePage() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { state } = useAuth();
-  const { width } = useWindowDimensions();
-  const isWide = width >= 640;
-  const { children, selectedChild } = useChildren();
+  const { children, selectedChild, load: childrenLoad } = useChildren();
   // 아이가 없거나(등록) 누구의 진행인지 모를 때(이어서 읽기) 띄우는 아이 선택 - 고르면 그 아이로 재생한다.
   const [picker, setPicker] = useState<{ storyId: string; resume: boolean } | null>(null);
 
@@ -63,12 +60,7 @@ export function ParentHomePage() {
   const completionsDone = completionsResponseKey === completionsRequestKey;
   const activityLoading = !completionsDone || !reportsDone;
 
-  useEffect(() => {
-    if (state.status === 'loading') return;
-    if (state.status !== 'authenticated' || state.user.role !== 'PARENT') {
-      navigate('/', { replace: true });
-    }
-  }, [state, navigate]);
+  useRoleGuard(navigate, ['PARENT']);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,8 +83,10 @@ export function ParentHomePage() {
   const selectedChildId = selectedChild?.id ?? null;
   const selectedAgeBand = selectedChild?.ageBand ?? null;
 
+  // 아이 목록이 오기 전에는 보내지 않는다 - 'all'로 한 번 받고 아이가 정해지면 또 받는 중복을 없앤다.
+  const childrenLoading = childrenLoad.status === 'loading';
   useEffect(() => {
-    if (!token) return;
+    if (!token || childrenLoading) return;
     let cancelled = false;
     // 선택된 아이가 있으면 그 아이 완주만, 없으면(=아이 미등록) 전체 완주.
     const filters = selectedChildId ? { childId: selectedChildId } : undefined;
@@ -111,7 +105,7 @@ export function ParentHomePage() {
     return () => {
       cancelled = true;
     };
-  }, [token, selectedChildId]);
+  }, [token, childrenLoading, selectedChildId]);
 
   useEffect(() => {
     if (!token) return;
@@ -156,21 +150,19 @@ export function ParentHomePage() {
     : '이야기 시작하기';
 
   return (
-    <AppNavShell items={dashboardNavItems(state.user, navigate, pathname)}>
+    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)}>
       <View style={styles.scroll}>
         <TopBar token={state.token} />
 
         {/* 아이가 선택된 경우에만 인사말 카드 - 미선택 케이스는 아래 ChildSelector가 "아이를
             골라 주세요"로 이미 안내하므로 카드가 중복 문구가 된다. */}
         {selectedChild ? (
-          <Card variant="surface" padding="lg" style={[styles.greetingCard, isWide && styles.greetingCardWide]}>
-            <Text style={styles.title} accessibilityRole="header">
-              {/* "님과"(존칭) 대신 아이 이름에 받침 유무로 이/와를 붙이는 애칭 톤 - 다른 화면의
-                  아이 이름 개인화(child-address.ts)와 같은 방식. */}
-              {selectedChild.name}{hasKoreanBatchim(selectedChild.name) ? '이와' : '와'} 오늘의 이야기
-            </Text>
-            <Text style={styles.body}>{timeOfDayGreeting()}. {selectedChild.name}에게 딱 맞는 이야기를 골라 봤어요.</Text>
-          </Card>
+          <HomeGreetingCard
+            // "님과"(존칭) 대신 아이 이름에 받침 유무로 이/와를 붙이는 애칭 톤 - 다른 화면의
+            // 아이 이름 개인화(child-address.ts)와 같은 방식.
+            title={`${selectedChild.name}${hasKoreanBatchim(selectedChild.name) ? '이와' : '와'} 오늘의 이야기`}
+            body={`${timeOfDayGreeting()}. ${selectedChild.name}에게 딱 맞는 이야기를 골라 봤어요.`}
+          />
         ) : null}
 
         <View style={styles.section}>
@@ -283,7 +275,7 @@ const RECENT_REPORT_LIMIT = 3;
 function TopBar({ token }: { token: string }) {
   return (
     <View style={styles.topBar}>
-      <BrandLockup size="compact" tone="onLight" />
+      <BrandLockup size="compact" />
       <NotificationBell token={token} />
     </View>
   );
@@ -301,39 +293,20 @@ function HeroRecommendation({
   locked: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${story.title} ${ctaLabel}`}
+    <HomeHeroCard
+      title={story.title}
+      description={story.description}
+      ctaLabel={ctaLabel}
+      coverImageUrl={story.coverImageUrl}
       onPress={onPress}
-      style={({ pressed }) => [styles.hero, pressed && styles.pressed]}
-    >
-      <View style={styles.heroCoverFrame}>
-        {story.coverImageUrl ? (
-          <Image source={{ uri: story.coverImageUrl }} resizeMode="cover" style={styles.heroCover} />
-        ) : (
-          <View style={styles.heroCoverFallback}>
-            <Icon name="book" size={36} color={storybookTheme.color.onContentMuted} />
-          </View>
-        )}
-        {locked ? (
+      badge={
+        locked ? (
           <View style={styles.heroLockBadge}>
             <Icon name="lock" size={16} color={storybookTheme.color.onContent} />
           </View>
-        ) : null}
-      </View>
-      <View style={styles.heroBody}>
-        <Text style={styles.heroTitle} accessibilityRole="header" numberOfLines={2}>
-          {story.title}
-        </Text>
-        {story.description ? (
-          <Text style={styles.heroDescription} numberOfLines={3}>{story.description}</Text>
-        ) : null}
-        <View style={styles.heroCta}>
-          <Text style={styles.heroCtaLabel}>{ctaLabel}</Text>
-          <Icon name="chevronRight" size={16} color={storybookTheme.color.gold} />
-        </View>
-      </View>
-    </Pressable>
+        ) : null
+      }
+    />
   );
 }
 
@@ -372,31 +345,15 @@ function RecentActivityRow({
   entry: RecentActivityEntry;
   onPress: () => void;
 }) {
-  const iconName = entry.kind === 'completion' ? 'sparkles' : 'users';
   return (
-    <Pressable
-      accessibilityRole="link"
+    <HomeListRow
+      icon={entry.kind === 'completion' ? 'sparkles' : 'users'}
+      label={entry.label}
+      meta={entry.meta}
+      trailing={entry.kind === 'completion' && entry.exited ? <Pill label={EXITED_BADGE_LABEL} tone="onLight" /> : null}
       onPress={onPress}
-      style={({ pressed }) => [styles.recentRow, pressed && styles.pressed]}
-    >
-      <View style={styles.recentIcon}>
-        <Icon name={iconName} size={16} color={storybookTheme.color.gold} />
-      </View>
-      <View style={styles.recentText}>
-        <Text style={styles.recentLabel} numberOfLines={1}>{entry.label}</Text>
-        <Text style={styles.recentMeta} numberOfLines={1}>{entry.meta}</Text>
-      </View>
-      {entry.kind === 'completion' && entry.exited ? <Pill label={EXITED_BADGE_LABEL} tone="onLight" /> : null}
-      <Icon name="chevronRight" size={16} color={storybookTheme.color.onContentMuted} />
-    </Pressable>
+    />
   );
-}
-
-function timeOfDayGreeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return '좋은 아침이에요';
-  if (hour < 18) return '좋은 오후예요';
-  return '좋은 저녁이에요';
 }
 
 /**
@@ -442,7 +399,7 @@ function mergeRecentActivity(
       id: completion.id,
       kind: 'completion' as const,
       label: story?.title ?? completion.storyId,
-      meta: `${formatDate(completion.completedAt)} · ${formatReportDuration(completion.durationSeconds)}`,
+      meta: `${formatMonthDay(completion.completedAt)} · ${formatReportDuration(completion.durationSeconds)}`,
       iso: completion.completedAt,
       exited: isExitedSession(completion),
     };
@@ -451,16 +408,10 @@ function mergeRecentActivity(
     id: report.id,
     kind: 'tutor-report' as const,
     label: `${stories.find((s) => s.storyId === report.storyId)?.title ?? report.storyId} · ${tutorReportSource(report)}`,
-    meta: `${formatDate(report.completedAt)} · ${formatReportDuration(report.durationSeconds)}`,
+    meta: `${formatMonthDay(report.completedAt)} · ${formatReportDuration(report.durationSeconds)}`,
     iso: report.completedAt,
   }));
   return [...completionEntries, ...tutorEntries].sort((a, b) => (b.iso > a.iso ? 1 : -1));
-}
-
-const MONTH_DAY_FORMAT = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' });
-
-function formatDate(iso: string) {
-  return MONTH_DAY_FORMAT.format(new Date(iso));
 }
 
 const styles = StyleSheet.create({
@@ -481,42 +432,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  pressed: { opacity: 0.85 },
-  // Card 프리미티브(padding='lg'=spacing.lg)를 쓰되 인사 카드만 maxWidth/gap을 페이지 컨텍스트에
-  // 맞게 오버라이드한다. 넓은 화면에서는 dashboardCardWide(760)까지 늘어난다.
-  greetingCard: {
-    maxWidth: storybookTheme.layout.dashboardCardMaxWidth,
-    alignSelf: 'center',
-    gap: storybookTheme.spacing.xs,
-  },
-  greetingCardWide: {
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-  },
-  title: {
-    fontSize: storybookTheme.type.lg,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onCardTitle,
-  },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-    marginTop: 2,
-  },
   section: {
     width: '100%',
     maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
     alignSelf: 'center',
-  },
-  hero: {
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    borderRadius: storybookTheme.radius.card,
-    backgroundColor: storybookTheme.color.surfaceCard,
-    borderWidth: 1,
-    borderColor: storybookTheme.color.surfaceCardBorder,
-    overflow: 'hidden',
   },
   // 카탈로그 로딩 중 히어로 자리 placeholder.
   heroLoader: {
@@ -526,75 +445,13 @@ const styles = StyleSheet.create({
     minHeight: 96,
     justifyContent: 'center',
   },
-  heroCoverFrame: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    backgroundColor: storybookTheme.color.coverFallback,
-  },
-  heroCover: { width: '100%', height: '100%' },
-  heroCoverFallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   heroLockBadge: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
     width: 32,
     height: 32,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(18, 10, 30, 0.6)',
-  },
-  heroBody: { padding: 22, gap: 6 },
-  heroTitle: {
-    fontSize: storybookTheme.type.xl,
-    lineHeight: storybookTheme.type.xl * storybookTheme.lineHeight.tight,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onCardTitle,
-  },
-  heroDescription: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
-  heroCta: {
-    marginTop: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  heroCtaLabel: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.goldText,
-  },
-  recentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: storybookTheme.color.contentPanel,
-    borderRadius: storybookTheme.radius.card,
-    borderWidth: 1,
-    borderColor: storybookTheme.color.contentPanelBorder,
-  },
-  recentIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 204, 102, 0.12)',
-  },
-  recentText: { flex: 1, gap: 2 },
-  recentLabel: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContent,
-  },
-  recentMeta: {
-    fontSize: storybookTheme.type.xs,
-    color: storybookTheme.color.onContentMuted,
+    backgroundColor: storybookTheme.color.imageScrim,
   },
   errorText: {
     fontSize: storybookTheme.type.sm,

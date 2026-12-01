@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Modal, TextField, storybookTheme } from '@/shared/ui';
+import { Modal, TextField, radius, semanticColors, storybookTheme } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { ageYearsFromBirthYear, trackBetaEvent } from '@/entities/analytics';
 import {
@@ -196,9 +196,9 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: storybookTheme.radius.card,
+    borderRadius: radius[16],
     borderWidth: 1,
-    borderColor: storybookTheme.color.surfaceCardBorder,
+    borderColor: semanticColors.light.border.secondary,
     backgroundColor: 'transparent',
   },
   cancelLabel: {
@@ -211,12 +211,12 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: storybookTheme.radius.card,
+    borderRadius: radius[16],
     backgroundColor: storybookTheme.color.primary,
   },
   submitButtonDisabled: { backgroundColor: storybookTheme.color.disabledBackground },
   submitLabelDisabled: { color: storybookTheme.color.disabledText },
-  // 버튼 배경이 primary(#1E293B)라 흰 글자 - onContent도 #1E293B여서 활성화되면 글자가 사라졌다.
+  // 버튼 배경이 primary라 흰 글자 - onContent(진한 글자)여서 활성화되면 글자가 사라졌다.
   submitLabel: {
     fontSize: storybookTheme.type.sm,
     fontWeight: storybookTheme.type.weight.black,

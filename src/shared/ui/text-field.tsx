@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import type { TextInputProps } from 'react-native';
 
-import { FieldDescription, FieldError, FieldLabel, fieldBackgroundColor, fieldBorderColor, fieldTextColor } from './field-primitives';
+import { FieldDescription, FieldError, FieldLabel, fieldBackgroundColor, fieldBorderColor, fieldFocusRing, fieldTextColor, FIELD_RING_DATASET } from './field-primitives';
 import { storybookTheme } from './theme';
 
 type TextFieldProps = TextInputProps & {
@@ -13,17 +13,25 @@ type TextFieldProps = TextInputProps & {
 
 /** 라벨/설명/에러 텍스트가 딸린 한 줄 입력 필드. */
 export function TextField({ label, description, errorText, style, editable, accessibilityLabel, onFocus, onBlur, ...rest }: TextFieldProps) {
+  const fieldId = useId();
+  const descriptionId = `${fieldId}-description`;
+  const errorId = `${fieldId}-error`;
+  const describedBy = [rest['aria-describedby'], description ? descriptionId : null, errorText ? errorId : null].filter(Boolean).join(' ') || undefined;
   const [isFocused, setIsFocused] = useState(false);
   const isDisabled = editable === false;
   const state = isDisabled ? 'disabled' : errorText ? 'error' : 'default';
   return (
     <View style={styles.container}>
-      <FieldLabel disabled={isDisabled}>{label}</FieldLabel>
-      {description ? <FieldDescription disabled={isDisabled}>{description}</FieldDescription> : null}
+      {/* 문항 칸처럼 위에 질문이 따로 있으면 label을 비워 두 번 쓰지 않는다(accessibilityLabel은 따로 넘긴다). */}
+      {label ? <FieldLabel disabled={isDisabled}>{label}</FieldLabel> : null}
+      {description ? <FieldDescription nativeID={descriptionId} disabled={isDisabled}>{description}</FieldDescription> : null}
       <TextInput
+        // global.css outline 대신 컴포넌트 포커스 링(fieldFocusRing)을 쓴다.
+        dataSet={FIELD_RING_DATASET}
         style={[
           styles.input,
           { borderColor: fieldBorderColor(state, isFocused), backgroundColor: fieldBackgroundColor(state), color: fieldTextColor(state) },
+          isFocused && state === 'default' && fieldFocusRing,
           style,
         ]}
         placeholderTextColor={isDisabled ? storybookTheme.color.disabledText : storybookTheme.color.onLightMuted}
@@ -32,6 +40,8 @@ export function TextField({ label, description, errorText, style, editable, acce
         editable={editable}
         accessibilityLabel={accessibilityLabel ?? label}
         {...rest}
+        aria-invalid={Boolean(errorText) || rest['aria-invalid']}
+        aria-describedby={describedBy}
         onFocus={(event) => {
           setIsFocused(true);
           onFocus?.(event);
@@ -41,7 +51,7 @@ export function TextField({ label, description, errorText, style, editable, acce
           onBlur?.(event);
         }}
       />
-      {errorText ? <FieldError>{errorText}</FieldError> : null}
+      {errorText ? <FieldError nativeID={errorId}>{errorText}</FieldError> : null}
     </View>
   );
 }

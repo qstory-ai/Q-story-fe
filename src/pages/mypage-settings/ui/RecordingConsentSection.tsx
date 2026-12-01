@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ErrorState, LoadingState, Modal, StatusBanner, SwitchField, storybookTheme } from '@/shared/ui';
+import { ErrorState, LoadingState, Modal, radius, semanticColors, shadow, StatusBanner, storybookTheme, SwitchField } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
-import { recordingConsentStore, useRecordingConsent } from '@/entities/analytics';
+import { recordingConsentStore, useRecordingConsent } from '@/entities/session-recording';
 
 type Notice = { variant: 'success' | 'warning'; label: string };
 
@@ -139,12 +139,16 @@ export function RecordingConsentSection({ token }: { token: string }) {
   );
 }
 
+const L = semanticColors.light;
+
 const styles = StyleSheet.create({
+  // 보호자 홈과 같은 흰 패널(radius 24).
   card: {
-    borderRadius: storybookTheme.radius.card,
-    backgroundColor: storybookTheme.color.surfaceCard,
+    borderRadius: radius[24],
+    backgroundColor: L.bg.primary,
     borderWidth: 1,
-    borderColor: storybookTheme.color.surfaceCardBorder,
+    borderColor: L.border.secondary,
+    ...shadow(1),
     padding: storybookTheme.spacing.ml,
     gap: storybookTheme.spacing.xs,
   },

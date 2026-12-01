@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { ActionButton } from './action-button';
+import { modalBackdropStyle, modalSurfaceStyle } from './modal-appearance';
 import { EASE_IN_SINE, EASE_OUT_SINE, usePresenceAnimation } from './motion';
 import { storybookTheme } from './theme';
+import { borderWidth, radius, semanticColors, space } from './tokens';
+
+const L = semanticColors.light;
 
 type ModalAction = {
   label: string;
@@ -26,6 +30,22 @@ type ModalProps = {
   /** 팝업을 닫거나 단계를 전환하는 등, 버튼이 아닌 텍스트 링크 액션. */
   linkAction?: { label: string; onPress: () => void };
   accessibilityLabel: string;
+  /**
+   * 긴 폼(새 수업 만들기 등)용 - 카드 높이를 화면 안으로 제한하고 본문만 스크롤해, 버튼은 늘 카드 아래에
+   * 보이게 한다. 끄면(기본) 예전처럼 카드 전체가 스크림 안에서 스크롤된다.
+   */
+  pinActions?: boolean;
+  /** pinActions일 때 버튼 바로 위에 붙는 요약(예: "매주 목요일 15:00 · 12회"). */
+  actionsNote?: ReactNode;
+  /**
+   * 'form': 여러 단계로 나뉜 긴 설문용 - 넓게(640) 하고 높이를 화면에 맞춰 고정해 단계가 바뀌어도 카드 크기가 그대로다.
+   * pinActions와 같이 쓴다.
+   */
+  size?: 'default' | 'form';
+  /** pinActions일 때 기본 버튼 대신 넣는 하단 줄(예: 이전·다음을 한 줄로). */
+  footer?: ReactNode;
+  /** 바뀌면 본문 스크롤을 맨 위로 - 여러 단계 폼에서 다음 단계가 앞 단계 스크롤 위치에서 열리지 않게. */
+  bodyKey?: string | number;
 };
 
 /**
@@ -46,15 +66,21 @@ export function Modal({
   negativeAction,
   linkAction,
   accessibilityLabel,
+  pinActions = false,
+  actionsNote,
+  size = 'default',
+  footer,
+  bodyKey,
 }: ModalProps) {
   const { mounted, entered, durationMs } = usePresenceAnimation(visible);
+  const { height: windowHeight } = useWindowDimensions();
   const cardRef = useRef<View>(null);
   const previouslyFocused = useRef<Element | null>(null);
 
   // 키보드/스크린리더 사용자가 열림과 동시에 카드 안으로 들어오고, 닫히면 원래 있던
   // 요소(트리거 버튼 등)로 돌아가게 한다 - RNW View는 tabIndex를 그대로 DOM에 통과시킨다.
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !mounted) return;
     previouslyFocused.current = typeof document !== 'undefined' ? document.activeElement : null;
     const node = cardRef.current as unknown as HTMLElement | null;
     node?.focus?.();
@@ -62,7 +88,7 @@ export function Modal({
       const previous = previouslyFocused.current as HTMLElement | null;
       previous?.focus?.();
     };
-  }, [visible]);
+  }, [visible, mounted]);
 
   // Tab 키가 스크림을 뚫고 뒤쪽 요소로 새어나가지 않도록 포커스를 카드 안에서 순환시킨다 -
   // createPortal이 body에 붙이므로 DOM 순서상 카드 뒤 형제 요소들이 여전히 tab 대상이 되기
@@ -79,7 +105,10 @@ export function Modal({
       const focusables = cardNode.querySelectorAll<HTMLElement>(
         'a[href], button, textarea, input, select, [tabindex]:not([tabindex="-1"])',
       );
-      const list = Array.from(focusables).filter((element) => !element.hasAttribute('disabled'));
+      const list = Array.from(focusables).filter((element) =>
+        element.tabIndex >= 0 && !element.matches(':disabled, [aria-disabled="true"]') &&
+        element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden',
+      );
       if (list.length === 0) {
         event.preventDefault();
         cardNode.focus();
@@ -90,7 +119,7 @@ export function Modal({
       const active = document.activeElement as HTMLElement | null;
       const insideCard = active ? cardNode.contains(active) : false;
       if (event.shiftKey) {
-        if (!insideCard || active === first) {
+        if (!insideCard || active === cardNode || active === first) {
           event.preventDefault();
           last.focus();
         }
@@ -106,6 +135,8 @@ export function Modal({
   }, [visible]);
 
   if (!mounted) return null;
+
+  const actions = <ModalActions positiveAction={positiveAction} negativeAction={negativeAction} linkAction={linkAction} />;
 
   const scrim = (
     <View
@@ -135,6 +166,9 @@ export function Modal({
           // 통과시켜 주지만, RN의 ViewStyle 타입에는 없어서 이 스타일 객체만 any로 둔다.
           style={[
             styles.card,
+            // 스크림 여백(위아래 20씩)을 뺀 화면 높이까지만 - 넘치는 본문은 pinnedBody 안에서 스크롤한다.
+            pinActions && { maxHeight: windowHeight - 40 },
+            size === 'form' && [styles.formCard, { height: Math.min(FORM_CARD_MAX_HEIGHT, windowHeight - 40) }],
             {
               opacity: entered ? 1 : 0,
               transform: [{ scale: entered ? 1 : 0.96 }],
@@ -147,35 +181,21 @@ export function Modal({
         >
           {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
           {title ? <Text style={styles.title} accessibilityRole="header">{title}</Text> : null}
-          {children}
-          {positiveAction ? (
-            <ActionButton
-              variant="primary"
-              label={positiveAction.label}
-              onPress={positiveAction.onPress}
-              disabled={positiveAction.disabled}
-              loading={positiveAction.loading}
-            />
-          ) : null}
-          {negativeAction ? (
-            <ActionButton
-              variant="secondaryFull"
-              label={negativeAction.label}
-              onPress={negativeAction.onPress}
-              disabled={negativeAction.disabled}
-              loading={negativeAction.loading}
-            />
-          ) : null}
-          {linkAction ? (
-            <Pressable
-              style={styles.linkButton}
-              onPress={linkAction.onPress}
-              accessibilityRole="button"
-              accessibilityLabel={linkAction.label}
+          {pinActions ? (
+            <ScrollView
+              key={bodyKey}
+              style={[styles.pinnedBody, size === 'form' && styles.formBody]}
+              contentContainerStyle={styles.pinnedBodyContent}
             >
-              <Text style={styles.linkButtonText}>{linkAction.label}</Text>
-            </Pressable>
-          ) : null}
+              {children}
+            </ScrollView>
+          ) : children}
+          {pinActions ? (
+            <View style={styles.pinnedActions}>
+              {actionsNote}
+              {footer ?? actions}
+            </View>
+          ) : actions}
         </View>
       </ScrollView>
     </View>
@@ -189,12 +209,57 @@ export function Modal({
   return createPortal(scrim, document.body);
 }
 
+function ModalActions({
+  positiveAction,
+  negativeAction,
+  linkAction,
+}: Pick<ModalProps, 'positiveAction' | 'negativeAction' | 'linkAction'>) {
+  return (
+    <>
+      {positiveAction ? (
+        <ActionButton
+          variant="primary"
+          label={positiveAction.label}
+          onPress={positiveAction.onPress}
+          disabled={positiveAction.disabled}
+          loading={positiveAction.loading}
+        />
+      ) : null}
+      {negativeAction ? (
+        <ActionButton
+          variant="secondaryFull"
+          label={negativeAction.label}
+          onPress={negativeAction.onPress}
+          disabled={negativeAction.disabled}
+          loading={negativeAction.loading}
+        />
+      ) : null}
+      {linkAction ? (
+        <Pressable
+          style={styles.linkButton}
+          onPress={linkAction.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={linkAction.label}
+        >
+          <Text style={styles.linkButtonText}>{linkAction.label}</Text>
+        </Pressable>
+      ) : null}
+    </>
+  );
+}
+
+// size='form' 카드 높이 상한 - 노트북 화면에서 한 단계(문항 3~5개)가 스크롤 없이 들어가는 높이.
+const FORM_CARD_MAX_HEIGHT = 720;
+
 /** Modal 안에서 본문 문단에 쓰는 표준 텍스트 스타일 - one-story 모달 3개가 공유하던 값. */
 export function ModalBody({ children }: { children: ReactNode }) {
   return <Text style={styles.body}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({
+  formCard: { maxWidth: 640 },
+  // 높이가 고정된 카드에서 본문이 남는 높이를 채워 하단 줄이 늘 카드 바닥에 붙게.
+  formBody: { flexGrow: 1 },
   scrim: {
     position: 'absolute',
     left: 0,
@@ -202,7 +267,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     zIndex: storybookTheme.zIndex.overlay,
-    backgroundColor: storybookTheme.color.scrim,
+    ...modalBackdropStyle,
   },
   scrimScroll: {
     flex: 1,
@@ -216,31 +281,35 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 520,
-    borderRadius: storybookTheme.radius.modalCard,
-    borderWidth: 1,
-    borderColor: storybookTheme.color.contentSurfaceBorder,
-    backgroundColor: storybookTheme.color.surfaceCardOpaque,
-    padding: 24,
-    gap: 13,
-    ...storybookTheme.elevation.modal,
+    ...modalSurfaceStyle,
+    padding: space[24],
+    gap: space[12],
   },
   eyebrow: {
     alignSelf: 'center',
-    color: storybookTheme.color.primary,
-    backgroundColor: storybookTheme.status.info.background,
-    borderRadius: storybookTheme.radius.pill,
-    paddingHorizontal: 12,
+    color: L.text.interactive.selected,
+    backgroundColor: L.bg.brandSubtle,
+    borderRadius: radius.rounded,
+    paddingHorizontal: space[12],
     paddingVertical: 6,
     fontSize: storybookTheme.type.xxs,
     fontWeight: storybookTheme.type.weight.bold,
   },
   title: {
-    color: storybookTheme.color.onCardTitle,
+    color: L.text.primary,
     fontSize: storybookTheme.type.xl,
     lineHeight: storybookTheme.type.xl * storybookTheme.lineHeight.tight,
     letterSpacing: storybookTheme.type.xl * storybookTheme.tracking.heading,
     fontWeight: storybookTheme.type.weight.bold,
     textAlign: 'center',
+  },
+  pinnedBody: { flexGrow: 0, flexShrink: 1 },
+  pinnedBodyContent: { paddingBottom: space[4] },
+  pinnedActions: {
+    gap: space[12],
+    paddingTop: space[12],
+    borderTopWidth: borderWidth[1],
+    borderTopColor: L.border.secondary,
   },
   linkButton: {
     minHeight: 44,
@@ -248,13 +317,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   linkButtonText: {
-    color: storybookTheme.color.linkOnLight,
+    color: L.text.link,
     fontSize: storybookTheme.type.xs,
     fontWeight: storybookTheme.type.weight.bold,
     textDecorationLine: 'underline',
   },
   body: {
-    color: storybookTheme.color.onCardBody,
+    color: L.text.secondary,
     fontSize: storybookTheme.type.sm,
     lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
     textAlign: 'center',

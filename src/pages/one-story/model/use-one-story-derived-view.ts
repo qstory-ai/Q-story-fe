@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import {
   buildCaptionTrack,
   captionCueAtProgress,
+  captionCueWindowAtProgress,
   personalizeStoryText,
 } from '@/entities/narration';
 import type { StoryRuntimeState } from '@/entities/story-runtime';
@@ -16,6 +17,11 @@ import {
   getSceneIndex as getSceneIndexForPackage,
   getVisualAssetId,
 } from '../lib/runtime-view';
+import {
+  attemptBackdropKey,
+  attemptBackdropView,
+  type AttemptBackdropState,
+} from '../lib/attempt-backdrop';
 
 interface BranchCaption {
   text: string;
@@ -31,6 +37,8 @@ interface UseOneStoryDerivedViewParams {
   activeBranchVisualId: string | null;
   branchCaption: BranchCaption | null;
   resumeCandidate: LocalStoryProgress | null;
+  /** 질문 초대 시도 장면 배경(그레텔 대화가 막힌 줄에서 세운다) - 없으면 null. */
+  attemptBackdrop?: AttemptBackdropState | null;
 }
 
 /**
@@ -45,6 +53,7 @@ export function useOneStoryDerivedView({
   activeBranchVisualId,
   branchCaption,
   resumeCandidate,
+  attemptBackdrop = null,
 }: UseOneStoryDerivedViewParams) {
   const storyManifest = storyPackage.manifest;
   const storyPresentation = storyPackage.presentation;
@@ -128,16 +137,12 @@ export function useOneStoryDerivedView({
     activeBranchCaptionTrack,
     branchCaption?.progress ?? narrationState.progress,
   );
+  // 플레이어 자막 카드(player-caption)용 - 지금 줄 안 진행률과 다음 줄.
+  const subtitleWindow = isBranchPlaybackState
+    ? captionCueWindowAtProgress(activeBranchCaptionTrack, branchCaption?.progress ?? narrationState.progress)
+    : captionCueWindowAtProgress(activeCaptionTrack, narrationState.progress);
   const plannedBranchFamilyId =
-    runtimeState.status !== 'playing-response'
-      ? null
-      : runtimeState.plan.kind === 'route'
-        ? runtimeState.plan.actionFamilyId
-        : runtimeState.plan.kind === 'story-change'
-          ? runtimeState.plan.fallbackFamilyId
-          : runtimeState.plan.kind === 'fallback'
-            ? runtimeState.plan.familyId
-            : null;
+    runtimeState.status === 'playing-response' ? runtimeState.plan.actionFamilyId : null;
   const plannedBranchAssetId = storyPackage.branchIllustrationAssetId(
     plannedBranchFamilyId,
   );
@@ -148,6 +153,18 @@ export function useOneStoryDerivedView({
     storyPackage,
   });
   const illustration = storyPackage.illustrationForAssetId(visualAssetId);
+  // 그림 우선순위 맨 앞 - 시도 장면 배경. 질문 초대를 벗어나면(이야기 재개·장면 이동) 저절로 풀린다. 배경 화면은 지금 그림
+  // (illustration) 위에 이 그림을 겹쳐 크로스페이드하고, 그림이 없으면 지금 그림을 강조한다.
+  const attemptBackdropAt = attemptBackdropKey(
+    runtimeState.status,
+    sceneIndex,
+    'anchorId' in runtimeState ? runtimeState.anchorId : null,
+  );
+  const attemptBackdropShown = attemptBackdropView(
+    attemptBackdrop,
+    attemptBackdropAt,
+    storyPackage.imageAssets,
+  );
 
   return {
     currentClip,
@@ -165,7 +182,10 @@ export function useOneStoryDerivedView({
     displayedSubtitle,
     branchCaptionSpeaker,
     displayedBranchSubtitle,
+    subtitleWindow,
     illustration,
     visualAssetId,
+    attemptBackdropAt,
+    attemptBackdropShown,
   };
 }

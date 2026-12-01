@@ -8,16 +8,10 @@ import { statusCopy } from '../../lib/runtime-view';
 import { styles } from '../styles';
 import { AwaitingChoicePanel } from './awaiting-choice-panel';
 import { CompletePanel } from './complete-panel';
-import { ConfirmTranscriptPanel } from './confirm-transcript-panel';
-import { FailedRecoverablePanel } from './failed-recoverable-panel';
 import { GeneratingBranchPanel } from './generating-branch-panel';
 import { IdlePanel } from './idle-panel';
 import { ParentMessageBanner } from './parent-message-banner';
 import { PlaybackCaption } from './playback-caption';
-import { ProcessingPanel } from './processing-panel';
-import { QuestionInvitePanel } from './question-invite-panel';
-import { RecordingTextPanel } from './recording-text-panel';
-import { RecordingVoicePanel } from './recording-voice-panel';
 import { ResponsePanel } from './response-panel';
 
 export function ReaderCard({ runtime, dialogue }: { runtime: OneStoryRuntime; dialogue: UseDialogue }) {
@@ -29,7 +23,14 @@ export function ReaderCard({ runtime, dialogue }: { runtime: OneStoryRuntime; di
     isParentReport,
     isQuestionInvitePlayback,
     speaker,
+    isCompact,
+    sceneEndActive,
   } = runtime;
+
+  // 읽는 동안 자막은 아래 PlayerCaption 카드가 맡는다. 장면 끝 쉼만 이 카드에 남는다.
+  if (isPlaybackDockState && !sceneEndActive) return null;
+  // 질문 초대는 「그레텔의 공간」 화면(QuestionInviteSpace)이 맡는다.
+  if (!isParentReport && (isQuestionInvitePlayback || runtimeState.status === 'awaiting-question')) return null;
 
   return (
     <View
@@ -43,9 +44,10 @@ export function ReaderCard({ runtime, dialogue }: { runtime: OneStoryRuntime; di
         isPlaybackDockState && styles.playbackCard,
         isPlaybackDockState && !captionVisible && styles.playbackCardCollapsed,
         isParentReport && styles.reportReaderCard,
+        isCompact && !isParentReport && styles.readerCardCompact,
       ]}
     >
-      {!isPlaybackDockState && !isParentReport && (
+      {!isPlaybackDockState && !isParentReport && !isCompact && (
         <View style={styles.cardMetaRow}>
           <View style={styles.statusPill}>
             <View style={styles.statusDot} />
@@ -60,13 +62,7 @@ export function ReaderCard({ runtime, dialogue }: { runtime: OneStoryRuntime; di
 
       <IdlePanel runtime={runtime} />
       <PlaybackCaption runtime={runtime} dialogue={dialogue} />
-      <QuestionInvitePanel runtime={runtime} dialogue={dialogue} />
-      <RecordingVoicePanel runtime={runtime} />
-      <RecordingTextPanel runtime={runtime} />
-      <ConfirmTranscriptPanel runtime={runtime} />
-      <ProcessingPanel runtime={runtime} />
       <GeneratingBranchPanel runtime={runtime} />
-      <FailedRecoverablePanel runtime={runtime} />
       <AwaitingChoicePanel runtime={runtime} />
       <ResponsePanel runtime={runtime} />
       <CompletePanel runtime={runtime} />

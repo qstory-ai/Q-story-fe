@@ -37,3 +37,30 @@ export function applyQuery<T extends Listed>(stories: readonly T[], query: strin
 export function sortByTitle<T extends Listed>(stories: readonly T[]): T[] {
   return [...stories].sort((a, b) => a.title.localeCompare(b.title, 'ko'));
 }
+
+/** 서재 정렬 토글(피그마 2차 수정안 sort/정렬 토글 1333:2623). */
+export type LibrarySort = 'popular' | 'latest';
+
+/**
+ * 정렬에 쓰는 값. 지금 GET /v1/stories에는 둘 다 없다.
+ * 서버가 이 이름으로 주기 시작하면 그대로 정렬된다. 값이 없는 이야기는 뒤로 가고 그 안에서는 가나다순이다.
+ */
+type Sortable = Listed & { popularity?: number | null; publishedAt?: string | null };
+
+function sortKey(story: Sortable, sort: LibrarySort): number | null {
+  if (sort === 'popular') return typeof story.popularity === 'number' && Number.isFinite(story.popularity) ? story.popularity : null;
+  const time = story.publishedAt ? Date.parse(story.publishedAt) : Number.NaN;
+  return Number.isNaN(time) ? null : time;
+}
+
+/** 인기순은 popularity가 큰 순, 최신순은 publishedAt이 늦은 순이다. 값이 하나도 없으면 가나다순과 같다. */
+export function sortStories<T extends Sortable>(stories: readonly T[], sort: LibrarySort): T[] {
+  return sortByTitle(stories).sort((a, b) => {
+    const left = sortKey(a, sort);
+    const right = sortKey(b, sort);
+    if (left === right) return 0;
+    if (left === null) return 1;
+    if (right === null) return -1;
+    return right - left;
+  });
+}

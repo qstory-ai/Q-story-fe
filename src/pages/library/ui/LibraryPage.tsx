@@ -10,6 +10,7 @@ import {
   LoadingState,
   kidAsset,
   kidColor,
+  semanticColors,
   useKidScale,
   type KidNavKey,
 } from '@/shared/ui';
@@ -26,7 +27,7 @@ import { mergeReadingShelves, useChildReadingProgress } from '@/entities/reading
 import { listCredentials, type IssuedCredential } from '@/entities/credential';
 import { CredentialMiniCard } from '@/widgets/credential';
 
-import { applyQuery, bylineFor, pickForTab, sortByTitle, type LibraryTab } from '../model/library-list';
+import { applyQuery, bylineFor, pickForTab, sortStories, type LibrarySort, type LibraryTab } from '../model/library-list';
 
 type CatalogLoad = { status: 'loading' } | { status: 'ready'; stories: StoryCatalogEntry[] } | { status: 'error'; message: string };
 type CredentialsLoad = { status: 'loading' } | { status: 'ready'; credentials: IssuedCredential[] } | { status: 'error' };
@@ -40,14 +41,63 @@ const TABS: ReadonlyArray<{ value: LibraryTab; label: string }> = [
 
 const NAV_PATH: Record<KidNavKey, string> = { home: '/parent', library: '/library', my: '/mypage' };
 
+const SORTS: ReadonlyArray<{ value: LibrarySort; label: string; icon: string }> = [
+  { value: 'popular', label: '인기순', icon: 'popular' },
+  { value: 'latest', label: '최신순', icon: 'latest' },
+];
+
 /**
- * 서재(피그마 「수정안」 서재 01 1188:1755). 흰 바탕에 제목 · 검색 · 밑줄 탭 세 개 · 책 카드 · 하단 내비.
+ * 정렬 토글(피그마 2차 수정안 sort/정렬 토글 1333:2623). 높이 56 · 세그먼트 48.
+ * 고른 쪽은 보라 채움과 흰 글자, 나머지는 투명 바탕에 Neutral 600 글자다. 아이콘도 색이 다른 그림을 바꿔 끼운다.
+ */
+function SortToggle({ value, onChange }: { value: LibrarySort; onChange: (next: LibrarySort) => void }) {
+  const { k, border } = useKidScale();
+  const t = (px: number) => Math.max(13, k(px));
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="정렬" style={[styles.sortToggle, { borderRadius: k(28), borderWidth: border(3), padding: k(4), gap: k(4) }]}>
+      {SORTS.map((entry) => {
+        const selected = entry.value === value;
+        return (
+          <Pressable
+            key={entry.value}
+            accessibilityRole="radio"
+            accessibilityLabel={entry.label}
+            accessibilityState={{ checked: selected }}
+            onPress={() => onChange(entry.value)}
+            style={[
+              styles.sortSegment,
+              {
+                minHeight: Math.max(40, k(48)),
+                borderRadius: k(24),
+                paddingLeft: k(20),
+                paddingRight: k(24),
+                gap: k(8),
+                backgroundColor: selected ? kidColor.purple500 : 'transparent',
+              },
+            ]}
+          >
+            <Image
+              source={{ uri: kidAsset(`library/sort-${entry.icon}-${selected ? 'on' : 'off'}.svg`) }}
+              style={{ width: Math.max(16, k(24)), height: Math.max(16, k(24)) }}
+            />
+            <Text style={{ fontSize: t(22), lineHeight: t(28), fontWeight: '700', color: selected ? kidColor.white : semanticColors.light.text.tertiary }}>
+              {entry.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * 서재(피그마 「수정안」 서재 01 1188:1755, 2차 수정안 정렬 토글 1333:4682 · 1333:4735). 흰 바탕에 제목 · 검색 · 밑줄 탭 세 개 · 책 카드 · 하단 내비.
  * 탭마다 자료가 다르다.
  *   - 전체: listStories() 카탈로그
  *   - 읽는 중: 이 기기의 LocalStoryProgress 하나에 고른 아이의 서버 진행을 더한 것
  *   - 읽기 완료: listStoryCompletions() 를 storyId로 묶어 카탈로그와 맞춘 것에 서버 진행의 완독을 더한 것
  * 서버 진행을 못 받으면 예전처럼 기기 기록과 완주 기록만 쓴다.
- * 목록은 늘 가나다순이다. 치수는 1920×1080 시안 값을 useKidScale로 줄인다.
+ * 목록은 정렬 토글(인기순·최신순)을 따른다. 서버가 정렬 값을 아직 안 주어서 지금은 둘 다 가나다순과 같다. 치수는 1920×1080 시안 값을 useKidScale로 줄인다.
  */
 export function LibraryPage() {
   const navigate = useNavigate();
@@ -66,6 +116,7 @@ export function LibraryPage() {
   const [pickerStoryId, setPickerStoryId] = useState<string | null>(null);
   const [tab, setTab] = useState<LibraryTab>('all');
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<LibrarySort>('popular');
   const [catalogReload, setCatalogReload] = useState(0);
 
   useRoleGuard(navigate, ['PARENT']);
@@ -122,8 +173,8 @@ export function LibraryPage() {
   );
 
   const visible = useMemo(
-    () => sortByTitle(applyQuery(pickForTab({ tab, allStories, readStoryIds, inProgressStoryIds }), query)),
-    [tab, allStories, readStoryIds, inProgressStoryIds, query],
+    () => sortStories(applyQuery(pickForTab({ tab, allStories, readStoryIds, inProgressStoryIds }), query), sort),
+    [tab, allStories, readStoryIds, inProgressStoryIds, query, sort],
   );
 
   if (state.status !== 'authenticated') return null;
@@ -158,7 +209,7 @@ export function LibraryPage() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="이야기 제목을 검색해요"
+              placeholder="단이와 두두의 모험을 함께 따라가봐요."
               placeholderTextColor={kidColor.neutral400}
               accessibilityLabel="이야기 검색"
               style={[styles.searchInput, { fontSize: t(20) } as never]}
@@ -203,10 +254,8 @@ export function LibraryPage() {
           })}
         </View>
 
-        <View style={[styles.sortRow, { marginTop: k(11), marginBottom: k(6) }]}>
-          <View style={[styles.sortChip, { borderRadius: k(24), paddingHorizontal: k(10), paddingVertical: k(5) }]}>
-            <Text style={{ fontSize: t(20), lineHeight: t(20) * 1.7, fontWeight: '400', color: kidColor.neutral700 }}>가나다순</Text>
-          </View>
+        <View style={[styles.sortRow, { marginTop: k(25), marginBottom: k(24) }]}>
+          <SortToggle value={sort} onChange={setSort} />
         </View>
 
         {catalog.status === 'loading' ? (
@@ -404,7 +453,8 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   sortRow: { flexDirection: 'row', justifyContent: 'flex-end' },
-  sortChip: { backgroundColor: '#f3f0f7' },
+  sortToggle: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: kidColor.white, borderColor: kidColor.neutral200 },
+  sortSegment: { flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   card: { alignItems: 'center', backgroundColor: kidColor.white, borderColor: kidColor.neutral200 },
   cover: { overflow: 'hidden', backgroundColor: '#f3f0f7' },

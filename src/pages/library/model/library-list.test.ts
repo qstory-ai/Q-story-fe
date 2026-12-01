@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { applyQuery, bylineFor, pickForTab, sortByTitle } from './library-list';
+import { applyQuery, bylineFor, pickForTab, sortByTitle, sortStories } from './library-list';
 
 const stories = [
   { storyId: 'HG', title: '헨젤과 그레텔', description: '과자 집', category: '옛이야기' },
@@ -39,4 +39,21 @@ test('검색은 제목 · 설명 · 갈래를 함께 본다', () => {
 
 test('목록은 가나다순이다', () => {
   assert.deepEqual(sortByTitle(stories).map((s) => s.storyId), ['AB', 'SL', 'HG']);
+});
+
+test('정렬 값이 없으면 인기순과 최신순 모두 가나다순이다', () => {
+  assert.deepEqual(sortStories(stories, 'popular').map((s) => s.storyId), ['AB', 'SL', 'HG']);
+  assert.deepEqual(sortStories(stories, 'latest').map((s) => s.storyId), ['AB', 'SL', 'HG']);
+});
+
+test('서버가 정렬 값을 주면 큰 값과 늦은 날짜가 앞에 온다', () => {
+  const ranked = [
+    { ...stories[0], popularity: 3, publishedAt: '2026-01-01T00:00:00Z' },
+    { ...stories[1], popularity: 10, publishedAt: null },
+    { ...stories[2], popularity: null, publishedAt: '2026-11-01T00:00:00Z' },
+  ];
+  // 인기순: SL(10) · HG(3) · AB(값 없음)
+  assert.deepEqual(sortStories(ranked, 'popular').map((s) => s.storyId), ['SL', 'HG', 'AB']);
+  // 최신순: AB(11월) · HG(1월) · SL(날짜 없음)
+  assert.deepEqual(sortStories(ranked, 'latest').map((s) => s.storyId), ['AB', 'HG', 'SL']);
 });

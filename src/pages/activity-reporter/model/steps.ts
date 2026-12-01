@@ -4,7 +4,8 @@ import type { WorkshopTurn } from '@/widgets/activity-workshop';
 /**
  * 꼬마 기자단 화면 단계. 인터뷰 대화(녹음 · 받아쓰기 · 인물의 답)는 공통 workshopReducer가 맡고,
  * 여기서는 어느 화면을 보여 줄지와 덮개 · 기자증 발급 · 기자의 생각만 정한다.
- * 취재 요청 → 기자증 → 인터뷰 대상 → 인터뷰 → 생각 한마디 → 기사 만드는 중 → 신문 → 자격증 → 완료.
+ * 취재 요청 → 인터뷰 대상 → 인터뷰 → 기자증 → 생각 한마디 → 기사 만드는 중 → 신문 → 자격증 → 완료.
+ * 기자증은 인터뷰를 마친 뒤에 발급한다(2026-12-01 피드백).
  */
 export type ReporterScreen = 'request' | 'pass' | 'who' | 'interview' | 'thought' | 'writing' | 'paper' | 'license' | 'done';
 export type ReporterOverlay = 'hint' | 'note' | 'finish' | null;
@@ -20,21 +21,29 @@ export type ReporterState = {
   thought: string;
   /** 저장한 신문을 다시 보는 중이면 자격증 · 저장을 건너뛴다. */
   savedView: boolean;
+  /**
+   * 기자증 사진(기기 안 data URL). 처음 찍은 사진이 기자증 · 자격증에 끝까지 쓰이고, 다시 찍기로만 바뀐다.
+   * 서버로 보내거나 서재에 저장하지 않는다. 활동을 나가면 사라진다.
+   */
+  photo: string;
+  /** 다시 찍기를 눌러 카메라가 다시 켜진 상태. 새로 찍을 때까지 앞 사진은 그대로 둔다. */
+  retaking: boolean;
 };
 
 export type ReporterAction =
-  | { type: 'next' | 'issuePass' | 'openHint' | 'openNote' | 'closeOverlay' | 'writeArticle' | 'finishInterview' | 'backToInterview' | 'generated' }
+  | { type: 'next' | 'issuePass' | 'retakePhoto' | 'openHint' | 'openNote' | 'closeOverlay' | 'writeArticle' | 'finishInterview' | 'backToInterview' | 'generated' }
   | { type: 'pick'; guest: string }
+  | { type: 'photo'; uri: string }
   | { type: 'keepThought'; text: string }
   | { type: 'openSaved'; guest: string; thought: string };
 
 export const initialReporterState: ReporterState = {
-  screen: 'request', passIssued: false, overlay: null, guest: '', thought: '', savedView: false,
+  screen: 'request', passIssued: false, overlay: null, guest: '', thought: '', savedView: false, photo: '', retaking: false,
 };
 
 /** 버튼 하나로 넘어가는 화면의 다음 화면. 인터뷰 · 생각 · 기사 만드는 중은 따로 넘긴다. */
 const NEXT_SCREEN: Partial<Record<ReporterScreen, ReporterScreen>> = {
-  request: 'pass', pass: 'who', paper: 'license', license: 'done',
+  request: 'who', pass: 'thought', paper: 'license', license: 'done',
 };
 
 export function reporterReducer(state: ReporterState, action: ReporterAction): ReporterState {
@@ -42,14 +51,17 @@ export function reporterReducer(state: ReporterState, action: ReporterAction): R
   if (state.overlay) {
     if (action.type === 'closeOverlay') return { ...state, overlay: null };
     if (action.type === 'writeArticle' && state.overlay === 'note') return { ...state, overlay: 'finish' };
-    if (action.type === 'finishInterview' && state.overlay === 'finish') return { ...state, overlay: null, screen: 'thought' };
+    if (action.type === 'finishInterview' && state.overlay === 'finish') return { ...state, overlay: null, screen: 'pass' };
     return state;
   }
   switch (action.type) {
-    case 'issuePass': return state.screen === 'pass' ? { ...state, passIssued: true } : state;
+    // 사진을 찍으면 그 사진으로 바로 발급한다. 카메라를 못 쓰는 기기는 issuePass로 사진 없이 발급한다.
+    case 'photo': return state.screen === 'pass' && action.uri ? { ...state, photo: action.uri, passIssued: true, retaking: false } : state;
+    case 'issuePass': return state.screen === 'pass' ? { ...state, passIssued: true, retaking: false } : state;
+    case 'retakePhoto': return state.screen === 'pass' && state.passIssued ? { ...state, retaking: true } : state;
     case 'pick': return state.screen === 'who' ? { ...state, guest: action.guest } : state;
     case 'next':
-      if (state.screen === 'pass' && !state.passIssued) return state;
+      if (state.screen === 'pass' && (!state.passIssued || state.retaking)) return state;
       if (state.screen === 'who') return state.guest ? { ...state, screen: 'interview' } : state;
       if (state.savedView && state.screen === 'paper') return state;
       return NEXT_SCREEN[state.screen] ? { ...state, screen: NEXT_SCREEN[state.screen]! } : state;

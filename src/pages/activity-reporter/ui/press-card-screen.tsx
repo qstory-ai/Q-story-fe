@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { KID_BUDDY_NAME, KidCtaButton, KidIcon, kidAsset, kidColor, useKidScale } from '@/shared/ui';
@@ -64,7 +65,7 @@ function Stamp() {
   );
 }
 
-function PressCard({ script, look }: { script: PressCardScript; look: PressCardLook }) {
+function PressCard({ script, look, photo }: { script: PressCardScript; look: PressCardLook; photo?: ReactNode }) {
   const { k, border } = useKidScale();
   const colors = LOOK[look];
   return (
@@ -94,10 +95,13 @@ function PressCard({ script, look }: { script: PressCardScript; look: PressCardL
               borderWidth: border(3),
               borderColor: colors.photoLine,
               backgroundColor: colors.photoBg,
+              overflow: 'hidden',
             },
           ]}
         >
+          {/* 사진이나 카메라 화면이 아직 없을 때(켜는 중 · 사진 없이 발급)는 사람 아이콘이 보인다. */}
           <KidIcon name={`activity-reporter/${colors.person}`} size={k(120)} />
+          {photo}
         </View>
         <View style={{ gap: k(16), flexShrink: 1 }}>
           {script.fields.map((field) => (
@@ -119,9 +123,17 @@ export function PressCardScreen({
   onNext,
   onHome,
   onPause,
+  photo,
+  secondary,
+  ctaDisabled = false,
 }: {
   script: PressCardScript;
   look: PressCardLook;
+  /** 사진 칸에 겹쳐 그릴 아이 사진 또는 카메라 화면. */
+  photo?: ReactNode;
+  /** 큰 버튼 왼쪽에 놓을 버튼(기자증의 다시 찍기). */
+  secondary?: ReactNode;
+  ctaDisabled?: boolean;
   onNext: () => void;
   onHome: () => void;
   onPause: () => void;
@@ -136,17 +148,20 @@ export function PressCardScreen({
       footerBottom={126}
       footer={
         <View style={[styles.footer, { gap: k(40) }]}>
-          {/* 발급 전에는 안내 줄이 없다. 버튼이 움직이지 않게 자리는 남긴다. */}
-          <Text style={[kidText(k, 26, '700'), styles.centerText, look === 'pending' ? styles.hidden : null]} accessibilityElementsHidden={look === 'pending'}>
-            {script.guide}
+          {/* 안내 줄이 없어도 버튼이 움직이지 않게 자리는 남긴다. */}
+          <Text style={[kidText(k, 26, '700'), styles.centerText, script.guide ? null : styles.hidden]} accessibilityElementsHidden={!script.guide}>
+            {script.guide || ' '}
           </Text>
-          <KidCtaButton label={script.cta} onPress={onNext} />
+          <View style={[styles.actions, { gap: k(24) }]}>
+            {secondary}
+            <KidCtaButton label={script.cta} onPress={onNext} disabled={ctaDisabled} />
+          </View>
         </View>
       }
       onHome={onHome}
       onPause={onPause}
     >
-      <PressCard script={script} look={look} />
+      <PressCard script={script} look={look} photo={photo} />
       {look === 'license' ? (
         <Image
           source={{ uri: kidAsset(reporterArt.buddyReporter) }}
@@ -166,6 +181,7 @@ const styles = StyleSheet.create({
   bodyRow: { flexDirection: 'row', alignItems: 'center' },
   center: { alignItems: 'center', justifyContent: 'center' },
   footer: { alignItems: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center' },
   centerText: { textAlign: 'center' },
   hidden: { opacity: 0 },
 });

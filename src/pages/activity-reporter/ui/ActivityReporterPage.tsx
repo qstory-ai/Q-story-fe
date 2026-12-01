@@ -6,21 +6,21 @@ import { libraryPathForAuth, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { generateReporterHints } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
-import { useActivityQuestion } from '@/features/activity-question';
 import { SavedActivities, useActivityWork } from '@/features/activity-work';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { confirmedTurns, initialWorkshopState, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
-import { KidChoiceButton, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidChoiceButton, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 import {
-  doneScript, licenseScript, loadingScript, paperScript, passScript, pauseScript, reporterArt, requestScript,
+  doneScript, guestArt, interviewScript, licenseScript, loadingScript, paperScript, passScript, pauseScript, photoScript, reporterArt, requestScript,
 } from '../model/script';
 import { initialReporterState, interviewNotes, reporterNotes, reporterPayload, reporterReducer, savedPaper } from '../model/steps';
 import { DoneScreen, NewspaperScreen, WritingScreen } from './article-screens';
 import { BuddyChoiceCard } from './buddy-card';
 import { InterviewStage, type HintState } from './interview-stage';
 import { PressCardScreen } from './press-card-screen';
+import { PassPhotoScreen, PressPhoto } from './press-photo';
 import { PhotoBackdrop, ReporterShell, kidText } from './reporter-parts';
 import { IntervieweeScreen } from './select-screens';
 import { ThoughtScreen } from './thought-screen';
@@ -28,7 +28,7 @@ import { ThoughtScreen } from './thought-screen';
 /**
  * 독후활동 「꼬마 기자단」(피그마 수정안 1184:2986).
  * 화면 순서는 reporterReducer, 인터뷰 대화는 공통 workshopReducer가 맡는다.
- * 인물의 첫 인사 · 힌트 · 신문 글은 모두 서버가 AI로 만들고, 대화와 결과는 같은 sessionId로 서버 원장과 activity_work에 남는다.
+ * 인물의 첫 인사는 고정 문구(궁금한 건 뭐든 물어봐)이고 힌트 · 신문 글은 서버가 AI로 만들며, 대화와 결과는 같은 sessionId로 서버 원장과 activity_work에 남는다.
  */
 export function ActivityReporterPage() {
   const { storyId } = useParams<{ storyId: string }>();
@@ -64,21 +64,22 @@ function ReporterActivity() {
   const [workshop, dispatchWorkshop] = useReducer(workshopReducer, initialWorkshopState);
   const work = useActivityWork(storyId, 'REPORTER');
   const { context, sessionId } = work;
-  const people = context?.characters ?? [];
+  // 안내자 큐돌이는 책 속 인물이 아니라 인터뷰 대상에서 뺀다. 서버도 거르지만 예전 서버 응답을 위해 한 번 더 거른다.
+  const people = useMemo(
+    () => (context?.characters ?? []).filter(person => person.name !== KID_BUDDY_NAME && !person.id.endsWith('-GUIDE')),
+    [context?.characters],
+  );
   const guestName = people.find(person => person.id === state.guest)?.name ?? work.work?.paper?.guestName ?? '';
   const title = context?.title ?? '';
   const coverUrl = context?.coverImageUrl ?? null;
   const notes = interviewNotes(workshop.turns);
 
-  const question = useActivityQuestion({
-    storyId, activity: 'REPORTER', topic: `${guestName} 인터뷰`, selection: state.guest, notes: [],
-    slot: `${state.guest}:${workshop.round}`,
-    participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, search].join(':'),
-    // 첫 인사만 서버에 받는다. 그다음은 인물의 답이 이어서 말을 건다.
-    enabled: state.screen === 'interview' && workshop.stage === 'ask' && workshop.turns.length === 0 && !workshop.paused && Boolean(guestName),
-    onQuestion: text => dispatchWorkshop({ type: 'question', text }),
-    record: { ...attribution, sessionId },
-  });
+  // 첫 인사는 물어볼 거리를 미리 주지 않는 고정 문구다. 예시 질문은 도와줘(힌트)에서만 받는다(2026-12-01 피드백).
+  // 그다음은 인물의 답이 이어서 말을 건다.
+  const needsGreeting = state.screen === 'interview' && workshop.stage === 'ask' && workshop.turns.length === 0 && !workshop.question && Boolean(guestName);
+  useEffect(() => {
+    if (needsGreeting) dispatchWorkshop({ type: 'question', text: interviewScript.greeting(guestName) });
+  }, [needsGreeting, guestName]);
 
   const conversation = useActivityConversation({
     storyId, activity: 'REPORTER', speakerId: state.guest || undefined,
@@ -167,17 +168,19 @@ function ReporterActivity() {
       </ReporterShell>
     );
   } else if (state.screen === 'pass') {
-    screen = <PressCardScreen script={passScript(reporter, title)} look={state.passIssued ? 'issued' : 'pending'}
-      onNext={() => dispatch({ type: state.passIssued ? 'next' : 'issuePass' })} {...chrome} />;
+    screen = <PassPhotoScreen script={passScript(reporter, title, guestName)} owner={reporter} photo={state.photo}
+      issued={state.passIssued} retaking={state.retaking}
+      onPhoto={uri => dispatch({ type: 'photo', uri })} onIssueWithoutPhoto={() => dispatch({ type: 'issuePass' })}
+      onRetake={() => dispatch({ type: 'retakePhoto' })} onNext={() => dispatch({ type: 'next' })} {...chrome} />;
   } else if (state.screen === 'who') {
-    screen = <IntervieweeScreen people={people} selected={state.guest} title={title} coverUrl={coverUrl}
+    screen = <IntervieweeScreen people={people.map(person => ({ ...person, art: guestArt(person.id) }))} selected={state.guest} title={title} coverUrl={coverUrl}
       onSelect={guest => dispatch({ type: 'pick', guest })}
       onNext={() => { if (!guestName) return; dispatchWorkshop({ type: 'topic', topic: `${guestName} 인터뷰` }); dispatch({ type: 'next' }); }} {...chrome} />;
   } else if (state.screen === 'interview') {
     screen = (
       <InterviewStage
-        guestName={guestName} coverUrl={coverUrl} reporter={reporter} workshop={workshop} partial={heard}
-        questionError={question.error} notes={notes} overlay={state.overlay} hint={hint}
+        guestName={guestName} guestArt={guestArt(state.guest)} coverUrl={coverUrl} reporter={reporter} workshop={workshop} partial={heard}
+        notes={notes} overlay={state.overlay} hint={hint}
         onMic={mic} onSubmit={() => void conversation.submit()} onType={conversation.type} onEdit={editDraft}
         onAskMore={() => dispatchWorkshop({ type: 'more' })}
         onOpenHint={() => { dispatch({ type: 'openHint' }); loadHints(); }}
@@ -208,6 +211,7 @@ function ReporterActivity() {
       onNext={() => { if (work.reading) void work.read(''); if (state.savedView) goLibrary(); else dispatch({ type: 'next' }); }} {...chrome} />;
   } else if (state.screen === 'license' && work.work?.paper) {
     screen = <PressCardScreen script={licenseScript(reporter, { title: work.work.title, ...work.work.paper })} look="license"
+      photo={state.photo ? <PressPhoto uri={state.photo} label={photoScript.photoLabel(reporter)} /> : null}
       onNext={() => dispatch({ type: 'next' })} {...chrome} />;
   } else if (state.screen === 'done') {
     screen = <DoneScreen guide={doneScript.guide(reporter, save.status)} onBack={goLibrary} onHome={goLibrary} />;

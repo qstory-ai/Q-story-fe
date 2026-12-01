@@ -1,9 +1,12 @@
 // @ts-nocheck -- Node test runner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fitsStoryActivityPayload } from '@/entities/story-activity';
-import { initialReporterState, interviewNotes, reporterNotes, reporterPayload, reporterReducer, savedPaper } from './steps';
-import { doneScript, guestArt, guestScene, interviewScript, licenseScript, withJosa } from './script';
+import { fitsStoryActivityPayload, parseReporterSummary } from '@/entities/story-activity';
+import { readFileSync } from 'node:fs';
+import {
+  initialReporterState, interviewNotes, notesToSummarize, noteKey, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes, thoughtCardMode,
+} from './steps';
+import { doneScript, guestArt, guestIntro, guestPortrait, interviewScript, licenseScript, withJosa } from './script';
 
 const run = (actions, from = initialReporterState) => actions.reduce(reporterReducer, from);
 const toInterview = [{ type: 'next' }, { type: 'pick', guest: 'dudu' }, { type: 'next' }];
@@ -129,9 +132,52 @@ test('자격증 칸 이름과 안내는 서버가 정한 몇 번째 기사 · �
   assert.equal(fallback.guide, '아름 기자의 두 번째 기사가 자격증에 기록됐어!');
   assert.equal(withJosa('헨젤', '이', '가'), '헨젤이');
   assert.equal(interviewScript.greeting('단이', '아름 기자'), '안녕, 아름 기자님!\n궁금한 건 뭐든 물어봐!');
-  assert.equal(guestScene('SLEEP-SPK-DUDU')?.description, '밤새 깃발을 만든 로봇 친구');
-  assert.equal(guestScene('HG-SPK-HANSEL'), null);
+  assert.equal(guestPortrait('SLEEP-SPK-DUDU')?.card, 'activity-reporter/guests/sleep-dudu-card.png');
+  assert.equal(guestPortrait('HG-SPK-HANSEL'), null);
   assert.equal(guestArt('SLEEP-SPK-DANI'), 'activity-reporter/guests/sleep-dani.webp');
   assert.equal(guestArt('SLEEP-SPK-DAD'), null);
   assert.equal(doneScript.guide('아름 기자', 'saved'), '아름 기자의 신문이 서재에 저장됐어. 엄마 아빠에게도 보여 줄게!');
+});
+
+test('guest card intro prefers the server cast intro, then the local table, then the default line', () => {
+  assert.equal(guestIntro({ id: 'SLEEP-SPK-DANI', intro: '서버 소개' }, '기본'), '서버 소개');
+  assert.equal(guestIntro({ id: 'SLEEP-SPK-DANI', intro: '  ' }, '기본'), '곰돌이를 구하고 싶은 친구');
+  assert.equal(guestIntro({ id: 'HG-SPK-GRETEL' }, '기본'), '열쇠를 찾아 오빠를 구한 동생');
+  assert.equal(guestIntro({ id: 'NEW-SPK-ANY', intro: null }, '「새 책」 속 친구'), '「새 책」 속 친구');
+});
+
+test('every Figma guest portrait goes through the kid image pipeline', () => {
+  // shared/ui 안쪽 파일은 import할 수 없어서 생성된 맵을 글로 읽는다.
+  const map = readFileSync(new URL('../../../shared/ui/kid/kid-image-map.ts', import.meta.url), 'utf8');
+  for (const id of ['SLEEP-SPK-DUDU', 'SLEEP-SPK-DANI']) {
+    const portrait = guestPortrait(id);
+    assert.ok(map.includes(`'${portrait.card}':`), portrait.card);
+    assert.ok(map.includes(`'${portrait.screen}':`), portrait.screen);
+  }
+});
+
+test('note summaries attach by question and answer and are requested once', () => {
+  const notes = [{ question: '그 양말은 누구 거야?', answer: '단이가 제일 아끼는 노란 양말이야!' }, { question: '왜?', answer: '' }];
+  assert.deepEqual(notesToSummarize(notes, new Set()), [notes[0]]);
+  assert.deepEqual(notesToSummarize(notes, new Set([noteKey(notes[0])])), []);
+  const lines = summarizedNotes(notes, { [noteKey(notes[0])]: '단이가 아끼는 노란 양말이다' });
+  assert.equal(lines[0].summary, '단이가 아끼는 노란 양말이다');
+  assert.equal(lines[1].summary, undefined);
+  // 답이 바뀌면(질문 고쳐 다시 묻기) 예전 요약을 쓰지 않는다.
+  assert.equal(summarizedNotes([{ ...notes[0], answer: '다른 답' }], { [noteKey(notes[0])]: '예전 요약' })[0].summary, undefined);
+});
+
+test('summary response is used only when the server really summarized it', () => {
+  assert.equal(parseReporterSummary({ summary: ' 아까 장갑을 기둥에 끼우자고 했지? ', summarized: true, version: 'REPORTER_SUMMARY_V1' }), '아까 장갑을 기둥에 끼우자고 했지?');
+  assert.equal(parseReporterSummary({ summary: '노란 양말이야', summarized: false, version: 'REPORTER_SUMMARY_V1' }), null);
+  assert.equal(parseReporterSummary({ summary: '요약', summarized: true, version: 'OTHER' }), null);
+  assert.equal(parseReporterSummary({ summary: '', summarized: true, version: 'REPORTER_SUMMARY_V1' }), null);
+});
+
+test('thought card shows the Q-dol recap, waits for it, or falls back to the editable field', () => {
+  assert.equal(thoughtCardMode(false, null), 'none');
+  assert.equal(thoughtCardMode(true, null), 'input');
+  assert.equal(thoughtCardMode(true, { source: '장갑', status: 'loading', text: '' }), 'loading');
+  assert.equal(thoughtCardMode(true, { source: '장갑', status: 'ready', text: '아까 장갑 이야기 했지?' }), 'recap');
+  assert.equal(thoughtCardMode(true, { source: '장갑', status: 'manual', text: '아까 장갑 이야기 했지?' }), 'input');
 });

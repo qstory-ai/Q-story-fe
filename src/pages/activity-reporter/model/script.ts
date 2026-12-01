@@ -33,36 +33,37 @@ const GUEST_ART: Record<string, string> = {
   'SLEEP-SPK-DUDU': 'sleep-dudu',
 };
 
-/** 큰 그림의 한 부분만 보여 주는 자르기 값. 칸 크기 기준으로 그림을 얼마나 키워 어디에 둘지다. */
-export type ArtCrop = { width: number; height: number; left: number; top: number };
-
 /**
- * 장면 그림이 있는 인물(2차 수정안 꼬마 기자단 23 · 24). 한 장면 그림에서 인물마다 다른 곳을 잘라 쓴다.
- * card는 고르기 카드 그림 칸(540×380), screen은 인터뷰 화면 칸(476×514) 기준이다.
- * description은 고르기 카드의 한 줄 소개다. 서버가 인물 소개를 주지 않아 시안 글을 여기에 둔다.
+ * 피그마 그림이 있는 인물(2차 수정안 꼬마 기자단 23 · 24). 피그마에서 내보낸 그림을 그대로 쓴다.
+ * card는 고르기 카드 그림(540×380), screen은 인터뷰 화면 칸(476×514, 흰 테두리 안쪽)이다.
+ * 그림은 디자인 산출물이라 서버에 두지 않고 speakerId로 찾는다.
+ * 단이 인터뷰 화면은 시안에 없어 같은 장면 원본에서 얼굴이 가운데 오게 잘랐다.
  */
-export type GuestScene = { uri: string; card: ArtCrop; screen: ArtCrop; description: string };
+export type GuestPortrait = { card: string; screen: string };
 
-const SLEEP_SCENE = `${DIR}scene-sleep-living.png`;
-const GUEST_SCENE: Record<string, GuestScene> = {
-  'SLEEP-SPK-DUDU': {
-    uri: SLEEP_SCENE,
-    card: { width: 1852, height: 1047, left: -1312, top: -328 },
-    screen: { width: 1543, height: 873, left: -1073, top: -268 },
-    description: '밤새 깃발을 만든 로봇 친구',
-  },
-  'SLEEP-SPK-DANI': {
-    uri: SLEEP_SCENE,
-    card: { width: 1571, height: 889, left: -188, top: -33 },
-    // 시안에는 단이 인터뷰 화면이 없어 카드와 같은 크기로 얼굴이 가운데 오게 잘랐다.
-    screen: { width: 1571, height: 889, left: -220, top: 0 },
-    description: '곰돌이를 구하고 싶은 친구',
-  },
+const GUEST_PORTRAIT: Record<string, GuestPortrait> = {
+  'SLEEP-SPK-DUDU': { card: `${DIR}guests/sleep-dudu-card.png`, screen: `${DIR}guests/sleep-dudu-screen.png` },
+  'SLEEP-SPK-DANI': { card: `${DIR}guests/sleep-dani-card.png`, screen: `${DIR}guests/sleep-dani-screen.png` },
 };
 
-/** 인물 장면 그림. 없으면 null이고 화면은 상반신 그림(guestArt)이나 책 표지를 쓴다. */
-export function guestScene(speakerId: string): GuestScene | null {
-  return GUEST_SCENE[speakerId] ?? null;
+/** 피그마 인물 그림. 없으면 null이고 화면은 상반신 그림(guestArt)이나 책 표지를 쓴다. */
+export function guestPortrait(speakerId: string): GuestPortrait | null {
+  return GUEST_PORTRAIT[speakerId] ?? null;
+}
+
+/**
+ * 인물 한 줄 소개의 예비 값. 서버(BE 117)가 cast의 intro를 activity-context로 주고, 예전 서버에서만 이 표를 쓴다.
+ * 표에도 없으면 「책 제목」 속 친구 같은 기본 소개다.
+ */
+const GUEST_INTRO: Record<string, string> = {
+  'SLEEP-SPK-DUDU': '밤새 깃발을 만든 로봇 친구',
+  'SLEEP-SPK-DANI': '곰돌이를 구하고 싶은 친구',
+  'HG-SPK-HANSEL': '조약돌로 집에 오는 길을 찾은 오빠',
+  'HG-SPK-GRETEL': '열쇠를 찾아 오빠를 구한 동생',
+};
+
+export function guestIntro(person: { id: string; intro?: string | null }, fallback: string): string {
+  return person.intro?.trim() || GUEST_INTRO[person.id] || fallback;
 }
 
 /** 인물 그림 경로(public/kid 기준). 없으면 null이고 화면은 책 표지로 대신한다. */
@@ -113,11 +114,18 @@ const thoughtBase = {
   skip: '그냥 넘어갈래',
   ask: (guest: string) => `${withJosa(guest, '을', '를')} 만나 보니 어떤 생각이 들었어?\n기사에 넣을 한마디를 들려줘!`,
   confirm: '그 생각도 기사에 넣을까?\n고쳐 써도 좋아.',
+  /** 2차 수정안 32. 큐돌이가 되짚은 말 아래에 붙는 물음. */
+  recapAsk: '그 생각도 기사에 넣을까?',
+  recapping: '네 생각을 정리하고 있어…',
   listening: '응응, 듣고 있어…',
   transcribing: '받아 적는 중이야…',
   placeholder: '내 생각을 적어 줘',
   keep: { label: '좋아, 넣을래!', icon: `${DIR}icon-ok`, tone: 'purple' },
   redo: { label: '다시 말할래', icon: `${DIR}icon-redo`, tone: 'orange' },
+  /** 시안에 없는 버튼. 옆 버튼과 같은 흰 버튼에 뜻이 맞는 아이콘을 붙였다. */
+  type: { label: '글로 쓰기', icon: `${DIR}icon-write` },
+  skipIcon: `${DIR}icon-skip`,
+  rewrite: { label: '고쳐 쓰기', icon: `${DIR}icon-write` },
 } as const;
 
 /** 독서 후 11(덮개). 예시 질문은 서버가 이 세션의 인터뷰를 보고 AI로 만든다. */
@@ -125,7 +133,7 @@ const hintBase = {
   eyebrow: '큐돌이 편집장의 힌트',
   text: '이렇게 물어봐도 좋아!',
   loading: '힌트를 찾고 있어…',
-  retry: '힌트 다시 받기',
+  retry: { label: '힌트 다시 받기', icon: `${DIR}icon-retry` },
 } as const;
 
 /** 기자증 · 자격증 화면 글. 서버 템플릿(BE 110)과 같은 모양이고, 아래 함수들은 서버 값이 없을 때 쓰는 기본 문구다. */
@@ -240,8 +248,8 @@ const writingBase = {
   guide: (owner: string) => `큐돌이 편집장이 ${owner}의 취재 노트를 신문으로 옮기는 중이야`,
   steps: ['취재 노트 정리', '제목 짓기', '신문 꾸미기'],
   failed: '신문을 만들지 못했어. 다시 만들어 볼까?',
-  retry: '다시 만들기',
-  back: '취재 노트 고치기',
+  retry: { label: '다시 만들기', icon: `${DIR}icon-retry` },
+  back: { label: '취재 노트 고치기', icon: `${DIR}icon-note` },
 } as const;
 
 /**
@@ -279,8 +287,13 @@ const doneBase = {
   cta: '서재로 돌아가기',
 } as const;
 
-export const pauseScript = { resume: '이어서 할래', toLibrary: '서재로 갈래' } as const;
-export const loadingScript = { context: '이야기를 펼치고 있어…', photo: '기자증 사진을 꺼내고 있어…', retry: '다시 불러오기' } as const;
+export const pauseScript = {
+  resume: { label: '이어서 할래', icon: `${DIR}icon-play` },
+  toLibrary: { label: '서재로 갈래', icon: `${DIR}icon-library` },
+} as const;
+export const loadingScript = {
+  context: '이야기를 펼치고 있어…', photo: '기자증 사진을 꺼내고 있어…', retry: { label: '다시 불러오기', icon: `${DIR}icon-retry` },
+} as const;
 
 /** 줄바꿈을 뺀 한 줄 글(지난 질문 말풍선, 취재 노트, 읽기 도구용). */
 export const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' ');
@@ -301,6 +314,7 @@ export const REPORTER_COPY = {
   thoughtEyebrow: '기자의 생각 한마디',
   thoughtAsk: '{guest:을/를} 만나 보니 어떤 생각이 들었어?\n기사에 넣을 한마디를 들려줘!',
   thoughtConfirm: '그 생각도 기사에 넣을까?\n고쳐 써도 좋아.',
+  thoughtRecapAsk: '그 생각도 기사에 넣을까?',
   hintEyebrow: '큐돌이 편집장의 힌트',
   hintText: '이렇게 물어봐도 좋아!',
   whoTitle: '누구를 인터뷰할까?',
@@ -335,7 +349,7 @@ export function reporterScripts(content: ActivityContent | null | undefined) {
     }),
     finishScript: { ...finishBase, eyebrow: fill(m.finishEyebrow), text: fill(m.finishText) } satisfies BuddyCardScript,
     thoughtScript: {
-      ...thoughtBase, eyebrow: fill(m.thoughtEyebrow), confirm: fill(m.thoughtConfirm),
+      ...thoughtBase, eyebrow: fill(m.thoughtEyebrow), confirm: fill(m.thoughtConfirm), recapAsk: fill(m.thoughtRecapAsk),
       ask: (guest: string) => fill(m.thoughtAsk, { guest }),
     },
     hintScript: { ...hintBase, eyebrow: fill(m.hintEyebrow), text: fill(m.hintText) },

@@ -20,7 +20,7 @@ const COPY = {
     before: '읽기 전 활동',
     beforeBody: '읽기 전에 학생이 나눈 이야기예요.',
     after: '읽은 뒤 활동',
-    afterBody: '읽은 뒤 학생이 만든 결과물이에요. 보호자에게도 같은 내용이 보여요.',
+    afterBody: '읽은 뒤 학생이 만든 결과물이에요.',
     child: '학생',
   },
 } as const;
@@ -82,7 +82,7 @@ function ActivityCard({ activity, audience }: { activity: ReadingActivity; audie
                 <Text style={styles.question}>Q. {pair.question}</Text>
               ) : null}
               <Text style={styles.answer}>
-                <Text style={styles.answerWho}>{COPY[audience].child} </Text>
+                <Text style={styles.answerWho}>{activity.answeredBy || COPY[audience].child} </Text>
                 {pair.answer}
               </Text>
             </View>

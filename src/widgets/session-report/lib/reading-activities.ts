@@ -31,6 +31,8 @@ export type ReadingActivity = {
   /** 대화 · 인터뷰 · 설계 답. */
   pairsTitle: string;
   pairs: ActivityPair[];
+  /** 답한 사람. 비어 있으면 아이(학생)가 답한 것. 꼬마 기자단 인터뷰는 책 속 친구가 답한다. */
+  answeredBy: string;
   notes: { heading: string; text: string }[];
   mail?: ActivityMailStatus;
   tutorStudentId?: string | null;
@@ -90,7 +92,7 @@ export function toReadingActivity(source: ActivitySource): ReadingActivity | nul
     case 'PRE_READING': {
       const pairs = preReadingPairs(payload);
       if (!pairs.length) return null;
-      return { ...base, title: '', body: '', pairsTitle: '나눈 이야기', pairs, notes: [] };
+      return { ...base, title: '', body: '', pairsTitle: '나눈 이야기', pairs, answeredBy: '', notes: [] };
     }
     case 'REPORTER': {
       const paper = record(work.paper);
@@ -101,6 +103,7 @@ export function toReadingActivity(source: ActivitySource): ReadingActivity | nul
         ...base, title, body: text(work.body),
         pairsTitle: guest ? `${guest} 인터뷰` : '인터뷰',
         pairs: pairsOf(paper.interviews, 'question', 'answer'),
+        answeredBy: guest || '친구',
         notes: [
           { heading: '기자의 생각', text: text(paper.thought) || text(payload.thought) },
           { heading: '편집장 한마디', text: text(paper.editorComment) },
@@ -110,13 +113,13 @@ export function toReadingActivity(source: ActivitySource): ReadingActivity | nul
     case 'AUTHOR': {
       const title = text(work.title);
       if (!title) return null;
-      return { ...base, title, body: text(work.body), pairsTitle: '', pairs: [], notes: [] };
+      return { ...base, title, body: text(work.body), pairsTitle: '', pairs: [], answeredBy: '', notes: [] };
     }
     case 'ROBOT': {
       const title = text(payload.robotName) || text(work.title);
       const pairs = pairsOf(payload.answers, 'question', 'answer');
       if (!title && !pairs.length) return null;
-      return { ...base, title: title || ACTIVITY_LABEL.ROBOT, body: text(work.body), pairsTitle: '로봇 설계', pairs, notes: [] };
+      return { ...base, title: title || ACTIVITY_LABEL.ROBOT, body: text(work.body), pairsTitle: '로봇 설계', pairs, answeredBy: '', notes: [] };
     }
   }
 }

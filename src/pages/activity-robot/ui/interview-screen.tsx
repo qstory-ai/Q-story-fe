@@ -4,20 +4,22 @@ import { KidChoiceButton, KidIcon, KidMicButton, kidColor, modalBackdropStyle, u
 import type { useActivityQuestion } from '@/features/activity-question';
 import type { useActivityConversation } from '@/features/record-question';
 import { blueprintRobot, blueprintRows, hasRobotIdeas, canSpeak, isNoteComplete, MAX_ROBOT_TEXT, noteItems, robotAnswers, type RobotAction, type RobotState } from '../model/flow';
-import { COPY, QUESTIONS } from '../model/script';
+import { COPY } from '../model/script';
 import { BlueprintPanel } from './blueprint-panel';
 import { BuddyBubble, ListeningBubble, PastAnswerBubble, ThoughtBubble } from './bubbles';
 import { NoteCard } from './note-card';
 import { CoverBackground } from './parts';
+import { useRobotCopy } from './robot-copy';
 import { kidType, robotColor, robotIcon } from './tokens';
 
 type Props = {
   question: ReturnType<typeof useActivityQuestion>;
-  state: RobotState; dispatch: Dispatch<RobotAction>; designer: string;
+  state: RobotState; dispatch: Dispatch<RobotAction>;
   conversation: ReturnType<typeof useActivityConversation>; onHelp?: () => void;
 };
-export function InterviewScreen({ state, dispatch, designer, conversation, onHelp, question }: Props) {
+export function InterviewScreen({ state, dispatch, conversation, onHelp, question }: Props) {
   const { k } = useKidScale();
+  const copy = useRobotCopy();
   const compact = useWindowDimensions().width < 700;
   const step = state.stage;
   const review = step === 'review';
@@ -36,20 +38,20 @@ export function InterviewScreen({ state, dispatch, designer, conversation, onHel
       <CoverBackground image="bg-room.png" blur={2.5} />
       <ScrollView style={{ flex: 1, marginTop: k(205), marginBottom: k(280) }} contentContainerStyle={{ paddingHorizontal: compact ? 20 : k(90), paddingBottom: k(50) }}>
         <View style={[styles.body, { gap: k(30), flexDirection: compact ? 'column' : 'row' }]}>
-          <View style={compact ? { width: '100%' } : undefined}>{compact ? <Text style={{ fontSize: 18, fontWeight: '700', color: kidColor.purple500 }}>{state.question + 1} / 3 · {QUESTIONS[state.question].stepLabel}</Text> : <BlueprintPanel rows={blueprintRows(state)} robot={blueprintRobot(state)} />}</View>
+          <View style={compact ? { width: '100%' } : undefined}>{compact ? <Text style={{ fontSize: 18, fontWeight: '700', color: kidColor.purple500 }}>{state.question + 1} / 3 · {copy.questions[state.question].stepLabel}</Text> : <BlueprintPanel rows={blueprintRows(state, copy.questions)} robot={blueprintRobot(state)} />}</View>
           <View style={[styles.talk, { gap: k(20), width: compact ? '100%' : undefined }]}>
             {step === 'ask' ? <BuddyBubble text={state.prompt || question.error || '네 로봇을 함께 상상할 이야깃거리를 찾고 있어…'} /> : null}
             {step === 'requesting' ? <BuddyBubble text="마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘." /> : null}
             {listening ? <ListeningBubble /> : null}
-            {listening && conversation.partial ? <ThoughtBubble designer={designer} text={conversation.partial} /> : null}
+            {listening && conversation.partial ? <ThoughtBubble text={conversation.partial} /> : null}
             {listening && conversation.reprompted ? <Text style={styles.hint}>준비되면 편하게 이야기해 줘!</Text> : null}
             {step === 'transcribing' ? <BuddyBubble text="네 말을 받아 적고 있어…" /> : null}
-            {step === 'thinking' ? <><ThoughtBubble designer={designer} text={state.draft} /><BuddyBubble text="네 생각을 읽고 있어…" /></> : null}
+            {step === 'thinking' ? <><ThoughtBubble text={state.draft} /><BuddyBubble text="네 생각을 읽고 있어…" /></> : null}
             {step === 'reply' && last ? <><PastAnswerBubble text={last.child} /><BuddyBubble text={last.buddy} /></> : null}
             {state.error ? <Text accessibilityLiveRegion="assertive" style={{ color: kidColor.neutral900, fontSize: Math.max(16, k(28)), backgroundColor: kidColor.white, padding: 12 }}>{state.error}</Text> : null}
             {showDraft ? (
               <View style={{ gap: 10, backgroundColor: kidColor.white, borderRadius: 18, padding: Math.max(16, k(30)) }}>
-                <Text style={{ color: kidColor.purple500, fontWeight: '700', fontSize: Math.max(16, k(26)) }}>{COPY.thoughtLabel(designer)}</Text>
+                <Text style={{ color: kidColor.purple500, fontWeight: '700', fontSize: Math.max(16, k(26)) }}>{copy.thoughtLabel}</Text>
                 <Text style={{ fontSize: Math.max(14, k(24)) }}>{state.inputMode === 'VOICE' ? '이렇게 들었어. 맞으면 보내 줘! 틀린 말은 고칠 수 있어.' : '네 로봇에 대한 생각을 적어 줘.'}</Text>
                 <TextInput accessibilityLabel="큐돌이에게 보낼 말" multiline maxLength={MAX_ROBOT_TEXT} value={state.draft}
                   onChangeText={text => dispatch({ type: 'edit', text })}
@@ -75,7 +77,7 @@ export function InterviewScreen({ state, dispatch, designer, conversation, onHel
       {noteVisible ? <>
         <Pressable accessibilityRole="button" accessibilityLabel="설계 노트 닫기" onPress={() => dispatch({ type: 'closeNote' })} style={[StyleSheet.absoluteFill, styles.dim]} />
         <ScrollView style={{ position: 'absolute', top: k(210), bottom: k(200), left: k(90), right: k(90) }} contentContainerStyle={{ alignItems: 'center', paddingTop: k(40), paddingBottom: k(20) }}>
-          <NoteCard designer={designer} items={noteItems(state)} complete={isNoteComplete(state)} onEdit={question => dispatch({ type: 'editQuestion', question })} />
+          <NoteCard items={noteItems(state, copy.questions)} complete={isNoteComplete(state)} onEdit={question => dispatch({ type: 'editQuestion', question })} />
         </ScrollView>
         <View style={[styles.bottomCenter, styles.row, { bottom: k(70), gap: k(24) }]}>
           {review ? <KidChoiceButton label={COPY.build} disabled={!hasRobotIdeas(state)} tone="orange" onPress={() => dispatch({ type: 'build' })} />
@@ -89,6 +91,7 @@ export function InterviewScreen({ state, dispatch, designer, conversation, onHel
 /** 설계 노트가 다 찼을 때 위에 뜨는 질문 띠(08, 상단 바 가운데 자리) */
 export function ReviewChip() {
   const { k, border } = useKidScale();
+  const copy = useRobotCopy();
   return (
     <View pointerEvents="none" style={styles.chipSlot}>
       <View
@@ -104,7 +107,7 @@ export function ReviewChip() {
           {COPY.reviewChipLabel}
         </Text>
         <Text numberOfLines={1} style={[styles.chipText, kidType(k, 28)]}>
-          {COPY.reviewChipText}
+          {copy.reviewChipText}
         </Text>
       </View>
     </View>

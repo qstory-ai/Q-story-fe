@@ -4,15 +4,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import { KidChoiceButton, KidIcon, kidColor, kidModalSurface, useKidScale } from '@/shared/ui';
 
 import type { NoteItem } from '../model/flow';
-import { COPY, QUESTIONS } from '../model/script';
+import { COPY } from '../model/script';
+import { useRobotCopy } from './robot-copy';
 import { LabTag } from './parts';
 import { kidType, robotColor, robotIcon } from './tokens';
 
 const RINGS = Array.from({ length: 12 }, (_, index) => index);
 
 /** 스프링 공책 모양의 설계 노트(08, 너비 1400). 답이 다 모였을 때만 "설계 완료"가 붙는다. */
-export function NoteCard({ items, complete, designer, onEdit }: { items: NoteItem[]; complete: boolean; designer: string; onEdit: (index: number) => void }) {
+export function NoteCard({ items, complete, onEdit }: { items: NoteItem[]; complete: boolean; onEdit: (index: number) => void }) {
   const { k, border } = useKidScale();
+  const copy = useRobotCopy();
   return (
     <View
       style={[
@@ -29,7 +31,7 @@ export function NoteCard({ items, complete, designer, onEdit }: { items: NoteIte
     >
       <View style={[styles.header, { gap: k(20) }]}>
         <Text accessibilityRole="header" style={[styles.title, kidType(k, 44)]}>
-          {COPY.noteTitle(designer)}
+          {copy.noteTitle}
         </Text>
         {complete ? (
           <LabTag label={COPY.noteDone} color={robotColor.yellow600} borderColor={kidColor.white} paddingLeft={20} />
@@ -48,7 +50,7 @@ export function NoteCard({ items, complete, designer, onEdit }: { items: NoteIte
                 </View>
                 <Text style={[styles.answer, kidType(k, 30)]}>{item.answer || '아직 이야기하지 않았어요'}</Text>
               </View>
-              <KidChoiceButton label={QUESTIONS[index].stepLabel + (item.answer ? ' 고치기' : ' 말하기')} tone="white" onPress={() => onEdit(index)} />
+              <KidChoiceButton label={copy.questions[index].stepLabel + (item.answer ? ' 고치기' : ' 말하기')} tone="white" onPress={() => onEdit(index)} />
             </View>
           </Fragment>
         ))}

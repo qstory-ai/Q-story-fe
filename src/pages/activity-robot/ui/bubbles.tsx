@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { KID_BUDDY_NAME, KidBubbleTail, kidColor, useBubbleTail, useKidScale, type BubbleTailSpec } from '@/shared/ui';
 
 import { COPY } from '../model/script';
+import { useRobotCopy } from './robot-copy';
 import { hardShadow, kidType, robotAsset, robotColor } from './tokens';
 
 function BuddyAvatar() {
@@ -59,8 +60,9 @@ export function ListeningBubble() {
 }
 
 /** 아이가 지금 말하는 내용(04). 아래 꼬리는 마이크 쪽을 가리킨다. */
-export function ThoughtBubble({ text, designer }: { text: string; designer: string }) {
+export function ThoughtBubble({ text }: { text: string }) {
   const { k, border } = useKidScale();
+  const copy = useRobotCopy();
   const { onLayout, corners, geometry } = useBubbleTail(THOUGHT_TAIL, k, border(6), k(48));
   return (
     <View
@@ -72,7 +74,7 @@ export function ThoughtBubble({ text, designer }: { text: string; designer: stri
         corners,
       ]}
     >
-      <Text style={[styles.thoughtLabel, kidType(k, 26)]}>{COPY.thoughtLabel(designer)}</Text>
+      <Text style={[styles.thoughtLabel, kidType(k, 26)]}>{copy.thoughtLabel}</Text>
       <Text style={[styles.big, kidType(k, 44)]}>{text}</Text>
       <KidBubbleTail uri={robotAsset('tail-down.svg')} geometry={geometry} background={kidColor.purple100} />
     </View>

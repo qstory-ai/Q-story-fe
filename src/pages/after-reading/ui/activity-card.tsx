@@ -26,7 +26,7 @@ export function ActivityCard({ activity, selected, onPress, stacked = false, dim
           borderRadius: k(48),
           borderWidth,
           borderColor: selected ? activity.accent : kidColor.neutral200,
-          backgroundColor: selected ? activity.tint : kidColor.white,
+          backgroundColor: selected ? activity.cardTint : kidColor.white,
           // 시안 안쪽 여백 30은 테두리 바깥선 기준이다.
           padding: Math.max(0, k(30) - borderWidth),
           gap: k(30),
@@ -52,7 +52,8 @@ export function ActivityCard({ activity, selected, onPress, stacked = false, dim
       {selected ? (
         <Image
           source={{ uri: kidAsset(activity.badge) }}
-          style={{ position: 'absolute', top: k(-30), right: k(-30), width: k(84), height: k(84) }}
+          // 시안 좌표는 테두리 바깥선 기준이고 absolute는 테두리 안쪽 기준이라 두께만큼 더 뺀다.
+          style={{ position: 'absolute', top: k(-30) - borderWidth, right: k(-24) - borderWidth, width: k(84), height: k(84) }}
           resizeMode="contain"
         />
       ) : null}

@@ -93,7 +93,7 @@ export function AfterReadingPage() {
           <View style={{ marginTop: k(24), width: k(640), height: k(640) }}>
             <Image
               source={{ uri: kidAsset('after-reading/qdori-shadow.svg') }}
-              style={{ position: 'absolute', left: k(176), top: k(436), width: k(287.656), height: k(158.092) }}
+              style={{ position: 'absolute', left: k(176), top: k(436), width: k(288), height: k(158) }}
             />
             <Image
               source={{ uri: kidAsset('after-reading/qdori-celebrate.png') }}

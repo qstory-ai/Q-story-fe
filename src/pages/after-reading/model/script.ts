@@ -19,8 +19,10 @@ export type Activity = {
   illustration: string;
   /** 고른 카드 오른쪽 위에 붙는 체크 배지 파일. */
   badge: string;
-  /** 골랐을 때 화면과 카드 바탕색(시안 토큰 Pink·Green·Skyblue/100). */
+  /** 골랐을 때 화면 바탕색(시안 토큰 Green·Pink·Skyblue/100). */
   tint: string;
+  /** 골랐을 때 카드 바탕색. */
+  cardTint: string;
   /** 골랐을 때 카드 테두리색(같은 계열 /600). */
   accent: string;
 };
@@ -34,17 +36,19 @@ const ART: ActivityArt[] = [
     id: 'reporter',
     key: 'REPORTER',
     illustration: 'after-reading/activity-reporter.png',
-    // 2차 시안에서 꼬마 기자단은 초록, 동화작가는 분홍으로 바뀌었다. 배지 파일도 색을 따라 바꿔 쓴다.
-    badge: 'after-reading/badge-author.svg',
+    badge: 'after-reading/badge-reporter.svg',
     tint: '#dcf7e8',
+    cardTint: '#dcf7e8',
     accent: '#5fbe8a',
   },
   {
     id: 'author',
     key: 'AUTHOR',
     illustration: 'after-reading/activity-author.png',
-    badge: 'after-reading/badge-reporter.svg',
+    badge: 'after-reading/badge-author.svg',
     tint: '#ffe0e8',
+    // 시안에서 동화작가 카드만 화면보다 한 단계 옅은 Pink/50이다.
+    cardTint: '#fff2f5',
     accent: '#e34e6e',
   },
   {
@@ -53,6 +57,7 @@ const ART: ActivityArt[] = [
     illustration: 'after-reading/activity-robot.png',
     badge: 'after-reading/badge-robot.svg',
     tint: '#ddf1ff',
+    cardTint: '#ddf1ff',
     accent: '#4299d8',
   },
 ];

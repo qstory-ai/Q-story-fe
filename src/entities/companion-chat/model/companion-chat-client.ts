@@ -52,6 +52,8 @@ export type CompanionDialogueSignal = {
   attempt?: CompanionAttemptStart;
   /** NEW_BRANCH일 때만 - 아이가 수락하면 이 말(transcript)로 실시간 분기를 만든다. meaning은 아이 말의 뜻(확인 카드 문구). */
   newBranch?: { transcript: string; meaning: string };
+  /** 동화작가 활동에서 아이 답으로 그리기 시작한 그림의 작업 id(GET /v1/realtime-images/{id}). 그리지 않는 턴이면 없다. */
+  imageJobId?: string;
 };
 
 export type CompanionChatReply = {
@@ -88,7 +90,8 @@ export function textOnlyCompanionReply(responseText: string): CompanionChatReply
 
 /** 그레텔 대화가 한 턴마다 같이 보내는 맥락(BE DialogueInput). 모두 선택. */
 export type CompanionDialogueContext = {
-  workshop?: { topic: string; notes: string[] };
+  /** sceneId는 아이가 고른 장면. 동화작가는 서버가 이 장면 삽화를 답마다 그리는 그림의 참고로 쓴다. */
+  workshop?: { topic: string; notes: string[]; sceneId?: string };
   robot?: { topic: 'APPEARANCE' | 'JOB' | 'REASON'; notes: string[] };
   activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   history?: { role: 'CHILD' | 'CHARACTER'; text: string }[];
@@ -365,6 +368,8 @@ export async function readCompanionReply(
       proposedActionFamilyId: body.dialogue?.proposedActionFamilyId ?? null,
       ...attemptOf(body.dialogue?.attempt),
       ...newBranchOf(body.dialogue?.newBranch),
+      ...(typeof body.dialogue?.imageJobId === 'string' && body.dialogue.imageJobId.trim()
+        ? { imageJobId: body.dialogue.imageJobId.trim() } : {}),
     },
     fallbackCode: typeof body.fallback?.code === 'string' && body.fallback.code ? body.fallback.code : null,
   };

@@ -70,7 +70,8 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
       if (controller.signal.aborted) return;
       setWork(result); setStatus('ready');
       if (result.imageJobId) void loadImage(result.imageJobId);
-      else if (activity !== 'REPORTER') setImageStatus('지금은 그림을 만들 수 없어. 네 생각으로 만든 글을 먼저 볼 수 있어.');
+      // 동화작가는 대화 중에 그린 턴 그림이 있으면 서버가 새로 그리지 않고 그중 마지막 그림(imageUrl)을 준다.
+      else if (activity !== 'REPORTER' && !result.imageUrl) setImageStatus('지금은 그림을 만들 수 없어. 네 생각으로 만든 글을 먼저 볼 수 있어.');
     } catch (failure) {
       if (request.current === controller) { setStatus('error'); setError(controller.signal.aborted ? '만드는 데 오래 걸리고 있어. 다시 시도해 줘.' : (failure as Error).message); }
     } finally { clearTimeout(timer); if (request.current === controller) request.current = null; }

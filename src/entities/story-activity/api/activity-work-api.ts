@@ -4,7 +4,9 @@ import { apiBaseUrl } from '@/shared/config';
 export type WorkActivity = 'REPORTER' | 'AUTHOR' | 'ROBOT';
 export type ActivityContext = {
   title: string; coverImageUrl: string | null; narratorId: string; activities: string[];
-  characters: { id: string; name: string }[]; scenes: { id: string; title: string }[];
+  characters: { id: string; name: string }[];
+  /** imageUrl은 장면 원래 삽화. 동화작가 그림을 기다리는 동안 흐리게 깔아 둔다(예전 서버·삽화 없는 장면은 없음). */
+  scenes: { id: string; title: string; imageUrl?: string | null }[];
 };
 /** 꼬마 기자단 신문 지면. 서버가 대화 원장의 인터뷰로 AI에 만들게 한 값이고 activity_work에 같이 남는다. */
 export type ReporterPaper = {

@@ -37,3 +37,11 @@ test('generation uses selected scene context and actual confirmed dialogue', () 
   const notes = workshopNotes(state).join('\n');
   assert.match(notes, /새로운 친구/); assert.match(notes, /별 모양 친구/); assert.doesNotMatch(notes, /아름|양말 깃발|쿠키 배/);
 });
+test('author turn pictures attach to their own turn, even while paused, and a failed picture stops waiting', () => {
+  const first = run([{ type: 'type' }, { type: 'edit', text: '빨래섬' }, { type: 'submit' }, { type: 'reply', text: '우와!', imageJobId: 'job-1' }]);
+  assert.equal(first.turns[0].imageJobId, 'job-1');
+  const both = run([{ type: 'more' }, { type: 'type' }, { type: 'edit', text: '양말 배' }, { type: 'submit' }, { type: 'reply', text: '좋아!', imageJobId: 'job-2' }, { type: 'pause' }], first);
+  const drawn = run([{ type: 'turn-image', jobId: 'job-2', imageUrl: 'https://cdn/2.jpg' }, { type: 'turn-image', jobId: 'job-1', imageUrl: null }], both);
+  assert.equal(drawn.turns[1].imageUrl, 'https://cdn/2.jpg');
+  assert.equal(drawn.turns[0].imageJobId, undefined); assert.equal(drawn.turns[0].imageUrl, undefined);
+});

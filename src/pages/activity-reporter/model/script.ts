@@ -14,6 +14,27 @@ export const reporterArt = {
   buddyCheer: `${DIR}qdori-cheer.png`,
 } as const;
 
+/**
+ * 인터뷰 대상 그림. 캐릭터 시트(헨젤과 그레텔 style-01 · 나 대신 자 줘 인물) 정면 상반신을 잘라 둔 것이다.
+ * 할머니와 마녀는 같은 사람이라 같은 그림을 쓴다. 표에 없는 인물(나 대신 자 줘의 아빠)은 책 표지를 쓴다.
+ */
+const GUEST_ART: Record<string, string> = {
+  'HG-SPK-FATHER': 'hg-father',
+  'HG-SPK-STEPMOTHER': 'hg-stepmother',
+  'HG-SPK-HANSEL': 'hg-hansel',
+  'HG-SPK-GRETEL': 'hg-gretel',
+  'HG-SPK-OLD_WOMAN': 'hg-witch',
+  'HG-SPK-WITCH': 'hg-witch',
+  'SLEEP-SPK-DANI': 'sleep-dani',
+  'SLEEP-SPK-DUDU': 'sleep-dudu',
+};
+
+/** 인물 그림 경로(public/kid 기준). 없으면 null이고 화면은 책 표지로 대신한다. */
+export function guestArt(speakerId: string): string | null {
+  const name = GUEST_ART[speakerId];
+  return name ? `${DIR}guests/${name}.webp` : null;
+}
+
 export type BuddyCardChoice = { label: string; icon: string; tone: 'purple' | 'orange' };
 export type BuddyCardScript = { eyebrow: string; text: string; tag?: string; textSize: number; choices: [BuddyCardChoice, BuddyCardChoice] };
 
@@ -79,20 +100,38 @@ export type PressCardScript = {
   cta: string;
 };
 
-/** 독서 후 04/5(발급 전 회색 → 발급 뒤 보라). */
-export function passScript(owner: string, title: string): PressCardScript {
+/**
+ * 독서 후 04/5(발급 전 회색 → 발급 뒤 보라). 인터뷰를 마친 뒤에 발급한다.
+ * 인물을 직접 만나 취재해 본 아이에게 주는 증표라 취재한 인물 이름을 함께 적는다.
+ */
+export function passScript(owner: string, title: string, guest: string): PressCardScript {
   return {
     title: '꼬마 기자증이 나왔어!',
     cardTitle: '꼬마 기자증',
     fields: [
       { label: '이름', value: owner },
-      { label: '취재 사건', value: `「${title}」 특별 취재` },
+      { label: '취재 사건', value: `「${title}」 ${guest} 인터뷰` },
       { label: '발급', value: '큐스토리 신문사' },
     ],
-    guide: `이제 꼬마 기자가 되어 「${title}」 속 친구를 만나 볼 거야!`,
-    cta: '취재 떠나기',
+    guide: `${withJosa(guest, '을', '를')} 멋지게 인터뷰했어! 이제 진짜 꼬마 기자야.`,
+    cta: '기사 쓰러 가기',
   };
 }
+
+/**
+ * 기자증 사진 찍기. 처음 찍은 사진으로 바로 발급하고, 바꾸고 싶으면 다시 찍기만 있다.
+ * 카메라를 못 쓰면(권한 거부 · 카메라 없음) 사진 없이 발급한다.
+ */
+export const photoScript = {
+  starting: '카메라를 켜고 있어…',
+  live: '얼굴이 네모 안에 쏙 들어오게 해 줘!',
+  failed: '카메라를 쓸 수 없어서 사진 없이 만들게.',
+  shoot: '찰칵! 사진 찍기',
+  noPhoto: '사진 없이 받기',
+  keepOld: '찍은 사진 그대로 쓰기',
+  retake: { label: '다시 찍기', icon: `${DIR}icon-camera` },
+  photoLabel: (owner: string) => `${owner} 기자 사진`,
+} as const;
 
 /**
  * 독서 후 18(자격증, 1205:7458). 몇 번째 기사인지와 편집장 한마디는 서버가 activity_work 기록과 AI로 정한 값이다.
@@ -123,6 +162,8 @@ export const whoScript = {
 
 export const interviewScript = {
   liveTag: '인터뷰 중',
+  /** 인물의 첫 인사. 물어볼 거리를 먼저 주지 않고, 막히면 도와줘(힌트)에서 예시 질문을 받는다. */
+  greeting: (guest: string) => `안녕! 나는 ${withJosa(guest, '이야', '야')}.\n궁금한 건 뭐든 물어봐!`,
   listeningLine: '응응, 듣고 있어…',
   waitingLine: '음… 생각하고 있어…',
   transcribingLine: '받아 적는 중이야…',

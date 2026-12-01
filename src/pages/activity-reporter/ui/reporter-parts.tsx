@@ -234,12 +234,14 @@ export function CroppedArt({
  * 인물 · 책 그림 칸. 인물마다 그림이 따로 없어 책 표지를 꽉 채워 보여 주고,
  * 표지도 없으면 보라 바탕에 사람 아이콘을 둔다.
  */
-export function CoverArt({ uri, width, height, radius, label }: { uri: string | null | undefined; width: number; height: number; radius: number; label?: string }) {
+export function CoverArt({ uri, width, height, radius, label, fit = 'cover', background = kidColor.purple50 }: {
+  uri: string | null | undefined; width: number; height: number; radius: number; label?: string; fit?: 'cover' | 'contain'; background?: string;
+}) {
   const { k } = useKidScale();
   return (
-    <View style={[styles.clip, styles.center, { width: k(width), height: k(height), borderRadius: k(radius), backgroundColor: kidColor.purple50 }]}>
+    <View style={[styles.clip, styles.center, { width: k(width), height: k(height), borderRadius: k(radius), backgroundColor: background }]}>
       {uri ? (
-        <Image source={{ uri }} accessibilityLabel={label} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+        <Image source={{ uri }} accessibilityLabel={label} resizeMode={fit} style={{ width: '100%', height: '100%' }} />
       ) : (
         <KidIcon name="activity-reporter/icon-person-purple" size={k(Math.min(width, height) * 0.4)} />
       )}

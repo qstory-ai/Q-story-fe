@@ -170,19 +170,19 @@ function AskedBubble({ text }: { text: string }) {
   );
 }
 
-function Bubbles({ workshop, guestName, reporter, partial, questionError, onEdit }: {
-  workshop: WorkshopState; guestName: string; reporter: string; partial: string; questionError: string; onEdit: (text: string) => void;
+function Bubbles({ workshop, guestName, reporter, partial, onEdit }: {
+  workshop: WorkshopState; guestName: string; reporter: string; partial: string; onEdit: (text: string) => void;
 }) {
   const { stage, turns, draft } = workshop;
   const last = turns.at(-1);
   const label = interviewScript.questionLabel(reporter);
 
-  // 앞의 답은 흐리게 남겨 두고, 아직 대화가 없으면 인물의 첫 인사(서버가 만든 질문)를 보여 준다.
+  // 앞의 답은 흐리게 남겨 두고, 아직 대화가 없으면 인물의 첫 인사(궁금한 건 뭐든 물어봐)를 보여 준다.
   const guestLine = last
     ? <GuestBubble name={guestName} text={last.buddy} lineColor={reporterColor.green300} faded />
     : workshop.question
       ? <GuestBubble name={guestName} text={workshop.question} lineColor={reporterColor.green600} />
-      : <MintBubble text={questionError || interviewScript.waitingLine} />;
+      : <MintBubble text={interviewScript.waitingLine} />;
 
   if (stage === 'thinking') {
     return (
@@ -213,8 +213,8 @@ function Bubbles({ workshop, guestName, reporter, partial, questionError, onEdit
   );
 }
 
-/** 왼쪽 인터뷰 화면 칸(476×514). 인물 그림이 따로 없어 책 표지를 쓴다. */
-function GuestScreen({ guestName, coverUrl }: { guestName: string; coverUrl: string | null }) {
+/** 왼쪽 인터뷰 화면 칸(476×514). 인물 그림이 있으면 그 그림, 없으면 책 표지를 쓴다. */
+function GuestScreen({ guestName, art, coverUrl }: { guestName: string; art: string | null; coverUrl: string | null }) {
   const { k, border } = useKidScale();
   const tag = {
     borderRadius: 999,
@@ -227,7 +227,7 @@ function GuestScreen({ guestName, coverUrl }: { guestName: string; coverUrl: str
   return (
     <View style={{ width: k(476), height: k(514) }}>
       <View style={[styles.screen, { borderWidth: border(3), borderRadius: k(41.14) }]}>
-        <CoverArt uri={coverUrl} width={476} height={514} radius={0} label={guestName} />
+        <CoverArt uri={art ? kidAsset(art) : coverUrl} width={476} height={514} radius={0} label={guestName} />
       </View>
       <View style={[styles.row, tag, { position: 'absolute', left: k(24), top: k(24), gap: k(8) }]}>
         <View style={{ width: k(12), height: k(12), borderRadius: k(6), backgroundColor: kidColor.white }} />
@@ -246,11 +246,12 @@ export type HintState = { loading: boolean; hints: string[]; error: string };
 
 export type InterviewStageProps = {
   guestName: string;
+  /** 인물 그림(public/kid 기준). 없으면 책 표지. */
+  guestArt: string | null;
   coverUrl: string | null;
   reporter: string;
   workshop: WorkshopState;
   partial: string;
-  questionError: string;
   notes: PaperInterview[];
   overlay: ReporterOverlay;
   hint: HintState;
@@ -271,7 +272,7 @@ export type InterviewStageProps = {
 };
 
 export function InterviewStage(props: InterviewStageProps) {
-  const { guestName, coverUrl, reporter, workshop, partial, questionError, notes, overlay, hint, onHome, onPause } = props;
+  const { guestName, guestArt, coverUrl, reporter, workshop, partial, notes, overlay, hint, onHome, onPause } = props;
   const { k } = useKidScale();
   const { stage, turns, draft } = workshop;
   const listening = stage === 'listening' || stage === 'requesting';
@@ -341,9 +342,9 @@ export function InterviewStage(props: InterviewStageProps) {
       onPause={onPause}
     >
       <View style={[styles.stage, { paddingTop: k(210), paddingLeft: k(90), paddingRight: k(130), gap: k(64) }]} pointerEvents="box-none">
-        <GuestScreen guestName={guestName} coverUrl={coverUrl} />
+        <GuestScreen guestName={guestName} art={guestArt} coverUrl={coverUrl} />
         <View style={[styles.talk, { gap: k(20) }]}>
-          <Bubbles workshop={workshop} guestName={guestName} reporter={reporter} partial={partial} questionError={questionError} onEdit={props.onEdit} />
+          <Bubbles workshop={workshop} guestName={guestName} reporter={reporter} partial={partial} onEdit={props.onEdit} />
         </View>
       </View>
 

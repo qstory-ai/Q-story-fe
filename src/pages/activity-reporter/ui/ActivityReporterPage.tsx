@@ -15,7 +15,7 @@ import { CredentialPhoto } from '@/widgets/credential';
 import { KID_BUDDY_NAME, KidChoiceButton, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 import {
-  guestArt, licenseCard, loadingScript, passCard, pauseScript, photoScript, reporterArt, reporterScripts,
+  guestArt, guestScene, licenseCard, loadingScript, passCard, pauseScript, photoScript, reporterArt, reporterScripts,
 } from '../model/script';
 import { initialReporterState, interviewNotes, reporterNotes, reporterPayload, reporterReducer, savedPaper } from '../model/steps';
 import { DoneScreen, NewspaperScreen, WritingScreen } from './article-screens';
@@ -93,8 +93,8 @@ function ReporterActivity() {
   // 그다음은 인물의 답이 이어서 말을 건다.
   const needsGreeting = state.screen === 'interview' && workshop.stage === 'ask' && workshop.turns.length === 0 && !workshop.question && Boolean(guestName);
   useEffect(() => {
-    if (needsGreeting) dispatchWorkshop({ type: 'question', text: interviewScript.greeting(guestName) });
-  }, [needsGreeting, guestName, interviewScript]);
+    if (needsGreeting) dispatchWorkshop({ type: 'question', text: interviewScript.greeting(guestName, reporter) });
+  }, [needsGreeting, guestName, reporter, interviewScript]);
 
   const conversation = useActivityConversation({
     storyId, activity: 'REPORTER', speakerId: state.guest || undefined,
@@ -201,13 +201,13 @@ function ReporterActivity() {
       onPhoto={uri => dispatch({ type: 'photo', uri })} onIssueWithoutPhoto={() => dispatch({ type: 'issuePass' })}
       onRetake={() => dispatch({ type: 'retakePhoto' })} onNext={() => dispatch({ type: 'next' })} {...chrome} />;
   } else if (state.screen === 'who') {
-    screen = <IntervieweeScreen people={people.map(person => ({ ...person, art: guestArt(person.id) }))} selected={state.guest} title={title} coverUrl={coverUrl}
+    screen = <IntervieweeScreen people={people.map(person => ({ ...person, art: guestArt(person.id), scene: guestScene(person.id) }))} selected={state.guest} title={title} coverUrl={coverUrl}
       onSelect={guest => dispatch({ type: 'pick', guest })}
       onNext={() => { if (!guestName) return; dispatchWorkshop({ type: 'topic', topic: `${guestName} 인터뷰` }); dispatch({ type: 'next' }); }} {...chrome} />;
   } else if (state.screen === 'interview') {
     screen = (
       <InterviewStage
-        guestName={guestName} guestArt={guestArt(state.guest)} coverUrl={coverUrl} reporter={reporter} workshop={workshop} partial={heard}
+        guestName={guestName} guestArt={guestArt(state.guest)} guestScene={guestScene(state.guest)} coverUrl={coverUrl} reporter={reporter} workshop={workshop} partial={heard}
         notes={notes} overlay={state.overlay} hint={hint}
         onMic={mic} onSubmit={() => void conversation.submit()} onType={conversation.type} onEdit={editDraft}
         onAskMore={() => dispatchWorkshop({ type: 'more' })}

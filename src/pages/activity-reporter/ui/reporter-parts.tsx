@@ -24,6 +24,9 @@ export const reporterColor = {
   neutral100: '#f3f0f7',
   neutral300: '#d6cedf',
   green50: '#f2fbf4',
+  /** 2차 수정안 인물 고르기 바탕(23)과 고른 카드 테두리(시안 변수 green/600). */
+  mint50: '#f1fcf6',
+  greenLine: '#5fbe8a',
   neutral50: '#faf8fc',
   neutral600: '#766b80',
 } as const;
@@ -250,11 +253,11 @@ export function CoverArt({ uri, width, height, radius, label, fit = 'cover', bac
 }
 
 /** 고른 카드 오른쪽 위에 얹는 분홍 체크 배지(84). */
-export function SelectedBadge() {
+export function SelectedBadge({ tone = 'pink' }: { tone?: 'pink' | 'green' }) {
   const { k, border } = useKidScale();
   return (
     <Image
-      source={{ uri: kidAsset('activity-reporter/selected-badge.svg') }}
+      source={{ uri: kidAsset(tone === 'green' ? 'activity-reporter/selected-badge-green.svg' : 'activity-reporter/selected-badge.svg') }}
       style={{ position: 'absolute', right: -k(18) - border(6), top: -k(30) - border(6), width: k(84), height: k(84) }}
     />
   );

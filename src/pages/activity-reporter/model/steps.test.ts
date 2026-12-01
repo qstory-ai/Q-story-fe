@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fitsStoryActivityPayload } from '@/entities/story-activity';
 import { initialReporterState, interviewNotes, reporterNotes, reporterPayload, reporterReducer, savedPaper } from './steps';
-import { doneScript, guestArt, interviewScript, licenseScript, withJosa } from './script';
+import { doneScript, guestArt, guestScene, interviewScript, licenseScript, withJosa } from './script';
 
 const run = (actions, from = initialReporterState) => actions.reduce(reporterReducer, from);
 const toInterview = [{ type: 'next' }, { type: 'pick', guest: 'dudu' }, { type: 'next' }];
@@ -128,8 +128,9 @@ test('자격증 칸 이름과 안내는 서버가 정한 몇 번째 기사 · �
   const fallback = licenseScript('아름 기자', { title: '두두', ...paper, editorComment: '' });
   assert.equal(fallback.guide, '아름 기자의 두 번째 기사가 자격증에 기록됐어!');
   assert.equal(withJosa('헨젤', '이', '가'), '헨젤이');
-  assert.equal(interviewScript.greeting('단이'), '안녕! 나는 단이야.\n궁금한 건 뭐든 물어봐!');
-  assert.equal(interviewScript.greeting('헨젤'), '안녕! 나는 헨젤이야.\n궁금한 건 뭐든 물어봐!');
+  assert.equal(interviewScript.greeting('단이', '아름 기자'), '안녕, 아름 기자님!\n궁금한 건 뭐든 물어봐!');
+  assert.equal(guestScene('SLEEP-SPK-DUDU')?.description, '밤새 깃발을 만든 로봇 친구');
+  assert.equal(guestScene('HG-SPK-HANSEL'), null);
   assert.equal(guestArt('SLEEP-SPK-DANI'), 'activity-reporter/guests/sleep-dani.webp');
   assert.equal(guestArt('SLEEP-SPK-DAD'), null);
   assert.equal(doneScript.guide('아름 기자', 'saved'), '아름 기자의 신문이 서재에 저장됐어. 엄마 아빠에게도 보여 줄게!');

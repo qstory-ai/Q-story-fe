@@ -16,12 +16,12 @@ import {
   type BubbleTailSpec,
 } from '@/shared/ui';
 
-import { oneLine, reporterArt } from '../model/script';
+import { oneLine, reporterArt, type GuestScene } from '../model/script';
 import { useReporterScripts } from './reporter-scripts';
 import type { PaperInterview, ReporterOverlay } from '../model/steps';
 import { BuddyCard, BuddyCardLayer, BuddyChoiceCard } from './buddy-card';
 import { NoteOverlay } from './note-overlay';
-import { CoverArt, DimOverlay, PhotoBackdrop, ReporterChoiceButton, ReporterShell, hardShadow, kidText, reporterColor } from './reporter-parts';
+import { CoverArt, CroppedArt, DimOverlay, PhotoBackdrop, ReporterChoiceButton, ReporterShell, hardShadow, kidText, reporterColor } from './reporter-parts';
 
 /**
  * 인터뷰 화면. 배치는 하나이고 공통 대화 상태(workshop.stage)에 따라 말풍선과 아래 버튼만 바뀐다.
@@ -205,8 +205,19 @@ function Bubbles({ workshop, guestName, reporter, partial, onEdit }: {
   }
   if (stage === 'ask') return guestLine;
 
+  const listening = stage === 'listening' || stage === 'requesting';
+  // 첫 질문을 듣는 동안은 인사 대신 인물이 「응응, 듣고 있어…」로 맞장구친다(2차 수정안 27).
+  // 앞의 답이 있으면 그 답을 흐리게 남긴다(2차 수정안 35).
+  if (listening && !last) {
+    return (
+      <>
+        <MintBubble text={interviewScript.listeningLine} />
+        {partial ? <QuestionBubble label={label} text={partial} editable={false} onEdit={onEdit} /> : null}
+      </>
+    );
+  }
   const text = stage === 'transcribing' ? interviewScript.transcribingLine
-    : stage === 'listening' || stage === 'requesting' ? (partial || interviewScript.listeningLine) : draft;
+    : listening ? (partial || interviewScript.listeningLine) : draft;
   return (
     <>
       {guestLine}
@@ -217,7 +228,7 @@ function Bubbles({ workshop, guestName, reporter, partial, onEdit }: {
 }
 
 /** 왼쪽 인터뷰 화면 칸(476×514). 인물 그림이 있으면 그 그림, 없으면 책 표지를 쓴다. */
-function GuestScreen({ guestName, art, coverUrl }: { guestName: string; art: string | null; coverUrl: string | null }) {
+function GuestScreen({ guestName, art, scene, coverUrl }: { guestName: string; art: string | null; scene: GuestScene | null; coverUrl: string | null }) {
   const { interviewScript } = useReporterScripts();
   const { k, border } = useKidScale();
   const tag = {
@@ -231,7 +242,9 @@ function GuestScreen({ guestName, art, coverUrl }: { guestName: string; art: str
   return (
     <View style={{ width: k(476), height: k(514) }}>
       <View style={[styles.screen, { borderWidth: border(3), borderRadius: k(41.14) }]}>
-        <CoverArt uri={art ? kidAsset(art) : coverUrl} width={476} height={514} radius={0} label={guestName} />
+        {scene
+          ? <CroppedArt uri={kidAsset(scene.uri)} width={476} height={514} radius={0} label={guestName} crop={scene.screen} />
+          : <CoverArt uri={art ? kidAsset(art) : coverUrl} width={476} height={514} radius={0} label={guestName} />}
       </View>
       <View style={[styles.row, tag, { position: 'absolute', left: k(24), top: k(24), gap: k(8) }]}>
         <View style={{ width: k(12), height: k(12), borderRadius: k(6), backgroundColor: kidColor.white }} />
@@ -252,6 +265,7 @@ export type InterviewStageProps = {
   guestName: string;
   /** 인물 그림(public/kid 기준). 없으면 책 표지. */
   guestArt: string | null;
+  guestScene: GuestScene | null;
   coverUrl: string | null;
   reporter: string;
   workshop: WorkshopState;
@@ -277,7 +291,7 @@ export type InterviewStageProps = {
 
 export function InterviewStage(props: InterviewStageProps) {
   const { finishScript, hintScript, interviewScript, noteScript } = useReporterScripts();
-  const { guestName, guestArt, coverUrl, reporter, workshop, partial, notes, overlay, hint, onHome, onPause } = props;
+  const { guestName, guestArt, guestScene, coverUrl, reporter, workshop, partial, notes, overlay, hint, onHome, onPause } = props;
   const { k } = useKidScale();
   const { stage, turns, draft } = workshop;
   const listening = stage === 'listening' || stage === 'requesting';
@@ -343,13 +357,13 @@ export function InterviewStage(props: InterviewStageProps) {
     <ReporterShell
       label={`${guestName} ${interviewScript.liveTag}`}
       background={kidColor.neutral900}
-      backdrop={<PhotoBackdrop uri={kidAsset(reporterArt.roomBackdrop)} blur={10} />}
+      backdrop={<PhotoBackdrop uri={kidAsset(reporterArt.roomBackdrop)} blur={5} />}
       overlay={overlayNode}
       onHome={onHome}
       onPause={onPause}
     >
       <View style={[styles.stage, { paddingTop: k(210), paddingLeft: k(90), paddingRight: k(130), gap: k(64) }]} pointerEvents="box-none">
-        <GuestScreen guestName={guestName} art={guestArt} coverUrl={coverUrl} />
+        <GuestScreen guestName={guestName} art={guestArt} scene={guestScene} coverUrl={coverUrl} />
         <View style={[styles.talk, { gap: k(20) }]}>
           <Bubbles workshop={workshop} guestName={guestName} reporter={reporter} partial={partial} onEdit={props.onEdit} />
         </View>
@@ -367,8 +381,7 @@ export function InterviewStage(props: InterviewStageProps) {
           label={interviewScript.noteButton}
           accessibilityLabel={`${interviewScript.noteButton} ${count}${noteScript.countSuffix}`}
           icon="activity-reporter/icon-note"
-          tone="white"
-          emphasized={noteAdded}
+          tone="orange"
           disabled={waiting}
           onPress={props.onOpenNote}
         />

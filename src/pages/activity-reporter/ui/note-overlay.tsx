@@ -26,7 +26,6 @@ export function NoteOverlay({ reporter, notes, onMore, onWrite }: { reporter: st
             styles.card,
             {
               width: k(1400),
-              minHeight: k(550),
               borderWidth: line,
               borderRadius: k(40),
               paddingTop: k(48) - line,

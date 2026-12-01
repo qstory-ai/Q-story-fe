@@ -11,7 +11,8 @@ const DIR = 'activity-reporter/';
 
 export const reporterArt = {
   requestBackdrop: `${DIR}bg-request.png`,
-  roomBackdrop: `${DIR}bg-bedroom.png`,
+  /** 인터뷰 · 생각 한마디 바탕(2차 수정안 1333:3102 거실 그림, 시안에서 5 흐림). */
+  roomBackdrop: `${DIR}bg-living.png`,
   doneBackdrop: `${DIR}bg-done.png`,
   buddyReporter: `${DIR}qdori-reporter.png`,
   buddyCheer: `${DIR}qdori-cheer.png`,
@@ -31,6 +32,38 @@ const GUEST_ART: Record<string, string> = {
   'SLEEP-SPK-DANI': 'sleep-dani',
   'SLEEP-SPK-DUDU': 'sleep-dudu',
 };
+
+/** 큰 그림의 한 부분만 보여 주는 자르기 값. 칸 크기 기준으로 그림을 얼마나 키워 어디에 둘지다. */
+export type ArtCrop = { width: number; height: number; left: number; top: number };
+
+/**
+ * 장면 그림이 있는 인물(2차 수정안 꼬마 기자단 23 · 24). 한 장면 그림에서 인물마다 다른 곳을 잘라 쓴다.
+ * card는 고르기 카드 그림 칸(540×380), screen은 인터뷰 화면 칸(476×514) 기준이다.
+ * description은 고르기 카드의 한 줄 소개다. 서버가 인물 소개를 주지 않아 시안 글을 여기에 둔다.
+ */
+export type GuestScene = { uri: string; card: ArtCrop; screen: ArtCrop; description: string };
+
+const SLEEP_SCENE = `${DIR}scene-sleep-living.png`;
+const GUEST_SCENE: Record<string, GuestScene> = {
+  'SLEEP-SPK-DUDU': {
+    uri: SLEEP_SCENE,
+    card: { width: 1852, height: 1047, left: -1312, top: -328 },
+    screen: { width: 1543, height: 873, left: -1073, top: -268 },
+    description: '밤새 깃발을 만든 로봇 친구',
+  },
+  'SLEEP-SPK-DANI': {
+    uri: SLEEP_SCENE,
+    card: { width: 1571, height: 889, left: -188, top: -33 },
+    // 시안에는 단이 인터뷰 화면이 없어 카드와 같은 크기로 얼굴이 가운데 오게 잘랐다.
+    screen: { width: 1571, height: 889, left: -220, top: 0 },
+    description: '곰돌이를 구하고 싶은 친구',
+  },
+};
+
+/** 인물 장면 그림. 없으면 null이고 화면은 상반신 그림(guestArt)이나 책 표지를 쓴다. */
+export function guestScene(speakerId: string): GuestScene | null {
+  return GUEST_SCENE[speakerId] ?? null;
+}
 
 /** 인물 그림 경로(public/kid 기준). 없으면 null이고 화면은 책 표지로 대신한다. */
 export function guestArt(speakerId: string): string | null {
@@ -173,8 +206,11 @@ export const STAMP_LABEL = '합격';
 
 const interviewBase = {
   liveTag: '인터뷰 중',
-  /** 인물의 첫 인사. 물어볼 거리를 먼저 주지 않고, 막히면 도와줘(힌트)에서 예시 질문을 받는다. */
-  greeting: (guest: string) => `안녕! 나는 ${withJosa(guest, '이야', '야')}.\n궁금한 건 뭐든 물어봐!`,
+  /**
+   * 인물의 첫 인사(2차 수정안 24). 물어볼 거리를 먼저 주지 않고, 막히면 도와줘(힌트)에서 예시 질문을 받는다.
+   * 시안의 「깃발 이야기라면」은 이야기마다 다른 말이라 기본 문구에서는 뺐다. DB 문구로 바꿀 수 있다.
+   */
+  greeting: (_guest: string, reporter: string) => `안녕, ${reporter}님!\n궁금한 건 뭐든 물어봐!`,
   listeningLine: '응응, 듣고 있어…',
   waitingLine: '음… 생각하고 있어…',
   transcribingLine: '받아 적는 중이야…',
@@ -220,7 +256,8 @@ const paperBase = {
   interviewHead: (owner: string, guest: string) => `${owner} 기자가 ${guest}에게 물어봤어요!`,
   answerLabel: (guest: string) => `A. ${guest}`,
   thoughtLabel: '기자의 생각 한마디',
-  thoughtBy: (owner: string) => `${owner} 기자`,
+  /** 2차 수정안 신문 전체(1333:3620)처럼 이름 앞에 줄표를 붙인다. */
+  thoughtBy: (owner: string) => `— ${owner} 기자`,
   creditsLabel: '이 신문을 만든 사람들',
   credits: { reporter: '취재 기자', interview: '인터뷰', editor: '편집장', editorName: '큐돌이' },
   footer: '내가 직접 질문하고 완성한 신문',
@@ -269,7 +306,7 @@ export const REPORTER_COPY = {
   whoTitle: '누구를 인터뷰할까?',
   whoCta: '{guest} 만나러 가기',
   whoDescription: '「{title}」 속 친구',
-  greeting: '안녕! 나는 {guest:이야/야}.\n궁금한 건 뭐든 물어봐!',
+  greeting: '안녕, {reporter}님!\n궁금한 건 뭐든 물어봐!',
   questionLabel: '{reporter}의 질문',
   noteTitle: '{reporter}의 취재 노트',
   writingTitle: '기사를 만들고 있어!',
@@ -309,7 +346,7 @@ export function reporterScripts(content: ActivityContent | null | undefined) {
     },
     interviewScript: {
       ...interviewBase,
-      greeting: (guest: string) => fill(m.greeting, { guest }),
+      greeting: (guest: string, reporter: string) => fill(m.greeting, { guest, reporter }),
       questionLabel: (reporter: string) => fill(m.questionLabel, { reporter }),
     },
     noteScript: { ...noteBase, title: (reporter: string) => fill(m.noteTitle, { reporter }) },

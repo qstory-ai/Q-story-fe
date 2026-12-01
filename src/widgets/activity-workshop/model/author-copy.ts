@@ -27,9 +27,8 @@ export const AUTHOR_COPY = {
   endingLabel: '이야기의 마지막 뒤',
   themeLabel: '어떤 모험을 떠나 볼까?',
   themeText: '다음 모험, 어떤 이야기가 좋을지 골라 봐!',
-  themes: ['새로운 모험', '다른 결말', '새로운 친구', '자유롭게 상상하기'],
-  /** themes와 같은 순서의 카드 설명. */
-  themeNotes: ['처음 가 보는 곳으로\n떠나는 이야기', '이야기의 끝을\n새로 짓는 이야기', '새 친구를\n만나는 이야기', '내 마음대로\n지어 보는 이야기'],
+  /** 모험 고르기 화면으로 넘어가는 버튼. */
+  themeCta: '모험 고르러 가기',
   /** "내 마음대로 말할래"를 누르면 쓰는 이야기 종류. */
   freeTheme: '자유롭게 상상하기',
   topic: '{scene} 뒤 · {theme}',
@@ -46,8 +45,48 @@ export const AUTHOR_COPY = {
   doneSaved: '{owner}가 만든 새 장면이 서재에 저장됐어. 엄마 아빠에게도 보여 줄게!',
 };
 
-type AuthorCopyText = Exclude<keyof typeof AUTHOR_COPY, 'themes' | 'themeNotes' | 'topic' | 'introText'>;
+/** 모험 고르기 카드 아이콘. public/kid/activity-author/icon-<이름>.svg 파일이 있어야 한다. */
+export const AUTHOR_THEME_ICONS = ['cookie', 'dino', 'star', 'island', 'flag', 'heart'] as const;
+export type AuthorThemeIcon = (typeof AUTHOR_THEME_ICONS)[number];
+export type AuthorThemeCard = { title: string; note: string; icon: AuthorThemeIcon };
+
+/** DB에 themeCards가 없거나 모양이 틀리면 쓰는 카드. 시안처럼 3장이다. */
+export const AUTHOR_THEME_CARDS: AuthorThemeCard[] = [
+  { title: '새로운 모험', note: '처음 가 보는 곳으로\n떠나는 이야기', icon: 'island' },
+  { title: '다른 결말', note: '이야기의 끝을\n새로 짓는 이야기', icon: 'star' },
+  { title: '새로운 친구', note: '새 친구를\n만나는 이야기', icon: 'heart' },
+];
+const MAX_THEME_CARDS = 6;
+/** 아이콘 이름이 틀린 카드는 순서대로 이 아이콘을 쓴다. */
+const FALLBACK_ICONS: AuthorThemeIcon[] = ['cookie', 'dino', 'star', 'island'];
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+/**
+ * 책마다 다른 모험 카드 목록(AUTHOR.themeCards). 카드 수는 책마다 다르다(1~6장).
+ * 제목이 없거나 겹치는 카드는 버린다. 남는 카드가 없으면 기본 카드를 쓴다.
+ */
+export function parseThemeCards(value: unknown): AuthorThemeCard[] {
+  if (!Array.isArray(value)) return AUTHOR_THEME_CARDS;
+  const seen = new Set<string>();
+  const cards: AuthorThemeCard[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    const title = text(item.title);
+    if (!title || seen.has(title)) continue;
+    seen.add(title);
+    const icon = AUTHOR_THEME_ICONS.find((name) => name === text(item.icon)) ?? FALLBACK_ICONS[cards.length % FALLBACK_ICONS.length];
+    cards.push({ title, note: text(item.note), icon });
+    if (cards.length === MAX_THEME_CARDS) break;
+  }
+  return cards.length ? cards : AUTHOR_THEME_CARDS;
+}
+
+type AuthorCopyText = Exclude<keyof typeof AUTHOR_COPY, 'topic' | 'introText'>;
 export type AuthorCopy = Record<AuthorCopyText, string> & {
+  themeCards: AuthorThemeCard[];
+  /** themeCards의 제목. 고른 모험 이름으로 쓴다. */
   themes: string[];
   themeNotes: string[];
   intro: (title: string) => string;
@@ -61,13 +100,16 @@ export function authorCopy(content: ActivityContent | null | undefined, who: { n
   const name = who.name?.trim() ?? '';
   const owner = name ? fill(merged.owner, { name }) : fill(who.isGroup ? merged.ownerGroup : merged.ownerSolo);
   const vars = { name, owner };
-  const { themes, themeNotes, topic, introText, ...texts } = merged;
+  const { topic, introText, ...texts } = merged;
+  const author = isRecord(content?.AUTHOR) ? content.AUTHOR : {};
+  const themeCards = parseThemeCards(author.themeCards).map((card) => ({ ...card, title: fill(card.title, vars), note: fill(card.note, vars) }));
   const filled = Object.fromEntries(Object.entries(texts).map(([key, value]) => [key, fill(value, vars)])) as Record<keyof typeof texts, string>;
   return {
     ...filled,
     owner,
-    themes: themes.map((theme) => fill(theme, vars)),
-    themeNotes: themeNotes.map((note) => fill(note, vars)),
+    themeCards,
+    themes: themeCards.map((card) => card.title),
+    themeNotes: themeCards.map((card) => card.note),
     intro: (title: string) => fill(introText, { ...vars, title }),
     topic: (scene: string, theme: string) => fill(topic, { ...vars, scene, theme }),
   };

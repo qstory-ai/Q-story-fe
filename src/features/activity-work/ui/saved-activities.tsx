@@ -6,7 +6,7 @@ import { useChildren } from '@/entities/child';
 import { listStoryActivities, listTutorStoryActivities, type ActivityWork, type StoryActivityRecord, type WorkActivity } from '@/entities/story-activity';
 import { KidChoiceButton, kidColor } from '@/shared/ui';
 
-export function SavedActivities({ storyId, activity, onOpen }: { storyId?: string; activity: WorkActivity; onOpen: (work: ActivityWork) => void }) {
+export function SavedActivities({ storyId, activity, onOpen }: { storyId?: string; activity: WorkActivity; onOpen: (work: ActivityWork, payload: Record<string, unknown>) => void }) {
   const { state: auth } = useAuth();
   const { children, selectedChild } = useChildren();
   const { search } = useLocation();
@@ -36,7 +36,7 @@ export function SavedActivities({ storyId, activity, onOpen }: { storyId?: strin
       const work = record.payload.work as ActivityWork | undefined;
       return work?.title && work.body ? <View key={record.id} style={{ gap: 6, alignItems: 'center' }}>
         <Text style={{ color: kidColor.neutral800 }}>저장한 활동 · {new Date(record.createdAt).toLocaleDateString('ko-KR')}</Text>
-        <KidChoiceButton label={work.title} tone="white" onPress={() => onOpen(work)} />
+        <KidChoiceButton label={work.title} tone="white" onPress={() => onOpen(work, record.payload)} />
       </View> : null;
     })}
   </View>;

@@ -1,7 +1,7 @@
 import { options } from './config';
 
 export type LearningState = {
-  ageBand: 'UNKNOWN' | '5-6' | '7-9';
+  ageBand: 'UNKNOWN' | '4-5' | '6-7' | '8-9' | '5-6' | '7-9';
   difficulty: number;
   hintLevel: number;
   successStreak: number;
@@ -15,7 +15,7 @@ type Context = {
   activity?: string;
 };
 const sessions = new Map<string, LearningState>();
-const ageBands = new Set(['UNKNOWN', '5-6', '7-9']);
+const ageBands = new Set(['UNKNOWN', '4-5', '6-7', '8-9', '5-6', '7-9']);
 const types = new Set(['NONE', 'COMPLETION', 'RECALL', 'OPEN_ENDED', 'WH', 'DISTANCING']);
 const phases = new Set(['PROMPT', 'EXPAND', 'REPEAT', 'SUPPORT', 'PAUSE']);
 const MAX_SESSIONS = 64;
@@ -26,7 +26,7 @@ const keyOf = (i: Context) => JSON.stringify([
 
 export function initial(age: string = 'UNKNOWN'): LearningState {
   const ageBand = (ageBands.has(age) ? age : 'UNKNOWN') as LearningState['ageBand'];
-  return { ageBand, difficulty: ageBand === '7-9' ? 2 : 1, hintLevel: 0,
+  return { ageBand, difficulty: ['7-9', '8-9'].includes(ageBand) ? 2 : 1, hintLevel: 0,
     successStreak: 0, turnIndex: 0, lastQuestionType: 'NONE', peerPhase: 'PROMPT' };
 }
 export function parseLearning(value: unknown): LearningState | undefined {
@@ -48,11 +48,11 @@ export function parseLearning(value: unknown): LearningState | undefined {
   };
 }
 export function learningRequest(input: Context): { learning?: LearningState } {
-  if (!options().storyPal || input.activity) return {};
+  if (!options().storyPal || input.activity) return { learning: initial(dialogueAgeBand(input)) };
   const key = keyOf(input);
   let state = sessions.get(key);
   if (!state) {
-    state = initial(options().ageBand !== 'UNKNOWN' ? options().ageBand : demoAgeBand());
+    state = initial(dialogueAgeBand(input));
     if (sessions.size >= MAX_SESSIONS) sessions.delete(sessions.keys().next().value!);
     sessions.set(key, state);
   }
@@ -67,7 +67,7 @@ export function rememberLearning(input: Context, value: unknown) {
   if (!next || !previous || previous.turnIndex >= 1000 || next.turnIndex !== previous.turnIndex + 1) return;
   sessions.set(key, next);
 }
-export function setLearningAge(input: Context, age: 'UNKNOWN' | '5-6' | '7-9') {
+export function setLearningAge(input: Context, age: 'UNKNOWN' | '4-5' | '6-7' | '8-9' | '5-6' | '7-9') {
   // Host app can call this from an existing child-profile selector. No inferred age.
   const key = keyOf(input);
   const old = sessions.get(key);
@@ -79,17 +79,16 @@ export function clearLearningSessions() { sessions.clear(); }
 /*
  * 데모(로그인 없음)의 나이대. 데모 앞 입력란에 보호자가 적은 아이 나이("5세, 3개월")의 첫 숫자만 이 브라우저에 남긴다 -
  * 입력란 통과도 브라우저 기준이라 다시 묻지 않기 때문. 로그인한 아이·학생은 서버가 프로필 출생연도로 채운다.
- * 나이대 구분은 서버(LearningAgeResolver)와 같다: 6세 이하 5-6, 7세 이상 7-9.
+ * 나이대 구분은 서버(LearningAgeResolver)와 같다: 4~5세, 6~7세, 8~9세.
  */
 const DEMO_AGE_KEY = 'qstory-learning-demo-age';
 
 export function ageBandFromAge(age: number | null): LearningState['ageBand'] {
   if (age === null || !Number.isInteger(age) || age < 1 || age > 14) return 'UNKNOWN';
-  return age <= 6 ? '5-6' : '7-9';
+  return age <= 5 ? '4-5' : age <= 7 ? '6-7' : '8-9';
 }
 
 export function rememberDemoChildAge(text: string) {
-  if (!options().storyPal) return;
   const match = text.match(/\d+/);
   const age = match ? Number(match[0]) : null;
   try {
@@ -107,4 +106,10 @@ function demoAgeBand(): LearningState['ageBand'] {
   } catch {
     return 'UNKNOWN';
   }
+}
+
+/** 로그인한 아이·학생은 서버가 소유권을 확인한 프로필로 채운다. 데모 나이를 섞지 않는다. */
+export function dialogueAgeBand(input: { childId?: string; tutorStudentId?: string } = {}): LearningState['ageBand'] {
+  if (input.childId || input.tutorStudentId) return 'UNKNOWN';
+  return options().ageBand !== 'UNKNOWN' ? initial(options().ageBand).ageBand : demoAgeBand();
 }

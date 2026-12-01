@@ -1,3 +1,5 @@
+import { activityNoteContext } from './activity-note-context';
+import { dialogueAgeBand } from '@/extensions/qstory-learning/learning-session';
 import { parseIssuedCredential, type CredentialTemplates, type IssuedCredential } from '@/entities/credential';
 import { authorizationHeader } from '@/shared/api';
 import { parseActivityContent, type ActivityContent } from '../model/activity-copy';
@@ -45,7 +47,7 @@ export async function getActivityContext(storyId: string, signal: AbortSignal) {
   return { ...context, content: parseActivityContent(context.content) };
 }
 export async function generateActivityWork(storyId: string, activity: WorkActivity, notes: string[], sessionId: string, signal: AbortSignal, extra: ActivityWorkExtra = {}) {
-  const work = await activityRequest<ActivityWork>(`/v1/stories/${encodeURIComponent(storyId)}/activity-results`, signal, { activity, notes, sessionId, ...extra });
+  const work = await activityRequest<ActivityWork>(`/v1/stories/${encodeURIComponent(storyId)}/activity-results`, signal, { activity, notes: activityNoteContext(notes), sessionId, ...extra });
   if (!work.title?.trim() || !work.body?.trim()) throw new Error('활동 결과를 확인하지 못했어. 다시 만들어 줘.');
   // 형식이 틀린 자격증은 버린다. 화면이 코드 문구로 그린다.
   return { ...work, credential: parseIssuedCredential(work.credential) ?? undefined };
@@ -66,7 +68,7 @@ export type ActivityQuestionInput = ActivityRecordAttribution & {
   activity: QuestionActivity; topic: string; selection?: string; notes: string[]; previousQuestions: string[]; sessionId?: string;
 };
 export async function generateActivityQuestion(storyId: string, input: ActivityQuestionInput, signal: AbortSignal): Promise<string> {
-  const result = await activityRequest<{ question: string; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/activity-questions`, signal, input);
+  const result = await activityRequest<{ question: string; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/activity-questions`, signal, { ...input, ageBand: dialogueAgeBand(input) });
   if (result.version !== 'QDORI_QUESTION_V1' || typeof result.question !== 'string' || !result.question.trim() || result.question.length > 240)
     throw new Error('질문을 확인하지 못했어. 다시 해 보거나 하고 싶은 말을 먼저 들려줘.');
   return result.question.trim();

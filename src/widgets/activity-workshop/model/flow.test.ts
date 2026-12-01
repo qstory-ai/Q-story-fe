@@ -1,5 +1,16 @@
 // @ts-nocheck -- Node test runner.
 import test from 'node:test';
+
+test('a child can continue beyond eight turns and stop explicitly', () => {
+  let state = initialWorkshopState;
+  for (let i = 0; i < 12; i++) state = run([{ type: 'more' }, ...say(`생각 ${i}`)], state);
+  assert.equal(state.turns.length, 12);
+  assert.equal(state.stage, 'reply');
+  assert.match(workshopNotes(state).at(-1)!, /생각 11/);
+  const ended = run([{ type: 'type' }, { type: 'edit', text: '그만할래' }, { type: 'submit' },
+    { type: 'reply', text: '알겠어.', wantsToEnd: true }], state);
+  assert.equal(run([{ type: 'type' }, { type: 'edit', text: '늦은 입력' }, { type: 'submit' }], ended).stage, 'heard');
+});
 import assert from 'node:assert/strict';
 import { confirmedTurns, initialWorkshopState, workshopNotes, workshopReducer } from './flow';
 const run = (actions, state = initialWorkshopState) => actions.reduce(workshopReducer, state);

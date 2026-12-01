@@ -104,7 +104,7 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
           </View>
         </>
       ) : (
-        <ParentReportPanel runtime={runtime} />
+        <ParentReportPanel runtime={runtime} afterReadingPath={afterReadingPath} />
       )}
     </View>
   );

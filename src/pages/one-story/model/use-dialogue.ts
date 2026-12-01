@@ -1193,9 +1193,15 @@ export function useDialogue({
     storyPackage.storyId, tutorStudentId,
   ]);
 
+  // 듣는 중에 큰 마이크를 다시 누르면 여기로 온다(그만하기 버튼은 없다). 녹음 중이면 받아 적기로 넘기고,
+  // 화면은 듣는 중인데 녹음기가 이미 꺼져 있으면 아이 차례로 돌려 마이크가 눌러도 반응 없는 채로 남지 않게 한다.
   const stopTalking = useCallback(() => {
-    if (recorder.isRecording) void transcribe();
-  }, [recorder.isRecording, transcribe]);
+    if (recorder.isRecording) {
+      void transcribe();
+      return;
+    }
+    if (phase === 'recording') setPhase('ready');
+  }, [phase, recorder.isRecording, transcribe]);
 
   /**
    * 마이크를 켰는데 끝내 말이 없었다(Q-34 무응답) - 녹음은 보내지 않고 버린다. 질문 초대에서 아직 한 마디도

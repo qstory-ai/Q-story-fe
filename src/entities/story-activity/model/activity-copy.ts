@@ -1,15 +1,15 @@
 import { fillTemplate, type TemplateVars } from '@/shared/lib';
 
 /**
- * 독서 전후 활동 문구(BE db/schema/108 · 111 activity_content). activity-context 응답의 content로 온다.
+ * 독서 전후 활동 문구(BE db/schema/108 · 111 · 118 activity_content). READING은 독서 중 화면 문구다. activity-context 응답의 content로 온다.
  * 화면마다 코드에 기본 문구를 두고, 서버 문구는 같은 키 · 같은 모양일 때만 그 위에 얹는다.
  * 서버가 없거나 형식이 틀리면 기본 문구가 그대로 나가서 활동이 멈추지 않는다.
  * 버튼 · 로딩 · 오류 같은 공통 UI 글은 DB를 못 읽을 때도 나와야 해서 코드에만 둔다.
  */
-export type ActivityCopyScope = 'COMMON' | 'PICK' | 'PRE_READING' | 'REPORTER' | 'AUTHOR' | 'ROBOT';
+export type ActivityCopyScope = 'COMMON' | 'PICK' | 'PRE_READING' | 'READING' | 'REPORTER' | 'AUTHOR' | 'ROBOT';
 export type ActivityContent = Partial<Record<ActivityCopyScope, Record<string, unknown>>>;
 
-const SCOPES: ActivityCopyScope[] = ['COMMON', 'PICK', 'PRE_READING', 'REPORTER', 'AUTHOR', 'ROBOT'];
+const SCOPES: ActivityCopyScope[] = ['COMMON', 'PICK', 'PRE_READING', 'READING', 'REPORTER', 'AUTHOR', 'ROBOT'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

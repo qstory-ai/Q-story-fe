@@ -22,6 +22,10 @@ export type StoryCatalogEntry = {
   chapterCount?: number;
   /** 이 이야기에 열린 활동. 없으면 예전처럼 전부 열린 것으로 본다(model/story-activities). */
   activities?: StoryActivities;
+  /** 서재 인기순. 이 이야기를 읽기 시작한 아이 수다(BE db/schema/118). 옛 서버나 못 셌을 때는 없다. */
+  popularity?: number | null;
+  /** 서재 최신순. 서재에 처음 올라온 때(ISO 시각). 옛 서버에는 없다. */
+  publishedAt?: string | null;
 };
 
 export type StoryActivityKind = 'reporter' | 'author' | 'robot';

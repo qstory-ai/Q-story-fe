@@ -42,13 +42,16 @@ export function NoteCard({ items, complete, onEdit }: { items: NoteItem[]; compl
         {items.map((item, index) => (
           <Fragment key={item.question}>
             {index > 0 ? <View style={{ height: k(3), backgroundColor: kidColor.orange100 }} /> : null}
-            <View style={{ gap: k(6) }}>
-              <Text style={[styles.question, kidType(k, 26)]}>{item.question}</Text>
-              <View style={[styles.header, { gap: k(14) }]}>
-                <View style={[styles.pencil, { width: k(28), height: k(28), borderRadius: k(14) }]}>
-                  <KidIcon name={robotIcon('icon-pencil')} size={k(16)} />
+            {/* 시안에 없는 고치기 버튼은 항목 오른쪽에 둔다. 항목 높이(90)가 시안과 같게 유지된다. */}
+            <View style={[styles.header, { gap: k(24) }]}>
+              <View style={[styles.item, { gap: k(6) }]}>
+                <Text style={[styles.question, kidType(k, 26)]}>{item.question}</Text>
+                <View style={[styles.header, { gap: k(14) }]}>
+                  <View style={[styles.pencil, { width: k(28), height: k(28), borderRadius: k(14) }]}>
+                    <KidIcon name={robotIcon('icon-pencil')} size={k(16)} />
+                  </View>
+                  <Text style={[styles.answer, kidType(k, 30)]}>{item.answer || '아직 이야기하지 않았어요'}</Text>
                 </View>
-                <Text style={[styles.answer, kidType(k, 30)]}>{item.answer || '아직 이야기하지 않았어요'}</Text>
               </View>
               <KidChoiceButton label={copy.questions[index].stepLabel + (item.answer ? ' 고치기' : ' 말하기')} icon={robotIcon(item.answer ? 'icon-bg-pencil' : 'icon-bg-mic')} tone="white" onPress={() => onEdit(index)} />
             </View>
@@ -64,8 +67,8 @@ export function NoteCard({ items, complete, onEdit }: { items: NoteItem[]; compl
             styles.ring,
             // 시안 좌표는 테두리 안쪽 기준이라 테두리만큼 당긴다.
             {
-              left: k(74 + 112 * index) - border(6),
-              top: k(-32) - border(6),
+              left: k(80 + 112 * index) - border(6),
+              top: k(-26) - border(6),
               width: k(26),
               height: k(56),
               borderRadius: k(24),
@@ -81,6 +84,7 @@ export function NoteCard({ items, complete, onEdit }: { items: NoteItem[]; compl
 const styles = StyleSheet.create({
   card: { maxWidth: '100%', backgroundColor: kidColor.ivory },
   header: { flexDirection: 'row', alignItems: 'center' },
+  item: { flex: 1, minWidth: 0 },
   title: { fontWeight: '800', color: kidColor.neutral900, flexShrink: 1 },
   question: { fontWeight: '700', color: robotColor.neutral600 },
   answer: { fontWeight: '800', color: kidColor.neutral900, flexShrink: 1 },

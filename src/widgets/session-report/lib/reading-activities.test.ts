@@ -1,0 +1,103 @@
+// @ts-nocheck -- Node 테스트 러너 타입은 Expo 번들에서 의도적으로 제외한다.
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { selectReadingActivities, sessionToSource, toReadingActivity, type ActivitySource } from './reading-activities';
+
+const completedAt = '2026-12-01T10:30:00.000Z';
+const scope = { completedAt, durationSeconds: 600 };
+
+function source(partial: Partial<ActivitySource> & Pick<ActivitySource, 'activityType' | 'createdAt'>): ActivitySource {
+  return { id: `${partial.activityType}-${partial.createdAt}`, payload: { scripted: false }, ...partial };
+}
+
+const preReading = (createdAt: string, extra: Partial<ActivitySource> = {}) => source({
+  activityType: 'PRE_READING', createdAt, ...extra,
+  payload: { scripted: false, question: '두두는 어떤 친구일까?', turns: [
+    { question: '두두는 어떤 친구일까?', child: '착한 로봇', buddy: '그렇구나', inputMode: 'VOICE' },
+    { child: '같이 놀아 줄 것 같아', buddy: '좋아', inputMode: 'TEXT' },
+    { question: '어디로 갈까?', child: '소파섬', buddy: '멋지다', inputMode: 'VOICE' },
+  ] },
+});
+const reporter = (createdAt: string, title = '상자 배를 타고 소파섬으로 출발!', extra: Partial<ActivitySource> = {}) => source({
+  activityType: 'REPORTER', createdAt, ...extra,
+  payload: { scripted: false, selection: 'dudu', thought: '용감했다', work: { title, body: '오늘 두두를 만났다.', paper: {
+    guestName: '두두', interviews: [{ question: '무섭지 않았어?', answer: '조금 무서웠어' }], thought: '두두는 용감해요', editorComment: '멋진 기사예요',
+  } } },
+});
+
+describe('toReadingActivity', () => {
+  it('읽기 전 대화는 질문이 빈 턴에 앞 질문을 이어 쓴다', () => {
+    const activity = toReadingActivity(preReading('2026-12-01T10:00:00.000Z'));
+    assert.deepEqual(activity?.pairs, [
+      { question: '두두는 어떤 친구일까?', answer: '착한 로봇' },
+      { question: '두두는 어떤 친구일까?', answer: '같이 놀아 줄 것 같아' },
+      { question: '어디로 갈까?', answer: '소파섬' },
+    ]);
+  });
+
+  it('꼬마 기자단은 기사 · 인터뷰 · 기자의 생각 · 편집장 한마디를 꺼낸다', () => {
+    const activity = toReadingActivity(reporter('2026-12-01T10:40:00.000Z'));
+    assert.deepEqual([activity?.label, activity?.title, activity?.pairsTitle], ['꼬마 기자단', '상자 배를 타고 소파섬으로 출발!', '두두 인터뷰']);
+    assert.deepEqual(activity?.notes.map((note) => note.heading), ['기자의 생각', '편집장 한마디']);
+  });
+
+  it('보여 줄 내용이 없으면 null', () => {
+    assert.equal(toReadingActivity(source({ activityType: 'AUTHOR', createdAt: completedAt })), null);
+    assert.equal(toReadingActivity(source({ activityType: 'PRE_READING', createdAt: completedAt, payload: { turns: [] } })), null);
+  });
+
+  it('로봇은 이름과 설계 답을 쓴다', () => {
+    const activity = toReadingActivity(source({ activityType: 'ROBOT', createdAt: completedAt, payload: {
+      scripted: false, robotName: '지우봇', answers: [{ question: '무엇을 도와줄까?', answer: '숙제' }, { question: '모양은?', answer: '' }],
+    } }));
+    assert.equal(activity?.title, '지우봇');
+    assert.deepEqual(activity?.pairs, [{ question: '무엇을 도와줄까?', answer: '숙제' }]);
+  });
+});
+
+describe('selectReadingActivities', () => {
+  it('읽기 전은 읽기 전에, 읽은 뒤는 읽은 뒤에 한 것만 고르고 활동마다 최신 하나를 순서대로 둔다', () => {
+    const picked = selectReadingActivities([
+      reporter('2026-12-01T10:50:00.000Z', '새 기사'),
+      reporter('2026-12-01T10:45:00.000Z', '예전 기사'),
+      preReading('2026-12-01T10:15:00.000Z'),
+      preReading('2026-11-28T10:00:00.000Z', { id: 'old' }),
+      reporter('2026-12-03T10:00:00.000Z', '다른 날 기사'),
+    ], scope);
+    assert.deepEqual(picked.map((activity) => [activity.activityType, activity.title]), [
+      ['PRE_READING', ''],
+      ['REPORTER', '새 기사'],
+    ]);
+    assert.notEqual(picked[0].id, 'old');
+  });
+
+  it('선생님 기록은 같은 학생이거나 학생 없이 남긴 같은 수업 기록만', () => {
+    const picked = selectReadingActivities([
+      reporter('2026-12-01T10:50:00.000Z', '다른 학생', { tutorStudentId: 'other' }),
+      reporter('2026-12-01T10:40:00.000Z', '우리 학생', { tutorStudentId: 'me' }),
+      preReading('2026-12-01T10:10:00.000Z', { lessonId: 'lesson-1' }),
+      source({ activityType: 'AUTHOR', createdAt: '2026-12-01T10:40:00.000Z', lessonId: 'lesson-2', payload: { scripted: false, work: { title: '다른 수업', body: '…' } } }),
+    ], { ...scope, tutorStudentId: 'me', lessonId: 'lesson-1' });
+    assert.deepEqual(picked.map((activity) => activity.title || activity.activityType), ['PRE_READING', '우리 학생']);
+  });
+
+  it('대본으로 한 체험(scripted)은 빼고, 시각을 읽을 수 없으면 빈 목록', () => {
+    assert.deepEqual(selectReadingActivities([{ ...reporter('2026-12-01T10:40:00.000Z'), payload: { scripted: true } }], scope), []);
+    assert.deepEqual(selectReadingActivities([reporter('2026-12-01T10:40:00.000Z')], { completedAt: 'nope', durationSeconds: null }), []);
+  });
+});
+
+describe('sessionToSource', () => {
+  it('활동 세션 원장의 마지막 결과와 메일 상태를 기록 모양으로 바꾼다', () => {
+    const converted = sessionToSource({
+      id: 's1', storyId: 'SLEEP', activity: 'REPORTER', status: 'FINISHED', startedAt: '2026-12-01T10:35:00.000Z', tutorStudentId: 'me',
+      thought: '재밌었다',
+      works: [{ id: 'w1', createdAt: '2026-12-01T10:41:00.000Z', title: '기사', body: '본문', layout: { guestName: '두두', interviews: [] }, mail: 'SENT' }],
+    });
+    assert.deepEqual([converted?.activityType, converted?.createdAt, converted?.mail, converted?.tutorStudentId], ['REPORTER', '2026-12-01T10:41:00.000Z', 'SENT', 'me']);
+    const activity = toReadingActivity(converted!);
+    assert.deepEqual([activity?.title, activity?.pairsTitle, activity?.notes], ['기사', '두두 인터뷰', [{ heading: '기자의 생각', text: '재밌었다' }]]);
+    assert.equal(sessionToSource({ id: 's2', storyId: 'SLEEP', activity: 'UNKNOWN', status: 'FINISHED', startedAt: completedAt }), null);
+  });
+});

@@ -6,7 +6,8 @@ import { AppNavShell, EmptyState, ErrorState, Icon, LoadingState, Pill, radius, 
 import { messageForError } from '@/shared/api';
 import { TUTOR_PATHS, dashboardNavItems, reportDetailPath, useAuth, useRoleGuard } from '@/entities/auth';
 import { listStories } from '@/entities/story';
-import { formatReportDuration } from '@/widgets/session-report';
+import { formatReportDuration, selectReadingActivities, type ActivitySource } from '@/widgets/session-report';
+import { listTutorStoryActivities } from '@/entities/story-activity';
 import { HomeSection } from '@/features/home-section';
 import {
   listTutorStudents,
@@ -101,6 +102,27 @@ export function TutorReportsPage() {
     };
   }, [token, studentsLoad]);
 
+  // 세션 행에 그 회차와 이어진 읽기 전 · 읽은 뒤 활동 이름을 붙이려고, 나온 이야기마다 선생님 활동 기록을 한 번씩 읽는다.
+  const storyIds = useMemo(
+    () => [...new Set(Object.values(sessionsByStudent).flatMap((section) => section.completions.map((completion) => completion.storyId)))].sort(),
+    [sessionsByStudent],
+  );
+  const [activitiesByStory, setActivitiesByStory] = useState<Record<string, ActivitySource[]>>({});
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    for (const storyId of storyIds) {
+      listTutorStoryActivities(token, storyId)
+        .then((rows) => {
+          if (!cancelled) setActivitiesByStory((prev) => ({ ...prev, [storyId]: rows }));
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [token, storyIds]);
+
   const orderedSections = useMemo(() => {
     if (studentsLoad.status !== 'ready') return [] as StudentSessions[];
     return studentsLoad.students.map(
@@ -137,6 +159,7 @@ export function TutorReportsPage() {
             key={section.student.id}
             section={section}
             titleByStoryId={titleByStoryId}
+            activitiesByStory={activitiesByStory}
             onOpen={(completionId) => navigate(reportDetailPath(completionId))}
           />
         ))}
@@ -150,10 +173,12 @@ export function TutorReportsPage() {
 function StudentSection({
   section,
   titleByStoryId,
+  activitiesByStory,
   onOpen,
 }: {
   section: StudentSessions;
   titleByStoryId: Record<string, string>;
+  activitiesByStory: Record<string, ActivitySource[]>;
   onOpen: (completionId: string) => void;
 }) {
   const isLinked = section.student.status === 'CONFIRMED' && section.student.linkedParentUserId;
@@ -194,6 +219,7 @@ function StudentSection({
                 {formatCompletedAt(completion.completedAt)} · {formatReportDuration(completion.durationSeconds)}
                 {completion.className ? ` · ${completion.className}` : ''}
               </Text>
+              <ActivityLine completion={completion} sources={activitiesByStory[completion.storyId]} />
             </View>
             {isExitedSession(completion) ? <Pill label={EXITED_BADGE_LABEL} tone="onLight" /> : null}
             <Icon name="chevronRight" size={16} color={storybookTheme.color.onContentMuted} />
@@ -202,6 +228,14 @@ function StudentSection({
       )}
     </HomeSection>
   );
+}
+
+/** 이 회차에서 한 읽기 전 · 읽은 뒤 활동 이름. 반 수업이나 활동이 없으면 그리지 않는다. */
+function ActivityLine({ completion, sources }: { completion: StoryCompletionSummary; sources?: ActivitySource[] }) {
+  if (!sources?.length || completion.sessionKind === 'CLASS') return null;
+  const labels = selectReadingActivities(sources, completion).map((activity) => activity.label);
+  if (!labels.length) return null;
+  return <Text style={styles.sessionActivities}>활동 · {labels.join(', ')}</Text>;
 }
 
 const COMPLETED_AT_FORMAT = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -260,6 +294,11 @@ const styles = StyleSheet.create({
   sessionTitle: {
     fontSize: storybookTheme.type.sm,
     fontWeight: storybookTheme.type.weight.bold,
+    color: storybookTheme.color.onContent,
+  },
+  sessionActivities: {
+    fontSize: storybookTheme.type.xs,
+    fontWeight: storybookTheme.type.weight.semibold,
     color: storybookTheme.color.onContent,
   },
   sessionMeta: {

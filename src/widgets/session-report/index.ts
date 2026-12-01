@@ -13,3 +13,6 @@ export { useReportTracking } from './model/use-report-tracking';
 export { readAgainChoice } from './lib/session-report';
 export { reportViewSourceFrom, type ReportViewSource } from './lib/report-tracking';
 export { formatReportDuration } from './lib/format-report-duration';
+export { ReadingActivities } from './ui/reading-activities';
+export { useReadingActivities } from './model/use-reading-activities';
+export { selectReadingActivities, type ActivitySource, type ReadingActivity } from './lib/reading-activities';

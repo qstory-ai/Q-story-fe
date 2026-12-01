@@ -6,18 +6,21 @@ export type RobotTurn = { question: number; prompt?: string; child: string; budd
 export type RobotState = {
   stage: RobotStep; question: number; prompt: string; promptRound: number; turns: RobotTurn[]; draft: string; inputMode: 'VOICE' | 'TEXT';
   selected: ActivityId; noteOpen: boolean; paused: boolean; error: string | null; replacing: boolean; wantsToEnd: boolean;
+  /** 08 설계 노트에서 더 말할래로 돌아온 질문. 큐돌이 말은 문구로 정해져 있어 새 질문을 받지 않는다. */
+  adding: boolean;
 };
 export type RobotAction = ActivityConversationAction
   | { type: 'question'; text: string }
   | { type: 'select'; id: ActivityId }
   | { type: 'edit'; text: string }
   | { type: 'editQuestion'; question: number }
+  | { type: 'moreTalk'; prompt: string }
   | { type: 'viewSaved' | 'start' | 'nextQuestion' | 'build' | 'sheetDone' | 'keep' | 'fix' | 'receive' | 'openNote' | 'closeNote' | 'resume' };
 export type RobotStart = 'pick' | 'intro';
 export const MAX_ROBOT_TEXT = 240;
 export const createRobotState = (start: RobotStart = 'intro'): RobotState => ({
   stage: start, question: 0, prompt: '', promptRound: 0, turns: [], draft: '', inputMode: 'VOICE', selected: 'robot',
-  noteOpen: false, paused: false, error: null, replacing: false, wantsToEnd: false,
+  noteOpen: false, paused: false, error: null, replacing: false, wantsToEnd: false, adding: false,
 });
 const inputStages = ['ask', 'heard', 'reply', 'error'];
 const pendingStages = ['requesting', 'listening', 'transcribing', 'thinking'];
@@ -31,7 +34,7 @@ export function robotReducer(state: RobotState, action: RobotAction): RobotState
   if (state.paused) return state;
   switch (action.type) {
     case 'pause': return { ...state, paused: true, stage: pendingStages.includes(state.stage) ? (state.draft ? 'heard' : 'ask') : state.stage };
-    case 'question': return state.stage === 'ask' ? { ...state, prompt: action.text } : state;
+    case 'question': return state.stage === 'ask' && !state.adding ? { ...state, prompt: action.text } : state;
     case 'select': return state.stage === 'pick' ? { ...state, selected: action.id } : state;
     case 'start': return state.stage === 'pick' ? { ...state, stage: 'intro' } : state.stage === 'intro' ? { ...state, stage: 'ask' } : state;
     case 'request-mic': return inputStages.includes(state.stage) && canSpeak(state)
@@ -62,11 +65,15 @@ export function robotReducer(state: RobotState, action: RobotAction): RobotState
       if (state.stage !== 'reply') return state;
       const next = robotAnswers(state).findIndex(answer => !answer);
       return { ...state, stage: next >= 0 && !state.wantsToEnd && (next !== state.question || canSpeak(state)) ? 'ask' : 'review',
-        prompt: '', promptRound: state.promptRound + 1, question: next >= 0 && !state.wantsToEnd ? next : state.question };
+        prompt: '', promptRound: state.promptRound + 1, question: next >= 0 && !state.wantsToEnd ? next : state.question, adding: false };
     }
     case 'editQuestion':
       return (state.stage === 'review' || state.noteOpen) && QUESTIONS[action.question]
-        ? { ...state, stage: 'ask', prompt: '', promptRound: state.promptRound + 1, question: action.question, replacing: true, wantsToEnd: false, noteOpen: false, draft: '', error: null } : state;
+        ? { ...state, stage: 'ask', prompt: '', promptRound: state.promptRound + 1, question: action.question, replacing: true, wantsToEnd: false, noteOpen: false, draft: '', error: null, adding: false } : state;
+    // 다 찬 설계 노트에서 더 말할래. 지금 질문의 답 뒤에 이어 붙이고 원래 답은 그대로 둔다.
+    case 'moreTalk':
+      return state.stage === 'review' && action.prompt.trim()
+        ? { ...state, stage: 'ask', prompt: action.prompt.trim(), replacing: false, wantsToEnd: false, noteOpen: false, draft: '', error: null, adding: true } : state;
     case 'viewSaved': return { ...state, stage: 'saved' };
     case 'build': return state.stage === 'review' && hasRobotIdeas(state) ? { ...state, stage: 'sheet' } : state;
     case 'sheetDone': return state.stage === 'sheet' ? { ...state, stage: 'confirm' } : state;
@@ -110,3 +117,19 @@ export function robotHistory(state: RobotState) {
   }
   return history.slice(-12);
 }
+
+/**
+ * 09 만드는 중 세 단계에서 지금 하는 칸. 글(제목과 설명)을 받는 동안과 그림 설명을 쓰는 동안은 설계 노트 정리(0),
+ * 그리는 동안은 로봇 그리기(1), 그림을 줄여 올리는 동안은 활동지 꾸미기(2), 다 되면 3이다.
+ * stage는 GET /v1/realtime-images/{id}가 내려 주는 값이고 예전 서버는 주지 않아 null이다.
+ */
+export function generatingStep(requesting: boolean, stage: string | null | undefined): number {
+  if (requesting) return 0;
+  if (stage === 'DRAWING') return 1;
+  if (stage === 'SAVING') return 2;
+  if (stage === 'DONE') return 3;
+  return 0;
+}
+export type GeneratingRow = { label: string; status: 'done' | 'doing' | 'todo' };
+export const generatingRows = (labels: readonly string[], active: number): GeneratingRow[] =>
+  labels.map((label, index) => ({ label, status: index < active ? 'done' : index === active ? 'doing' : 'todo' }));

@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useActivityParticipant } from '@/features/activity-participant';
 import { useGuideVoice } from '@/features/narrate-story';
-import { useActivityExit } from '@/features/reading-flow';
+import { useActivityExit, useGoHome } from '@/features/reading-flow';
 import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidBuddyJumpStyle, kidColor, useKidScale } from '@/shared/ui';
 
 import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
@@ -25,6 +25,7 @@ export function AfterReadingPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const exit = useActivityExit();
+  const goHome = useGoHome(exit.home);
   const { k } = useKidScale();
   const { width, height } = useWindowDimensions();
   const narrow = width < 700;
@@ -123,11 +124,11 @@ export function AfterReadingPage() {
       </View> : null}
 
       <KidTopBar
-        left={<KidCircleButton icon="home" label={exit.label} onPress={goLibrary} />}
-        right={<KidCircleButton icon="pause" label="일시정지" onPress={() => dispatch({ type: 'pause' })} />}
+        // 홈 버튼 하나만 둔다. 누르면 바로 나가지 않고 이어 하기 / 나가기 덮개를 띄운다(QA 12-02).
+        left={<KidCircleButton icon="home" label={exit.home.label} onPress={() => dispatch({ type: 'pause' })} />}
       />
 
-      {state.paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={goLibrary} /> : null}
+      {state.paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={goHome} /> : null}
     </KidScope>
   );
 }

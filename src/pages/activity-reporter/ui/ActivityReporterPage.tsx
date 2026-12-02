@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
-import { readingPlayerPath, useActivityExit } from '@/features/reading-flow';
+import { readingPlayerPath, useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
 import { credentialTemplate } from '@/entities/credential';
 import { activityGuideVoice, generateReporterHints, getReporterAngles, summarizeReporterText } from '@/entities/story-activity';
@@ -266,10 +266,13 @@ function ReporterActivity() {
   useEffect(() => () => angleRequest.current?.abort(), []);
 
   const exit = useActivityExit();
+  const goHome = useGoHome(exit.home);
   const location = useLocation();
   const goLibrary = () => { conversation.cancel(); work.cancel(); hintRequest.current?.abort(); navigate(exit.path); };
+  /** 홈 버튼·덮개의 나가기. 비로그인 체험은 홈페이지로, 그 밖에는 goLibrary와 같은 곳으로 간다. */
+  const leaveHome = () => { conversation.cancel(); work.cancel(); hintRequest.current?.abort(); goHome(); };
   const pause = () => { work.pause(); conversation.pause(); };
-  const chrome = { onHome: goLibrary, onPause: pause };
+  const chrome = { onHome: leaveHome, onPause: pause };
   // 듣는 중 말풍선 글. 받아 적은 말이 있으면 그것을, 한참 말이 없으면 다시 묻는 말을 보인다.
   const heard = conversation.partial || (conversation.reprompted ? NO_SPEECH_REPROMPT_COPY : '');
   const mic = () => { if (workshop.stage === 'listening') void conversation.finishMic(); else void conversation.startMic(); };
@@ -278,7 +281,7 @@ function ReporterActivity() {
   let screen: ReactNode = null;
   if (!context && state.screen !== 'paper') {
     screen = (
-      <ReporterShell label={loadingScript.context} background={kidColor.neutral900} backdrop={<PhotoBackdrop uri={kidAsset(reporterArt.requestBackdrop)} blur={10} />} onHome={goLibrary}>
+      <ReporterShell label={loadingScript.context} background={kidColor.neutral900} backdrop={<PhotoBackdrop uri={kidAsset(reporterArt.requestBackdrop)} blur={10} />} onHome={leaveHome}>
         <LoadingCard text={work.contextError || loadingScript.context} onRetry={work.contextError ? work.retryContext : undefined} />
       </ReporterShell>
     );
@@ -360,7 +363,7 @@ function ReporterActivity() {
       photo={state.photo ? <CredentialPhoto uri={state.photo} label={photoScript.photoLabel(reporter)} /> : null}
       onNext={() => dispatch({ type: 'next' })} {...chrome} />;
   } else if (state.screen === 'done') {
-    screen = <DoneScreen guide={doneScript.guide(reporter, save.status)} onBack={goLibrary} onHome={goLibrary} />;
+    screen = <DoneScreen guide={doneScript.guide(reporter, save.status)} onBack={goLibrary} onHome={leaveHome} />;
   }
 
   return (
@@ -368,7 +371,7 @@ function ReporterActivity() {
     <KidScope style={styles.root}>
       {screen}
       <ActivitySaveError result={save} />
-      {workshop.paused ? <PauseOverlay onResume={() => dispatchWorkshop({ type: 'resume' })} onLibrary={goLibrary} /> : null}
+      {workshop.paused ? <PauseOverlay onResume={() => dispatchWorkshop({ type: 'resume' })} onLibrary={leaveHome} /> : null}
     </KidScope>
     </ReporterScriptsContext.Provider>
   );
@@ -391,7 +394,7 @@ function PauseOverlay({ onResume, onLibrary }: { onResume: () => void; onLibrary
   return (
     <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, kidPauseOverlayStyle, { gap: k(32), padding: k(40) }]}>
       <ReporterChoiceButton label={pauseScript.resume.label} icon={pauseScript.resume.icon} tone="purple" onPress={onResume} />
-      <ReporterChoiceButton label={exit.label} icon={pauseScript.toLibrary.icon} tone="white" onPress={onLibrary} />
+      <ReporterChoiceButton label={exit.home.label} icon={pauseScript.toLibrary.icon} tone="white" onPress={onLibrary} />
     </View>
   );
 }

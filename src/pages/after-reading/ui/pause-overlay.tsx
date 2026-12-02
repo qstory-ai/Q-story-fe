@@ -12,7 +12,7 @@ export function PauseOverlay({ onResume, onLibrary }: { onResume: () => void; on
   return (
     <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, kidPauseOverlayStyle, { gap: k(32), padding: k(40) }]}>
       <KidChoiceButton label={COPY.resume} tone="purple" onPress={onResume} />
-      <KidChoiceButton label={exit.label} tone="white" onPress={onLibrary} />
+      <KidChoiceButton label={exit.home.label} tone="white" onPress={onLibrary} />
     </View>
   );
 }

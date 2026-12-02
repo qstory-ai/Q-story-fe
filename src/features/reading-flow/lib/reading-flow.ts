@@ -1,3 +1,5 @@
+import { MAIN_SITE_URL } from '@/shared/config';
+
 type FlowState = {
   scope: string;
   playerPath: string;
@@ -82,4 +84,23 @@ export function activityExit(
     return { path: trialReportPath(trial.storyId, search), label: '체험 마치기' };
   }
   return { path: fallback, label: '서재로 가기' };
+}
+
+export type HomeExit = { path: string; label: string; externalUrl?: string };
+
+/**
+ * 홈 버튼이 가는 곳. 독서 전·독후 활동 화면의 홈은 하나뿐이고, 누르면 "이어 하기 / 여기" 덮개를 띄운다.
+ * 비로그인 무료 체험은 독서 중 나가기와 같게 메인 홈페이지(qstory.ai.kr)로 간다(QA 12-02).
+ * 체험 반(kiosk)과 회원은 activityExit와 같은 곳이다. 활동을 다 끝낸 뒤의 "체험 마치기"는 여기가 아니라 activityExit를 쓴다.
+ */
+export function homeExit(
+  search: string,
+  fallback: string,
+  beforeReading = false,
+  trial?: { storyId: string | undefined; anonymous: boolean },
+): HomeExit {
+  const params = new URLSearchParams(search);
+  const kiosk = params.get('kiosk') && params.get('tutorStudentId');
+  if (!kiosk && trial?.anonymous) return { path: '/', label: '홈페이지로', externalUrl: MAIN_SITE_URL };
+  return activityExit(search, fallback, beforeReading, trial);
 }

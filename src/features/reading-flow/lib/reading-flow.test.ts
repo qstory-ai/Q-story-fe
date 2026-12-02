@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { activityExit, beforeReadingNavigation, completedPreReadingNavigation, needsPreReading, readingPlayerPath } from './reading-flow';
+import { activityExit, beforeReadingNavigation, homeExit, completedPreReadingNavigation, needsPreReading, readingPlayerPath } from './reading-flow';
 
 const storyId = 'SLEEP';
 const kioskSearch = '?tutorStudentId=student-1&kiosk=class-1&scene=SLEEP-F02';
@@ -100,4 +100,16 @@ test('anonymous trial ends after-reading at the in-player parent report', () => 
   assert.deepEqual(activityExit('', '/library', false, { storyId: undefined, anonymous: true }), { path: '/library', label: '서재로 가기' });
   assert.equal(activityExit(kioskSearch, '/tutor/library', false, trial).label, '체험 마치기');
   assert.equal(activityExit(kioskSearch, '/tutor/library', false, trial).path, '/tutor/classes/class-1/kiosk/done/student-1');
+});
+
+test('home button sends the anonymous trial to the main site before and after reading, others keep activityExit', () => {
+  const trial = { storyId: 'SLEEP', anonymous: true };
+  const site = { path: '/', label: '홈페이지로', externalUrl: 'https://qstory.ai.kr' };
+  assert.deepEqual(homeExit('', '/library', true, trial), site);
+  assert.deepEqual(homeExit('?readingSessionId=session-1', '/library', false, trial), site);
+  // members and kiosk are unchanged
+  const member = { storyId: 'SLEEP', anonymous: false };
+  assert.deepEqual(homeExit('', '/library', false, member), activityExit('', '/library', false, member));
+  assert.deepEqual(homeExit(kioskSearch, '/tutor/library', false, trial), activityExit(kioskSearch, '/tutor/library', false, trial));
+  assert.deepEqual(homeExit(kioskSearch, '/tutor/library', true, trial), { path: '/tutor/classes/class-1/kiosk', label: '이름 고르기로' });
 });

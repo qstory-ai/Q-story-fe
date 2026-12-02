@@ -13,7 +13,7 @@ import { useGuideVoice } from '@/features/narrate-story';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation, type ActivityConversationAction } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { confirmedTurns, initialWorkshopState, shouldAutoSubmitTurn, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
-import { CredentialPhoto } from '@/widgets/credential';
+import { CredentialPhoto, credentialPhotoOwner, rememberCredentialPhoto } from '@/widgets/credential';
 import { KID_BUDDY_NAME, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 import {
@@ -74,6 +74,9 @@ function ReporterActivity() {
   // 보호자가 아이 프로필에 사진을 넣어 두었으면 기자증은 그 사진으로 바로 나온다. 다시 찍기는 그대로 카메라다.
   // 카메라로 찍은 사진은 프로필에 저장하지 않는다. 사진은 페이지에 들어올 때부터 받아 둔다.
   const profilePhoto = useChildPhoto(attribution.childId ? child : null);
+  // 찍은 사진은 이어서 하는 동화 작가 · 로봇 자격증에도 쓰도록 메모리에 기억해 둔다(QA 12-02).
+  const photoOwner = credentialPhotoOwner(auth.status === 'authenticated' ? auth.user.id : '', attribution.childId, attribution.tutorStudentId);
+  useEffect(() => { rememberCredentialPhoto(photoOwner, state.photo); }, [photoOwner, state.photo]);
   const autoPhoto = state.screen === 'pass' && !state.passIssued && !state.photo ? profilePhoto.dataUrl : null;
   // 사진을 받는 동안(그리고 받은 사진을 넣기 직전 한 번) 카메라 화면을 띄우지 않는다. 카메라 권한 창이 잠깐 떴다 사라지지 않게.
   const waitingProfilePhoto = state.screen === 'pass' && !state.passIssued && (profilePhoto.status === 'loading' || Boolean(autoPhoto));

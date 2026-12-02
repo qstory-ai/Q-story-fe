@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getBetaSessionId } from '@/entities/analytics';
 import { useAuth } from '@/entities/auth';
 import { useActivityExit } from '@/features/reading-flow';
-import { useChildren } from '@/entities/child';
+import { useChildPhoto, useChildren } from '@/entities/child';
 import type { CredentialContent } from '@/entities/credential';
 import { activityCardPayload, activityGuideVoice, getAuthorPlan, type AuthorPlan } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
@@ -18,7 +18,7 @@ import {
   authorBookPages, authorCopy, authorStageTopic, confirmedTurns, initialWorkshopState, savedBookPages, useTurnImages,
   workshopHistory, workshopNotes, workshopReducer, type BookPage,
 } from '@/widgets/activity-workshop';
-import { CredentialCard } from '@/widgets/credential';
+import { CredentialCard, CredentialPhoto, credentialPhotoOwner, lastCredentialPhoto } from '@/widgets/credential';
 import { KidCtaButton, KidTag, kidColor, useKidScale } from '@/shared/ui';
 
 import { sceneGroups, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, type SceneNo } from '../model/scenes';
@@ -67,6 +67,10 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   // 방금 읽은 회차. 시작 계획이 이 회차 대화로 이어 갈 장면과 첫 질문을 고른다.
   const readingSessionId = params.get('readingSessionId') ?? undefined;
   const attribution = useMemo(() => ({ childId: parentChildId, lessonId, tutorStudentId }), [parentChildId, lessonId, tutorStudentId]);
+  // 자격증 사진. 아이 프로필 사진이 있으면 그것을, 없으면 앞 활동(기자)에서 찍은 사진을 쓴다(QA 12-02).
+  const profilePhoto = useChildPhoto(parentChildId ? child : null);
+  const credentialPhoto = profilePhoto.dataUrl
+    ?? lastCredentialPhoto(credentialPhotoOwner(auth.status === 'authenticated' ? auth.user.id : '', parentChildId, tutorStudentId));
 
   const [state, dispatch] = useReducer(workshopReducer, initialWorkshopState);
   const [phase, setPhase] = useState<Phase>('intro');
@@ -403,13 +407,19 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       case 'theme':
         return (
           <AuthorShell label={author.themeLabel} background={authorColor.pink100} title={author.themeLabel} subtitle={author.themeText} {...shell}>
-            <CardRow top={263} after={<PillButton label="내 마음대로 말할래" glyph="glyph-mic.svg" tone="orange" onPress={() => startSceneTwo(author.freeTheme)} />}>
+            {/* 카드를 누르면 고르기만 하고, 아래 "이걸로 할래"로 확정한다. 예전엔 카드를 누르자마자 넘어가 다시 고를 틈이 없었다(QA 12-02). */}
+            <CardRow top={263} after={(
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: k(32) }}>
+                <PillButton label="이걸로 할래" glyph="glyph-check.svg" onPress={() => startSceneTwo(theme)} />
+                <PillButton label="내 마음대로 말할래" glyph="glyph-mic.svg" tone="orange" onPress={() => startSceneTwo(author.freeTheme)} />
+              </View>
+            )}>
               {author.themeCards.map((card) => {
                 const on = card.title === theme;
                 return (
                   <PinkCard key={card.title} kind="pick" selected={on} title={card.title} text={card.note}
                     media={<CardIcon icon={`icon-${card.icon}.svg`} circle={on ? 'strong' : 'gray'} />}
-                    onPress={() => startSceneTwo(card.title)} />
+                    onPress={() => setTheme(card.title)} />
                 );
               })}
             </CardRow>
@@ -470,7 +480,10 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       // 26 새로운 장면 보기 (27 고치기는 talk에서 그린다).
       case 'view': {
         const page = groups[view.group]?.pages[view.page];
-        const canFix = !savedView && page?.turn !== null && page?.turn !== undefined;
+        // 시작 컷은 아이 말(턴)에서 나온 쪽이 아니라 턴이 없다. 그래도 고칠 수 있게 같은 장면의 첫 턴을 연다.
+        // 예전엔 시작 컷에만 "고칠래"가 없어 두 카드 버튼이 달라 보였다(QA 12-02).
+        const fixTurn = page?.turn ?? groups[view.group]?.pages.find(item => item.turn !== null)?.turn ?? null;
+        const canFix = !savedView && fixTurn !== null;
         return (
           <AuthorShell label="새로운 장면" background={kidColor.white} chip="새로운 장면" {...shell}>
             <SceneView
@@ -481,7 +494,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
               actions={(
                 <>
                   <PillButton label="마음에 들어!" glyph="glyph-check.svg" width={292} onPress={nextPage} />
-                  {canFix ? <PillButton label="고칠래" glyph="glyph-mic.svg" tone="orange" width={292} onPress={() => editTurn(page.turn as number, true)} /> : null}
+                  {canFix ? <PillButton label="고칠래" glyph="glyph-mic.svg" tone="orange" width={292} onPress={() => editTurn(fixTurn as number, true)} /> : null}
                 </>
               )}
             />
@@ -511,7 +524,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           <AuthorShell label={credential.screenTitle} background={authorColor.yellow50} backdrop={<PatternBackdrop name={authorArt.sunburst} size={4968.56} />} title={credential.screenTitle} {...shell}
             footer={<KidCtaButton label={exit.label} disabled={save.status === 'saving'} onPress={goLibrary} />}>
             <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: k(240), alignItems: 'center' }}>
-              <View style={{ width: k(900), maxWidth: '100%' }}><CredentialCard content={credential} /></View>
+              <View style={{ width: k(900), maxWidth: '100%' }}><CredentialCard content={credential} photo={credentialPhoto ? <CredentialPhoto uri={credentialPhoto} label={`${owner} 사진`} /> : null} /></View>
             </View>
             <Image source={{ uri: authorAsset('qdori-author.png') }} style={{ position: 'absolute', left: k(271), top: k(541), width: k(380), height: k(380) }} resizeMode="contain" />
           </AuthorShell>

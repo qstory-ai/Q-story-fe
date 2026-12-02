@@ -21,6 +21,11 @@ export const AUTHOR_COPY = {
   sceneTwoTitle: '새로운 모험',
   sceneTwoText: '다음 모험을\n마음껏 상상해요',
   recapLabel: '책 읽을 때 한 생각',
+  /**
+   * 읽기 기록이 없을 때 장면 1 첫 질문. 비어 있으면 서버 계획 질문을 쓴다.
+   * 게스트로 시작하면 "이야기가 끝난 다음 날" 기본 질문이 나와서 장면 1(깃발) 대신 섬 이야기로 흘렀다(QA 12-02).
+   */
+  sceneOneQuestion: '',
   retellQuestion: '좋아, 다시 말해 줘!\n그다음에 어떤 일이 생기면 좋을까?',
   sceneDoneText: '첫 번째 장면이 준비됐어!\n이제 어떤 모험을 떠나 볼까?',
   chooseLabel: '어디서 이야기를 이어 볼까?',

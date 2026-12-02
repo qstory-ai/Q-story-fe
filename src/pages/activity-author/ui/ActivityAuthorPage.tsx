@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -87,6 +87,10 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const [scene, setScene] = useState<SceneNo>(1);
   // 26 "고칠래"로 들어온 고치기. 다 말하면 그림을 다시 그린다.
   const [fixing, setFixing] = useState(false);
+  // "고칠래"를 누른 쪽. 고친 말을 보내면 바로 다시 그리고, 다 그리면 장면 목록(25)을 건너뛰고 이 쪽으로 돌아온다(QA 12-02 2차).
+  const fixFromRef = useRef<{ turn: number; group: number; page: number } | null>(null);
+  // 고칠래를 누르면 지난 말을 보여 주는 대신 바로 마이크를 켠다.
+  const fixMicRef = useRef(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [view, setView] = useState({ group: 0, page: 0 });
   const [viewed, setViewed] = useState<number[]>([]);
@@ -136,6 +140,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const bookPages = savedView ? savedPages : authorBookPages(work.work?.panels, completed, sceneImage);
   const groups = sceneGroups(savedView ? scenePages(savedPages, undefined, [], null) : scenePages(bookPages, work.work?.panels, state.turns, boundary));
   const intro = author.intro(context?.title ?? '');
+  // 고친 뒤 다시 그려 쪽 수가 줄었을 수 있어 보고 있는 쪽을 그 장면 안으로 맞춘다.
+  const viewPage = Math.max(0, Math.min(view.page, (groups[view.group]?.pages.length ?? 1) - 1));
 
   // 장면 1은 계획 질문부터, 장면 2는 고른 모험으로 시작 → 자세히 → 끝 순서로 묻는다.
   const planQuestion = fromPlan && state.round === 0;
@@ -180,10 +186,21 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     if (finished && !savedView && hasWork) void finish();
   }, [finished, savedView, hasWork, finish]);
 
-  // 그림이 다 되면 잠깐 단계 표시를 보여 준 뒤 25로 넘어간다.
+  // 그림이 다 되면 잠깐 단계 표시를 보여 준 뒤 25로 넘어간다. "고칠래"로 다시 그린 거면 고친 쪽으로 바로 돌아간다.
   useEffect(() => {
     if (phase !== 'drawing' || work.status !== 'ready' || !work.work) return;
-    const timer = setTimeout(() => { setViewed([]); setPhase('scenes'); }, 700);
+    const timer = setTimeout(() => {
+      const from = fixFromRef.current;
+      fixFromRef.current = null;
+      if (from) {
+        // 다시 그려 쪽 수가 줄었으면 화면에서 그 장면의 마지막 쪽으로 맞춘다(viewPage).
+        setView({ group: from.group, page: from.page });
+        setPhase('view');
+        return;
+      }
+      setViewed([]);
+      setPhase('scenes');
+    }, 700);
     return () => clearTimeout(timer);
   }, [phase, work.status, work.work]);
 
@@ -216,17 +233,20 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     dispatch({ type: 'topic', topic: author.topic(sceneTitle, value) });
     setPhase('talk');
   };
-  const generate = () => {
-    stop();
+  const generate = useCallback(() => {
+    conversation.cancel();
+    work.pause();
     setFixing(false);
     setPhase('drawing');
     void work.generate(workshopNotes(state), { ...attribution, owner, selection });
-  };
+  }, [conversation, work, state, attribution, owner, selection]);
   const editTurn = (index: number, redraw: boolean) => {
     stop();
     setScene(sceneOfTurn(index, boundary));
     setFixing(redraw);
     setNotesOpen(false);
+    fixFromRef.current = redraw ? { turn: index, group: view.group, page: viewPage } : null;
+    fixMicRef.current = redraw;
     dispatch({ type: 'replace', index });
     setPhase('talk');
   };
@@ -235,13 +255,26 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     if (fixing || scene === 2) generate();
     else setPhase('sceneDone');
   };
+  // 고칠래 → 바로 마이크. replace가 반영된 뒤(heard)에 켜야 고치는 턴을 알고 있다.
+  const { startMic } = conversation;
+  useEffect(() => {
+    if (!fixMicRef.current || phase !== 'talk' || state.stage !== 'heard' || state.replacing === null) return;
+    fixMicRef.current = false;
+    void startMic();
+  }, [phase, state.stage, state.replacing, startMic]);
+  // 고친 말에 답이 오면 "다 말했어"를 기다리지 않고 바로 다시 그린다. 고친 말이 무시됐으면(도와줘 등) 대화 화면에 남는다.
+  useEffect(() => {
+    const from = fixFromRef.current;
+    if (!fixing || !from || phase !== 'talk' || state.stage !== 'reply' || state.lastReply !== from.turn) return;
+    generate();
+  }, [fixing, phase, state.stage, state.lastReply, generate]);
   const askAgain = () => { conversation.cancel(); setFromPlan(false); dispatch({ type: 'more' }); };
   const exportWork = () => { if (work.work) downloadActivityWork(work.work, owner); };
   const openGroup = (group: number) => { stop(); setView({ group, page: 0 }); setPhase('view'); };
   const nextPage = () => {
     stop();
     const current = groups[view.group];
-    if (current && view.page + 1 < current.pages.length) { setView({ group: view.group, page: view.page + 1 }); return; }
+    if (current && viewPage + 1 < current.pages.length) { setView({ group: view.group, page: viewPage + 1 }); return; }
     setViewed((list) => (list.includes(view.group) ? list : [...list, view.group]));
     if (view.group + 1 < groups.length) { setView({ group: view.group + 1, page: 0 }); return; }
     if (savedView) setPhase('scenes');
@@ -355,7 +388,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           thought = { label: thoughtLabel, draft: state.draft, onChange: (text) => dispatch({ type: 'edit', text }) };
           bottom = (
             <PillRow>
-              <PillButton label="보내기" glyph="glyph-check.svg" width={250} disabled={!state.draft.trim() || !canSpeak} onPress={() => void conversation.submit()} />
+              <PillButton label={fixing ? '이걸로 고칠래' : '보내기'} glyph="glyph-check.svg" width={250} disabled={!state.draft.trim() || !canSpeak} onPress={() => void conversation.submit()} />
               <PillButton label="다시 말할래" glyph="glyph-mic.svg" tone="orange" width={250} disabled={!canSpeak} onPress={() => void conversation.startMic()} />
             </PillRow>
           );
@@ -479,7 +512,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       }
       // 26 새로운 장면 보기 (27 고치기는 talk에서 그린다).
       case 'view': {
-        const page = groups[view.group]?.pages[view.page];
+        const page = groups[view.group]?.pages[viewPage];
         // 시작 컷은 아이 말(턴)에서 나온 쪽이 아니라 턴이 없다. 그래도 고칠 수 있게 같은 장면의 첫 턴을 연다.
         // 예전엔 시작 컷에만 "고칠래"가 없어 두 카드 버튼이 달라 보였다(QA 12-02).
         const fixTurn = page?.turn ?? groups[view.group]?.pages.find(item => item.turn !== null)?.turn ?? null;

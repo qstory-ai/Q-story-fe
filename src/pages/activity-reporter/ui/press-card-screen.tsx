@@ -23,6 +23,7 @@ export function PressCardScreen({
   onPause,
   photo,
   secondary,
+  status,
   ctaDisabled = false,
 }: {
   script: PressCardScript;
@@ -31,6 +32,7 @@ export function PressCardScreen({
   photo?: ReactNode;
   /** 큰 버튼 왼쪽에 놓을 버튼(기자증의 다시 찍기). */
   secondary?: ReactNode;
+  status?: ReactNode;
   ctaDisabled?: boolean;
   onNext: () => void;
   onHome: () => void;
@@ -73,6 +75,7 @@ export function PressCardScreen({
             {script.guide ? <Text style={[kidText(k, 26, '700'), styles.centerText, { flexShrink: 1, fontSize: Math.max(16, k(26)), lineHeight: Math.max(24, k(39)) }]}>{script.guide}</Text> : null}
           </View>
         ) : null}
+        {status}
         <View style={[styles.actions, { gap: k(24) }]}>
           {secondary}
           <KidCtaButton label={script.cta} onPress={onNext} disabled={ctaDisabled} />

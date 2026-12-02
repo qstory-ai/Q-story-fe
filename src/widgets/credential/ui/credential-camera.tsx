@@ -3,7 +3,7 @@ import { Image, StyleSheet } from 'react-native';
 
 /**
  * 자격증 사진 카메라(템플릿 photo: "camera"인 직업). 브라우저 · 태블릿 앱(WebView) 모두 getUserMedia 전면 카메라를 쓴다.
- * 찍은 사진은 캔버스로 잘라 data URL 하나로만 들고 있다. 서버로 보내거나 저장하지 않는다.
+ * 찍은 사진을 캔버스로 자른다. 저장과 대상 연결은 useCredentialPhoto가 맡는다.
  */
 export type CameraStatus = 'starting' | 'live' | 'failed';
 
@@ -23,6 +23,15 @@ export function useCredentialCamera() {
     let cancelled = false;
     let stream: MediaStream | null = null;
     const video = videoRef.current;
+    const ready = () => { if (!cancelled && video?.videoWidth && video.videoHeight) setStatus('live'); };
+    video?.addEventListener('loadeddata', ready);
+    const timer = setTimeout(() => {
+      if (!cancelled && !video?.videoWidth) {
+        cancelled = true;
+        stream?.getTracks().forEach(track => track.stop());
+        setStatus('failed');
+      }
+    }, 15_000);
     navigator.mediaDevices
       .getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
       .then((opened) => {
@@ -35,7 +44,7 @@ export function useCredentialCamera() {
           video.srcObject = opened;
           void video.play().catch(() => undefined);
         }
-        setStatus('live');
+        ready();
       })
       .catch(() => {
         if (!cancelled) setStatus('failed');
@@ -43,6 +52,8 @@ export function useCredentialCamera() {
     // 사진을 찍거나 화면을 떠나면 카메라 불을 바로 끈다.
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      video?.removeEventListener('loadeddata', ready);
       stream?.getTracks().forEach((track) => track.stop());
       if (video) video.srcObject = null;
     };

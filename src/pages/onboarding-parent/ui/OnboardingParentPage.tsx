@@ -33,6 +33,7 @@ import {
   ChildPhotoField,
   useChildren,
   type ChildAvatarKey,
+  type Child,
 } from '@/entities/child';
 
 
@@ -52,13 +53,14 @@ export function OnboardingParentPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { state } = useAuth();
-  const { addChild, children, load, setChildPhoto } = useChildren();
+  const { addChild, editChild, children, load, setChildPhoto } = useChildren();
   const [next] = useState(() => readNext(location.state) ?? readNext({ next: new URLSearchParams(location.search).get('next') }));
 
   const [name, setName] = useState('');
   const [birthYear, setBirthYear] = useState<number>(() => defaultBirthYearForBand());
   const [avatarKey, setAvatarKey] = useState<ChildAvatarKey>(CHILD_AVATARS[0].key);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [createdChild, setCreatedChild] = useState<Child | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [consentAudio, setConsentAudio] = useState(false);
@@ -75,7 +77,7 @@ export function OnboardingParentPage() {
 
   // 이미 아이 프로필이 있는 계정이면 같은 아이를 또 만들지 않도록 아이 입력을 숨기고 동의만 받는다.
   // 프로필 수정(아바타 등)은 홈의 아이 관리에서 할 수 있다.
-  const childExists = load.status === 'ready' && children.length > 0;
+  const childExists = load.status === 'ready' && children.length > 0 && !createdChild;
 
   // 리포트 표시 범위만 필수다. 음성 원본 보관은 선택이라 체크하지 않아도 다음으로 넘어간다.
   const consented = consentReport;
@@ -120,10 +122,15 @@ export function OnboardingParentPage() {
     }
     try {
       const ageBand = ageBandFromBirthYear(birthYear);
-      const created = await addChild({ name: name.trim(), birthYear, ageBand, avatarKey });
-      // 사진이 안 올라가도 가입은 이어 간다. 아이 관리에서 다시 넣을 수 있다.
-      if (photo) await setChildPhoto(created.id, photo).catch(() => undefined);
-      void trackBetaEvent('child_registered', { age_years: ageYearsFromBirthYear(birthYear), age_band: ageBand });
+      const created = createdChild
+        ? await editChild(createdChild.id, { name: name.trim(), birthYear, ageBand, avatarKey })
+        : await addChild({ name: name.trim(), birthYear, ageBand, avatarKey });
+      setCreatedChild(created);
+      if (!createdChild) void trackBetaEvent('child_registered', { age_years: ageYearsFromBirthYear(birthYear), age_band: ageBand });
+      if (photo) {
+        try { await setChildPhoto(created.id, photo); }
+        catch { throw new Error('아이 프로필은 만들었지만 사진을 저장하지 못했어요. 다시 등록을 눌러 사진을 저장해 주세요.'); }
+      }
     } catch (failure: unknown) {
       const message = messageForError(failure, '아이 프로필을 만들지 못했어요. 잠시 후 다시 시도해 주세요.');
       setError(message);

@@ -1,4 +1,4 @@
-import { CameraPreview, CredentialPhoto, useCredentialCamera } from '@/widgets/credential';
+import { CameraPreview, CredentialPhoto, CredentialPhotoStatus, useCredentialCamera, type CredentialPhotoState } from '@/widgets/credential';
 
 import { photoScript, type PressCardScript } from '../model/script';
 import { PressCardScreen } from './press-card-screen';
@@ -15,6 +15,7 @@ export function PassPhotoScreen({
   issued,
   retaking,
   onPhoto,
+  storage,
   onIssueWithoutPhoto,
   onRetake,
   onNext,
@@ -27,6 +28,7 @@ export function PassPhotoScreen({
   issued: boolean;
   retaking: boolean;
   onPhoto: (uri: string) => void;
+  storage: CredentialPhotoState;
   onIssueWithoutPhoto: () => void;
   onRetake: () => void;
   onNext: () => void;
@@ -39,8 +41,9 @@ export function PassPhotoScreen({
         script={script}
         look="issued"
         photo={photo ? <CredentialPhoto uri={photo} label={photoScript.photoLabel(owner)} /> : null}
-        // 사진 없이 받은 기기는 카메라를 못 쓰니 다시 찍기도 두지 않는다.
-        secondary={photo ? <ReporterChoiceButton {...photoScript.retake} tone="white" onPress={onRetake} /> : null}
+        status={<CredentialPhotoStatus value={storage} />}
+        ctaDisabled={storage.blocked}
+        secondary={!storage.saving ? <ReporterChoiceButton {...photoScript.retake} label={photo ? photoScript.retake.label : '사진 찍기'} tone="white" onPress={onRetake} /> : null}
         onNext={onNext}
         onHome={onHome}
         onPause={onPause}
@@ -49,7 +52,7 @@ export function PassPhotoScreen({
   }
   return (
     <ShootingPass script={script} owner={owner} photo={photo} issued={issued} retaking={retaking}
-      onPhoto={onPhoto} onIssueWithoutPhoto={onIssueWithoutPhoto} onHome={onHome} onPause={onPause} />
+      onPhoto={onPhoto} storage={storage} onIssueWithoutPhoto={onIssueWithoutPhoto} onHome={onHome} onPause={onPause} />
   );
 }
 
@@ -61,6 +64,7 @@ function ShootingPass({
   issued,
   retaking,
   onPhoto,
+  storage,
   onIssueWithoutPhoto,
   onHome,
   onPause,
@@ -71,6 +75,7 @@ function ShootingPass({
   issued: boolean;
   retaking: boolean;
   onPhoto: (uri: string) => void;
+  storage: CredentialPhotoState;
   onIssueWithoutPhoto: () => void;
   onHome: () => void;
   onPause: () => void;
@@ -91,6 +96,7 @@ function ShootingPass({
       }}
       look={issued ? 'issued' : 'pending'}
       photo={failed ? (photo ? <CredentialPhoto uri={photo} label={label} /> : null) : <CameraPreview videoRef={camera.videoRef} label={label} />}
+      status={<CredentialPhotoStatus value={storage} />}
       ctaDisabled={camera.status === 'starting'}
       onNext={failed ? onIssueWithoutPhoto : shoot}
       onHome={onHome}

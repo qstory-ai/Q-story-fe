@@ -71,6 +71,7 @@ function ChildFormBody({
   const [avatarKey, setAvatarKey] = useState<ChildAvatarKey>(
     (editing?.avatarKey as ChildAvatarKey) ?? CHILD_AVATARS[0].key,
   );
+  const [createdChild, setCreatedChild] = useState<Child | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,11 +88,16 @@ function ChildFormBody({
         if (photoDraft !== undefined) await setChildPhoto(editing.id, photoDraft);
       } else {
         const ageBand = ageBandFromBirthYear(birthYear);
-        const created = await addChild({ name: name.trim(), birthYear, ageBand, avatarKey });
-        void trackBetaEvent('child_registered', { age_years: ageYearsFromBirthYear(birthYear), age_band: ageBand });
-        // 아이는 이미 만들어졌으니 사진이 안 올라가도 창을 닫는다. 다시 누르면 같은 아이가 또 생기기 때문이다.
-        // 사진은 아이 관리에서 다시 넣을 수 있다.
-        if (photoDraft) await setChildPhoto(created.id, photoDraft).catch(() => undefined);
+        const created = createdChild
+          ? await editChild(createdChild.id, { name: name.trim(), birthYear, ageBand, avatarKey })
+          : await addChild({ name: name.trim(), birthYear, ageBand, avatarKey });
+        setCreatedChild(created);
+        if (!createdChild) void trackBetaEvent('child_registered', { age_years: ageYearsFromBirthYear(birthYear), age_band: ageBand });
+        // Keep the created id for retry so a failed photo upload cannot create a duplicate child.
+        if (photoDraft) {
+          try { await setChildPhoto(created.id, photoDraft); }
+          catch { throw new Error('아이 프로필은 만들었지만 사진을 저장하지 못했어요. 다시 저장해 주세요.'); }
+        }
         onClose();
         onCreated?.(created);
         return;

@@ -10,9 +10,9 @@ import { activityGuideVoice, generateReporterHints, summarizeReporterText } from
 import { useActivityParticipant } from '@/features/activity-participant';
 import { SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useGuideVoice } from '@/features/narrate-story';
-import { NO_SPEECH_REPROMPT_COPY, useActivityConversation } from '@/features/record-question';
+import { NO_SPEECH_REPROMPT_COPY, useActivityConversation, type ActivityConversationAction } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
-import { confirmedTurns, initialWorkshopState, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
+import { confirmedTurns, initialWorkshopState, shouldAutoSubmitTurn, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
 import { CredentialPhoto } from '@/widgets/credential';
 import { KID_BUDDY_NAME, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
@@ -20,7 +20,7 @@ import {
   guestArt, guestPortrait, licenseCard, loadingScript, passCard, pauseScript, photoScript, reporterArt, reporterScripts,
 } from '../model/script';
 import {
-  initialReporterState, interviewNotes, noteKey, notesToSummarize, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes,
+  asInterviewQuestion, initialReporterState, interviewNotes, noteKey, notesToSummarize, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes,
   type ThoughtRecap,
 } from '../model/steps';
 import { DoneScreen, NewspaperScreen, WritingScreen } from './article-screens';
@@ -162,14 +162,26 @@ function ReporterActivity() {
     active: Boolean(voiceLine) && !workshop.paused && workshop.stage !== 'listening' && workshop.stage !== 'requesting',
   });
 
+  // 인터뷰 화면에서 받아 적은 말은 질문 꼴로 다듬는다(QA 12-02, 마침표가 이상하게 찍히고 물음표가 없었다).
+  const interviewing = state.screen === 'interview';
+  const dispatchConversation = useCallback((action: ActivityConversationAction) => dispatchWorkshop(
+    interviewing && action.type === 'transcribed' ? { ...action, text: asInterviewQuestion(action.text) } : action,
+  ), [interviewing]);
   const conversation = useActivityConversation({
     storyId, activity: 'REPORTER', speakerId: state.guest || undefined,
     workshop: { topic: workshop.topic, notes: confirmedTurns(workshop).map(turn => turn.child) },
     history: workshopHistory(workshop),
-    state: workshop, dispatch: dispatchWorkshop,
+    state: workshop, dispatch: dispatchConversation,
     canSpeak: state.screen === 'thought' || workshop.turns.length < 8,
     attribution, sessionId,
   });
+
+  // 인터뷰 질문은 말하면 바로 보낸다(QA 12-02). 생각 되짚기 화면은 받아 적은 말을 큐돌이가 다시 정리하므로 그대로 둔다.
+  const autoSubmit = state.screen === 'interview' && shouldAutoSubmitTurn(workshop);
+  const { submit: submitQuestion } = conversation;
+  useEffect(() => {
+    if (autoSubmit) void submitQuestion();
+  }, [autoSubmit, submitQuestion]);
 
   const save = useSaveStoryActivity(storyId, 'REPORTER', requestedChildId);
   const { save: saveActivity } = save;
@@ -264,7 +276,7 @@ function ReporterActivity() {
       </ReporterShell>
     );
   } else if (state.screen === 'pass') {
-    screen = <PassPhotoScreen script={passCard(credentialTemplate(work.context?.credentials, 'REPORTER', 'PASS'), reporter, title, guestName)} owner={reporter} photo={state.photo}
+    screen = <PassPhotoScreen script={passCard(credentialTemplate(work.context?.credentials, 'REPORTER', 'PASS'), reporter, title, guestName, participant.name?.trim() ?? '')} owner={reporter} photo={state.photo}
       issued={state.passIssued} retaking={state.retaking}
       onPhoto={uri => dispatch({ type: 'photo', uri })} onIssueWithoutPhoto={() => dispatch({ type: 'issuePass' })}
       onRetake={() => dispatch({ type: 'retakePhoto' })} onNext={() => dispatch({ type: 'next' })} {...chrome} />;
@@ -278,7 +290,11 @@ function ReporterActivity() {
         guestName={guestName} guestArt={guestArt(state.guest)} guestPortrait={guestPortrait(state.guest)} coverUrl={coverUrl} reporter={reporter} workshop={workshop} partial={heard}
         notes={notes} overlay={state.overlay} hint={hint}
         onMic={mic} onSubmit={() => void conversation.submit()} onType={conversation.type} onEdit={editDraft}
-        onAskMore={() => dispatchWorkshop({ type: 'more' })}
+        onAskMore={() => {
+          // 더 물어보기를 누르면 마이크를 바로 켠다(QA 12-02). 예전에는 마이크 버튼을 한 번 더 눌러야 했다.
+          dispatchWorkshop({ type: 'more' });
+          void conversation.startMic();
+        }}
         onOpenHint={() => { dispatch({ type: 'openHint' }); loadHints(); }}
         onRetryHint={loadHints}
         onPickHint={text => { dispatch({ type: 'closeOverlay' }); conversation.type(); dispatchWorkshop({ type: 'edit', text }); }}
@@ -302,7 +318,7 @@ function ReporterActivity() {
   } else if (state.screen === 'paper' && work.work?.paper) {
     const paper = work.work.paper;
     screen = <NewspaperScreen paper={paper} title={work.work.title} body={work.work.body} bookTitle={title} coverUrl={coverUrl}
-      owner={name} date={new Date()} reading={work.reading}
+      owner={name} date={new Date()} reading={work.reading} notice={work.status === 'ready' ? work.error : ''}
       nextLabel={state.savedView ? exit.label : paperScript.next}
       onRead={() => void work.read(`${work.work?.title}. ${work.work?.body}`)}
       onNext={() => { if (work.reading) void work.read(''); if (state.savedView) goLibrary(); else dispatch({ type: 'next' }); }} {...chrome} />;

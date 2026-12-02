@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/entities/auth';
 import { useQaSession } from '@/shared/qa';
 import { preReadingQaState } from '../model/qa';
-import { completedPreReadingNavigation, useActivityExit } from '@/features/reading-flow';
+import { completedPreReadingNavigation, useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
 import { fetchStoryEntry, type StoryCatalogEntry } from '@/entities/story';
 import { useActivityContent } from '@/entities/story-activity';
@@ -40,6 +40,7 @@ function PreReadingActivity() {
   const location = useLocation();
   const { search } = location;
   const exit = useActivityExit(true);
+  const goHome = useGoHome(exit.home);
   const { k } = useKidScale();
   const { state: auth } = useAuth();
   const { children, selectedChild } = useChildren();
@@ -124,7 +125,7 @@ function PreReadingActivity() {
     if (stage === 'done') saveActivity(preReadingPayload(state, question));
   }, [stage, state, saveActivity, question]);
 
-  const goLibrary = () => { conversation.cancel(); navigate(exit.path); };
+  const leave = () => { conversation.cancel(); goHome(); };
   const startReading = () => {
     if (!storyId) return;
     conversation.cancel();
@@ -192,8 +193,9 @@ function PreReadingActivity() {
         ) : null}
 
         <KidTopBar
-          left={<KidCircleButton icon="home" label={exit.label} onPress={goLibrary} />}
-          right={<KidCircleButton icon="pause" label="잠깐 멈추기" onPress={conversation.pause} />}
+          // 홈 버튼 하나만 둔다. 누르면 바로 나가지 않고 이어 하기 / 나가기 덮개를 띄운다.
+          // 예전엔 홈(바로 나감)과 일시정지(덮개)가 따로 있어 차이를 알기 어려웠다(QA 12-02).
+          left={<KidCircleButton icon="home" label={exit.home.label} onPress={conversation.pause} />}
         />
         {['ask', 'prompt', 'requesting', 'listening'].includes(stage) && !state.chatOpen ? (
           <View style={styles.alternatives}>
@@ -253,7 +255,7 @@ function PreReadingActivity() {
       {paused ? (
         <PauseOverlay>
           <KidChoiceButton label={script.resumeLabel} icon="choice-continue" onPress={() => dispatch({ type: 'resume' })} />
-          <KidChoiceButton label={exit.label} tone="white" onPress={goLibrary} />
+          <KidChoiceButton label={exit.home.label} tone="white" onPress={leave} />
         </PauseOverlay>
       ) : null}
     </KidScope>

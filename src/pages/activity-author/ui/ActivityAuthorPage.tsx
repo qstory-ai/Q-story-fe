@@ -6,7 +6,7 @@ import { getBetaSessionId } from '@/entities/analytics';
 import { useAuth } from '@/entities/auth';
 import { useQaSession } from '@/shared/qa';
 import { authorQaState, type AuthorPhase as Phase } from '../model/qa';
-import { useActivityExit } from '@/features/reading-flow';
+import { useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
 import type { CredentialContent } from '@/entities/credential';
 import { activityCardPayload, activityGuideVoice, getAuthorPlan, type AuthorPlan } from '@/entities/story-activity';
@@ -52,6 +52,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const qa = useQaSession();
   const [initial] = useState(() => authorQaState(qa, initialWorkshopState));
   const exit = useActivityExit();
+  const goHome = useGoHome(exit.home);
   const { k } = useKidScale();
   const { storyId } = useParams();
   const { search } = useLocation();
@@ -134,6 +135,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const last = state.replacing === null ? state.turns[state.lastReply] : state.turns[state.replacing];
   const busy = ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage);
   const goLibrary = () => { conversation.cancel(); work.cancel(); navigate(exit.path); };
+  /** 홈 덮개의 나가기. 비로그인 체험은 홈페이지로, 그 밖에는 goLibrary와 같은 곳으로 간다. */
+  const leaveHome = () => { conversation.cancel(); work.cancel(); goHome(); };
   const stop = () => { conversation.cancel(); work.pause(); };
   const pause = () => { work.pause(); conversation.pause(); };
   const context = work.context;
@@ -294,10 +297,11 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   };
 
   const shell = {
-    onHome: goLibrary,
-    onPause: pause,
+    onHome: leaveHome,
+    // 다 끝낸 화면은 덮개 없이 바로 나간다.
+    onPause: finished ? undefined : pause,
   };
-  const pauseLayer = state.paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={goLibrary} /> : null;
+  const pauseLayer = state.paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={leaveHome} /> : null;
   const deskBackdrop = <PhotoBackdrop name={authorArt.desk} blur={5} />;
 
   const screen = (() => {

@@ -6,6 +6,15 @@ import { parseActivityContent, type ActivityContent } from '../model/activity-co
 import { apiBaseUrl } from '@/shared/config';
 
 export type WorkActivity = 'REPORTER' | 'AUTHOR' | 'ROBOT';
+
+/**
+ * 활동 질문을 읽을 큐돌이 목소리. 서버가 질문과 함께 화자를 알려 주기 전(계획 질문, 예전 서버)에 쓴다.
+ * 이야기 밖 안내자(id가 -GUIDE로 끝나는 인물, 큐돌이)가 있으면 그 화자, 없으면 내레이터다.
+ */
+export function activityGuideVoice(context: Pick<ActivityContext, 'narratorId' | 'characters'> | null | undefined): string | null {
+  if (!context) return null;
+  return context.characters.find((person) => person.id.endsWith('-GUIDE'))?.id ?? context.narratorId ?? null;
+}
 export type ActivityContext = {
   title: string; coverImageUrl: string | null; narratorId: string; activities: string[];
   /** intro는 인물 고르기 카드의 한 줄 소개(BE 117). 예전 서버나 소개가 없는 인물은 없다. */
@@ -93,11 +102,18 @@ export type QuestionActivity = WorkActivity | 'PRE_READING';
 export type ActivityQuestionInput = ActivityRecordAttribution & {
   activity: QuestionActivity; topic: string; selection?: string; notes: string[]; previousQuestions: string[]; sessionId?: string;
 };
-export async function generateActivityQuestion(storyId: string, input: ActivityQuestionInput, signal: AbortSignal): Promise<string> {
-  const result = await activityRequest<{ question: string; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/activity-questions`, signal, { ...input, ageBand: dialogueAgeBand(input) });
+export type GeneratedActivityQuestion = {
+  question: string;
+  /** 서버가 알려 주는 큐돌이 목소리(이야기의 내레이터 캐스트). 예전 서버는 보내지 않는다. */
+  speakerId: string | null;
+};
+
+export async function generateActivityQuestion(storyId: string, input: ActivityQuestionInput, signal: AbortSignal): Promise<GeneratedActivityQuestion> {
+  const result = await activityRequest<{ question: string; version: string; speakerId?: unknown }>(`/v1/stories/${encodeURIComponent(storyId)}/activity-questions`, signal, { ...input, ageBand: dialogueAgeBand(input) });
   if (result.version !== 'QDORI_QUESTION_V1' || typeof result.question !== 'string' || !result.question.trim() || result.question.length > 240)
     throw new Error('질문을 확인하지 못했어. 다시 해 보거나 하고 싶은 말을 먼저 들려줘.');
-  return result.question.trim();
+  const speakerId = typeof result.speakerId === 'string' && result.speakerId.trim() ? result.speakerId.trim() : null;
+  return { question: result.question.trim(), speakerId };
 }
 
 /** 꼬마 기자단 힌트. 서버가 이 세션에서 이미 한 질문을 원장에서 읽고 겹치지 않는 예시 질문을 AI로 만든다. */

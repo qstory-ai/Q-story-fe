@@ -284,7 +284,7 @@ function splitByProgress(text: string, cueProgress: number) {
 export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime; dialogue: UseDialogue }) {
   const textScale = useReaderTextScale();
   const { k, border } = useKidScale();
-  const { isPlaybackDockState, isBeforeQuestionInvite, currentClip, isBranchPlaybackState, sceneEndActive, captionVisible, subtitleWindow, replayCurrent } = runtime;
+  const { isPlaybackDockState, inviteBeckonActive, currentClip, isBranchPlaybackState, sceneEndActive, captionVisible, subtitleWindow, replayCurrent } = runtime;
   // 지금 자막을 말하는 화자가 등장인물(단이·두두)이면 버튼 그림만 그 얼굴로 바꾼다. 눌러서 여는 대화 상대는 늘 큐돌이다.
   const speakingId = isBranchPlaybackState ? runtime.branchCaptionSpeaker?.id : (runtime.captionSpeaker?.id ?? currentClip?.speakerId);
   const speakingFace = sceneSpeakerAvatar(speakingId);
@@ -297,8 +297,9 @@ export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime;
     <KidBuddyButton
       label={speakingFace ? `${speakingFace.displayName}가 말하는 중. ${KID_BUDDY_NAME}에게 말하기` : `${KID_BUDDY_NAME}에게 말하기`}
       imageUri={speakingFace?.avatarImageUri}
-      onPress={() => void dialogue.openChat()}
-      beckon={isBeforeQuestionInvite}
+      // 질문 초대 직전에 반짝일 때 누르면 질문으로 넘어간다(QA 12-02). 그 밖에는 큐돌이와 대화를 연다.
+      onPress={inviteBeckonActive ? runtime.advanceFromInviteBeckon : () => void dialogue.openChat()}
+      beckon={inviteBeckonActive}
     />
   );
 
@@ -334,10 +335,10 @@ export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime;
         ) : (
           <View style={chrome.captionSpacer} />
         )}
-        {isBeforeQuestionInvite ? <View style={{ width: k(168), height: k(168) }} /> : buddy}
+        {inviteBeckonActive ? <View style={{ width: k(168), height: k(168) }} /> : buddy}
       </KidScope>
-      {isBeforeQuestionInvite ? (
-        // 질문 초대 직전(큐돌이 14, 1333:3693) - 상단 바·자막까지 어둡게 덮고 큐돌이 버튼만 그 위에 밝게 둔다.
+      {inviteBeckonActive ? (
+        // 질문 초대 직전(큐돌이 14, 1333:3693) - 앞 대사가 끝나면 상단 바·자막까지 어둡게 덮고 큐돌이 버튼만 그 위에 밝게 둔다.
         // 어두운 바탕은 터치를 막지 않아 일시정지·다시 듣기는 그대로 눌린다.
         <KidScope style={chrome.beckonLayer} pointerEvents="box-none">
           <View style={[chrome.dim, chrome.beckonDim]} pointerEvents="none" />

@@ -336,7 +336,7 @@ export function InterviewStage(props: InterviewStageProps) {
         <KidMicButton listening={listening} disabled={stage === 'requesting' || waiting} size={compactMic ? 122.4 : 144} onPress={props.onMic} label={listening ? '다 물어봤어요' : interviewScript.micGuide} />
         {listening ? null : (
           <View style={[styles.row, { gap: k(24) }]}>
-            <Text style={kidText(k, 26, '700', kidColor.white)}>{interviewScript.micGuide}</Text>
+            <Text style={kidText(k, 26, '700', kidColor.purple500)}>{interviewScript.micGuide}</Text>
             <ReporterChoiceButton label={interviewScript.typeInstead} icon="activity-reporter/icon-write" tone="white" disabled={waiting} onPress={props.onType} />
           </View>
         )}

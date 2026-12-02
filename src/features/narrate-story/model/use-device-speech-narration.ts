@@ -10,6 +10,11 @@ export type NarrationRequest = {
    * (그레텔 "생각 중" 채움말처럼 없어도 되는 소리에 한도·다른 목소리를 쓰지 않으려고).
    */
   fixedOnly?: boolean;
+  /**
+   * 실시간 TTS가 실패해도 기기 음성(speechSynthesis)으로 대신 읽지 않는다. 큐돌이 대화 말처럼 캐릭터 목소리가 아니면
+   * 오히려 어색한 줄에 쓴다(QA 12-02, 이어서 보기에서 낯선 여자 기계음이 나왔다). 글은 화면에 그대로 남는다.
+   */
+  noDeviceVoice?: boolean;
 };
 
 export type NarrationState = {

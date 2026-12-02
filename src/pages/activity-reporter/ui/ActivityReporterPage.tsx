@@ -6,9 +6,10 @@ import { useAuth } from '@/entities/auth';
 import { readingPlayerPath, useActivityExit } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
 import { credentialTemplate } from '@/entities/credential';
-import { generateReporterHints, summarizeReporterText } from '@/entities/story-activity';
+import { activityGuideVoice, generateReporterHints, summarizeReporterText } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { SavedActivities, useActivityWork } from '@/features/activity-work';
+import { useGuideVoice } from '@/features/narrate-story';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { confirmedTurns, initialWorkshopState, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
@@ -84,7 +85,7 @@ function ReporterActivity() {
   const { context, sessionId } = work;
   // 화면 글은 activity-context로 받은 DB 활동 문구(REPORTER). 받기 전에는 기본 문구다.
   const scripts = useMemo(() => reporterScripts(context?.content), [context?.content]);
-  const { doneScript, interviewScript, paperScript, requestScript } = scripts;
+  const { doneScript, interviewScript, paperScript, requestScript, thoughtScript, whoScript } = scripts;
   // 안내자 큐돌이는 책 속 인물이 아니라 인터뷰 대상에서 뺀다. 서버도 거르지만 예전 서버 응답을 위해 한 번 더 거른다.
   const people = useMemo(
     () => (context?.characters ?? []).filter(person => person.name !== KID_BUDDY_NAME && !person.id.endsWith('-GUIDE')),
@@ -144,6 +145,22 @@ function ReporterActivity() {
   useEffect(() => {
     if (needsGreeting) dispatchWorkshop({ type: 'question', text: interviewScript.greeting(guestName, reporter) });
   }, [needsGreeting, guestName, reporter, interviewScript]);
+
+  // 화면 안내를 소리로도 읽는다(QA 12-02, 꼬마 기자단에 음성이 없었다). 안내는 큐돌이, 첫 인사는 고른 인물 목소리다.
+  // 화면이 바뀌거나 마이크를 켜면 멈춘다. 같은 줄은 한 번만 읽는다.
+  const guideVoice = activityGuideVoice(context);
+  const firstGreeting = state.screen === 'interview' && workshop.turns.length === 0 && workshop.question ? workshop.question : '';
+  const voiceLine = state.savedView ? null
+    : state.screen === 'request' ? { speaker: guideVoice, text: requestScript(title).text }
+      : state.screen === 'who' ? { speaker: guideVoice, text: whoScript.title }
+        : firstGreeting ? { speaker: state.guest || guideVoice, text: firstGreeting }
+          : state.screen === 'thought' && guestName ? { speaker: guideVoice, text: thoughtScript.ask(guestName) }
+            : null;
+  useGuideVoice({
+    storyId, speakerId: voiceLine?.speaker ?? null, text: voiceLine?.text.replaceAll('\n', ' ') ?? '',
+    lineKey: `${state.screen}:${voiceLine?.text ?? ''}`,
+    active: Boolean(voiceLine) && !workshop.paused && workshop.stage !== 'listening' && workshop.stage !== 'requesting',
+  });
 
   const conversation = useActivityConversation({
     storyId, activity: 'REPORTER', speakerId: state.guest || undefined,

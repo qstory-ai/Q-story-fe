@@ -94,8 +94,8 @@ export function useOneStoryDerivedView({
   const isPlaybackDockState =
     (runtimeState.status === 'playing-fixed' && !isQuestionInvitePlayback) ||
     isBranchPlaybackState;
-  // 질문 초대 바로 앞 대사(피그마 「2차 수정안」 큐돌이 14, 1333:3693) - 다음 클립이 초대면 화면을 어둡게 하고
-  // 오른쪽 아래 큐돌이 버튼만 밝게 남겨 테두리가 퍼져 나가게 한다.
+  // 질문 초대 바로 앞 대사(피그마 「2차 수정안」 큐돌이 14, 1333:3693) - 이 대사가 끝나면 화면을 어둡게 하고
+  // 오른쪽 아래 큐돌이 버튼만 밝게 남겨 아이가 누르기를 기다린다(runtime inviteBeckonActive).
   // 다음 클립은 같은 묶음의 다음 클립이고, 묶음 끝이면 장면의 다음 묶음 첫 클립이다(runtime의 nextAfterAudioGroup 순서).
   const nextFixedClip = (() => {
     if (runtimeState.status !== 'playing-fixed' || isQuestionInvitePlayback) return undefined;

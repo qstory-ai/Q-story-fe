@@ -4,6 +4,8 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
+import { useQaSession } from '@/shared/qa';
+import { robotQaState } from '../model/qa';
 import { useActivityExit } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
 import { pickCopy } from '@/entities/story-activity';
@@ -15,7 +17,7 @@ import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-a
 import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
 import { credentialPhotoOwner, lastCredentialPhoto } from '@/widgets/credential';
 
-import { activityPath, canSpeak, createRobotState, generatingRows, generatingStep, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
+import { activityPath, canSpeak, generatingRows, generatingStep, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
 import { COPY, robotCopy, robotCredential } from '../model/script';
 import { useRobotChildName } from '../model/use-robot-child-name';
 import { useRobotHelp } from '../model/use-robot-help';
@@ -48,18 +50,20 @@ export function ActivityRobotPage(props: ActivityRobotPageProps) {
 }
 
 function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobotPageProps) {
+  const qa = useQaSession();
+  const [initial] = useState(() => robotQaState(qa, startAt));
   const exit = useActivityExit();
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
   const { state: auth } = useAuth();
   const { name: childName, isGroup } = useRobotChildName(location.search);
-  const [state, dispatch] = useReducer(robotReducer, startAt, createRobotState);
+  const [state, dispatch] = useReducer(robotReducer, initial.state);
   const { stage: step, paused } = state;
   // 서버가 질문과 함께 알려 준 큐돌이 목소리. 받기 전에는 활동 정보의 안내자 화자로 읽는다.
   const [questionVoice, setQuestionVoice] = useState<string | null>(null);
-  const work = useActivityWork(storyId, 'ROBOT');
-  const generatedNotes = useRef('');
+  const work = useActivityWork(storyId, 'ROBOT', initial.work);
+  const generatedNotes = useRef(initial.work ? JSON.stringify(robotAnswers(initial.state)) : '');
   const answersKey = JSON.stringify(robotAnswers(state));
   const generatedWork = work.work;
   const { generate } = work;

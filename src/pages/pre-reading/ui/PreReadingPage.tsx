@@ -3,6 +3,8 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
+import { useQaSession } from '@/shared/qa';
+import { preReadingQaState } from '../model/qa';
 import { completedPreReadingNavigation, useActivityExit } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
 import { fetchStoryEntry, type StoryCatalogEntry } from '@/entities/story';
@@ -13,7 +15,7 @@ import { primeResponseAudio } from '@/shared/lib';
 import { useActivityQuestion } from '@/features/activity-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 
-import { autoAdvanceMs, chatMessages, guideLine, guideLineKey, guideSpeakerFor, initialPreReadingState, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
+import { autoAdvanceMs, chatMessages, guideLine, guideLineKey, guideSpeakerFor, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
 import { useGuideVoice } from '@/features/narrate-story';
 import { usePreReadingConversation } from '../model/use-pre-reading-conversation';
 import { preReadingCopy, preReadingScript as script } from '../model/script';
@@ -32,6 +34,7 @@ export function PreReadingPage() {
 }
 
 function PreReadingActivity() {
+  const qa = useQaSession();
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -42,7 +45,7 @@ function PreReadingActivity() {
   const { children, selectedChild } = useChildren();
   const requestedChildId = new URLSearchParams(search).get('childId');
   const activityChild = requestedChildId ? children.find((child) => child.id === requestedChildId) : selectedChild;
-  const [state, dispatch] = useReducer(preReadingReducer, initialPreReadingState);
+  const [state, dispatch] = useReducer(preReadingReducer, qa, preReadingQaState);
   const [loaded, setLoaded] = useState<StoryCatalogEntry | null>(null);
   const { stage, paused } = state;
   const question = state.question;

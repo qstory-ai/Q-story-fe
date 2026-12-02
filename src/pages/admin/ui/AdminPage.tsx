@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useAuth } from '@/entities/auth';
+import { QaSidebar } from '@/features/qa-workspace';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
 import { QA_ACTIVITIES, qaPath } from '@/shared/qa';
 
 export function AdminPage() {
-  const { state, logout } = useAuth();
   const [params, setParams] = useSearchParams();
   const [stories, setStories] = useState<StoryCatalogEntry[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -31,16 +30,7 @@ export function AdminPage() {
   };
 
   return <main className="qa-shell qa-dashboard">
-    <aside className="qa-sidebar">
-      <Link className="qa-brand" to="/admin">Q STORY <span>ADMIN</span></Link>
-      <p className="qa-nav-label">워크스페이스</p>
-      <Link className="qa-nav-item qa-nav-active" to="/admin" aria-current="page">화면 QA</Link>
-      <Link className="qa-nav-item" to="/staff">이야기 편집</Link>
-      <Link className="qa-nav-item" to="/internal/replay">화면 녹화 다시 보기</Link>
-      <Link className="qa-nav-item" to="/internal/guardian-contacts">체험 보호자 연락처</Link>
-      <Link className="qa-nav-item" to="/internal/ui-kit">UI 컴포넌트</Link>
-      <div className="qa-account"><span>{state.status === 'authenticated' ? state.user.displayName : '운영자'}</span><button onClick={logout}>로그아웃</button></div>
-    </aside>
+    <QaSidebar />
     <section className="qa-content">
       <header className="qa-heading"><div><span className="qa-environment">개발서버</span><h1>원하는 순간부터, QA</h1><p>책과 활동을 고르고 확인할 화면을 바로 열어보세요.</p></div></header>
       {status === 'loading' && <p role="status">책 목록을 불러오고 있어요…</p>}

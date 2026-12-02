@@ -57,5 +57,20 @@
 .qa-stage { min-height: 0; flex: 1; position: relative; display: flex; overflow: auto; }
 .qa-stage > * { flex: 1; min-width: 0; }
 .qa-stage .qa-center { min-height: 100%; }
+.qa-account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.qa-login small { color: #62697b; margin-top: -12px; }
+.qa-shell [role=alert] { color: #a12c3d; }
+.qa-table-wrap { overflow-x: auto; border: 1px solid #e0e3ed; border-radius: 14px; background: white; }
+.qa-accounts-table { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; }
+.qa-accounts-table th { background: #efedf8; color: #4d4392; white-space: nowrap; }
+.qa-accounts-table th, .qa-accounts-table td { padding: 16px; border-bottom: 1px solid #e0e3ed; vertical-align: middle; }
+.qa-accounts-table td > span, .qa-accounts-table td > small { display: block; overflow-wrap: anywhere; }
+.qa-accounts-table small { color: #62697b; margin-top: 6px; }
+.qa-access-badge { border-radius: 6px; padding: 4px 8px; background: #eeeef4; white-space: nowrap; width: fit-content; }
+.qa-access-approved { background: #e5f5ed; color: #245c41; }
+.qa-access-pending { background: #fff2d6; color: #805b15; }
+.qa-access-suspended, .qa-access-rejected { background: #fae8eb; color: #923045; }
+.qa-pagination { display: flex; align-items: center; gap: 16px; margin-top: 20px; }
+.qa-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 850px) { .qa-sidebar { width: 204px; padding: 28px 12px; } .qa-content { padding: 28px 24px; } .qa-text-link { font-size: 14px; } .qa-section-heading { align-items: stretch; flex-direction: column; } .qa-section-heading input { max-width: none; } }
 @media (max-width: 620px) { .qa-dashboard { flex-direction: column; } .qa-sidebar { position: static; width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; padding: 16px; gap: 8px; } .qa-sidebar .qa-brand { margin: 0; width: 100%; } .qa-nav-label { display: none; } .qa-nav-item { font-size: 14px; padding: 8px; } .qa-account { margin: 0 0 0 auto; padding: 0; border: 0; display: flex; align-items: center; } .qa-account > span { display: none; } .qa-content { padding: 26px 18px; } .qa-shell h1 { font-size: 28px; } .qa-book-panel { flex-wrap: wrap; padding: 16px; } .qa-text-link { margin-left: 0; } .qa-toolbar strong { display: none; } .qa-toolbar label { flex: 1; } .qa-toolbar select { max-width: 210px; } }

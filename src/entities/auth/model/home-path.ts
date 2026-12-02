@@ -15,6 +15,8 @@ export function homePathFor(user: UserSummary): string {
       return '/tutor';
     case 'STAFF':
       return '/staff';
+    case 'QA':
+      return '/admin';
     default:
       return '/';
   }

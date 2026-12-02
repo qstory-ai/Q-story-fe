@@ -5,6 +5,7 @@ const ROLE_LABEL: Record<Role, string> = {
   PARENT: '보호자',
   TUTOR: '선생님',
   STAFF: '콘텐츠 운영자',
+  QA: 'QA 테스터',
 };
 
 export function roleLabel(role: Role): string {

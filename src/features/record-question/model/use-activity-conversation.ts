@@ -56,6 +56,7 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
   }, [activityDispatch, append]);
   const initialHistory = useRef(history);
   const seededHistory = useRef(false);
+  const simulatedOnce = useRef(false);
   useEffect(() => {
     if (!append || seededHistory.current) return;
     seededHistory.current = true;
@@ -96,10 +97,11 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
 
   // Only an approved QA route provides a runtime. Exercise the same reducer and recovery controls without recording or calling AI.
   useEffect(() => {
-    if (!scenario || scenario === 'normal') return;
+    if (!scenario || scenario === 'normal' || simulatedOnce.current) return;
     const controller = new AbortController();
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const begin = setTimeout(() => {
+      simulatedOnce.current = true;
       cancel();
       requestRef.current = controller;
       dispatch({ type: 'request-mic' });

@@ -9,7 +9,7 @@ import {
 import { doneScript, guestArt, guestIntro, guestPortrait, interviewScript, licenseScript, withJosa } from './script';
 
 const run = (actions, from = initialReporterState) => actions.reduce(reporterReducer, from);
-const toInterview = [{ type: 'next' }, { type: 'pick', guest: 'dudu' }, { type: 'next' }];
+const toInterview = [{ type: 'next' }, { type: 'pick', guest: 'dudu' }, { type: 'next' }, { type: 'pickAngle', angle: '두두가 깃발을 찾은 일' }];
 const finishInterview = [{ type: 'openNote' }, { type: 'writeArticle' }, { type: 'finishInterview' }];
 const paper = {
   guestId: 'dudu', guestName: '두두', caption: '두두가 숲길을 걷는 모습', sectionLabel: '특별 인터뷰',
@@ -22,6 +22,20 @@ test('취재 요청 다음은 바로 인물 고르기이고, 인물을 골라야
   assert.equal(who.screen, 'who');
   assert.equal(run([{ type: 'next' }], who).screen, 'who');
   assert.equal(run(toInterview).screen, 'interview');
+});
+
+test('인물을 고르면 취재 방향을 먼저 고르고, 고른 방향을 들고 인터뷰실로 간다', () => {
+  const angle = run(toInterview.slice(0, 3));
+  assert.equal(angle.screen, 'angle');
+  const picked = run([{ type: 'pickAngle', angle: ' 두두의 잠옷 ' }], angle);
+  assert.equal(picked.screen, 'interview');
+  assert.equal(picked.angle, '두두의 잠옷');
+  // 방향을 못 받았거나 건너뛰면 방향 없이 인터뷰로 간다.
+  const skipped = run([{ type: 'next' }], angle);
+  assert.equal(skipped.screen, 'interview');
+  assert.equal(skipped.angle, '');
+  // 인터뷰 화면에서는 방향 고르기를 듣지 않는다.
+  assert.equal(run([{ type: 'pickAngle', angle: '다른 방향' }], picked).angle, '두두의 잠옷');
 });
 
 test('기자증은 인터뷰를 마친 뒤에 나오고, 발급해야 생각 한마디로 넘어간다', () => {

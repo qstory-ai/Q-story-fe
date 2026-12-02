@@ -71,30 +71,30 @@ export function ReportPrintPage() {
       // Prepare a few sheets together without flooding the API during a large UT.
       for (let offset = 0; offset < completionIds.length; offset += 4) {
         const batch = await Promise.all(completionIds.slice(offset, offset + 4).map(async (id): Promise<Sheet | null> => {
-        if (controller.signal.aborted) return null;
-        let name = items.find((item) => item.id === id)?.studentNames.join(', ') || '선택한 리포트';
-        try {
-          const detail = await getStoryCompletion(token, id, options);
-          // An activity or QR failure must be visible before a report is handed out.
-          const activities = await loadReadingActivities(token, role, detail, controller.signal);
-          let claim: Sheet['claim'] = null;
-          if (isTeacher && detail.sessionKind === 'TUTOR' && detail.tutorStudentId) {
-            const issued = await issuePrintedReportLink(token, id, options);
-            name = issued.childName;
-            const link = webOrigin() + printedReportPath(issued.token);
-            claim = { link, qr: await QRCode.toDataURL(link, { width: 360, margin: 4, errorCorrectionLevel: 'M' }) };
-          } else {
-            name = (detail.linkedChildren ?? []).map((child) => child.name).join(', ') || detail.className || '우리 아이';
-          }
-          return { detail, childName: name, storyTitle: titles.get(detail.storyId) ?? '오늘 읽은 이야기',
-            summary: fitSummary(printSummary(detail), activities.length > 0), claim,
-            activities: activities.map((activity) => printActivity(detail.sessionKind === 'CLASS' ? activity : { ...activity, learnerName: undefined }, activities.length > 2)),
-          };
-        } catch (failure: unknown) {
           if (controller.signal.aborted) return null;
-          failures.push({ id, name, message: messageForError(failure, '리포트 또는 QR을 준비하지 못했어요.') });
-          return null;
-        }
+          let name = items.find((item) => item.id === id)?.studentNames.join(', ') || '선택한 리포트';
+          try {
+            const detail = await getStoryCompletion(token, id, options);
+            // An activity or QR failure must be visible before a report is handed out.
+            const activities = await loadReadingActivities(token, role, detail, controller.signal);
+            let claim: Sheet['claim'] = null;
+            if (isTeacher && detail.sessionKind === 'TUTOR' && detail.tutorStudentId) {
+              const issued = await issuePrintedReportLink(token, id, options);
+              name = issued.childName;
+              const link = webOrigin() + printedReportPath(issued.token);
+              claim = { link, qr: await QRCode.toDataURL(link, { width: 360, margin: 4, errorCorrectionLevel: 'M' }) };
+            } else {
+              name = (detail.linkedChildren ?? []).map((child) => child.name).join(', ') || detail.className || '우리 아이';
+            }
+            return { detail, childName: name, storyTitle: titles.get(detail.storyId) ?? '오늘 읽은 이야기',
+              summary: fitSummary(printSummary(detail), activities.length > 0), claim,
+              activities: activities.map((activity) => printActivity(detail.sessionKind === 'CLASS' ? activity : { ...activity, learnerName: undefined }, activities.length > 2)),
+            };
+          } catch (failure: unknown) {
+            if (controller.signal.aborted) return null;
+            failures.push({ id, name, message: messageForError(failure, '리포트 또는 QR을 준비하지 못했어요.') });
+            return null;
+          }
         }));
         if (controller.signal.aborted) return;
         sheets.push(...batch.filter((sheet): sheet is Sheet => sheet !== null));

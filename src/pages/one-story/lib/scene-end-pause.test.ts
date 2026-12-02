@@ -10,6 +10,7 @@ import {
   dialogueResumePlan,
   isSceneEndClip,
   linePicturePauseMs,
+  offersSceneEndPrompt,
   sceneEndPrompt,
 } from './scene-end-pause';
 
@@ -70,7 +71,7 @@ test('장면 끝 그레텔 말은 장면마다 돌아가며 바뀐다', () => {
   assert.deepEqual([0, 1, 2, 3].map(sceneEndPrompt), [
     '여기까지 궁금한 거 있어?',
     '나한테 물어볼 거 있어?',
-    '말할 거 있어?',
+    '지금 하고 싶은 말이 있어?',
     '여기까지 궁금한 거 있어?',
   ]);
   assert.equal(sceneEndPrompt(-1), SCENE_END_PROMPTS[2]);
@@ -107,4 +108,9 @@ test('같은 장면에서 그림이 바뀌는 줄로 넘어갈 때만 잠깐 쉰
   }
   assert.ok(changed > 0);
   assert.ok(same > 0);
+});
+
+test('장면 끝 질문은 두 장면에 한 번만 묻는다', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(offersSceneEndPrompt), [false, true, false, true, false]);
+  assert.equal(offersSceneEndPrompt(Number.NaN), false);
 });

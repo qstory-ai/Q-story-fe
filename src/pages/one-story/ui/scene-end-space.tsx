@@ -9,7 +9,7 @@ import { BuddyOverlay, BuddyQuestionCard } from './question-space';
  * 장면 끝 쉼(lib/scene-end-pause). 한 장면의 낭독이 끝나면 화면이 천천히 어두워지고
  * 큐돌이가 "여기까지 궁금한 거 있어?"처럼 묻는다. 카드 속 큐돌이는 반짝이지 않는다(반짝임은 질문 초대 직전 버튼에만 있다).
  * 마이크를 누르면 큐돌이 대화가 열린다(닫으면 다음 장면으로 간다). [이어보기]는 바로 다음 장면으로 간다.
- * 아무것도 누르지 않으면 useOneStoryRuntime이 SCENE_END_PAUSE_MS 뒤에 다음 장면으로 넘긴다.
+ * 두 장면에 한 번만 뜨고, 아이가 누를 때까지 기다린다(QA 12-02).
  */
 export function SceneEndSpace({ runtime, dialogue }: { runtime: OneStoryRuntime; dialogue: UseDialogue }) {
   const { sceneEndActive, advanceFromSceneEnd, sceneIndex } = runtime;

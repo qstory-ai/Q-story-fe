@@ -322,14 +322,17 @@ export function useStoryNarration(
   const speakFallback = useCallback(
     async (request: NarrationRequest) => {
       let played = false;
-      try {
-        played = await speakLive(request);
-      } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-          throw error;
+      // 실시간 TTS는 한도(429)로 가끔 실패해서 한 번 더 받아 본다. 그래도 안 되면 기기 음성으로 넘어간다.
+      for (let attempt = 0; attempt < 2 && !played; attempt += 1) {
+        try {
+          played = await speakLive(request);
+        } catch (error) {
+          if (error instanceof Error && error.name === 'AbortError') {
+            throw error;
+          }
         }
       }
-      if (played) {
+      if (played || request.noDeviceVoice) {
         setActiveSource(null);
         return;
       }

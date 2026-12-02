@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { activityPath, activityToStart, afterReadingReducer, ctaLabel, initialAfterReadingState, visibleActivities } from './flow';
+import { doneVoiceLine } from './script';
 
 const run = (actions, from = initialAfterReadingState) => actions.reduce(afterReadingReducer, from);
 
@@ -15,11 +16,11 @@ test('완료 화면에서 버튼을 누르면 활동 고르기로 넘어간다',
 
 test('아무것도 고르지 않으면 꼬마 기자단으로 시작한다', () => {
   const picker = run([{ type: 'openPicker' }]);
-  assert.equal(ctaLabel(picker), '꼬마 기자단 시작하기');
+  assert.equal(ctaLabel(picker), '시작하기');
   assert.equal(activityToStart(picker), 'reporter');
 });
 
-test('카드를 고르면 버튼 글과 갈 곳이 바뀐다', () => {
+test('카드를 고르면 갈 곳이 바뀌고 버튼 글은 시작하기로 같다', () => {
   const author = run([{ type: 'openPicker' }, { type: 'select', id: 'author' }]);
   assert.equal(author.selected, 'author');
   assert.equal(ctaLabel(author), '시작하기');
@@ -33,7 +34,7 @@ test('카드를 고르면 버튼 글과 갈 곳이 바뀐다', () => {
   assert.equal(activityPath('s1', activityToStart(robot)), '/stories/s1/activities/robot');
 
   const reporter = run([{ type: 'select', id: 'reporter' }], robot);
-  assert.equal(ctaLabel(reporter), '꼬마 기자단 시작하기');
+  assert.equal(ctaLabel(reporter), '시작하기');
   assert.equal(activityPath('s1', activityToStart(reporter)), '/stories/s1/activities/reporter');
 });
 
@@ -74,4 +75,10 @@ test('열린 활동이 하나도 없으면 버튼은 서재로 돌려보낸다',
   assert.equal(activityToStart(picker, []), null);
   assert.equal(ctaLabel(picker, []), '서재로');
   assert.equal(visibleActivities([{ id: 'reporter' }], []).length, 0);
+});
+
+test('완료 인사는 이름 받침에 맞춰 부르고, 이름이 없으면 이름 없이 말한다', () => {
+  assert.equal(doneVoiceLine('지민'), '지민이가 오늘 책 읽기를 완료했구나! 그럼 재밌는 독후활동을 해볼까?');
+  assert.equal(doneVoiceLine('하나'), '하나가 오늘 책 읽기를 완료했구나! 그럼 재밌는 독후활동을 해볼까?');
+  assert.equal(doneVoiceLine(null), '오늘 책 읽기를 완료했구나! 그럼 재밌는 독후활동을 해볼까?');
 });

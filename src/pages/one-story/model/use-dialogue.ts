@@ -50,7 +50,7 @@ import {
   thinkingFillerClipId,
 } from '../lib/dialogue-voice';
 import { punctuateChildQuestion } from '../lib/question-punctuation';
-import { INVITE_AUTO_CONTINUE_MS, type QuestionSkipReason } from '../lib/question-skip';
+import type { QuestionSkipReason } from '../lib/question-skip';
 import {
   STT_BATCH_TIMEOUT_MS,
   STT_TIMEOUT_CHILD_COPY,
@@ -419,6 +419,15 @@ export function useDialogue({
     await runtime.pauseForDialogue();
     logStep('OPEN');
     logTurn({ role: 'CHARACTER', text: greeting, fixed: true, characterSpeakerId: character.speakerId, anchorId: null, entryMode: 'SPONTANEOUS' });
+    // 여는 말도 큐돌이 목소리로 들려준다(QA 12-02, 글만 있었다). 그 사이 아이가 마이크를 누르면 stopSpeaking이 끊는다.
+    const seq = requestSeqRef.current;
+    setPhase('speaking');
+    try {
+      await runtime.speakDialogueLine('dialogue-chat-open', greeting, character.speakerId);
+    } catch {
+      // 음성이 실패해도 글은 패널에 있다.
+    }
+    if (seq === requestSeqRef.current) setPhase((current) => (current === 'speaking' ? 'ready' : current));
   }, [character.speakerId, logStep, logTurn, open, preloadFillers, resetSessionRefs, runtime]);
 
   // 질문 초대 대사가 끝나면(awaiting-question) QuestionInviteSpace가 마이크와 [이어보기]를 띄운다.
@@ -591,8 +600,13 @@ export function useDialogue({
   /** 답 문장의 음성 - 스트리밍이면 첫 조각부터 재생할 수 있는 PCM, 아니면 전체 음성. 실패는 null(글만 남는다). */
   /** 한 줄의 음성 - 그 줄 화자(그레텔·내레이터)의 목소리로 실시간 TTS 한 번, 첫 조각부터 재생한다. 실패하면 null(글만 남는다). */
   const fetchVoice = useCallback(
-    (speakerId: string, text: string, signal: AbortSignal): Promise<ResponseAudio | null> =>
-      fetchReplyNarration({ storyId: storyPackage.manifest.storyId, speakerId, text }, signal).catch(() => null),
+    async (speakerId: string, text: string, signal: AbortSignal): Promise<ResponseAudio | null> => {
+      const input = { storyId: storyPackage.manifest.storyId, speakerId, text };
+      const first = await fetchReplyNarration(input, signal).catch(() => null);
+      if (first || signal.aborted) return first;
+      // TTS 한도(429)로 가끔 실패한다. 한 번 더 받아 보고, 그래도 없으면 글만 남긴다(QA 12-02, 답 음성이 안 나왔다).
+      return fetchReplyNarration(input, signal).catch(() => null);
+    },
     [storyPackage.manifest.storyId],
   );
 
@@ -1264,7 +1278,7 @@ export function useDialogue({
   }, [activeQuestionPrompt, invitedAnchorId, lessonId, open, preloadFillers, resetSessionRefs, sceneId, startTalking, trackStoryEvent]);
 
   /**
-   * 초대 카드의 [이어보기], 또는 아무것도 누르지 않아 시간이 다 됐을 때(invite_timeout) - 패널을 열지 않고
+   * 초대 카드의 [이어보기]를 눌렀을 때 - 패널을 열지 않고
    * 질문을 건너뛴다(대화 기록엔 INVITE_SKIPPED).
    */
   const skipInvite = useCallback(async (reason?: QuestionSkipReason) => {
@@ -1282,19 +1296,8 @@ export function useDialogue({
     await runtime.continueFromInvite(invitedAnchorId, reason);
   }, [invitedAnchorId, recordTurn, runtime, sceneId, visualAssetId]);
 
-  // 질문 초대 대사가 끝났는데(awaiting-question) 아이가 마이크도 [이어보기]도 누르지 않으면 기다리다가 다음 장면으로 넘어간다.
-  // 메뉴에 가려졌거나(paused) 마이크 권한 창이 떠 있으면 세지 않고, 다시 보이면 처음부터 센다.
-  // 대화 패널을 열면(open) 초대 대화가 이어 받으므로 멈춘다.
-  const skipInviteRef = useRef(skipInvite);
-  useEffect(() => {
-    skipInviteRef.current = skipInvite;
-  }, [skipInvite]);
-  const inviteWaiting = Boolean(invitedAnchorId) && !open && !paused && !recorder.permissionRequestPending;
-  useEffect(() => {
-    if (!inviteWaiting) return;
-    const timer = setTimeout(() => void skipInviteRef.current('invite_timeout'), INVITE_AUTO_CONTINUE_MS);
-    return () => clearTimeout(timer);
-  }, [inviteWaiting, invitedAnchorId]);
+  // 질문 초대 카드는 아이가 마이크나 [이어보기]를 누를 때까지 그대로 둔다(QA 12-02).
+  // 예전에는 10초 뒤 저절로 넘어갔는데, 아이가 생각하는 사이에 카드가 사라져 너무 빠르다는 의견이었다.
 
   const confirmTranscript = useCallback(() => {
     if (confirmSentRef.current) return;

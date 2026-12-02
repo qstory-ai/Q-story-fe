@@ -80,6 +80,7 @@ import {
   SCENE_END_PAUSE_MS,
   dialogueResumePlan,
   isSceneEndClip,
+  offersSceneEndPrompt,
   linePicturePauseMs,
   waitUnlessAborted,
 } from '../lib/scene-end-pause';
@@ -657,8 +658,13 @@ export function useOneStoryRuntime(
         if (!cancelled && runtimeRef.current.status === 'playing-fixed') {
           // 장면의 마지막 대사 - 바로 다음 장면으로 가지 않고 잠깐 쉰다(activeNarrationIdRef는 그대로 둬
           // 같은 대사를 다시 틀지 않는다). 쉼이 끝나면 advanceFromSceneEnd가 AUDIO_ENDED를 보낸다.
-          if (isSceneEndClip(storyManifest, runtimeRef.current, currentClip.id)) {
-            setSceneEndPause({ clipId: currentClip.id, auto: true });
+          // 두 장면에 한 번만 묻고(offersSceneEndPrompt), 물을 때는 아이가 누를 때까지 기다린다(auto: false, QA 12-02).
+          // 묻지 않는 장면은 쉬지 않고 바로 다음 장면으로 간다.
+          if (
+            isSceneEndClip(storyManifest, runtimeRef.current, currentClip.id)
+            && offersSceneEndPrompt(getSceneIndexForPackage(runtimeRef.current, storyPackage))
+          ) {
+            setSceneEndPause({ clipId: currentClip.id, auto: false });
             return;
           }
           // 다음이 질문 초대면 바로 넘기지 않는다. 화면을 어둡게 하고 큐돌이만 반짝이며 아이가 누르기를 기다린다
@@ -1479,7 +1485,8 @@ export function useOneStoryRuntime(
   /** 그레텔의 고정 대사(도움 단계 등)를 그레텔 목소리로 말한다. */
   const speakDialogueLine = useCallback(
     async (id: string, text: string, speakerId: string) => {
-      await speakNarration({ id, text, speakerId, language: 'ko-KR' });
+      // 대화 말은 캐릭터 목소리로만 읽는다. TTS가 끝내 실패하면 기기 음성 대신 글만 남긴다(QA 12-02).
+      await speakNarration({ id, text, speakerId, language: 'ko-KR', noDeviceVoice: true });
     },
     [speakNarration],
   );

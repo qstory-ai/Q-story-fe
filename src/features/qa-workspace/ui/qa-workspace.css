@@ -1,0 +1,61 @@
+.qa-shell, .qa-toolbar { font-family: Pretendard, sans-serif; color: #202435; font-size: 16px; line-height: 1.55; }
+.qa-shell *, .qa-toolbar * { box-sizing: border-box; }
+.qa-shell { background: #f5f6fa; min-height: 100%; width: 100%; }
+.qa-shell a, .qa-toolbar a { color: inherit; text-decoration: none; }
+.qa-shell button, .qa-toolbar button, .qa-primary { cursor: pointer; border: 1px solid #d9dce6; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; background: white; color: #30364c; text-align: center; }
+.qa-shell button:hover, .qa-toolbar button:hover { background: #eef0f8; }
+.qa-shell button:disabled { opacity: .6; cursor: wait; }
+.qa-shell .qa-primary { background: #5945da; border-color: #5945da; color: white; display: inline-block; }
+.qa-shell .qa-primary:hover { background: #4835c2; }
+.qa-shell :focus-visible, .qa-toolbar :focus-visible { outline: 3px solid #8068ff; outline-offset: 3px; }
+.qa-shell h1 { font-size: 34px; line-height: 1.3; letter-spacing: -1px; margin: 12px 0; }
+.qa-shell h2 { font-size: 23px; margin: 0; }
+.qa-shell h3 { font-size: 18px; margin: 8px 0 22px; }
+.qa-shell p { color: #62697b; margin: 6px 0 18px; }
+.qa-shell input, .qa-shell select, .qa-toolbar select { display: block; border: 1px solid #cbd0df; background: white; border-radius: 10px; font: inherit; color: #202435; padding: 11px 14px; width: 100%; }
+.qa-shell select, .qa-toolbar select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2362697b' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+.qa-shell label { display: grid; gap: 8px; font-weight: 600; }
+.qa-center { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100dvh; padding: 28px; text-align: center; }
+.qa-login { width: min(100%, 430px); padding: 36px; border: 1px solid #e2e4ed; background: white; border-radius: 20px; text-align: left; }
+.qa-login form { display: grid; gap: 18px; margin-top: 30px; }
+.qa-brand { display: flex; gap: 10px; align-items: center; font-weight: 900; letter-spacing: .7px; white-space: nowrap; }
+.qa-brand span { color: #6753c9; background: #eeeafb; font-size: 12px; padding: 4px 7px; border-radius: 6px; letter-spacing: 1px; }
+.qa-dashboard { display: flex; height: 100dvh; overflow: auto; }
+.qa-sidebar { width: 244px; flex-shrink: 0; padding: 32px 20px 22px; background: white; border-right: 1px solid #e2e4ed; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100dvh; }
+.qa-sidebar .qa-brand { margin: 0 10px 36px; }
+.qa-shell .qa-nav-label { font-size: 13px; margin: 0 12px 8px; color: #757b8c; }
+.qa-nav-item { padding: 12px; border-radius: 10px; }
+.qa-nav-item:hover { background: #f6f5fc; }
+.qa-nav-active { background: #eeeafb; color: #5945c6 !important; font-weight: 700; }
+.qa-account { margin-top: auto; border-top: 1px solid #e8eaf1; padding-top: 20px; display: grid; gap: 12px; }
+.qa-content { flex: 1; min-width: 0; max-width: 1260px; padding: 44px 48px; }
+.qa-environment { display: inline-block; color: #4d4392; border: 1px solid #d6d0f2; background: #eeeafb; font-size: 13px; font-weight: 700; border-radius: 6px; padding: 3px 8px; white-space: nowrap; }
+.qa-book-panel { background: white; border: 1px solid #e0e3ed; border-radius: 16px; padding: 24px; margin: 24px 0; display: flex; gap: 22px; align-items: center; }
+.qa-cover { width: 60px; height: 78px; border-radius: 6px; object-fit: cover; }
+.qa-book-panel > div { min-width: 220px; max-width: 480px; flex: 1; }
+.qa-book-panel p { font-size: 13px; margin: 6px 0 0; }
+.qa-text-link { font-weight: 600; margin-left: auto; color: #5945c6 !important; }
+.qa-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #dfe2ec; padding-bottom: 20px; }
+.qa-tabs button[aria-pressed=true] { background: #282e43; color: white; border-color: #282e43; }
+.qa-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin: 26px 0 12px; }
+.qa-section-heading p { margin: 5px 0 0; }
+.qa-section-heading input { max-width: 240px; }
+.qa-shell .qa-hint { font-size: 14px; padding: 12px 16px; border-left: 3px solid #b2a5ed; background: #efedf8; border-radius: 4px; }
+.qa-checkpoints { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.qa-checkpoint { background: white; padding: 22px; border: 1px solid #e0e3ed; border-radius: 14px; display: flex; flex-direction: column; justify-content: space-between; }
+.qa-step-kind { color: #747b8c; font-size: 13px; }
+.qa-card-actions { display: flex; gap: 10px; font-size: 14px; }
+.qa-shell .qa-notice { margin-top: 20px; color: #5945c6; min-height: 24px; }
+.qa-runner { width: 100%; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.qa-toolbar { flex-shrink: 0; background: #fff; padding: 10px 18px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #d7daea; z-index: 100; box-shadow: 0 2px 8px #2024350a; }
+.qa-toolbar strong { font-size: 14px; margin-right: auto; }
+.qa-back { font-weight: 800; padding: 6px; }
+.qa-toolbar label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.qa-toolbar select { width: auto; max-width: 280px; padding-top: 7px; padding-bottom: 7px; }
+.qa-toolbar button { font-size: 14px; padding: 7px 12px; }
+.qa-status { width: 100%; font-size: 13px; color: #686f82; }
+.qa-stage { min-height: 0; flex: 1; position: relative; display: flex; overflow: auto; }
+.qa-stage > * { flex: 1; min-width: 0; }
+.qa-stage .qa-center { min-height: 100%; }
+@media (max-width: 850px) { .qa-sidebar { width: 204px; padding: 28px 12px; } .qa-content { padding: 28px 24px; } .qa-text-link { font-size: 14px; } .qa-section-heading { align-items: stretch; flex-direction: column; } .qa-section-heading input { max-width: none; } }
+@media (max-width: 620px) { .qa-dashboard { flex-direction: column; } .qa-sidebar { position: static; width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; padding: 16px; gap: 8px; } .qa-sidebar .qa-brand { margin: 0; width: 100%; } .qa-nav-label { display: none; } .qa-nav-item { font-size: 14px; padding: 8px; } .qa-account { margin: 0 0 0 auto; padding: 0; border: 0; display: flex; align-items: center; } .qa-account > span { display: none; } .qa-content { padding: 26px 18px; } .qa-shell h1 { font-size: 28px; } .qa-book-panel { flex-wrap: wrap; padding: 16px; } .qa-text-link { margin-left: 0; } .qa-toolbar strong { display: none; } .qa-toolbar label { flex: 1; } .qa-toolbar select { max-width: 210px; } }

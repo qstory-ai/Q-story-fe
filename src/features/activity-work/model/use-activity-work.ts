@@ -36,12 +36,12 @@ export function narrationChunks(text: string): string[] {
 }
 
 /** Real work generation and narration. Pausing invalidates outstanding replies and audio. */
-export function useActivityWork(storyId: string | undefined, activity: WorkActivity) {
+export function useActivityWork(storyId: string | undefined, activity: WorkActivity, initialWork: ActivityWork | null = null) {
   const [context, setContext] = useState<ActivityContext | null>(null);
   const [contextError, setContextError] = useState('');
   const [reload, setReload] = useState(0);
-  const [work, setWork] = useState<ActivityWork | null>(null);
-  const [status, setStatus] = useState<'idle' | 'generating' | 'ready' | 'error'>('idle');
+  const [work, setWork] = useState<ActivityWork | null>(initialWork);
+  const [status, setStatus] = useState<'idle' | 'generating' | 'ready' | 'error'>(initialWork ? 'ready' : 'idle');
   const [error, setError] = useState('');
   const [imageStatus, setImageStatus] = useState('');
   // 그림 작업의 실제 단계와 진행률(BE 119). 예전 서버는 stage를 주지 않아 null로 남는다.

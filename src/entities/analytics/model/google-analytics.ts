@@ -33,6 +33,8 @@ export type GaPlatform = 'web' | 'ios' | 'android';
  * 보내고, KEEP_SEGMENTS의 자리만 이야기·장면 id(콘텐츠 이름)를 그대로 둔다. 목록에 없는 주소는 `/(other)`.
  */
 export const GA_ROUTE_TEMPLATES: readonly string[] = [
+  '/admin',
+  '/admin/qa/:storyId/:activity',
   '/',
   '/tutorial',
   '/onboarding/parent',

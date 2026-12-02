@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { StyleSheet } from 'react-native';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 
 import { trackAppEntryOnce } from '@/entities/analytics';
 import { AuthProvider } from '@/entities/auth';
@@ -10,6 +10,8 @@ import { PushNotificationsBridge } from '@/features/push-notifications';
 import { PwaInstallPrompt } from '@/features/pwa-install';
 import { ReconsentGate } from '@/features/reconsent';
 import { SyncDemoCompletionOnAuth } from '@/features/sync-demo-completion';
+import { AdminGate, QaFrame } from '@/features/qa-workspace';
+import { isAdminHost } from '@/shared/qa';
 import { LEGACY_ROUTE_PATHS, legacyRedirectPath } from '@/shared/config';
 import { LoadingState, SafeAreaView, storybookTheme } from '@/shared/ui';
 
@@ -22,6 +24,7 @@ function page<M, K extends keyof M>(load: () => Promise<M>, name: K) {
 }
 
 const HomePage = page(() => import('@/pages/home'), 'HomePage');
+const AdminPage = page(() => import('@/pages/admin'), 'AdminPage');
 const TutorialPage = page(() => import('@/pages/tutorial'), 'TutorialPage');
 const OnboardingParentPage = page(() => import('@/pages/onboarding-parent'), 'OnboardingParentPage');
 const OnboardingTutorPage = page(() => import('@/pages/onboarding-tutor'), 'OnboardingTutorPage');
@@ -95,6 +98,18 @@ function RouteLoadingFallback() {
   );
 }
 
+function QaActivityRoute() {
+  const { activity, storyId } = useParams();
+  return <QaFrame key={`${storyId}:${activity}`}>
+    {activity === 'before' ? <PreReadingPage /> : activity === 'author' ? <ActivityAuthorPage />
+      : activity === 'reporter' ? <ActivityReporterPage /> : activity === 'robot' ? <ActivityRobotPage /> : null}
+  </QaFrame>;
+}
+
+function RootPage() {
+  return isAdminHost(window.location.hostname) ? <Navigate to="/admin" replace /> : <HomePage />;
+}
+
 /**
  * 예전 경로(북마크·알림 링크)를 새 경로로 옮긴다 - 쿼리와 해시는 그대로 둔다. 대상 표는 shared/config legacy-redirects.
  */
@@ -128,7 +143,9 @@ export function App() {
           {/* 새 필수 동의(약관 2026-10-v2)를 받지 않은 계정은 화면 대신 다시 동의 화면을 먼저 본다. */}
           <ReconsentGate>
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<RootPage />} />
+            <Route path="/admin" element={<AdminGate><AdminPage /></AdminGate>} />
+            <Route path="/admin/qa/:storyId/:activity" element={<AdminGate><QaActivityRoute /></AdminGate>} />
             <Route path="/tutorial" element={<TutorialPage />} />
             <Route path="/onboarding/parent" element={<OnboardingParentPage />} />
             <Route path="/onboarding/tutor" element={<OnboardingTutorPage />} />

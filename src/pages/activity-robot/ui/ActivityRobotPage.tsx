@@ -7,7 +7,7 @@ import { useAuth } from '@/entities/auth';
 import { qaPath, useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { robotQaState } from '../model/qa';
 import { useActivityExit, useGoHome } from '@/features/reading-flow';
-import { useChildPhoto, useChildren } from '@/entities/child';
+import { useChildren } from '@/entities/child';
 import { pickCopy } from '@/entities/story-activity';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useActivityQuestion } from '@/features/activity-question';
@@ -15,17 +15,18 @@ import { useGuideVoice } from '@/features/narrate-story';
 import { useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
-import { credentialPhotoOwner, lastCredentialPhoto } from '@/widgets/credential';
+import { useCredentialPhoto } from '@/widgets/credential';
 
 import { activityPath, canSpeak, generatingRows, generatingStep, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
 import { COPY, robotCopy, robotCredential } from '../model/script';
 import { useRobotChildName } from '../model/use-robot-child-name';
 import { useRobotHelp } from '../model/use-robot-help';
+import { RobotCertificatePhoto } from './robot-certificate-photo';
 import { InterviewScreen, ReviewChip } from './interview-screen';
 import { PauseOverlay } from './pause-overlay';
 import { RobotCopyContext } from './robot-copy';
 import { robotIcon } from './tokens';
-import { CertificateScreen, ConfirmButtons, DoneScreen, GeneratingScreen, LabCardScreen, PickScreen, SheetScreen } from './screens';
+import { ConfirmButtons, DoneScreen, GeneratingScreen, LabCardScreen, PickScreen, SheetScreen } from './screens';
 
 export type ActivityRobotPageProps = {
   /** 'pick'이면 활동 고르기(01)부터, 기본은 소개(02)부터 시작한다. */
@@ -82,10 +83,8 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const tutorStudentId = params.get('tutorStudentId') ?? undefined;
   const lessonId = params.get('lessonId') ?? undefined;
   const attribution = useMemo(() => ({ childId: parentChildId, tutorStudentId, lessonId }), [parentChildId, tutorStudentId, lessonId]);
-  // 자격증 사진. 아이 프로필 사진이 있으면 그것을, 없으면 앞 활동(기자)에서 찍은 사진을 쓴다(QA 12-02).
-  const profilePhoto = useChildPhoto(parentChildId ? child : null);
-  const credentialPhoto = profilePhoto.dataUrl
-    ?? lastCredentialPhoto(credentialPhotoOwner(auth.status === 'authenticated' ? auth.user.id : '', parentChildId, tutorStudentId));
+  const photoStorage = useCredentialPhoto({ child: parentChildId ? child : null, tutorStudentId, lessonId });
+
   // 작품과 함께 자격증을 받는다. 이름 칸(owner)과 아이 정보를 같이 보내야 서재 자격증 모음에 그 아이 몫으로 남는다.
   const workExtra = useMemo(() => ({ ...attribution, owner: designer }), [attribution, designer]);
   useEffect(() => {
@@ -190,7 +189,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
           <ConfirmButtons onKeep={() => dispatch({ type: 'keep' })} onFix={() => dispatch({ type: 'fix' })} />
         </LabCardScreen>
       ) : null}
-      {step === 'certificate' ? <CertificateScreen credential={robotCredential(generatedWork?.credential, designer, copy.robotName)} photo={credentialPhoto} photoLabel={`${designer} 사진`} onReceive={() => dispatch({ type: 'receive' })} /> : null}
+      {step === 'certificate' ? <RobotCertificatePhoto storage={photoStorage} credential={robotCredential(generatedWork?.credential, designer, copy.robotName)} photoLabel={`${designer} 사진`} onReceive={() => dispatch({ type: 'receive' })} /> : null}
       {step === 'done' ? <DoneScreen onLibrary={goLibrary} /> : null}
 
       {/* 홈 버튼 하나만 둔다. 활동 중에는 바로 나가지 않고 이어하기/마치기 덮개를 띄운다. 예전엔 홈(바로 나감)과 일시정지(덮개)가 따로 있어 겹쳤다(QA 12-02). */}

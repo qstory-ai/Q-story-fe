@@ -45,3 +45,15 @@ test('an original phone photo is stopped at the proxy, and other parent paths ke
   });
   assert.equal((await proxy(patch)).status, 413);
 });
+
+test('student credential photo uses the photo cap without opening other roster routes', async () => {
+  const paths: string[] = [];
+  const proxy = await loadProxy(async url => {
+    paths.push(url.pathname);
+    return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
+  });
+  assert.equal((await proxy(put(`v1/tutor-students/${CHILD}/photo`, 300 * 1024))).status, 200);
+  assert.equal((await proxy(put(`v1/tutor-students/${CHILD}/photo`, 2 * 1024 * 1024))).status, 413);
+  assert.equal((await proxy(put(`v1/tutor-students/${CHILD}/other`, 20))).status, 404);
+  assert.deepEqual(paths, [`/v1/tutor-students/${CHILD}/photo`]);
+});

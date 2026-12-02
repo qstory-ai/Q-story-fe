@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import type { CredentialContent } from '@/entities/credential';
 import { useActivityExit } from '@/features/reading-flow';
 import { KID_BUDDY_NAME, KidChoiceButton, KidCtaButton, KidIcon, kidColor, kidModalSurface, useKidScale } from '@/shared/ui';
-import { CredentialCard, CredentialPhoto } from '@/widgets/credential';
+import { CredentialCard } from '@/widgets/credential';
 
 import type { PickCopy } from '@/entities/story-activity';
 
@@ -344,8 +344,8 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
  * 12 자격증. 카드는 공통 CredentialCard이고 글은 서버가 로봇을 만들며 발급한 카드(BE 110) 또는 기본 문구다.
  * 사진 자리는 아이 프로필 사진이나 앞 활동에서 찍은 사진이 있으면 그것을, 없으면 사람 아이콘을 보여 준다.
  */
-export function CertificateScreen({ credential, photo, photoLabel = '', onReceive }: {
-  credential: CredentialContent; photo?: string | null; photoLabel?: string; onReceive: () => void;
+export function CertificateScreen({ credential, photo, footer }: {
+  credential: CredentialContent; photo?: ReactNode; footer: ReactNode;
 }) {
   const { k } = useKidScale();
   const { width, height } = useWindowDimensions();
@@ -353,9 +353,9 @@ export function CertificateScreen({ credential, photo, photoLabel = '', onReceiv
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.yellow50 }]}>
       <CenteredPattern image="bg-sunburst-yellow.svg" size={4968.56} />
-      <TitledColumn title={credential.screenTitle} footer={<KidCtaButton label={credential.cta} onPress={onReceive} />}>
+      <TitledColumn title={credential.screenTitle} footer={footer}>
         <View style={{ marginTop: k(47), maxWidth: '100%' }}>
-          <CredentialCard content={credential} compact={compact} photo={photo ? <CredentialPhoto uri={photo} label={photoLabel} /> : null} />
+          <CredentialCard content={credential} compact={compact} photo={photo} />
         </View>
         {compact ? <Image source={{ uri: robotAsset('qdori-scholar.png') }} style={{ marginTop: 24, width: 128, height: 128 }} accessibilityLabel={KID_BUDDY_NAME} /> : null}
       </TitledColumn>

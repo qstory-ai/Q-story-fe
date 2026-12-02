@@ -34,6 +34,10 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/auth/signup/organization', true],
   ['POST v1/auth/signup/parent', true],
   ['POST v1/auth/signup/tutor', true],
+  ['POST v1/auth/signup/qa', true],
+  ['GET v1/qa/access', true],
+  ['POST v1/qa/access/request', true],
+  ['GET v1/admin/qa/accounts', true],
   ['POST v1/auth/login', true],
   ['POST v1/auth/refresh', true],
   ['POST v1/auth/oauth/google', true],
@@ -104,6 +108,7 @@ const INVITE_TOKEN_SEGMENT = '[A-Za-z0-9_-]{16,64}';
 // own segment (same 4-16 char rule as shared/lib/invite-code.ts).
 const SHORT_CODE_SEGMENT = '[A-Z0-9]{4,16}';
 const DYNAMIC_ROUTES = [
+  { method: 'POST', pattern: new RegExp(`^v1/admin/qa/accounts/${UUID_SEGMENT}/review$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-results$`) },

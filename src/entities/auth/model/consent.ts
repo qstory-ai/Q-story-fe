@@ -38,7 +38,7 @@ export function toConsentPayload(state: {
 
 /** 다시 동의 화면을 띄울지 - STAFF(내부 계정)는 대상이 아니고, 예전 서버처럼 값이 없으면 띄우지 않는다. */
 export function pendingConsentsOf(user: { role: string; pendingConsents?: readonly string[] | null }): PendingConsent[] {
-  if (user.role === 'STAFF' || !Array.isArray(user.pendingConsents)) return [];
+  if (user.role === 'STAFF' || user.role === 'QA' || !Array.isArray(user.pendingConsents)) return [];
   return user.pendingConsents.filter(
     (item): item is PendingConsent => item === 'GUARDIAN' || item === 'OVERSEAS_TRANSFER' || item === 'ORG_GUARDIAN_ACK',
   );

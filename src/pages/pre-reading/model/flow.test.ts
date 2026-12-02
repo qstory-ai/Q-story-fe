@@ -166,6 +166,7 @@ test('큐돌이는 시작 안내, 표지 질문, 마무리 두 줄, 완료 안�
 
 test('서버 목소리가 오기 전에는 이야기의 큐돌이 캐스트로 읽는다', () => {
   assert.equal(guideSpeakerFor('SLEEP'), 'SLEEP-SPK-GUIDE');
-  assert.equal(guideSpeakerFor('HG'), null);
+  assert.equal(guideSpeakerFor('HG'), 'HG-SPK-GUIDE');
+  assert.equal(guideSpeakerFor('OTHER'), null);
   assert.equal(guideSpeakerFor(undefined), null);
 });

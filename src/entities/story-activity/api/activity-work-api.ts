@@ -8,15 +8,18 @@ import { apiBaseUrl } from '@/shared/config';
 export type WorkActivity = 'REPORTER' | 'AUTHOR' | 'ROBOT';
 
 /**
- * 활동 질문을 읽을 큐돌이 목소리. 서버가 질문과 함께 화자를 알려 주기 전(계획 질문, 예전 서버)에 쓴다.
- * 이야기 밖 안내자(id가 -GUIDE로 끝나는 인물, 큐돌이)가 있으면 그 화자, 없으면 내레이터다.
+ * 후속 활동에서 큐돌이가 하는 말(안내, 질문, 읽어 주기)을 읽을 목소리.
+ * 서버가 알려 준 안내자(guideId, 큐돌이 펜리르)를 먼저 쓴다. 인터뷰 대상 목록에는 큐돌이가 없어서
+ * 예전에는 내레이터로 읽혔다. guideId가 없는 예전 서버는 -GUIDE 인물, 그것도 없으면 내레이터다.
  */
-export function activityGuideVoice(context: Pick<ActivityContext, 'narratorId' | 'characters'> | null | undefined): string | null {
+export function activityGuideVoice(context: Pick<ActivityContext, 'narratorId' | 'characters' | 'guideId'> | null | undefined): string | null {
   if (!context) return null;
-  return context.characters.find((person) => person.id.endsWith('-GUIDE'))?.id ?? context.narratorId ?? null;
+  return context.guideId || context.characters.find((person) => person.id.endsWith('-GUIDE'))?.id || context.narratorId || null;
 }
 export type ActivityContext = {
   title: string; coverImageUrl: string | null; narratorId: string; activities: string[];
+  /** 이야기 밖 안내자 큐돌이의 speakerId. 안내자가 없는 이야기와 예전 서버는 없다. */
+  guideId?: string | null;
   /** intro는 인물 고르기 카드의 한 줄 소개(BE 117). 예전 서버나 소개가 없는 인물은 없다. */
   characters: { id: string; name: string; intro?: string | null }[];
   /** imageUrl은 장면 원래 삽화. 동화작가 그림을 기다리는 동안 흐리게 깔아 둔다(예전 서버·삽화 없는 장면은 없음). */

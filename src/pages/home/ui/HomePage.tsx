@@ -38,7 +38,7 @@ export function HomePage() {
   if (state.status === 'authenticated' && !flowOwnsSession) {
     const homePath = homePathFor(state.user);
     if (homePath !== '/') {
-      return <Navigate to={homePath} replace />;
+      return <Navigate to={onboarding?.next ?? homePath} replace />;
     }
   }
 
@@ -55,8 +55,8 @@ export function HomePage() {
         initialStep={onboarding.step}
         initialRole={onboarding.role}
         initialClassCode={onboarding.classCode}
-        signInNext={onboarding.step === 'sign-in' ? onboarding.next : undefined}
-        signUpNext={onboarding.step === 'sign-in' ? undefined : onboarding.next}
+        signInNext={onboarding.next}
+        signUpNext={onboarding.next}
         // URL 파라미터로 들어온 경우엔 state를 비워도 paramEntry가 계속 이기므로 파라미터 없는
         // "/"로 실제로 이동한다.
         onExit={() => {

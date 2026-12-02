@@ -52,6 +52,7 @@ const PATH_TABS: Record<Role, Array<[string, DashboardNavKey]>> = {
     ...COMMON_TABS,
   ],
   STAFF: [['/staff', 'home'], ...COMMON_TABS],
+  QA: [['/admin', 'home'], ...COMMON_TABS],
 };
 
 export function navKeyForPath(role: Role, pathname: string): DashboardNavKey | null {

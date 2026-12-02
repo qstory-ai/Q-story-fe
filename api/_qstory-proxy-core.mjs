@@ -34,6 +34,10 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/auth/signup/organization', true],
   ['POST v1/auth/signup/parent', true],
   ['POST v1/auth/signup/tutor', true],
+  ['POST v1/auth/signup/qa', true],
+  ['GET v1/qa/access', true],
+  ['POST v1/qa/access/request', true],
+  ['GET v1/admin/qa/accounts', true],
   ['POST v1/auth/login', true],
   ['POST v1/auth/refresh', true],
   ['POST v1/auth/oauth/google', true],
@@ -104,6 +108,7 @@ const INVITE_TOKEN_SEGMENT = '[A-Za-z0-9_-]{16,64}';
 // own segment (same 4-16 char rule as shared/lib/invite-code.ts).
 const SHORT_CODE_SEGMENT = '[A-Z0-9]{4,16}';
 const DYNAMIC_ROUTES = [
+  { method: 'POST', pattern: new RegExp(`^v1/admin/qa/accounts/${UUID_SEGMENT}/review$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-results$`) },
@@ -134,6 +139,9 @@ const DYNAMIC_ROUTES = [
   // 시도 장면 막힌 그림 실시간 생성 상태(entities/realtime-image/api/realtime-image-api.ts) - id는 UUID.
   { method: 'GET', pattern: new RegExp(`^v1/realtime-images/${UUID_SEGMENT}$`) },
   { method: 'GET', pattern: new RegExp(`^v1/story-completions/${UUID_SEGMENT}$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/story-completions/${UUID_SEGMENT}/parent-link$`) },
+  { method: 'GET', pattern: /^v1\/printed-reports\/[A-Za-z0-9_-]{43}$/ },
+  { method: 'POST', pattern: /^v1\/printed-reports\/[A-Za-z0-9_-]{43}\/claim$/ },
   // Q-39: 교사 메모 저장, 분석 다시 시도, 회차 대화 줄 저장(sessionId = conversationId, UUID).
   { method: 'PUT', pattern: new RegExp(`^v1/story-completions/${UUID_SEGMENT}/teacher-note$`) },
   { method: 'POST', pattern: new RegExp(`^v1/story-completions/${UUID_SEGMENT}/analysis/retry$`) },
@@ -152,6 +160,7 @@ const DYNAMIC_ROUTES = [
   { method: 'POST', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/students$`) },
   // 원장 반 상세의 최근 리포트·학생별 리포트·담임 변경 이력.
   { method: 'GET', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/reports$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/reports/print$`) },
   { method: 'GET', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/students/${UUID_SEGMENT}/reports$`) },
   { method: 'GET', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/homeroom-history$`) },
   { method: 'PUT', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/homeroom$`) },
@@ -261,7 +270,7 @@ const MAX_PROFILE_IMAGE_BODY_BYTES = 4 * 1024 * 1024;
 // 아이 프로필 사진은 data URL JSON이다. ChildPhotoService 상한(400KB)을 base64로 늘린 크기에 여유를 둔다.
 const MAX_CHILD_PHOTO_BODY_BYTES = Math.ceil((400 * 1024) / 3) * 4 + 4_096;
 const CHILD_PHOTO_PATH = /^v1\/parents\/me\/children\/[^/]+\/photo$/;
-const AUTH_PATH_PREFIXES = ['v1/auth/', 'v1/organizations', 'v1/organization-join-requests', 'v1/classes', 'v1/tutor-students', 'v1/tutor-classes', 'v1/parents/', 'v1/payments/'];
+const AUTH_PATH_PREFIXES = ['v1/auth/', 'v1/organizations', 'v1/organization-join-requests', 'v1/classes', 'v1/tutor-students', 'v1/tutor-classes', 'v1/parents/', 'v1/payments/', 'v1/printed-reports/'];
 
 function maxBodyBytesFor(upstreamPath) {
   if (upstreamPath === 'v1/voice-research') return MAX_VOICE_RESEARCH_BODY_BYTES;

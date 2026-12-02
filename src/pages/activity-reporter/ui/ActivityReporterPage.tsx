@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
+import { useQaSession } from '@/shared/qa';
+import { reporterQaState } from '../model/qa';
 import { readingPlayerPath, useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
 import { credentialTemplate } from '@/entities/credential';
@@ -20,7 +22,7 @@ import {
   guestArt, guestPortrait, licenseCard, loadingScript, passCard, pauseScript, photoScript, reporterArt, reporterScripts,
 } from '../model/script';
 import {
-  asInterviewQuestion, initialReporterState, interviewNotes, noteKey, notesToSummarize, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes,
+  asInterviewQuestion, interviewNotes, noteKey, notesToSummarize, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes,
   type ThoughtRecap,
 } from '../model/steps';
 import { DoneScreen, NewspaperScreen, WritingScreen } from './article-screens';
@@ -52,6 +54,8 @@ const EMPTY_HINT: HintState = { loading: false, hints: [], error: '' };
 const SUMMARY_TIMEOUT_MS = 12_000;
 
 function ReporterActivity() {
+  const qa = useQaSession();
+  const [initial] = useState(() => reporterQaState(qa, initialWorkshopState));
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
   const { search } = useLocation();
@@ -70,7 +74,7 @@ function ReporterActivity() {
     lessonId: params.get('lessonId') ?? undefined,
   }), [auth, child?.id, params]);
 
-  const [state, dispatch] = useReducer(reporterReducer, initialReporterState);
+  const [state, dispatch] = useReducer(reporterReducer, initial.state);
   // 보호자가 아이 프로필에 사진을 넣어 두었으면 기자증은 그 사진으로 바로 나온다. 다시 찍기는 그대로 카메라다.
   // 카메라로 찍은 사진은 프로필에 저장하지 않는다. 사진은 페이지에 들어올 때부터 받아 둔다.
   const profilePhoto = useChildPhoto(attribution.childId ? child : null);
@@ -83,8 +87,8 @@ function ReporterActivity() {
   useEffect(() => {
     if (autoPhoto) dispatch({ type: 'photo', uri: autoPhoto });
   }, [autoPhoto]);
-  const [workshop, dispatchWorkshop] = useReducer(workshopReducer, initialWorkshopState);
-  const work = useActivityWork(storyId, 'REPORTER');
+  const [workshop, dispatchWorkshop] = useReducer(workshopReducer, initial.workshop);
+  const work = useActivityWork(storyId, 'REPORTER', initial.work);
   const { context, sessionId } = work;
   // 화면 글은 activity-context로 받은 DB 활동 문구(REPORTER). 받기 전에는 기본 문구다.
   const scripts = useMemo(() => reporterScripts(context?.content), [context?.content]);
@@ -200,8 +204,8 @@ function ReporterActivity() {
   const { finish } = work;
   const hasWork = Boolean(work.work);
   useEffect(() => {
-    if (state.screen === 'done' && !state.savedView && hasWork) void finish();
-  }, [state.screen, state.savedView, hasWork, finish]);
+    if (state.screen === 'done' && !state.savedView && hasWork && !initial.work) void finish();
+  }, [state.screen, state.savedView, hasWork, finish, initial.work]);
 
   // 기사 만들기. 화면에 들어올 때 한 번 요청하고, 실패하면 다시 만들기로만 또 보낸다.
   const { generate } = work;
@@ -244,7 +248,10 @@ function ReporterActivity() {
 
   // 취재 방향(QA 12-02). 인물 고르기에서 다음을 누를 때 서버에 세 방향을 요청한다.
   // 이어하기로 방향 화면에 바로 들어오면 받은 방향이 없어서 다시 받기 버튼을 보여 준다.
-  const [angles, setAngles] = useState<{ guest: string; loading: boolean; list: string[]; error: string }>({ guest: '', loading: false, list: [], error: '' });
+  const [angles, setAngles] = useState<{ guest: string; loading: boolean; list: string[]; error: string }>(() => ({
+    guest: qa?.step === 'angle' ? initial.state.guest : '', loading: false, error: '',
+    list: qa?.step === 'angle' ? ['친구에게 도움을 준 이야기', '어려움을 이겨 낸 이야기', '앞으로 하고 싶은 일'] : [],
+  }));
   const [anglePick, setAnglePick] = useState('');
   const angleRequest = useRef<AbortController | null>(null);
   const loadAngles = useCallback(() => {

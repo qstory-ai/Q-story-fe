@@ -138,7 +138,7 @@ export function preReadingHistory(state: PreReadingState, question: string) {
  * (시작 안내를 읽을 때, 질문 응답에 speakerId가 없는 옛 서버) 큐돌이 목소리로 읽으려고 둔다.
  * 안내자가 없는 이야기는 null이라 서버 값이 올 때까지 글만 보인다.
  */
-const GUIDE_SPEAKER_BY_STORY: Record<string, string> = { SLEEP: 'SLEEP-SPK-GUIDE' };
+const GUIDE_SPEAKER_BY_STORY: Record<string, string> = { SLEEP: 'SLEEP-SPK-GUIDE', HG: 'HG-SPK-GUIDE' };
 
 export function guideSpeakerFor(storyId: string | undefined): string | null {
   return storyId ? (GUIDE_SPEAKER_BY_STORY[storyId] ?? null) : null;

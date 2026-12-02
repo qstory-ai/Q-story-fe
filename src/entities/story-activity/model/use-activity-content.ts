@@ -11,12 +11,12 @@ const cache = createPromiseCache<LoadedContext>(5 * 60_000);
 
 function loadContext(storyId: string): Promise<LoadedContext> {
   return cache.get(storyId, async () => {
-    const context = await activityRequest<{ content?: unknown; narratorId?: string; characters?: { id: string }[] }>(
+    const context = await activityRequest<{ content?: unknown; narratorId?: string; guideId?: string | null; characters?: { id: string }[] }>(
       `/v1/stories/${encodeURIComponent(storyId)}/activity-context`,
       new AbortController().signal,
     );
     const guideVoice = context.narratorId
-      ? activityGuideVoice({ narratorId: context.narratorId, characters: (context.characters ?? []).map((person) => ({ id: person.id, name: '' })) })
+      ? activityGuideVoice({ narratorId: context.narratorId, guideId: context.guideId, characters: (context.characters ?? []).map((person) => ({ id: person.id, name: '' })) })
       : null;
     return { content: parseActivityContent(context.content), guideVoice };
   });

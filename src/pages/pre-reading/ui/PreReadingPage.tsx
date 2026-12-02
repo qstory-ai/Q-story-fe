@@ -13,8 +13,8 @@ import { primeResponseAudio } from '@/shared/lib';
 import { useActivityQuestion } from '@/features/activity-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 
-import { autoAdvanceMs, chatMessages, initialPreReadingState, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
-import { useGuideVoice, useQuestionVoice } from '../model/use-question-voice';
+import { autoAdvanceMs, chatMessages, guideLine, guideSpeakerFor, initialPreReadingState, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
+import { useGuideVoice } from '../model/use-question-voice';
 import { usePreReadingConversation } from '../model/use-pre-reading-conversation';
 import { preReadingCopy, preReadingScript as script } from '../model/script';
 import { ChatWindow } from './chat-window';
@@ -69,9 +69,6 @@ function PreReadingActivity() {
     },
   });
 
-  // 표지를 보는 동안 큐돌이가 질문을 소리 내 읽는다. 마이크를 켜거나 멈추면 읽기도 멈춘다.
-  useQuestionVoice({ storyId, speakerId: voice, question, active: !paused && ['ask', 'prompt'].includes(stage) });
-
   // 말로 한 대답은 받아 적은 그대로 바로 보낸다. 예전의 "이렇게 들었어, 맞으면 보내 줘" 확인 단계는 뺐다.
   const { submit } = conversation;
   const autoSubmit = shouldAutoSubmit(state);
@@ -101,18 +98,20 @@ function PreReadingActivity() {
   const content = useActivityContent(storyId);
   const copy = useMemo(() => preReadingCopy(content, { title: story?.title }), [content, story?.title]);
 
-  // 마무리 두 줄("동화 속에서는 어떤 이야기가 펼쳐질까?", "한 번 만나러 가보자!")도 큐돌이 목소리로 읽는다.
-  // 읽는 동안은 다음 장면으로 넘어가지 않고, 다 읽으면 짧게 쉬고 넘어간다. 다음으로를 누르면 읽기를 멈추고 바로 간다.
-  const closingLine = stage === 'closing1' ? copy.closing1 : stage === 'closing2' ? copy.closing2 : '';
-  const closingVoice = useGuideVoice({ storyId, speakerId: voice, text: closingLine.replace(/\s*\n\s*/g, ' '), active: !paused && !!closingLine });
-  const { speaking: closingSpeaking, finished: closingFinished } = closingVoice;
+  // 큐돌이가 화면의 안내 한 줄을 소리 내 읽는다. 시작 안내, 표지 질문, 마무리 두 줄이다.
+  // 장면이 바뀌거나 마이크를 켜거나 멈추면 읽기도 멈춘다. 마무리 장면은 읽는 동안 넘어가지 않고 다 읽으면 짧게 쉬고 넘어간다.
+  // 목소리는 질문과 함께 온 서버 값이 먼저고, 아직 없으면(시작 안내, 옛 서버) 이야기의 큐돌이 캐스트를 쓴다.
+  const guide = guideLine(stage, copy, question);
+  const { speaking: guideSpeaking, finished: guideFinished } = useGuideVoice({
+    storyId, speakerId: voice ?? guideSpeakerFor(storyId), text: guide, active: !paused && !!guide,
+  });
 
   useEffect(() => {
-    const wait = paused ? null : autoAdvanceMs(stage, { speaking: closingSpeaking, finished: closingFinished });
+    const wait = paused ? null : autoAdvanceMs(stage, { speaking: guideSpeaking, finished: guideFinished });
     if (wait === null) return;
     const timer = setTimeout(() => dispatch({ type: 'tick' }), wait);
     return () => clearTimeout(timer);
-  }, [stage, paused, closingSpeaking, closingFinished]);
+  }, [stage, paused, guideSpeaking, guideFinished]);
 
   // 활동이 끝나면 선택한 아이와 나눈 대화를 저장하고 실패 시 다시 시도할 수 있게 한다.
   // 상세에서 고른 아이는 주소의 childId로 실려 온다.

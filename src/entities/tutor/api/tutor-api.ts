@@ -138,3 +138,13 @@ export function createTutorClass(
 ): Promise<TutorClass> {
   return request('/v1/tutor-classes', { method: 'POST', body: JSON.stringify(input) }, token, options);
 }
+
+/** Private photo for an individually selected roster student. */
+export async function getTutorStudentPhoto(token: string, studentId: string): Promise<string | null> {
+  const result = await request<{ dataUrl: string } | undefined>(`/v1/tutor-students/${studentId}/photo`, { method: 'GET' }, token);
+  return result?.dataUrl ?? null;
+}
+
+export function putTutorStudentPhoto(token: string, studentId: string, dataUrl: string): Promise<{ photoUpdatedAt: string }> {
+  return request(`/v1/tutor-students/${studentId}/photo`, { method: 'PUT', body: JSON.stringify({ dataUrl }) }, token);
+}

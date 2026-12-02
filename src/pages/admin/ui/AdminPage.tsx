@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { QaSidebar, QaBuildInfo, QaCheckControl, QaSavedScreens, useQaResource, type QaCheck } from '@/features/qa-workspace';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
-import { QA_ACTIVITIES, qaActivityEnabled, qaCheckpointEnabled, qaPath } from '@/shared/qa';
+import { QA_ACTIVITIES, QA_STATUSES, qaActivityEnabled, qaCheckpointEnabled, qaPath } from '@/shared/qa';
 import { storyQaActivities } from '../model/story-qa';
 
 export function AdminPage() {
@@ -59,10 +59,17 @@ export function AdminPage() {
             <h2 id={`qa-group-${phase}`}>{phase === 'before' ? '독서 전 활동' : '독서 후 활동'}</h2>
             <div className="qa-activity-options">{QA_ACTIVITIES.filter(item => phase === 'before' ? item.id === 'before' : item.id !== 'before').map(item => {
               const supported = qaActivityEnabled(item.id, enabled);
-              const count = item.checkpoints.filter(point => qaCheckpointEnabled(point, enabled)).length;
+              const points = item.checkpoints.filter(point => qaCheckpointEnabled(point, enabled));
+              const count = points.length;
+              const passed = points.filter(point => checks.data?.some(check => check.path === qaPath(story.storyId, item.id, point.id) && check.status === 'PASSED')).length;
+              const activityChecks = checks.data?.filter(check => check.screen.activity === item.id) ?? [];
+              const activityStatus = activityChecks.some(check => check.status === 'ISSUE') ? 'ISSUE'
+                : activityChecks.some(check => check.status === 'RETEST') ? 'RETEST'
+                  : passed === count && count > 0 ? 'PASSED' : 'UNREVIEWED';
               return <button className="qa-activity-option" key={item.id} aria-pressed={item.id === activity?.id} onClick={() => { setQuery(''); setParams({ story: story.storyId, activity: item.id }); }}>
                 <strong>{item.id === 'before' ? '표지 보고 상상하기' : item.label}</strong>
-                <span>{supported ? `${count}개 화면 · 통과 ${item.checkpoints.filter(point => checks.data?.some(check => check.path === qaPath(story.storyId, item.id, point.id) && check.status === 'PASSED')).length}/${count}` : '다른 책에서 확인하기'}</span>
+                {supported && <span className={`qa-status-badge qa-status-${activityStatus.toLowerCase()}`}>{QA_STATUSES[activityStatus]}</span>}
+                <span>{supported ? `${count}개 화면 · 통과 ${passed}/${count}` : '다른 책에서 확인하기'}</span>
               </button>;
             })}</div>
           </section>)}

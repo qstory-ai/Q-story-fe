@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { activityNoteContext, generateActivityQuestion, type ActivityQuestionInput, type ActivityRecordAttribution } from '@/entities/story-activity';
+import { useQaRuntime } from '@/shared/qa';
 
 /** Only short generated prompts, scoped to this participant, survive a reload in the same tab. */
 function recentQuestions(key: string): string[] {
@@ -16,6 +17,9 @@ export function useActivityQuestion({ storyId, activity, topic, selection, notes
   /** 넘기면 서버가 만든 질문을 이 세션의 대화 원장에 남긴다. */
   record?: ActivityRecordAttribution & { sessionId?: string };
 }) {
+  const qaRuntime = useQaRuntime();
+  const append = qaRuntime?.append;
+  const scenario = qaRuntime?.scenario;
   const latest = useRef({ topic, selection, notes, onQuestion, record });
   useEffect(() => { latest.current = { topic, selection, notes, onQuestion, record }; }, [topic, selection, notes, onQuestion, record]);
   const [revision, setRevision] = useState(0);
@@ -32,13 +36,17 @@ export function useActivityQuestion({ storyId, activity, topic, selection, notes
     input.onQuestion('', null);
     setResult({ key, loading: true, error: '' });
     const timer = setTimeout(() => controller.abort(), 40_000);
-    void generateActivityQuestion(storyId, { activity, topic: input.topic, selection: input.selection,
-      notes: activityNoteContext(input.notes), previousQuestions, ...input.record }, controller.signal)
+    const simulated = Boolean(scenario && scenario !== 'normal');
+    const questionRequest = simulated ? Promise.resolve({ question: '이야기 속 친구에게 어떤 말을 해 주고 싶니?', speakerId: null })
+      : generateActivityQuestion(storyId, { activity, topic: input.topic, selection: input.selection,
+        notes: activityNoteContext(input.notes), previousQuestions, ...input.record }, controller.signal);
+    void questionRequest
       .then(({ question, speakerId }) => {
         if (!active || controller.signal.aborted) return;
         completed.current = key;
-        try { sessionStorage.setItem(historyKey, JSON.stringify([...previousQuestions, question].slice(-8))); } catch { /* optional history */ }
+        if (!simulated) { try { sessionStorage.setItem(historyKey, JSON.stringify([...previousQuestions, question].slice(-8))); } catch { /* optional history */ } }
         latest.current.onQuestion(question, speakerId);
+        append?.({ role: 'CHARACTER', text: question, sample: simulated });
         setResult({ key, loading: false, error: '' });
       }).catch(() => {
         if (active) {
@@ -47,7 +55,7 @@ export function useActivityQuestion({ storyId, activity, topic, selection, notes
         }
       }).finally(() => clearTimeout(timer));
     return () => { active = false; clearTimeout(timer); controller.abort(); };
-  }, [key, storyId, activity, participantKey, enabled]);
+  }, [key, storyId, activity, participantKey, enabled, scenario, append]);
   return {
     loading: enabled && (result.key !== key || result.loading),
     error: result.key === key ? result.error : '',

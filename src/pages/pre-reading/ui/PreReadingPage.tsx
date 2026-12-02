@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
-import { useQaSession } from '@/shared/qa';
+import { useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { preReadingQaState } from '../model/qa';
 import { completedPreReadingNavigation, useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
@@ -49,6 +49,7 @@ function PreReadingActivity() {
   const [state, dispatch] = useReducer(preReadingReducer, qa, preReadingQaState);
   const [loaded, setLoaded] = useState<StoryCatalogEntry | null>(null);
   const { stage, paused } = state;
+  useQaCurrentStep('before', stage);
   const question = state.question;
   // 표지 질문을 읽어 줄 큐돌이 목소리. 서버가 질문과 함께 알려 준다(예전 서버는 없어서 글만 보인다).
   const [voice, setVoice] = useState<string | null>(null);

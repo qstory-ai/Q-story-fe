@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
-import { useQaSession } from '@/shared/qa';
+import { useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { reporterQaState } from '../model/qa';
 import { readingPlayerPath, useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
@@ -88,6 +88,7 @@ function ReporterActivity() {
     if (autoPhoto) dispatch({ type: 'photo', uri: autoPhoto });
   }, [autoPhoto]);
   const [workshop, dispatchWorkshop] = useReducer(workshopReducer, initial.workshop);
+  useQaCurrentStep('reporter', state.screen, 0, `${state.screen}:${workshop.stage}`);
   const work = useActivityWork(storyId, 'REPORTER', initial.work);
   const { context, sessionId } = work;
   // 화면 글은 activity-context로 받은 DB 활동 문구(REPORTER). 받기 전에는 기본 문구다.

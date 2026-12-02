@@ -364,6 +364,13 @@ export const styles = StyleSheet.create({
     fontSize: storybookTheme.type.xs,
     textAlign: 'center',
   },
+  // 로그인한 보호자 계정의 완주 화면 - 리포트 버튼 대신 리포트 탭 안내(complete-panel).
+  completeReportNotice: {
+    color: storybookTheme.color.onCardBody,
+    fontSize: storybookTheme.type.sm,
+    lineHeight: 21,
+    textAlign: 'center',
+  },
   completionSaveError: {
     gap: 8,
     padding: 14,

@@ -22,6 +22,7 @@ import {
   attemptBackdropView,
   type AttemptBackdropState,
 } from '../lib/attempt-backdrop';
+import { nameInvitePrompt } from '../lib/invite-name';
 
 interface BranchCaption {
   text: string;
@@ -111,8 +112,11 @@ export function useOneStoryDerivedView({
   const isBeforeQuestionInvite =
     nextFixedClip !== undefined &&
     (storyPresentation.utteranceByClipId[nextFixedClip.id]?.role.startsWith('QUESTION_INVITE:') ?? false);
+  // 질문 초대 대사는 "너도"를 아이 이름으로 바꿔 말한다(invite-name.ts, QA 12-02 2차).
   const spokenText = currentClip
-    ? personalizeStoryText(currentClip.transcript, childName)
+    ? questionInviteAnchor
+      ? nameInvitePrompt(personalizeStoryText(currentClip.transcript, childName), childName)
+      : personalizeStoryText(currentClip.transcript, childName)
     : '';
   // 재생 진행률이 갱신될 때마다 다시 렌더되므로 전체 클립 탐색은 captionRequestId가 바뀔 때만 한다.
   const captionRequestId = narrationState.captionRequestId;
@@ -130,8 +134,13 @@ export function useOneStoryDerivedView({
         (candidate) => candidate.id === captionClip.speakerId,
       )
     : null;
+  const captionIsInvite = captionClip
+    ? (storyPresentation.utteranceByClipId[captionClip.id]?.role.startsWith('QUESTION_INVITE:') ?? false)
+    : false;
   const captionText = captionClip
-    ? personalizeStoryText(captionClip.transcript, childName)
+    ? captionIsInvite
+      ? nameInvitePrompt(personalizeStoryText(captionClip.transcript, childName), childName)
+      : personalizeStoryText(captionClip.transcript, childName)
     : '';
   const activeCaptionTrack = useMemo(
     () => buildCaptionTrack(captionText),

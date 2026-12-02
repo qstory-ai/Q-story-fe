@@ -16,3 +16,7 @@ test('짧거나 이미 줄바꿈이 있으면 그대로 둔다', () => {
 test('구절 끝이 없으면 두 줄 길이가 비슷한 곳에서 나눈다', () => {
   assert.equal(balanceQuestionLines('두두는 어떤 생각을 했는지 궁금하지 않아?').split('\n').length, 2);
 });
+
+test('아이 이름이 들어가도 절 끝에서 나눈다', () => {
+  assert.equal(balanceQuestionLines('민준이도 자야 하는데 더 놀고 싶었던 적 있어?'), '민준이도 자야 하는데\n더 놀고 싶었던 적 있어?');
+});

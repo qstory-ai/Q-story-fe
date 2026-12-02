@@ -53,7 +53,7 @@ export function OnboardingParentPage() {
   const location = useLocation();
   const { state } = useAuth();
   const { addChild, children, load, setChildPhoto } = useChildren();
-  const [next] = useState(() => readNext(location.state));
+  const [next] = useState(() => readNext(location.state) ?? readNext({ next: new URLSearchParams(location.search).get('next') }));
 
   const [name, setName] = useState('');
   const [birthYear, setBirthYear] = useState<number>(() => defaultBirthYearForBand());
@@ -137,7 +137,7 @@ export function OnboardingParentPage() {
 
   if (state.status !== 'authenticated') return null;
 
-  const finishLabel = next ? '반에 아이 연결하기' : '시작하기';
+  const finishLabel = next?.startsWith('/report-access?') ? '체험 리포트 연결하기' : next ? '반에 아이 연결하기' : '시작하기';
 
   return (
     <AuthScreen>

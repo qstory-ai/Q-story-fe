@@ -97,6 +97,7 @@ export function OnboardingFlow({
   const [step, setStep] = useState<OnboardingStep>(initialStep);
   const [role, setRole] = useState<OnboardingRole | null>(initialRole ?? null);
   const go = setStep;
+  const reportEntry = (signUpNext ?? signInNext)?.startsWith('/report-access?') ?? false;
 
   const goHome = useCallback(
     (path: string, state?: unknown) => navigate(path, { replace: true, state }),
@@ -120,7 +121,9 @@ export function OnboardingFlow({
       onSessionCreated?.();
       setSession(token, user);
       const path = afterSignUpPath(user.role as OnboardingRole, signUpNext);
-      goHome(path, path === '/onboarding/parent' && next ? { next } : undefined);
+      const returnTo = signUpNext ?? next;
+      goHome(path === '/onboarding/parent' && returnTo ? `${path}?next=${encodeURIComponent(returnTo)}` : path,
+        path === '/onboarding/parent' && returnTo ? { next: returnTo } : undefined);
     },
     [setSession, goHome, onSessionCreated, signUpNext],
   );
@@ -143,6 +146,7 @@ export function OnboardingFlow({
         <SignUpStep
           role={role}
           initialClassCode={initialClassCode}
+          reportEntry={reportEntry}
           showStepCount={initialStep !== 'sign-up'}
           onAuthed={onSignedUp}
         />
@@ -150,7 +154,10 @@ export function OnboardingFlow({
       {step === 'sign-in' && (
         <SignInStep
           onAuthed={onSignedIn}
-          onGoSignUp={() => go('role')}
+          onGoSignUp={() => {
+            if (reportEntry) { setRole('PARENT'); go('sign-up'); }
+            else go('role');
+          }}
           onGoResetPassword={(loginId) => navigate('/reset-password', { state: { loginId } })}
         />
       )}
@@ -177,11 +184,13 @@ function RoleStep({ onSelect, onGoSignIn }: { onSelect: (role: OnboardingRole) =
 function SignUpStep({
   role,
   initialClassCode,
+  reportEntry = false,
   showStepCount,
   onAuthed,
 }: {
   role: OnboardingRole;
   initialClassCode?: string;
+  reportEntry?: boolean;
   /** 역할 선택 단계를 거쳐 왔을 때만 "2 / 2"를 보인다. */
   showStepCount?: boolean;
   onAuthed: OnAuthed;
@@ -210,7 +219,7 @@ function SignUpStep({
   const termsValid = termsConsentIsValid(terms, role);
 
   // 가입 폼을 연 것과 끝낸 것(Q-40 UT) - 가입·연결에서 막히는 지점을 본다.
-  const signupEntry = initialClassCode ? 'class_link' : 'direct';
+  const signupEntry = reportEntry ? 'report_link' : initialClassCode ? 'class_link' : 'direct';
   useEffect(() => {
     void trackBetaEvent('signup_started', { role, entry: signupEntry });
   }, [role, signupEntry]);
@@ -328,10 +337,10 @@ function SignUpStep({
       <Text style={authText.eyebrow}>{showStepCount ? '회원가입 · 2 / 2' : '회원가입'}</Text>
       <Text style={authText.title}>계정을 만들어볼까요?</Text>
       <Text style={authText.lead}>
-        {role === 'PARENT' ? '보호자' : role === 'DIRECTOR' ? '기관' : '선생님'} 홈을 준비할게요.
+        {reportEntry ? '가입을 마치면 아이의 체험 리포트로 이어져요.' : `${role === 'PARENT' ? '보호자' : role === 'DIRECTOR' ? '기관' : '선생님'} 홈을 준비할게요.`}
       </Text>
 
-      {role === 'PARENT' && (
+      {role === 'PARENT' && !reportEntry && (
         <>
           <Checkbox checked={hasClass} onChange={setHasClass} label="우리 아이 반이 있어요" />
           {hasClass ? (

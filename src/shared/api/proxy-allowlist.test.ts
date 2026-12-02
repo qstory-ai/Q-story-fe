@@ -15,6 +15,18 @@ const corePath = join(srcRoot, '..', 'api', '_qstory-proxy-core.mjs');
 const SAMPLE_ID = '0a1b2c3d-1111-4222-8333-444455556666';
 const SAMPLE_CODE = 'ABCD1234';
 
+test('QA 계정 관리 프록시는 필요한 경로만 열고 STAFF 가입은 열지 않는다', async () => {
+  const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
+  assert.equal(isAllowedRoute('POST', 'v1/auth/signup/qa'), true);
+  assert.equal(isAllowedRoute('GET', 'v1/qa/access'), true);
+  assert.equal(isAllowedRoute('POST', 'v1/qa/access/request'), true);
+  assert.equal(isAllowedRoute('GET', 'v1/admin/qa/accounts'), true);
+  assert.equal(isAllowedRoute('POST', `v1/admin/qa/accounts/${SAMPLE_ID}/review`), true);
+  assert.equal(isAllowedRoute('POST', 'v1/auth/signup/staff'), false);
+  assert.equal(isAllowedRoute('DELETE', `v1/admin/qa/accounts/${SAMPLE_ID}`), false);
+  assert.equal(isAllowedRoute('POST', `v1/admin/qa/accounts/${SAMPLE_ID}/promote`), false);
+});
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

@@ -3,7 +3,7 @@ import { requestJson, type RequestOptions } from '@/shared/api';
 
 import type { ConsentPayload } from '../model/consent';
 
-export type Role = 'DIRECTOR' | 'PARENT' | 'TUTOR' | 'STAFF';
+export type Role = 'DIRECTOR' | 'PARENT' | 'TUTOR' | 'STAFF' | 'QA';
 
 export type SubscriptionStatus = 'NONE' | 'TRIALING' | 'ACTIVE' | 'EXPIRED';
 

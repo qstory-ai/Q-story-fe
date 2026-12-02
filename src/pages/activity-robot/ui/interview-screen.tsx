@@ -1,4 +1,4 @@
-import type { Dispatch } from 'react';
+import { useCallback, useRef, type ComponentRef, type Dispatch } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { KidBuddyButton, KidChoiceButton, KidIcon, KidMicButton, KidTag, kidColor, modalBackdropStyle, useKidScale } from '@/shared/ui';
 import type { useActivityQuestion } from '@/features/activity-question';
@@ -32,6 +32,9 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
   const noteVisible = review || state.noteOpen;
   const canInput = canSpeak(state);
   const last = state.turns.at(-1);
+  const talkScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // 새 말풍선이 붙으면 맨 아래(가장 최근 말)로 내린다.
+  const followLatest = useCallback(() => talkScroll.current?.scrollToEnd({ animated: true }), []);
   const showDraft = step === 'heard' || (step === 'error' && Boolean(state.draft));
   const noteCount = robotAnswers(state).filter(Boolean).length;
   // 질문을 준비하거나 말을 받아 적고 읽는 동안(로딩 문구가 뜰 때)은 버튼을 누를 수 없다.
@@ -88,32 +91,45 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
       </View>
     </>
   );
+  const talk = (
+      <View style={[styles.talk, { gap: k(20), width: compact ? '100%' : undefined }]}>
+        {step === 'ask' ? <BuddyBubble text={state.prompt || question.error || '네 로봇을 함께 상상할 이야깃거리를 찾고 있어…'} /> : null}
+        {step === 'requesting' ? <BuddyBubble text="마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘." /> : null}
+        {listening ? <ListeningBubble /> : null}
+        {listening && conversation.partial ? <ThoughtBubble text={conversation.partial} /> : null}
+        {listening && conversation.reprompted ? <Text style={styles.hint}>준비되면 편하게 이야기해 줘!</Text> : null}
+        {step === 'transcribing' ? <BuddyBubble text="네 말을 받아 적고 있어…" /> : null}
+        {step === 'thinking' ? <><ThoughtBubble text={state.draft} /><BuddyBubble text="네 생각을 읽고 있어…" /></> : null}
+        {step === 'reply' && last ? <><PastAnswerBubble text={last.child} /><BuddyBubble text={last.buddy} /></> : null}
+        {state.error ? <Text accessibilityLiveRegion="assertive" style={{ color: kidColor.neutral900, fontSize: Math.max(16, k(28)), backgroundColor: kidColor.white, padding: 12 }}>{state.error}</Text> : null}
+        {showDraft ? (
+          <DraftBubble guide={state.inputMode === 'VOICE' ? '이렇게 들었어. 맞으면 보내 줘! 틀린 말은 고칠 수 있어.' : '네 로봇에 대한 생각을 적어 줘.'}
+            value={state.draft} maxLength={MAX_ROBOT_TEXT} onChange={text => dispatch({ type: 'edit', text })} />
+        ) : null}
+        {/* 시안에 없는 보조 버튼은 말풍선 아래 오른쪽에 둔다. 아래 줄은 시안처럼 마이크나 두 버튼만 남긴다. */}
+        {aux.length ? <View style={[styles.row, styles.aux, { flexWrap: 'wrap', gap: Math.max(8, k(18)) }]}>{aux}</View> : null}
+      </View>
+  );
   return (
     <View style={styles.fill}>
       <CoverBackground image="bg-lab.png" blur={5} />
       {/* 흐름에 두면 내용 높이만큼 화면이 늘어나 아래에 붙인 버튼이 화면 밖으로 밀린다. 그래서 절대 위치로 띄운다. */}
-      <ScrollView style={{ position: 'absolute', left: 0, right: 0, top: compact ? 160 : k(210), bottom: k(330) }} contentContainerStyle={{ paddingLeft: compact ? 20 : k(90), paddingRight: compact ? 20 : k(130), paddingBottom: k(50) }}>
-        <View style={[styles.body, { gap: compact ? k(30) : k(60), flexDirection: compact ? 'column' : 'row' }]}>
-          <View style={compact ? { width: '100%' } : undefined}>{compact ? <Text style={{ fontSize: 18, fontWeight: '700', color: kidColor.purple500 }}>{state.question + 1} / 3 · {copy.questions[state.question].stepLabel}</Text> : <BlueprintPanel rows={blueprintRows(state, copy.questions)} robot={blueprintRobot(state)} />}</View>
-          <View style={[styles.talk, { gap: k(20), width: compact ? '100%' : undefined }]}>
-            {step === 'ask' ? <BuddyBubble text={state.prompt || question.error || '네 로봇을 함께 상상할 이야깃거리를 찾고 있어…'} /> : null}
-            {step === 'requesting' ? <BuddyBubble text="마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘." /> : null}
-            {listening ? <ListeningBubble /> : null}
-            {listening && conversation.partial ? <ThoughtBubble text={conversation.partial} /> : null}
-            {listening && conversation.reprompted ? <Text style={styles.hint}>준비되면 편하게 이야기해 줘!</Text> : null}
-            {step === 'transcribing' ? <BuddyBubble text="네 말을 받아 적고 있어…" /> : null}
-            {step === 'thinking' ? <><ThoughtBubble text={state.draft} /><BuddyBubble text="네 생각을 읽고 있어…" /></> : null}
-            {step === 'reply' && last ? <><PastAnswerBubble text={last.child} /><BuddyBubble text={last.buddy} /></> : null}
-            {state.error ? <Text accessibilityLiveRegion="assertive" style={{ color: kidColor.neutral900, fontSize: Math.max(16, k(28)), backgroundColor: kidColor.white, padding: 12 }}>{state.error}</Text> : null}
-            {showDraft ? (
-              <DraftBubble guide={state.inputMode === 'VOICE' ? '이렇게 들었어. 맞으면 보내 줘! 틀린 말은 고칠 수 있어.' : '네 로봇에 대한 생각을 적어 줘.'}
-                value={state.draft} maxLength={MAX_ROBOT_TEXT} onChange={text => dispatch({ type: 'edit', text })} />
-            ) : null}
-            {/* 시안에 없는 보조 버튼은 말풍선 아래 오른쪽에 둔다. 아래 줄은 시안처럼 마이크나 두 버튼만 남긴다. */}
-            {aux.length ? <View style={[styles.row, styles.aux, { flexWrap: 'wrap', gap: Math.max(8, k(18)) }]}>{aux}</View> : null}
-          </View>
+      {/* 큰 화면은 설계도 판을 고정하고 대화 칸만 스크롤한다. 예전엔 둘을 함께 스크롤해 긴 답이 오면 설계도 윗부분과 지난 말이 잘려 보였다(QA 12-02). */}
+      {compact ? (
+      <ScrollView ref={talkScroll} onContentSizeChange={followLatest} style={{ position: 'absolute', left: 0, right: 0, top: 160, bottom: k(330) }} contentContainerStyle={{ paddingLeft: 20, paddingRight: 20, paddingBottom: k(50) }}>
+        <View style={[styles.body, { gap: k(30), flexDirection: 'column' }]}>
+          <View style={{ width: '100%' }}><Text style={{ fontSize: 18, fontWeight: '700', color: kidColor.purple500 }}>{state.question + 1} / 3 · {copy.questions[state.question].stepLabel}</Text></View>
+          {talk}
         </View>
       </ScrollView>
+      ) : (
+      <View style={[styles.body, { position: 'absolute', left: k(90), right: k(130), top: k(210), bottom: k(330), gap: k(60) }]}>
+        <BlueprintPanel rows={blueprintRows(state, copy.questions)} robot={blueprintRobot(state)} />
+        <ScrollView ref={talkScroll} onContentSizeChange={followLatest} style={{ flex: 1, alignSelf: 'stretch' }} contentContainerStyle={{ paddingBottom: k(50) }}>
+          {talk}
+        </ScrollView>
+      </View>
+      )}
       <View pointerEvents="box-none" style={[styles.bottomCenter, { bottom: compact ? 16 : k(90), gap: k(18), paddingHorizontal: compact ? 16 : k(380) }]}>
         {step === 'ask' || listening ? (
           <View style={{ alignItems: 'center', gap: k(24) }}>

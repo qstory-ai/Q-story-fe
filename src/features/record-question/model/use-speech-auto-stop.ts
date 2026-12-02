@@ -28,8 +28,9 @@ export function useSpeechAutoStop(
   {
     enabled,
     maxMs = MAX_VOICE_RECORDING_MS,
+    trailingSilenceMs,
     ...handlers
-  }: Handlers & { enabled: boolean; maxMs?: number },
+  }: Handlers & { enabled: boolean; maxMs?: number; trailingSilenceMs?: number },
 ) {
   const { isRecording, subscribeLevel } = recorder;
   const handlersRef = useRef(handlers);
@@ -48,7 +49,7 @@ export function useSpeechAutoStop(
   useEffect(() => {
     if (!isRecording || !enabled) return;
 
-    const detector = createSilenceDetector();
+    const detector = createSilenceDetector(trailingSilenceMs ? { trailingSilenceMs } : {});
     let finished = false;
     let heardSpeech = false;
     let monitoring = false;
@@ -92,7 +93,7 @@ export function useSpeechAutoStop(
       noSpeech.cancel();
       clearTimeout(capTimer);
     };
-  }, [enabled, isRecording, maxMs, subscribeLevel]);
+  }, [enabled, isRecording, maxMs, subscribeLevel, trailingSilenceMs]);
 
   return { reprompted };
 }

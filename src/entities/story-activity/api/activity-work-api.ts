@@ -6,6 +6,15 @@ import { parseActivityContent, type ActivityContent } from '../model/activity-co
 import { apiBaseUrl } from '@/shared/config';
 
 export type WorkActivity = 'REPORTER' | 'AUTHOR' | 'ROBOT';
+
+/**
+ * 활동 질문을 읽을 큐돌이 목소리. 서버가 질문과 함께 화자를 알려 주기 전(계획 질문, 예전 서버)에 쓴다.
+ * 이야기 밖 안내자(id가 -GUIDE로 끝나는 인물, 큐돌이)가 있으면 그 화자, 없으면 내레이터다.
+ */
+export function activityGuideVoice(context: Pick<ActivityContext, 'narratorId' | 'characters'> | null | undefined): string | null {
+  if (!context) return null;
+  return context.characters.find((person) => person.id.endsWith('-GUIDE'))?.id ?? context.narratorId ?? null;
+}
 export type ActivityContext = {
   title: string; coverImageUrl: string | null; narratorId: string; activities: string[];
   /** intro는 인물 고르기 카드의 한 줄 소개(BE 117). 예전 서버나 소개가 없는 인물은 없다. */

@@ -14,7 +14,7 @@ import { useActivityQuestion } from '@/features/activity-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 
 import { autoAdvanceMs, chatMessages, guideLine, guideLineKey, guideSpeakerFor, initialPreReadingState, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
-import { useGuideVoice } from '../model/use-question-voice';
+import { useGuideVoice } from '@/features/narrate-story';
 import { usePreReadingConversation } from '../model/use-pre-reading-conversation';
 import { preReadingCopy, preReadingScript as script } from '../model/script';
 import { ChatWindow } from './chat-window';

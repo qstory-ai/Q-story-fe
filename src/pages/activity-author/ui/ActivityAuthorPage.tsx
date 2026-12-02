@@ -7,10 +7,11 @@ import { useAuth } from '@/entities/auth';
 import { useActivityExit } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
 import type { CredentialContent } from '@/entities/credential';
-import { activityCardPayload, getAuthorPlan, type AuthorPlan } from '@/entities/story-activity';
+import { activityCardPayload, activityGuideVoice, getAuthorPlan, type AuthorPlan } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { useActivityQuestion } from '@/features/activity-question';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
+import { useGuideVoice } from '@/features/narrate-story';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import {
@@ -71,6 +72,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const [phase, setPhase] = useState<Phase>('intro');
   const [plan, setPlan] = useState<{ status: 'loading' | 'ready' | 'error'; value?: AuthorPlan }>({ status: 'loading' });
   const [fromPlan, setFromPlan] = useState(false);
+  // 서버가 질문과 함께 알려 준 큐돌이 목소리. 받기 전에는 활동 정보의 안내자 화자로 읽는다.
+  const [questionVoice, setQuestionVoice] = useState<string | null>(null);
   // 06-2 "다시 말할래". 계획 질문 대신 다시 말해 달라는 질문으로 시작한다.
   const [retell, setRetell] = useState(false);
   const [selection, setSelection] = useState('');
@@ -138,9 +141,18 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     notes: workshopNotes(state), slot: `${selection}:${state.round}`,
     participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, search].join(':'),
     enabled: phase === 'talk' && state.stage === 'ask' && !state.paused && !planQuestion,
-    onQuestion: (text) => dispatch({ type: 'question', text }),
+    onQuestion: (text, speakerId) => {
+      dispatch({ type: 'question', text });
+      if (speakerId) setQuestionVoice(speakerId);
+    },
   });
   const prompt = state.question || question.error || '네 생각과 이어지는 이야깃거리를 찾고 있어…';
+  // 큐돌이가 만든 질문(계획 질문 포함)을 큐돌이 목소리로 한 번 읽는다. 마이크를 켜거나 멈추면 함께 멈춘다.
+  useGuideVoice({
+    storyId, speakerId: questionVoice ?? activityGuideVoice(context), text: state.question,
+    lineKey: `${selection}:${state.round}:${state.question}`,
+    active: phase === 'talk' && state.stage === 'ask' && !state.paused && Boolean(state.question),
+  });
   // 질문을 준비하는 동안은 말하기 · 글쓰기 버튼을 누를 수 없다.
   const waitingQuestion = state.stage === 'ask' && !state.question && !question.error;
 

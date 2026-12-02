@@ -8,8 +8,8 @@ import { playResponseAudio } from '@/shared/lib';
 const MAX_HOLD_MS = 15000;
 
 /**
- * 큐돌이 대사 한 줄을 큐돌이 목소리로 한 번 읽는다(표지 질문, 마무리 두 줄).
- * 큐돌이 답과 같은 실시간 TTS(/v1/narrations/stream)를 쓰고 목소리는 서버가 질문과 함께 알려 준 캐스트다.
+ * 큐돌이 대사 한 줄을 큐돌이 목소리로 한 번 읽는다(시작 안내, 표지 질문, 마무리 두 줄).
+ * 큐돌이 답과 같은 실시간 TTS(/v1/narrations/stream)를 쓴다.
  * 같은 글은 다시 읽지 않는다. active가 꺼지면(마이크를 켜거나 멈추거나 다음 장면으로 가면) 받던 음성과 재생을 함께 멈춘다.
  * 음성을 못 받으면 조용히 글만 남긴다.
  * speaking은 음성을 받기 시작해 재생이 끝날 때까지 true다. 자동으로 넘어가는 장면은 이 동안 기다린다.
@@ -46,11 +46,4 @@ export function useGuideVoice({ storyId, speakerId, text, active }: {
     };
   }, [active, storyId, speakerId, text]);
   return { speaking, finished: !!text && finishedText === text };
-}
-
-/** 표지 질문 읽기. 예전 이름을 그대로 둔다. */
-export function useQuestionVoice({ storyId, speakerId, question, active }: {
-  storyId: string | undefined; speakerId: string | null; question: string; active: boolean;
-}) {
-  useGuideVoice({ storyId, speakerId, text: question, active });
 }

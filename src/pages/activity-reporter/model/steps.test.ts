@@ -4,7 +4,7 @@ import test from 'node:test';
 import { fitsStoryActivityPayload, parseReporterSummary } from '@/entities/story-activity';
 import { readFileSync } from 'node:fs';
 import {
-  initialReporterState, interviewNotes, notesToSummarize, noteKey, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes, thoughtCardMode,
+  asInterviewQuestion, initialReporterState, interviewNotes, notesToSummarize, noteKey, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes, thoughtCardMode,
 } from './steps';
 import { doneScript, guestArt, guestIntro, guestPortrait, interviewScript, licenseScript, withJosa } from './script';
 
@@ -180,4 +180,12 @@ test('thought card shows the Q-dol recap, waits for it, or falls back to the edi
   assert.equal(thoughtCardMode(true, { source: '장갑', status: 'loading', text: '' }), 'loading');
   assert.equal(thoughtCardMode(true, { source: '장갑', status: 'ready', text: '아까 장갑 이야기 했지?' }), 'recap');
   assert.equal(thoughtCardMode(true, { source: '장갑', status: 'manual', text: '아까 장갑 이야기 했지?' }), 'input');
+});
+
+test('받아 적은 인터뷰 질문은 마침표를 빼고 물음표로 끝낸다', () => {
+  assert.equal(asInterviewQuestion('두두야. 깃발은 왜 만들었어.'), '두두야 깃발은 왜 만들었어?');
+  assert.equal(asInterviewQuestion('  밤에 무서웠어  '), '밤에 무서웠어?');
+  assert.equal(asInterviewQuestion('정말 멋지다!'), '정말 멋지다!');
+  assert.equal(asInterviewQuestion('왜 그랬어?'), '왜 그랬어?');
+  assert.equal(asInterviewQuestion(' . '), '');
 });

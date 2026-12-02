@@ -45,6 +45,14 @@ export function workshopReducer(state: WorkshopState, action: WorkshopAction): W
     case 'stop': return { ...state, stage: state.draft ? 'heard' : 'ask', error: '' };
   }
 }
+/**
+ * 말로 한 질문은 받아 적자마자 보낸다(QA 12-02, 독서 전 대화와 같게). 확인 단계에서 보내기를 또 누르게 하지 않는다.
+ * 글로 쓰거나 앞 답을 고칠 때(inputMode TEXT)와 대화를 끝내겠다고 한 뒤에는 아이가 직접 보낸다.
+ */
+export function shouldAutoSubmitTurn(state: Pick<WorkshopState, 'stage' | 'inputMode' | 'paused' | 'draft' | 'wantsToEnd' | 'replacing'>): boolean {
+  return state.stage === 'heard' && state.inputMode === 'VOICE' && !state.paused && Boolean(state.draft.trim())
+    && state.replacing === null && !state.wantsToEnd;
+}
 export const confirmedTurns = (state: WorkshopState) => state.turns.filter(turn => !turn.ignored);
 export const workshopNotes = (state: WorkshopState) => confirmedTurns(state).map(turn => `${turn.topic}\n아이: ${turn.child}\n대화: ${turn.buddy}`);
 export const workshopHistory = (state: WorkshopState) => [...state.turns.flatMap((turn, index) => [

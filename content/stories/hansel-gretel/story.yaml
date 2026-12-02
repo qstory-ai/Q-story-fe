@@ -39,7 +39,6 @@ sceneSynopses:
 # 답 음성이 준비되기 전에 끝나도록 짧게 둔다(1.5~2.6초). 답 내용을 짐작하게 하는 말은 넣지 않는다.
 # 녹음은 assets.json의 dialogue-thinking-<번호>(fixed-narration-metadata.json에 문장·목소리 기록).
 thinkingFillers:
-  - 음, 잠깐만!
   - 아하, 그렇구나.
   - 어디 보자…
   - 음, 생각해 볼게!

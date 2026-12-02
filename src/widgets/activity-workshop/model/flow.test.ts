@@ -12,7 +12,7 @@ test('a child can continue beyond eight turns and stop explicitly', () => {
   assert.equal(run([{ type: 'type' }, { type: 'edit', text: '늦은 입력' }, { type: 'submit' }], ended).stage, 'heard');
 });
 import assert from 'node:assert/strict';
-import { authorBookPages, authorStageTopic, confirmedTurns, initialWorkshopState, savedBookPages, workshopNotes, workshopReducer } from './flow';
+import { authorBookPages, authorStageTopic, confirmedTurns, initialWorkshopState, savedBookPages, shouldAutoSubmitTurn, workshopNotes, workshopReducer } from './flow';
 const run = (actions, state = initialWorkshopState) => actions.reduce(workshopReducer, state);
 const say = text => [{ type: 'type' }, { type: 'edit', text }, { type: 'submit' }, { type: 'reply', text: `${text}에 대한 실제 답` }];
 test('microphone and transcription do not invent notes or send before child confirmation', () => {
@@ -73,4 +73,14 @@ test('author questions move from the chosen theme to details and then to the end
   assert.match(authorStageTopic(1, '새로운 모험'), /자세히 상상하기/);
   assert.match(authorStageTopic(2, '새로운 모험'), /이야기의 끝/);
   assert.match(authorStageTopic(5, '새로운 모험'), /이야기의 끝/);
+});
+
+test('말로 한 질문만 받아 적자마자 보낸다', () => {
+  const heard = run([{ type: 'request-mic' }, { type: 'listening' }, { type: 'transcribing' }, { type: 'transcribed', text: '깃발은 왜 만들었어?' }]);
+  assert.equal(shouldAutoSubmitTurn(heard), true);
+  assert.equal(shouldAutoSubmitTurn({ ...heard, paused: true }), false);
+  assert.equal(shouldAutoSubmitTurn(run([{ type: 'type' }, { type: 'edit', text: '글로 쓴 질문' }])), false);
+  assert.equal(shouldAutoSubmitTurn(run([{ type: 'submit' }], heard)), false);
+  const replacing = run([...say('첫 질문'), { type: 'replace', index: 0 }]);
+  assert.equal(shouldAutoSubmitTurn({ ...replacing, inputMode: 'VOICE' }), false);
 });

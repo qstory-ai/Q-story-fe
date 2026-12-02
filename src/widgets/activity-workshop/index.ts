@@ -1,5 +1,5 @@
 export { PostReadingWorkshop } from './ui/PostReadingWorkshop';
-export { confirmedTurns, initialWorkshopState, workshopHistory, workshopNotes, workshopReducer } from './model/flow';
+export { confirmedTurns, initialWorkshopState, shouldAutoSubmitTurn, workshopHistory, workshopNotes, workshopReducer } from './model/flow';
 export type { WorkshopAction, WorkshopState, WorkshopTurn } from './model/flow';
 // 동화작가 전용 화면(pages/activity-author)이 쓰는 그림책 · 문구 도우미.
 export { authorBookPages, authorStageTopic, savedBookPages } from './model/flow';

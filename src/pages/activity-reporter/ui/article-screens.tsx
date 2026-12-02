@@ -218,9 +218,10 @@ function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date }: {
 }
 
 /** 신문 화면(꼬마 기자단 15). 저장한 신문을 다시 볼 때는 자격증 대신 서재로 버튼을 보여 준다. */
-export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner, date, reading, nextLabel, onRead, onNext, ...chrome }: Chrome & {
+export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner, date, reading, notice, nextLabel, onRead, onNext, ...chrome }: Chrome & {
   paper: ReporterPaper; title: string; body: string; bookTitle: string; coverUrl: string | null; owner: string; date: Date;
-  reading: boolean; nextLabel: string; onRead: () => void; onNext: () => void;
+  /** 읽어주기가 실패했을 때 알림. 예전에는 실패해도 화면에 아무것도 안 떠서 소리만 안 났다. */
+  reading: boolean; notice?: string; nextLabel: string; onRead: () => void; onNext: () => void;
 }) {
   const { paperScript } = useReporterScripts();
   const { k } = useKidScale();
@@ -230,9 +231,12 @@ export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner
       background={reporterColor.green200}
       backdrop={<SunburstBackdrop tone="green" />}
       footer={
-        <View style={[styles.row, styles.wrap, { gap: k(26) }]}>
-          <KidCtaButton tone="orange" label={reading ? paperScript.stopReading : paperScript.read} onPress={onRead} />
-          <KidCtaButton label={nextLabel} onPress={onNext} />
+        <View style={[styles.footer, { gap: k(16) }]}>
+          {notice ? <Text accessibilityLiveRegion="polite" style={[kidText(k, 22, '700'), styles.centerText]}>{notice}</Text> : null}
+          <View style={[styles.row, styles.wrap, { gap: k(26) }]}>
+            <KidCtaButton tone="orange" label={reading ? paperScript.stopReading : paperScript.read} onPress={onRead} />
+            <KidCtaButton label={nextLabel} onPress={onNext} />
+          </View>
         </View>
       }
       {...chrome}

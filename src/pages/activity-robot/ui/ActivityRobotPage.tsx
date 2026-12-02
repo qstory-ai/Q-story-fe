@@ -4,7 +4,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
-import { useActivityExit } from '@/features/reading-flow';
+import { useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
 import { pickCopy } from '@/entities/story-activity';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
@@ -49,6 +49,7 @@ export function ActivityRobotPage(props: ActivityRobotPageProps) {
 
 function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobotPageProps) {
   const exit = useActivityExit();
+  const goHome = useGoHome(exit.home);
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -132,6 +133,8 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const making = requesting || (Boolean(imageJob) && cappedJob !== imageJob);
   const makingRows = generatingRows(copy.generatingSteps, generatingStep(requesting, work.imageProgress?.stage));
   const goLibrary = () => { conversation.cancel(); work.cancel(); help.close(); navigate(exit.path); };
+  /** 홈 버튼·덮개의 나가기. 비로그인 체험은 홈페이지로, 그 밖에는 goLibrary와 같은 곳으로 간다. */
+  const leaveHome = () => { conversation.cancel(); work.cancel(); help.close(); goHome(); };
 
   const onPickStart = () => {
     if (state.selected === 'robot') {
@@ -187,14 +190,14 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
 
       {/* 홈 버튼 하나만 둔다. 활동 중에는 바로 나가지 않고 이어하기/마치기 덮개를 띄운다. 예전엔 홈(바로 나감)과 일시정지(덮개)가 따로 있어 겹쳤다(QA 12-02). */}
       <KidTopBar
-        left={<KidCircleButton icon="home" label={exit.label} onPress={() => {
-          if (['pick', 'intro', 'saved', 'done'].includes(step)) { goLibrary(); return; }
+        left={<KidCircleButton icon="home" label={exit.home.label} onPress={() => {
+          if (['pick', 'intro', 'saved', 'done'].includes(step)) { leaveHome(); return; }
           work.pause(); conversation.pause(); help.close();
         }} />}
         center={step === 'review' ? <ReviewChip /> : undefined}
       />
 
-      {paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={goLibrary} /> : null}
+      {paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={leaveHome} /> : null}
     </KidScope>
     </RobotCopyContext.Provider>
   );

@@ -11,9 +11,9 @@ export const LISTEN_NOW_COPY = '지금 말해 줘!';
 type Handlers = {
   /** 말한 뒤 조용해졌다(또는 30초 상한) - 녹음을 끝내고 받아 적는다. */
   onSpeechEnd: () => void;
-  /** 15초 동안 말이 없었다 - 화면에 다시 묻는 문구가 뜬다(reprompted). */
+  /** NO_SPEECH_WAIT_MS(7초) 동안 말이 없었다 - 화면에 다시 묻는 문구가 뜬다(reprompted). */
   onReprompt?: () => void;
-  /** 다시 물은 뒤 15초도 말이 없었다(또는 말 없이 30초 상한) - 보내지 말고 녹음을 버린다. */
+  /** 다시 물은 뒤 7초도 말이 없었다(또는 말 없이 30초 상한) - 보내지 말고 녹음을 버린다. */
   onGiveUp: () => void;
 };
 
@@ -65,7 +65,7 @@ export function useSpeechAutoStop(
     const unsubscribe = subscribeLevel((frame) => {
       if (finished) return;
       if (!monitoring) {
-        // 첫 프레임 = 소리를 잴 수 있게 된 순간부터 15초를 센다.
+        // 첫 프레임 = 소리를 잴 수 있게 된 순간부터 무응답 시간을 센다.
         monitoring = true;
         noSpeech.start();
       }

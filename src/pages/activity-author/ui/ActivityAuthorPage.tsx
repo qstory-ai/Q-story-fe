@@ -1,0 +1,547 @@
+import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
+import { Image, ScrollView, Text, View } from 'react-native';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+
+import { getBetaSessionId } from '@/entities/analytics';
+import { useAuth } from '@/entities/auth';
+import { useActivityExit } from '@/features/reading-flow';
+import { useChildren } from '@/entities/child';
+import type { CredentialContent } from '@/entities/credential';
+import { activityCardPayload, getAuthorPlan, type AuthorPlan } from '@/entities/story-activity';
+import { useActivityParticipant } from '@/features/activity-participant';
+import { useActivityQuestion } from '@/features/activity-question';
+import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
+import { NO_SPEECH_REPROMPT_COPY, useActivityConversation } from '@/features/record-question';
+import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
+import {
+  authorBookPages, authorCopy, authorStageTopic, confirmedTurns, initialWorkshopState, savedBookPages, useTurnImages,
+  workshopHistory, workshopNotes, workshopReducer, type BookPage,
+} from '@/widgets/activity-workshop';
+import { CredentialCard } from '@/widgets/credential';
+import { KidCtaButton, KidTag, kidColor, useKidScale } from '@/shared/ui';
+
+import { sceneGroups, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, type SceneNo } from '../model/scenes';
+import {
+  AuthorShell, BuddyFigure, CardIcon, CardThumb, PatternBackdrop, PauseOverlay, PhotoBackdrop, PillButton, PinkCard, aText, authorArt, authorAsset, authorColor,
+} from './author-parts';
+import {
+  BuddyCard, CardRow, FigureBlock, MicBlock, NotesOverlay, OverviewCards, PillRow, SceneView, StepPills, WorkScreen, type ThoughtView,
+} from './author-screens';
+
+export type ActivityAuthorPageProps = { childName?: string; sceneImages?: { scene1?: string; scene2?: string } };
+
+/**
+ * 독서 후 「오늘은 내가 동화작가」(2차 수정안 1333:4788).
+ * 장면 두 개를 만든다. 장면 1은 책 읽을 때 한 생각(서버 시작 계획)으로 가볍게, 장면 2는 아이가 고른 모험으로 마음껏 상상한다.
+ * 대화 · 질문 · 그림 · 저장 흐름은 예전 PostReadingWorkshop과 같은 훅과 상태 기계를 쓰고 화면만 시안대로 나눴다.
+ */
+export function ActivityAuthorPage(props: ActivityAuthorPageProps) {
+  const { storyId } = useParams();
+  const { search } = useLocation();
+  const { state: auth } = useAuth();
+  const { selectedChild } = useChildren();
+  // 책 · 아이 · 계정이 바뀌면 진행 중이던 활동을 버리고 처음부터 시작한다.
+  return <AuthorActivity key={[storyId, search, auth.status === 'authenticated' ? auth.user.id : auth.status, selectedChild?.id].join(':')} {...props} />;
+}
+
+type Phase = 'intro' | 'overview' | 'plan' | 'talk' | 'sceneDone' | 'theme' | 'drawing' | 'scenes' | 'view' | 'done' | 'credential';
+
+function AuthorActivity({ childName }: ActivityAuthorPageProps) {
+  const exit = useActivityExit();
+  const { k } = useKidScale();
+  const { storyId } = useParams();
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const { state: auth } = useAuth();
+  const { children, selectedChild } = useChildren();
+  const participant = useActivityParticipant(search);
+  // 이름을 모르면(체험 · 아이 미선택) "꼬마 작가", 모둠이면 "우리 작가"로 부른다.
+  const named = childName?.trim() || participant.name?.trim();
+  const params = new URLSearchParams(search);
+  const childId = params.get('childId');
+  const child = childId ? children.find((value) => value.id === childId) : selectedChild;
+  const parentChildId = auth.status === 'authenticated' && auth.user.role === 'PARENT' ? child?.id : undefined;
+  const lessonId = params.get('lessonId') ?? undefined;
+  const tutorStudentId = params.get('tutorStudentId') ?? undefined;
+  // 방금 읽은 회차. 시작 계획이 이 회차 대화로 이어 갈 장면과 첫 질문을 고른다.
+  const readingSessionId = params.get('readingSessionId') ?? undefined;
+  const attribution = useMemo(() => ({ childId: parentChildId, lessonId, tutorStudentId }), [parentChildId, lessonId, tutorStudentId]);
+
+  const [state, dispatch] = useReducer(workshopReducer, initialWorkshopState);
+  const [phase, setPhase] = useState<Phase>('intro');
+  const [plan, setPlan] = useState<{ status: 'loading' | 'ready' | 'error'; value?: AuthorPlan }>({ status: 'loading' });
+  const [fromPlan, setFromPlan] = useState(false);
+  // 06-2 "다시 말할래". 계획 질문 대신 다시 말해 달라는 질문으로 시작한다.
+  const [retell, setRetell] = useState(false);
+  const [selection, setSelection] = useState('');
+  const [themeChoice, setTheme] = useState('');
+  // 장면 2를 시작할 때의 턴 개수. 그 앞 턴은 장면 1이다.
+  const [boundary, setBoundary] = useState<number | null>(null);
+  const [scene, setScene] = useState<SceneNo>(1);
+  // 26 "고칠래"로 들어온 고치기. 다 말하면 그림을 다시 그린다.
+  const [fixing, setFixing] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [view, setView] = useState({ group: 0, page: 0 });
+  const [viewed, setViewed] = useState<number[]>([]);
+  const [savedView, setSavedView] = useState(false);
+  const [savedPages, setSavedPages] = useState<BookPage[]>([]);
+
+  useEffect(() => {
+    if (!storyId) return;
+    const controller = new AbortController();
+    let active = true;
+    const timer = setTimeout(() => controller.abort(), 40_000);
+    getAuthorPlan(storyId, { readingSessionId, betaSessionId: getBetaSessionId(), childId: parentChildId, tutorStudentId }, controller.signal)
+      .then((value) => { if (active) setPlan({ status: 'ready', value }); })
+      .catch(() => { if (active) setPlan({ status: 'error' }); })
+      .finally(() => clearTimeout(timer));
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
+  }, [storyId, readingSessionId, parentChildId, tutorStudentId]);
+
+  const work = useActivityWork(storyId, 'AUTHOR');
+  // 안내 글은 activity-context로 받은 DB 활동 문구(AUTHOR). 받기 전에는 기본 문구다.
+  const content = work.context?.content;
+  const author = useMemo(() => authorCopy(content, { name: named, isGroup: participant.isGroup }), [content, named, participant.isGroup]);
+  const owner = author.owner;
+  // 고른 적이 없거나 DB 문구가 바뀌어 목록에 없으면 첫 번째 이야기 종류다. "내 마음대로 말할래"(freeTheme)는 카드 목록 밖이라 따로 받는다.
+  const theme = author.themes.includes(themeChoice) || (themeChoice && themeChoice === author.freeTheme) ? themeChoice : author.themes[0];
+  const canSpeak = !state.wantsToEnd || state.replacing !== null;
+  useTurnImages(state.turns, dispatch);
+  const conversation = useActivityConversation({
+    storyId, activity: 'AUTHOR', state, dispatch, canSpeak, sessionId: work.sessionId,
+    workshop: { topic: state.topic, notes: confirmedTurns(state).slice(-8).map((turn) => turn.child), sceneId: selection },
+    history: workshopHistory(state),
+    attribution,
+  });
+  const save = useSaveStoryActivity(storyId, 'AUTHOR', childId);
+  const { save: saveActivity } = save;
+  const completed = confirmedTurns(state);
+  const last = state.replacing === null ? state.turns[state.lastReply] : state.turns[state.replacing];
+  const busy = ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage);
+  const goLibrary = () => { conversation.cancel(); work.cancel(); navigate(exit.path); };
+  const stop = () => { conversation.cancel(); work.pause(); };
+  const pause = () => { work.pause(); conversation.pause(); };
+  const context = work.context;
+  const selected = context?.scenes.find((item) => item.id === selection);
+  const sceneTitle = selection === 'ENDING' || !selected ? author.endingLabel : selected.title;
+  // 그림을 기다리는 동안 깔아 둘 그림. 고른 장면의 원래 삽화, 없으면 표지.
+  const sceneImage = (selection === 'ENDING' ? context?.scenes.at(-1)?.imageUrl : selected?.imageUrl) || plan.value?.imageUrl || context?.coverImageUrl || null;
+  const bookPages = savedView ? savedPages : authorBookPages(work.work?.panels, completed, sceneImage);
+  const groups = sceneGroups(savedView ? scenePages(savedPages, undefined, [], null) : scenePages(bookPages, work.work?.panels, state.turns, boundary));
+  const intro = author.intro(context?.title ?? '');
+
+  // 장면 1은 계획 질문부터, 장면 2는 고른 모험으로 시작 → 자세히 → 끝 순서로 묻는다.
+  const planQuestion = fromPlan && state.round === 0;
+  const sceneCount = sceneTurnCount(state.turns, boundary, scene);
+  const question = useActivityQuestion({
+    storyId, activity: 'AUTHOR', topic: authorStageTopic(sceneCount, scene === 1 ? '이어지는 이야기' : theme), selection,
+    notes: workshopNotes(state), slot: `${selection}:${state.round}`,
+    participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, search].join(':'),
+    enabled: phase === 'talk' && state.stage === 'ask' && !state.paused && !planQuestion,
+    onQuestion: (text) => dispatch({ type: 'question', text }),
+  });
+  const prompt = state.question || question.error || '네 생각과 이어지는 이야깃거리를 찾고 있어…';
+  // 질문을 준비하는 동안은 말하기 · 글쓰기 버튼을 누를 수 없다.
+  const waitingQuestion = state.stage === 'ask' && !state.question && !question.error;
+
+  // 활동을 마치면(28 · 29) 작품을 서재에 저장하고 서버에 알린다.
+  const finished = phase === 'done' || phase === 'credential';
+  useEffect(() => {
+    if (finished && !savedView && work.work) {
+      saveActivity(activityCardPayload({
+        version: 2, scripted: false, owner, selection, theme, notes: completed, work: work.work,
+        pages: savedBookPages(authorBookPages(work.work.panels, completed, sceneImage)),
+      }));
+    }
+  }, [finished, savedView, owner, selection, theme, completed, work.work, saveActivity, sceneImage]);
+  const { finish } = work;
+  const hasWork = Boolean(work.work);
+  useEffect(() => {
+    if (finished && !savedView && hasWork) void finish();
+  }, [finished, savedView, hasWork, finish]);
+
+  // 그림이 다 되면 잠깐 단계 표시를 보여 준 뒤 25로 넘어간다.
+  useEffect(() => {
+    if (phase !== 'drawing' || work.status !== 'ready' || !work.work) return;
+    const timer = setTimeout(() => { setViewed([]); setPhase('scenes'); }, 700);
+    return () => clearTimeout(timer);
+  }, [phase, work.status, work.work]);
+
+  const startPlan = (value: AuthorPlan, again: boolean) => {
+    stop();
+    setSelection(value.sceneId);
+    setFromPlan(true);
+    setScene(1);
+    dispatch({ type: 'topic', topic: author.topic(value.sceneId === 'ENDING' ? author.endingLabel : value.sceneTitle, '이어지는 이야기') });
+    dispatch({ type: 'question', text: again ? author.retellQuestion : value.question });
+    setPhase('talk');
+  };
+  // 시작 계획을 못 받았으면 이야기의 마지막 뒤에서 질문을 새로 받아 시작한다.
+  const startEnding = () => {
+    stop();
+    setSelection('ENDING');
+    setFromPlan(false);
+    setScene(1);
+    dispatch({ type: 'topic', topic: author.topic(author.endingLabel, '이어지는 이야기') });
+    setPhase('talk');
+  };
+  const startSceneTwo = (value: string) => {
+    stop();
+    setTheme(value);
+    setBoundary(state.turns.length);
+    setScene(2);
+    setFromPlan(false);
+    setFixing(false);
+    dispatch({ type: 'more' });
+    dispatch({ type: 'topic', topic: author.topic(sceneTitle, value) });
+    setPhase('talk');
+  };
+  const generate = () => {
+    stop();
+    setFixing(false);
+    setPhase('drawing');
+    void work.generate(workshopNotes(state), { ...attribution, owner, selection });
+  };
+  const editTurn = (index: number, redraw: boolean) => {
+    stop();
+    setScene(sceneOfTurn(index, boundary));
+    setFixing(redraw);
+    setNotesOpen(false);
+    dispatch({ type: 'replace', index });
+    setPhase('talk');
+  };
+  const sayDone = () => {
+    stop();
+    if (fixing || scene === 2) generate();
+    else setPhase('sceneDone');
+  };
+  const askAgain = () => { conversation.cancel(); setFromPlan(false); dispatch({ type: 'more' }); };
+  const exportWork = () => { if (work.work) downloadActivityWork(work.work, owner); };
+  const openGroup = (group: number) => { stop(); setView({ group, page: 0 }); setPhase('view'); };
+  const nextPage = () => {
+    stop();
+    const current = groups[view.group];
+    if (current && view.page + 1 < current.pages.length) { setView({ group: view.group, page: view.page + 1 }); return; }
+    setViewed((list) => (list.includes(view.group) ? list : [...list, view.group]));
+    if (view.group + 1 < groups.length) { setView({ group: view.group + 1, page: 0 }); return; }
+    if (savedView) setPhase('scenes');
+    else setPhase('done');
+  };
+
+  const shell = {
+    onHome: goLibrary,
+    onPause: pause,
+  };
+  const pauseLayer = state.paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={goLibrary} /> : null;
+  const deskBackdrop = <PhotoBackdrop name={authorArt.desk} blur={5} />;
+
+  const screen = (() => {
+    if (!context) {
+      return (
+        <AuthorShell label={author.title} background={authorColor.pink100} backdrop={deskBackdrop} {...shell}>
+          <BuddyCard eyebrow={author.introLabel} text={work.contextError || '이야기 정보를 불러오고 있어…'}
+            actions={work.contextError ? <PillButton label="다시 불러오기" glyph="glyph-refresh.svg" onPress={work.retryContext} /> : undefined} />
+        </AuthorShell>
+      );
+    }
+    if (!context.activities.includes('AUTHOR')) {
+      return (
+        <AuthorShell label={author.title} background={authorColor.pink100} backdrop={deskBackdrop} {...shell}>
+          <BuddyCard eyebrow={author.title} text="이 책에는 이 활동이 열려 있지 않아." />
+        </AuthorShell>
+      );
+    }
+
+    switch (phase) {
+      // 02 큐돌이의 특별 부탁.
+      case 'intro':
+        return (
+          <AuthorShell label={author.title} background={authorColor.pink100} backdrop={<PhotoBackdrop name={authorArt.room} blur={2.5} />} {...shell}
+            footer={<KidCtaButton label="시작하기" onPress={() => { stop(); setPhase('overview'); }} />}>
+            <BuddyCard tag="새 이야기" eyebrow={author.introLabel} text={intro}
+              actions={(
+                <ScrollView style={{ maxHeight: k(230) }} contentContainerStyle={{ alignItems: 'center' }}>
+                  <SavedActivities storyId={storyId} activity="AUTHOR" onOpen={(value, payload) => {
+                    stop();
+                    setSavedView(true);
+                    setSavedPages(bookPagesOf(payload));
+                    work.open(value);
+                    setViewed([]);
+                    setPhase('scenes');
+                  }} />
+                </ScrollView>
+              )} />
+          </AuthorShell>
+        );
+      // 03 오늘은 두 장면.
+      case 'overview':
+        return (
+          <AuthorShell label={author.overviewTitle} background={authorColor.pink100} title={author.overviewTitle} subtitle={author.overviewText} {...shell}
+            footer={<KidCtaButton label="첫 번째 장면 만들기" onPress={() => { stop(); setRetell(false); setPhase('plan'); }} />}>
+            <OverviewCards cards={[
+              <PinkCard key="one" kind="info" selected tag="첫 번째" title={author.sceneOneTitle} text={author.sceneOneText} media={<CardIcon icon="icon-flag.svg" circle="pink" />} />,
+              <PinkCard key="two" kind="info" selected={false} tag="두 번째" title={author.sceneTwoTitle} text={author.sceneTwoText} media={<CardIcon icon="icon-island.svg" circle="pink" />} />,
+            ]} />
+          </AuthorShell>
+        );
+      // 06-1 책 읽을 때 한 생각 · 06-2 다시 말하기.
+      case 'plan': {
+        const value = plan.value;
+        return (
+          <AuthorShell label={author.recapLabel} background={authorColor.pink100} backdrop={deskBackdrop} {...shell}>
+            {plan.status === 'loading' ? <BuddyCard eyebrow={author.recapLabel} text="네가 읽은 이야기를 떠올리고 있어…" textSize={40} />
+              : !value ? (
+                <BuddyCard eyebrow={author.endingLabel} text="이야기의 마지막 뒤에서 이어 가 보자!"
+                  actions={<PillButton label="좋아, 시작!" glyph="glyph-check.svg" onPress={startEnding} />} />
+              ) : retell ? (
+                <BuddyCard text={author.retellQuestion} actionsGap={111}
+                  actions={<MicBlock listening={false} onPress={() => { startPlan(value, true); void conversation.startMic(); }} />} />
+              ) : (
+                <BuddyCard eyebrow={value.fromReading ? author.recapLabel : `여기서 이어 볼까? · ${value.sceneTitle}`} text={value.recap}
+                  actions={(
+                    <>
+                      <PillButton label="좋아, 이걸로!" glyph="glyph-check.svg" onPress={() => startPlan(value, false)} />
+                      <PillButton label="다시 말할래" glyph="glyph-mic.svg" tone="orange" onPress={() => { stop(); setRetell(true); }} />
+                    </>
+                  )} />
+              )}
+          </AuthorShell>
+        );
+      }
+      // 07 · 21 · 22 · 27 이야기 짓기.
+      case 'talk': {
+        const picture = scenePicture(state.turns, boundary, scene);
+        const preview = picture.imageUrl ? { uri: picture.imageUrl } : picture.drawing ? { uri: scene === 1 ? sceneImage : null, drawing: true } : { uri: scene === 1 ? sceneImage : null };
+        const thoughtLabel = author.thoughtLabel;
+        let buddy = prompt;
+        let buddySmall = false;
+        let past: string | undefined;
+        let thought: ThoughtView | undefined;
+        let bottom: ReactNode = null;
+        if (state.stage === 'ask') {
+          bottom = <MicBlock listening={false} disabled={waitingQuestion || !canSpeak} onPress={() => void conversation.startMic()} onType={conversation.type} />;
+        } else if (state.stage === 'requesting' || state.stage === 'listening') {
+          buddy = state.stage === 'requesting' ? '마이크를 준비하고 있어. 권한을 허용해 줘.' : '응응, 듣고 있어…';
+          buddySmall = state.stage === 'listening';
+          thought = state.stage === 'listening' ? { label: thoughtLabel, text: conversation.partial || (conversation.reprompted ? NO_SPEECH_REPROMPT_COPY : '…') } : undefined;
+          bottom = <MicBlock listening={state.stage === 'listening'} disabled={state.stage === 'requesting'} onPress={() => void conversation.finishMic()} />;
+        } else if (state.stage === 'transcribing' || state.stage === 'thinking') {
+          buddy = state.stage === 'transcribing' ? '네 말을 받아 적고 있어…' : '네 말을 읽고 답을 준비하고 있어…';
+          buddySmall = true;
+          thought = state.draft ? { label: thoughtLabel, text: state.draft } : undefined;
+          bottom = <PillButton label="멈추기" glyph="glyph-stop.svg" onPress={conversation.stop} />;
+        } else if (state.stage === 'heard' || state.stage === 'error') {
+          buddy = fixing ? author.fixPrompt : state.question || '이렇게 보내면 될까? 틀린 말은 고칠 수 있어.';
+          thought = { label: thoughtLabel, draft: state.draft, onChange: (text) => dispatch({ type: 'edit', text }) };
+          bottom = (
+            <PillRow>
+              <PillButton label="보내기" glyph="glyph-check.svg" width={250} disabled={!state.draft.trim() || !canSpeak} onPress={() => void conversation.submit()} />
+              <PillButton label="다시 말할래" glyph="glyph-mic.svg" tone="orange" width={250} disabled={!canSpeak} onPress={() => void conversation.startMic()} />
+            </PillRow>
+          );
+        } else if (state.stage === 'reply' && last) {
+          past = last.child;
+          buddy = last.buddy;
+          bottom = (
+            <PillRow>
+              {canSpeak && !state.wantsToEnd ? <PillButton label="더 말할래" glyph="glyph-mic.svg" width={250} onPress={() => void conversation.startMic()} /> : null}
+              <PillButton label="다 말했어" glyph="glyph-check.svg" tone="orange" width={250} disabled={!sceneCount} onPress={sayDone} />
+            </PillRow>
+          );
+        }
+        const noteRows = state.turns.flatMap((turn, index) => (turn.ignored ? [] : [{
+          head: `장면 ${sceneOfTurn(index, boundary)} · ${(turn.question || turn.topic).replace(/\s+/g, ' ')}`,
+          line: turn.child,
+          onEdit: busy ? undefined : () => editTurn(index, false),
+        }]));
+        const sceneTotal = new Set(state.turns.flatMap((turn, index) => (turn.ignored ? [] : [sceneOfTurn(index, boundary)]))).size;
+        return (
+          <AuthorShell label={author.title} background={authorColor.pink100} backdrop={deskBackdrop} chip={fixing ? '고치는 중' : `장면 ${scene}`} {...shell}
+            overlay={notesOpen ? <NotesOverlay title={author.notesTitle} count={`장면 ${sceneTotal}개`} rows={noteRows} onClose={() => setNotesOpen(false)} /> : null}>
+            <WorkScreen
+              status={fixing ? '● 고치는 중' : '● 이야기 쓰는 중'}
+              sceneTag={`장면 ${scene}`}
+              picture={preview}
+              buddy={buddy}
+              buddySmall={buddySmall}
+              past={past}
+              thought={thought}
+              error={state.error || undefined}
+              noteCount={completed.length}
+              bottom={bottom}
+              help={{ label: '도와줘! 다른 질문 듣기', disabled: busy || waitingQuestion || question.loading, onPress: askAgain }}
+              onOpenNotes={() => { stop(); setNotesOpen(true); }}
+            />
+          </AuthorShell>
+        );
+      }
+      // 08 첫 번째 장면 완성.
+      case 'sceneDone':
+        return (
+          <AuthorShell label={author.sceneDoneText} background={authorColor.pink100} backdrop={deskBackdrop} {...shell}
+            footer={<KidCtaButton label={author.themeCta} onPress={() => { stop(); setPhase('theme'); }} />}>
+            <BuddyCard tag="장면 1 ✓" eyebrow="첫 번째 장면 완성!" text={author.sceneDoneText} />
+          </AuthorShell>
+        );
+      // 20 어떤 모험을 떠나 볼까.
+      case 'theme':
+        return (
+          <AuthorShell label={author.themeLabel} background={authorColor.pink100} title={author.themeLabel} subtitle={author.themeText} {...shell}>
+            <CardRow top={263} after={<PillButton label="내 마음대로 말할래" glyph="glyph-mic.svg" tone="orange" onPress={() => startSceneTwo(author.freeTheme)} />}>
+              {author.themeCards.map((card) => {
+                const on = card.title === theme;
+                return (
+                  <PinkCard key={card.title} kind="pick" selected={on} title={card.title} text={card.note}
+                    media={<CardIcon icon={`icon-${card.icon}.svg`} circle={on ? 'strong' : 'gray'} />}
+                    onPress={() => startSceneTwo(card.title)} />
+                );
+              })}
+            </CardRow>
+          </AuthorShell>
+        );
+      // 24 새 장면을 그리는 중.
+      case 'drawing': {
+        const ready = work.status === 'ready';
+        const drawingLeft = bookPages.some((page) => page.drawing);
+        return (
+          <AuthorShell label="새 장면을 그리고 있어" background={authorColor.pink50} backdrop={<PatternBackdrop name={authorArt.ripple} size={2520} />} title="새 장면을 그리고 있어!" {...shell}>
+            <FigureBlock top={200} captionTop={813}
+              figure={<BuddyFigure art="qdori-author.png" size={589} shadowCenterY={529} />}
+              caption={work.status === 'error' ? work.error || '그림을 만들지 못했어.' : author.generating}>
+              {work.status === 'error' ? (
+                <PillRow>
+                  <PillButton label="다시 만들기" glyph="glyph-refresh.svg" onPress={generate} />
+                  <PillButton label="이야기 고치기" glyph="glyph-pencil.svg" tone="orange" onPress={() => { stop(); setPhase('talk'); }} />
+                </PillRow>
+              ) : (
+                <StepPills steps={[
+                  { label: '이야기 정리', done: ready },
+                  { label: '그림 그리기', done: ready && !drawingLeft },
+                  { label: '목소리 넣기', done: false },
+                ]} />
+              )}
+            </FigureBlock>
+          </AuthorShell>
+        );
+      }
+      // 25 새 장면이 생겼어.
+      case 'scenes': {
+        const highlight = groups.findIndex((_, index) => !viewed.includes(index));
+        const pick = highlight < 0 ? 0 : highlight;
+        return (
+          <AuthorShell label={author.scenesTitle} background={authorColor.pink100} title={author.scenesTitle} subtitle={author.scenesText} {...shell}
+            footer={(
+              <View style={{ alignItems: 'center', gap: k(24) }}>
+                {groups.length ? <KidCtaButton label="새 장면 보러 가기" onPress={() => openGroup(pick)} /> : null}
+                {highlight < 0 && groups.length ? <PillButton label={savedView ? exit.label : '다 봤어!'} glyph="glyph-check.svg" tone="orange" onPress={() => { stop(); if (savedView) goLibrary(); else setPhase('done'); }} /> : null}
+              </View>
+            )}>
+            <CardRow top={326}>
+              {groups.length ? groups.map((group, index) => {
+                const first = group.pages.find((page) => page.imageUrl || page.drawing) ?? group.pages[0];
+                return (
+                  <PinkCard key={group.scene} kind="thumb" selected={index === pick}
+                    title={group.scene === 1 ? author.sceneOneTitle : savedView ? author.sceneTwoTitle : theme}
+                    text={first?.text ?? ''}
+                    media={<CardThumb uri={first?.imageUrl ?? (first?.drawing ? sceneImage : null)} drawing={first?.drawing} />}
+                    onPress={() => openGroup(index)} />
+                );
+              }) : <Text style={aText(k, 30, '700')}>{work.work?.body || '아직 장면이 없어.'}</Text>}
+            </CardRow>
+          </AuthorShell>
+        );
+      }
+      // 26 새로운 장면 보기 (27 고치기는 talk에서 그린다).
+      case 'view': {
+        const page = groups[view.group]?.pages[view.page];
+        const canFix = !savedView && page?.turn !== null && page?.turn !== undefined;
+        return (
+          <AuthorShell label="새로운 장면" background={kidColor.white} chip="새로운 장면" {...shell}>
+            <SceneView
+              picture={page?.imageUrl ? { uri: page.imageUrl } : page?.drawing ? { uri: sceneImage, drawing: true } : {}}
+              caption={page?.text ?? ''}
+              reading={work.reading}
+              onRead={() => void work.read(page?.text ?? '')}
+              actions={(
+                <>
+                  <PillButton label="마음에 들어!" glyph="glyph-check.svg" width={292} onPress={nextPage} />
+                  {canFix ? <PillButton label="고칠래" glyph="glyph-mic.svg" tone="orange" width={292} onPress={() => editTurn(page.turn as number, true)} /> : null}
+                </>
+              )}
+            />
+          </AuthorShell>
+        );
+      }
+      // 28 나만의 동화 완성.
+      case 'done': {
+        const status = save.status === 'saved' ? author.doneSaved : save.status === 'saving' ? author.doneSaving
+          : save.status === 'error' ? '아직 저장하지 못했어. 다시 시도하거나 결과를 내려받아 줘.' : author.doneReady;
+        return (
+          <AuthorShell label={author.doneTitle} background={authorColor.pink100} title={author.doneTitle} {...shell}
+            footer={(
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: k(24) }}>
+                <PillButton label="결과 내려받기" glyph="glyph-download.svg" tone="orange" onPress={exportWork} />
+                <KidCtaButton label="자격증 받기" onPress={() => { stop(); setPhase('credential'); }} />
+              </View>
+            )}>
+            <FigureBlock top={200} captionTop={805} figure={<BuddyFigure art="qdori-celebrate.png" size={640} shadowCenterY={515} />} caption={status} />
+          </AuthorShell>
+        );
+      }
+      // 29 동화 작가 자격증.
+      case 'credential': {
+        const credential = work.work?.credential?.rendered ?? authorCredential(owner, work.work?.title ?? '');
+        return (
+          <AuthorShell label={credential.screenTitle} background={authorColor.yellow50} backdrop={<PatternBackdrop name={authorArt.sunburst} size={4968.56} />} title={credential.screenTitle} {...shell}
+            footer={<KidCtaButton label={exit.label} disabled={save.status === 'saving'} onPress={goLibrary} />}>
+            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: k(240), alignItems: 'center' }}>
+              <View style={{ width: k(900), maxWidth: '100%' }}><CredentialCard content={credential} /></View>
+            </View>
+            <Image source={{ uri: authorAsset('qdori-author.png') }} style={{ position: 'absolute', left: k(271), top: k(541), width: k(380), height: k(380) }} resizeMode="contain" />
+          </AuthorShell>
+        );
+      }
+    }
+  })();
+
+  return (
+    <View style={{ flex: 1 }}>
+      {screen}
+      <ActivitySaveError result={save} />
+      {work.error && phase !== 'drawing' ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: k(170), alignItems: 'center' }}>
+          <KidTag label={work.error} />
+        </View>
+      ) : null}
+      {pauseLayer}
+    </View>
+  );
+}
+
+/** 서버 템플릿(BE 110 AUTHOR LICENSE)이 없을 때 쓰는 동화작가 자격증 기본 문구. */
+function authorCredential(owner: string, workTitle: string): CredentialContent {
+  return {
+    screenTitle: '동화 작가 자격증이 나왔어!', cardTitle: '동화 작가 자격증', brand: 'Q-STORY STORY LAB', theme: 'license',
+    icon: 'credential/icon-book', stamp: '합격', photo: 'none',
+    fields: [{ label: '이름', value: owner }, { label: '내 작품', value: workTitle }, { label: '발급', value: '큐스토리 동화연구소' }],
+    guide: '', cta: '자격증 받기',
+  };
+}
+
+/** 저장된 작품을 다시 열 때 그림책 쪽을 되살린다. 컷 그림책(pages)이 있으면 그것을, 없으면 생각 노트를 쓴다. */
+function bookPagesOf(payload: Record<string, unknown>): BookPage[] {
+  if (Array.isArray(payload.pages)) {
+    const pages = payload.pages.flatMap((page) => {
+      if (!page || typeof page !== 'object') return [];
+      const { text, imageUrl } = page as { text?: unknown; imageUrl?: unknown };
+      return typeof text === 'string' && text.trim() ? [{ text, ...(typeof imageUrl === 'string' && imageUrl ? { imageUrl } : {}) }] : [];
+    });
+    if (pages.length) return pages;
+  }
+  if (!Array.isArray(payload.notes)) return [];
+  return payload.notes.flatMap((note) => {
+    if (!note || typeof note !== 'object') return [];
+    const { child, imageUrl } = note as { child?: unknown; imageUrl?: unknown };
+    return typeof child === 'string' ? [{ text: child, ...(typeof imageUrl === 'string' && imageUrl ? { imageUrl } : {}) }] : [];
+  });
+}

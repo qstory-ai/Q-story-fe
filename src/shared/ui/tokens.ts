@@ -51,6 +51,9 @@ export const palette = {
 
 const p = palette;
 
+/** 모든 모달·메뉴·일시정지 덮개가 공유하는 배경 딤(독서 화면 시안 Neutral 900, 25%). */
+export const overlay = { backdrop: alpha(p.neutral[900], 0.25) } as const;
+
 // ── Semantic: 색 ────────────────────────────────────────────────────────────────────────────────
 type InteractiveSet = { default: string; hover: string; pressed: string };
 const states = (d: string, hover: string, pressed: string): InteractiveSet => ({ default: d, hover, pressed });

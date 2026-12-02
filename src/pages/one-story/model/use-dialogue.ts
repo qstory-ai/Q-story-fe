@@ -28,7 +28,7 @@ import {
 import type { PlayTurnInput } from '@/entities/play-session';
 import { STT_STREAMING_ENABLED } from '@/shared/config';
 
-import { GRETEL_COMPANION } from '../lib/companion-character';
+import { companionForStory } from '../lib/companion-character';
 import { buildDialogueScene, wrapUpFor, type WrapUpSignal } from '../lib/dialogue-context';
 import {
   NO_ATTEMPTS,
@@ -50,7 +50,7 @@ import {
   thinkingFillerClipId,
 } from '../lib/dialogue-voice';
 import { punctuateChildQuestion } from '../lib/question-punctuation';
-import type { QuestionSkipReason } from '../lib/question-skip';
+import { INVITE_AUTO_CONTINUE_MS, type QuestionSkipReason } from '../lib/question-skip';
 import {
   STT_BATCH_TIMEOUT_MS,
   STT_TIMEOUT_CHILD_COPY,
@@ -104,6 +104,8 @@ export type DialoguePhase =
   | 'error';
 
 const MAX_TEXT = 160;
+/** 아이가 먼저 큐돌이를 부르면 여는 말(2차 수정안 독서 중02). 카드 글이자 대화 기록의 첫 줄이다. */
+export const CHAT_OPEN_LINE = '뭐가 궁금해?';
 
 type Proposal =
   | { kind: 'family'; familyId: string; childMeaning: string }
@@ -168,10 +170,9 @@ export function useDialogue({
   } = runtime;
   // 회차 id·선생님 세션·수업은 대화 원장 귀속(conversationAttribution)과 같은 값이다.
   const { sessionId: conversationId, tutorStudentId, lessonId } = conversationAttribution;
-  const character = GRETEL_COMPANION;
-  // 자동 전송 안내에 쓰는 이름 - 이야기 데이터의 화자 이름을 우선 쓰고, 없으면 '친구'.
-  const characterName =
-    storyPackage.manifest.speakers.find((speaker) => speaker.id === character.speakerId)?.displayName ?? '친구';
+  const character = companionForStory(storyPackage.manifest.storyId);
+  // 자동 전송 안내에 쓰는 이름 - 화면 이름은 큐돌이로 통일한다(lib/companion-character).
+  const characterName = character.displayName;
   const recorder = useAudioRecorderAdapter();
 
   const [open, setOpen] = useState(false);
@@ -412,7 +413,7 @@ export function useDialogue({
     resetSessionRefs('SPONTANEOUS');
     setMode('CHAT');
     setAnchorId(null);
-    const greeting = '응, 나 여기 있어. 무슨 이야기 하고 싶어?';
+    const greeting = CHAT_OPEN_LINE;
     setTurns([{ id: 'greeting', role: 'CHARACTER', text: greeting, fixed: true }]);
     setOpen(true);
     await runtime.pauseForDialogue();
@@ -420,9 +421,9 @@ export function useDialogue({
     logTurn({ role: 'CHARACTER', text: greeting, fixed: true, characterSpeakerId: character.speakerId, anchorId: null, entryMode: 'SPONTANEOUS' });
   }, [character.speakerId, logStep, logTurn, open, preloadFillers, resetSessionRefs, runtime]);
 
-  // 질문 초대 대사가 끝나면(awaiting-question) 초대 카드(QuestionInvitePanel)가 [궁금한 거 물어보기]
-  // [이야기 계속 듣기]를 띄워 아이가 고를 때까지 기다린다 - 패널을 저절로 열지 않는다(PM: 너무 빨리 사라짐).
-  // 물어보기를 누르면 openInvite가 같은 패널을 질문 초대 모드로 연다(초대 대사가 그레텔의 첫 말풍선).
+  // 질문 초대 대사가 끝나면(awaiting-question) QuestionInviteSpace가 마이크와 [이어보기]를 띄운다.
+  // 아이가 고를 때까지 기다리며 대화 패널을 저절로 열지 않는다.
+  // 마이크를 누르면 openInvite가 대화 패널을 질문 초대 모드로 연다(초대 대사가 첫 말풍선).
   // 이야기가 질문 초대를 벗어나면(행동 확인, 처음부터 다시 등) 초대 패널은 렌더 중에 닫는다.
   const invitedAnchorId = runtimeState.status === 'awaiting-question' ? runtimeState.anchorId : null;
   const [seenInviteAnchorId, setSeenInviteAnchorId] = useState<string | null>(null);
@@ -971,7 +972,7 @@ export function useDialogue({
             ? RATE_LIMITED_CHILD_COPY
             : error instanceof CompanionChatError
               ? error.message
-              : '지금은 그레텔이 대답을 준비하지 못했어.',
+              : '지금은 대답을 준비하지 못했어.',
         );
         setPhase('error');
         const errorCode = error instanceof CompanionChatError ? (error.code ?? 'FAILED') : 'FAILED';
@@ -1037,7 +1038,7 @@ export function useDialogue({
     }
     if (!sceneId || (!recording?.uploadBlob && (!live || live.failed))) {
       live?.abort();
-      setErrorMessage('잘 안 들렸어. 다시 말해 줄래?');
+      setErrorMessage(STT_TIMEOUT_CHILD_COPY);
       setPhase('error');
       logTurn({ role: 'SYSTEM', event: 'STT_FAILED', errorCode: 'NO_RECORDING' });
       reportSttFailure('NO_RECORDING', Date.now() - stoppedAt);
@@ -1097,10 +1098,10 @@ export function useDialogue({
       logStep('TRANSCRIBED', { stt_mode: streamed ? 'STREAM' : 'BATCH', stt_ms: Date.now() - stoppedAt, stream_tried: Boolean(live) });
       inputModeRef.current = 'VOICE';
       lastSpeechMsRef.current = recording?.durationMillis ?? null;
-      confirmSentRef.current = false;
+      // 받아 적은 말을 확인 없이 바로 보낸다. 고쳐 쓰고 싶으면 다음 차례에 오른쪽 위 [글로 쓰기]를 쓴다.
+      confirmSentRef.current = true;
       sttDraftRef.current = transcript.slice(0, MAX_TEXT);
-      setDraft(transcript.slice(0, MAX_TEXT));
-      setPhase('confirm');
+      void send(transcript, 'VOICE');
     } catch (error) {
       if (controller.signal.aborted || seq !== requestSeqRef.current) return;
       const errorCode = error instanceof CompanionChatError ? (error.code ?? 'FAILED') : 'FAILED';
@@ -1126,7 +1127,7 @@ export function useDialogue({
     }
   }, [
     cancelPending, conversationAttribution.childId, conversationId, lessonId, logStep, logTurn, recorder, reportSttFailure,
-    sceneId, storyPackage.storyId, tutorStudentId,
+    sceneId, send, storyPackage.storyId, tutorStudentId,
   ]);
 
   /** 말하기 - 그레텔이 말하는 중이면 끊고 바로 듣는다. 말이 끝나면(조용해지면) 저절로 멈춘다. */
@@ -1192,9 +1193,15 @@ export function useDialogue({
     storyPackage.storyId, tutorStudentId,
   ]);
 
+  // 듣는 중에 큰 마이크를 다시 누르면 여기로 온다(그만하기 버튼은 없다). 녹음 중이면 받아 적기로 넘기고,
+  // 화면은 듣는 중인데 녹음기가 이미 꺼져 있으면 아이 차례로 돌려 마이크가 눌러도 반응 없는 채로 남지 않게 한다.
   const stopTalking = useCallback(() => {
-    if (recorder.isRecording) void transcribe();
-  }, [recorder.isRecording, transcribe]);
+    if (recorder.isRecording) {
+      void transcribe();
+      return;
+    }
+    if (phase === 'recording') setPhase('ready');
+  }, [phase, recorder.isRecording, transcribe]);
 
   /**
    * 마이크를 켰는데 끝내 말이 없었다(Q-34 무응답) - 녹음은 보내지 않고 버린다. 질문 초대에서 아직 한 마디도
@@ -1211,7 +1218,7 @@ export function useDialogue({
     setPhase('ready');
   }, [cancelPending, close, mode, recorder]);
 
-  // 말한 뒤 조용해지면 저절로 끝내고, 15초 말이 없으면 다시 묻고, 그 뒤 15초도 없으면 포기한다(30초 상한 포함).
+  // 말한 뒤 조용해지면 저절로 끝내고, 7초 말이 없으면 다시 묻고, 그 뒤 7초도 없으면 포기한다(30초 상한 포함).
   // 패널이 닫히거나(초대가 끝남·닫기) 메뉴에 가려지면 듣기를 멈춘다: 단계는 렌더 중에 맞추고,
   // 녹음 끄기와 늦게 올 결과 버리기는 effect에서 한다. 자동 종료·무응답 타이머는 enabled가 꺼지며 정리된다.
   const listeningBlocked = !open || paused;
@@ -1256,8 +1263,11 @@ export function useDialogue({
     if (!lessonId) setTimeout(() => void startTalking(), 0);
   }, [activeQuestionPrompt, invitedAnchorId, lessonId, open, preloadFillers, resetSessionRefs, sceneId, startTalking, trackStoryEvent]);
 
-  /** 초대 카드의 [이야기 계속 듣기] - 패널을 열지 않고 질문을 건너뛴다(대화 기록엔 INVITE_SKIPPED). */
-  const skipInvite = useCallback(async () => {
+  /**
+   * 초대 카드의 [이어보기], 또는 아무것도 누르지 않아 시간이 다 됐을 때(invite_timeout) - 패널을 열지 않고
+   * 질문을 건너뛴다(대화 기록엔 INVITE_SKIPPED).
+   */
+  const skipInvite = useCallback(async (reason?: QuestionSkipReason) => {
     if (!invitedAnchorId) return;
     if (sceneId) {
       recordTurn({
@@ -1269,8 +1279,22 @@ export function useDialogue({
         event: 'INVITE_SKIPPED',
       });
     }
-    await runtime.continueFromInvite(invitedAnchorId);
+    await runtime.continueFromInvite(invitedAnchorId, reason);
   }, [invitedAnchorId, recordTurn, runtime, sceneId, visualAssetId]);
+
+  // 질문 초대 대사가 끝났는데(awaiting-question) 아이가 마이크도 [이어보기]도 누르지 않으면 기다리다가 다음 장면으로 넘어간다.
+  // 메뉴에 가려졌거나(paused) 마이크 권한 창이 떠 있으면 세지 않고, 다시 보이면 처음부터 센다.
+  // 대화 패널을 열면(open) 초대 대화가 이어 받으므로 멈춘다.
+  const skipInviteRef = useRef(skipInvite);
+  useEffect(() => {
+    skipInviteRef.current = skipInvite;
+  }, [skipInvite]);
+  const inviteWaiting = Boolean(invitedAnchorId) && !open && !paused && !recorder.permissionRequestPending;
+  useEffect(() => {
+    if (!inviteWaiting) return;
+    const timer = setTimeout(() => void skipInviteRef.current('invite_timeout'), INVITE_AUTO_CONTINUE_MS);
+    return () => clearTimeout(timer);
+  }, [inviteWaiting, invitedAnchorId]);
 
   const confirmTranscript = useCallback(() => {
     if (confirmSentRef.current) return;

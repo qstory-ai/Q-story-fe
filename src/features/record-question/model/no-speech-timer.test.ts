@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createNoSpeechTimer, type NoSpeechClock } from './no-speech-timer';
+import { NO_SPEECH_WAIT_MS, createNoSpeechTimer, type NoSpeechClock } from './no-speech-timer';
 
 function fakeClock() {
   let now = 0;
@@ -98,5 +98,19 @@ test('start를 두 번 불러도 타이머는 하나만 돈다', () => {
   advance(10_000);
   timer.start();
   advance(30_000);
+  assert.deepEqual(calls, ['reprompt', 'give-up']);
+});
+
+test('기본값이면 말이 없을 때 7초에 다시 묻고 14초에 듣기를 끝낸다', () => {
+  const { clock, advance } = fakeClock();
+  const calls: string[] = [];
+  const timer = createNoSpeechTimer({ onReprompt: () => calls.push('reprompt'), onGiveUp: () => calls.push('give-up') }, {}, clock);
+  assert.equal(NO_SPEECH_WAIT_MS, 7_000);
+  timer.start();
+  advance(6_999);
+  assert.deepEqual(calls, []);
+  advance(1);
+  assert.deepEqual(calls, ['reprompt']);
+  advance(7_000);
   assert.deepEqual(calls, ['reprompt', 'give-up']);
 });

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 
 import { openExternalUrl, playResponseAudio, primeResponseAudio } from '@/shared/lib';
 
 import {
   createInitialRuntimeState,
+  jumpToClip as jumpToClipTransition,
   jumpToScene as jumpToSceneTransition,
   transitionStoryRuntime,
   type QuestionAnchorId,
@@ -27,6 +28,7 @@ import { narrationUtteranceSlug, type StoryRuntimePackage } from '@/entities/sto
 import { useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { recordStoryCompletion } from '@/entities/story-completion';
+import { readingProgressReport, readingProgressSyncChildId, useReadingProgressSync } from '@/entities/reading-progress';
 import {
   TurnRecorder,
   appendPlaySessionTurns,
@@ -42,13 +44,23 @@ import {
   preloadFixedNarration,
   getQuestionNarration,
   preloadQuestionNarration,
+  loadNarrationSpeed,
+  narrationSpeedRate,
+  nextNarrationSpeed,
+  saveNarrationSpeed,
 } from '@/features/narrate-story';
 import { primeRecorderAudio, useAudioRecorderAdapter } from '@/features/record-question';
+import { storyChaptersPath, type ChapterNavigation } from '@/features/story-library';
 
 import {
   FIXED_AUDIO_FAILURE_RECOVERY_MS,
   QUESTION_AUDIO_HEAD_START_MS,
 } from '../lib/constants';
+import {
+  buildStoryTimeline,
+  splitQuestionOutcomesAtClip,
+  type TimelineClip,
+} from '../lib/story-timeline';
 import {
   COMPLETION_SAVE_RETRY_DELAYS_MS,
   saveWithRetry,
@@ -62,6 +74,7 @@ import {
   splitQuestionOutcomesAtScene,
 } from '../lib/runtime-view';
 import { resolveExit } from '../lib/exit-destination';
+import { entryAction, showsParentReportInPlayer, wantsReportOnEntry } from '../lib/report-placement';
 import { readingContextFor } from '../lib/reading-context';
 import { SCENE_END_PAUSE_MS, dialogueResumePlan, isSceneEndClip } from '../lib/scene-end-pause';
 import { inviteNeedsLiveNarration } from '../lib/question-invite-audio';
@@ -94,6 +107,11 @@ export function useOneStoryRuntime(
    * 이어 읽기를 묻지 않고 남기지도 않는다. 이름은 미리 채우고, 나가면 "다음 친구" 화면(exitPath)으로 간다.
    */
   kiosk?: { childName: string; exitPath: string },
+  /**
+   * 책 상세의 챕터 보기에서 고른 장(장면 id). 이야기가 시작되면(처음부터든 이어서든) 한 번만 그 장의
+   * 처음으로 옮긴다. 이미 그 장을 읽던 중이면 읽던 자리를 그대로 둔다.
+   */
+  startSceneId?: string,
 ) {
   const entrySource = utContext?.entrySource ?? (lessonId ? 'lesson' : 'detail');
   const playSetting: PlaySetting = utContext?.playSetting ?? (lessonId ? 'WHOLE_CLASS' : 'HOME');
@@ -109,6 +127,7 @@ export function useOneStoryRuntime(
   const storyManifest = storyPackage.manifest;
   const storyPresentation = storyPackage.presentation;
   const TOTAL_SCENES = storyPresentation.scenes.length;
+  const storyTimeline = useMemo(() => buildStoryTimeline(storyManifest), [storyManifest]);
   const trackStoryEvent = useCallback(
     (eventName: BetaEventName, metadata: Record<string, string | number | boolean> = {}) => {
       // 재생 실패는 퍼널 이벤트와 별개로 운영 알림(Grafana client-error-spike)에도 보낸다.
@@ -134,11 +153,11 @@ export function useOneStoryRuntime(
   );
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { width, height } = useWindowDimensions();
   const isWide = width >= 900;
   const isShort = height < 720;
-  // 휴대폰 세로 폭 - 상단 바를 한 줄 압축 레이아웃(로고+회차 캡션 / 아이콘 버튼 / 진행 pill)으로
-  // 바꾸고, 재생 컨트롤은 상단이 아니라 엄지가 닿는 하단 도크(PlaybackDock)로 옮기는 기준.
+  // 휴대폰 세로 폭 - 시작/리포트의 상단 바와 읽기 카드 여백을 압축하는 기준.
   // isWide(900)와 사이의 태블릿 폭은 기존 데스크톱형 배치를 그대로 쓴다.
   const isNarrow = width < 600;
   // 휴대폰 가로처럼 아주 낮은 화면(390px 안팎) - 카드가 그림을 다 덮고 버튼이 잘렸다(10/24). 카드를 줄여 버튼까지 한 화면에.
@@ -251,13 +270,22 @@ export function useOneStoryRuntime(
     readFromSceneRef.current = null;
     readThroughSceneRef.current = null;
   }, [getTurnRecorder]);
+  // 낭독 속도(토끼·거북이) - 플레이어 햄버거 메뉴에서 바꾼다. 이 기기에만 남는다.
+  const [narrationSpeed, setNarrationSpeed] = useState(loadNarrationSpeed);
+  const toggleNarrationSpeed = useCallback(() => {
+    setNarrationSpeed((key) => {
+      const next = nextNarrationSpeed(key);
+      saveNarrationSpeed(next);
+      return next;
+    });
+  }, []);
   const {
     speak: speakNarration,
     stop: stopNarration,
     pause: pauseNarration,
     resume: resumeNarration,
     state: narrationState,
-  } = useStoryNarration(storyPackage.audioAssets, storyManifest.storyId);
+  } = useStoryNarration(storyPackage.audioAssets, storyManifest.storyId, narrationSpeedRate(narrationSpeed));
   const initialState = useMemo(
     () => createInitialRuntimeState(storyManifest),
     [storyManifest],
@@ -291,7 +319,6 @@ export function useOneStoryRuntime(
     progress: number | null;
   } | null>(null);
   const [captionVisible, setCaptionVisible] = useState(true);
-  const [questionInviteSpeaking, setQuestionInviteSpeaking] = useState(false);
   const [narrationAttempt, setNarrationAttempt] = useState(0);
   // 장면 끝 쉼 - 장면의 마지막 대사가 끝난 뒤 다음 장면으로 넘어가기 전 잠깐 멈춘다(아이가 물어볼 틈).
   // auto=false면 아이가 무언가를 눌러 자동 넘김을 멈춘 상태 - "이어 듣기"·"다음 장면"으로 넘어간다.
@@ -332,9 +359,13 @@ export function useOneStoryRuntime(
     return () => window.removeEventListener('online', runCompletionSave);
   }, [completionSaveStatus, runCompletionSave]);
   const [resumeCandidate, setResumeCandidate] =
-    useState<LocalStoryProgress | null>(() =>
-      kiosk ? null : resumableProgressFor(loadLocalStoryProgress(), storyPackage.storyId, selectedChild?.id),
-    );
+    useState<LocalStoryProgress | null>(() => {
+      const saved = loadLocalStoryProgress();
+      const chapterSessionId = (location.state as { chapterReturnSessionId?: string } | null)?.chapterReturnSessionId;
+      // 같은 아이가 챕터를 고르고 돌아온 체험은 이어 간다. 다음 아이의 새 체험은 여전히 처음부터 시작한다.
+      if (chapterSessionId && saved?.sessionId === chapterSessionId && saved.storyId === storyPackage.storyId) return saved;
+      return kiosk ? null : resumableProgressFor(saved, storyPackage.storyId, selectedChild?.id);
+    });
   const [homeMenuVisible, setHomeMenuVisible] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
   const parentReport = useMemo(
@@ -426,6 +457,22 @@ export function useOneStoryRuntime(
     }
   }, [authState.status, persistCurrentProgress, runtimeState]);
 
+  // 보호자가 고른 아이로 집에서 읽는 회차는 서버에도 진행을 남긴다. 다른 기기의 서재와 챕터 보기가 이걸 본다.
+  // 반 수업 · 체험 모드 · 선생님 세션 · /demo는 뺀다. 장면이나 완독 여부가 바뀔 때만 보내고 실패는 넘긴다.
+  useReadingProgressSync({
+    token: turnToken,
+    childId: readingProgressSyncChildId({
+      role: authState.status === 'authenticated' ? authState.user.role : null,
+      childId: conversationAttribution.childId,
+      lessonId,
+      tutorStudentId,
+      kiosk: Boolean(kiosk),
+      demo: entrySource === 'demo',
+    }),
+    storyId: storyManifest.storyId,
+    report: readingProgressReport(runtimeState),
+  });
+
   useEffect(() => {
     if (runtimeState.status !== 'playing-fixed') return;
     if (trackedScenesRef.current.has(runtimeState.sceneId)) return;
@@ -510,6 +557,7 @@ export function useOneStoryRuntime(
     isQuestionInvitePlayback,
     isBranchPlaybackState,
     isPlaybackDockState,
+    isBeforeQuestionInvite,
     spokenText,
     captionSpeaker,
     displayedSubtitle,
@@ -564,9 +612,6 @@ export function useOneStoryRuntime(
     let cancelled = false;
     let recoveryTimer: ReturnType<typeof setTimeout> | null = null;
     const playCurrentClip = async () => {
-      if (questionInviteAnchor) {
-        setQuestionInviteSpeaking(true);
-      }
       // 질문 초대는 미리 녹음한 음성이 있으면 그걸 튼다(question-invite-audio.ts) - 없을 때만 실시간으로 만든다.
       if (questionInviteAnchor && inviteNeedsLiveNarration(storyPackage, questionInviteAnchor)) {
         const remoteAudio = await audioReadyWithin(
@@ -601,7 +646,6 @@ export function useOneStoryRuntime(
     playCurrentClip()
       .then(() => {
         if (!cancelled && runtimeRef.current.status === 'playing-fixed') {
-          setQuestionInviteSpeaking(false);
           // 장면의 마지막 대사 - 바로 다음 장면으로 가지 않고 잠깐 쉰다(activeNarrationIdRef는 그대로 둬
           // 같은 대사를 다시 틀지 않는다). 쉼이 끝나면 advanceFromSceneEnd가 AUDIO_ENDED를 보낸다.
           if (isSceneEndClip(storyManifest, runtimeRef.current, currentClip.id)) {
@@ -620,7 +664,6 @@ export function useOneStoryRuntime(
           return;
         }
         activeNarrationIdRef.current = null;
-        setQuestionInviteSpeaking(false);
         void trackStoryEvent('playback_issue', {
           issue_type: 'fixed_audio_failed',
           scene_id: runtimeState.sceneId,
@@ -651,7 +694,6 @@ export function useOneStoryRuntime(
         clearTimeout(recoveryTimer);
       }
       controller.abort();
-      setQuestionInviteSpeaking(false);
     };
   }, [
     commitEvent,
@@ -1140,7 +1182,7 @@ export function useOneStoryRuntime(
 
   /** 재생 조작 한 번(Q-40 UT) - 어느 장면·문장에서 멈추고 다시 듣고 건너뛰는지 본다. */
   const trackPlaybackControl = useCallback(
-    (action: 'pause' | 'resume' | 'replay' | 'skip_scene' | 'chapter_jump' | 'home_menu' | 'exit') => {
+    (action: 'pause' | 'resume' | 'replay' | 'skip_scene' | 'chapter_jump' | 'seek' | 'home_menu' | 'exit') => {
       const state = runtimeRef.current;
       void trackStoryEvent('playback_control', {
         action,
@@ -1508,7 +1550,32 @@ export function useOneStoryRuntime(
     [clearPlaybackView, clearSessionTracking, stopNarration, storyManifest, trackPlaybackControl],
   );
 
-  const resumeStory = useCallback(async () => {
+  /**
+   * 상단 진행 막대를 끌어 놓았을 때 - 그 자리의 대사 처음부터 읽는다. jumpToScene과 같은 정리를 하되
+   * 질문 기록은 대사 단위로 나눈다(옮겨 간 자리보다 앞에서 열린 질문의 기록만 남긴다).
+   */
+  const seekToClip = useCallback(
+    async (target: TimelineClip) => {
+      trackPlaybackControl('seek');
+      await stopNarration();
+      const transition = jumpToClipTransition(storyManifest, target);
+      if (!transition.ok) {
+        setParentMessage(runtimeTransitionFailureCopy(transition.failure.code));
+        return;
+      }
+      runtimeRef.current = transition.state;
+      setRuntimeState(transition.state);
+      clearPlaybackView();
+      setQuestionOutcomes(
+        (current) => splitQuestionOutcomesAtClip(current, storyManifest, storyTimeline, target).kept,
+      );
+      clearSessionTracking();
+    },
+    [clearPlaybackView, clearSessionTracking, stopNarration, storyManifest, storyTimeline, trackPlaybackControl],
+  );
+
+  // openReport: 체험 뒤 독서 후 활동에서 돌아온 경우(report=1). 다 읽은 기록을 되살려 리포트를 바로 연다.
+  const restoreResumeCandidate = useCallback(async (openReport: boolean) => {
     if (!resumeCandidate) {
       return;
     }
@@ -1526,7 +1593,8 @@ export function useOneStoryRuntime(
         ? resumeCandidate.elapsedSeconds
         : null,
     );
-    setParentReportVisible(false);
+    const reopenReport = openReport && resumeCandidate.state.status === 'complete';
+    setParentReportVisible(reopenReport);
     setResumeCandidate(null);
     activeNarrationIdRef.current = null;
     // Q-39: 저장해 둔 회차를 이어 간다 - 대화 기록·완주 리포트가 한 회차로 남는다(옛 진행 기록은 새 회차).
@@ -1537,6 +1605,11 @@ export function useOneStoryRuntime(
     setLiveTurns([]);
     readFromSceneRef.current = resumeCandidate.readFromSceneId ?? null;
     readThroughSceneRef.current = resumeCandidate.readThroughSceneId ?? null;
+    // 리포트만 다시 여는 것은 새로 읽기 시작한 것이 아니다.
+    if (reopenReport) {
+      void trackStoryEvent('parent_report_opened');
+      return;
+    }
     void trackStoryEvent('story_started', {
       resume: true,
       entry_source: 'resume',
@@ -1544,6 +1617,8 @@ export function useOneStoryRuntime(
       play_session_id: resumeCandidate.sessionId ?? sessionIdRef.current,
     });
   }, [getTurnRecorder, playSetting, prepareMicrophoneForAutoListen, resumeCandidate, stopNarration, trackStoryEvent]);
+  const resumeStory = useCallback(() => restoreResumeCandidate(false), [restoreResumeCandidate]);
+  const openReportOnEntry = wantsReportOnEntry(location.search);
 
   // 홈에서 곧장 들어온 재생은 시작 화면·이어 듣기 질문을 건너뛴다(Q-36). 마운트 때 한 번만.
   const entryHandledRef = useRef(false);
@@ -1552,14 +1627,32 @@ export function useOneStoryRuntime(
     // 다음 틱에 실행한다 - effect 안에서 곧장 상태를 바꾸지 않고, 개발 모드의 effect 두 번 실행에도 한 번만 돈다.
     const timer = setTimeout(() => {
       entryHandledRef.current = true;
-      if (entry === 'resume' && resumeCandidate) {
-        void resumeStory();
-      } else if (entry === 'start' && !resumeCandidate) {
+      // 장을 골라 들어왔으면 이어 들을지 묻지 않는다. 읽던 회차를 이어 받은 뒤 아래 effect가 고른 장으로 옮긴다.
+      const action = entryAction({
+        entry,
+        startSceneId,
+        candidate: !resumeCandidate ? 'none' : resumeCandidate.state.status === 'complete' ? 'complete' : 'in-progress',
+        openReport: openReportOnEntry,
+      });
+      if (action === 'resume' || action === 'resume-report') {
+        void restoreResumeCandidate(action === 'resume-report');
+      } else if (action === 'start') {
         startStory();
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [entry, resumeCandidate, resumeStory, startStory]);
+  }, [entry, openReportOnEntry, resumeCandidate, restoreResumeCandidate, startSceneId, startStory]);
+
+  // 고른 장으로 옮기기 - 이야기가 idle을 벗어난 첫 순간에 한 번만.
+  const pendingStartSceneRef = useRef<string | null>(startSceneId ?? null);
+  useEffect(() => {
+    const target = pendingStartSceneRef.current;
+    if (!target || runtimeState.status === 'idle') return;
+    pendingStartSceneRef.current = null;
+    if ('sceneId' in runtimeState && String(runtimeState.sceneId) === target) return;
+    if (!storyManifest.scenes.some((scene) => String(scene.id) === target)) return;
+    void jumpToScene(target as SceneId);
+  }, [jumpToScene, runtimeState, storyManifest.scenes]);
 
   const dismissResumeAndRestart = useCallback(() => {
     clearLocalStoryProgress();
@@ -1605,6 +1698,26 @@ export function useOneStoryRuntime(
       .then(() => recordStoryCompletion(token, input))
       .catch(() => {});
   }, [authState, completionInput, elapsedStorySeconds, getTurnRecorder]);
+
+  const openStoryChapters = useCallback(async () => {
+    persistCurrentProgress();
+    const current = runtimeRef.current;
+    const chapterNavigation: ChapterNavigation = {
+      storyId: storyPackage.storyId,
+      position: current.status === 'complete' ? 'complete' : 'sceneId' in current ? String(current.sceneId) : null,
+      sessionId,
+      playerPath: location.pathname + location.search,
+      playerState: location.state,
+      discardedQuestionsByScene: Object.fromEntries(storyManifest.scenes.map((candidate) => [
+        candidate.id,
+        // 같은 장으로 돌아오면 읽던 대사를 이어 가므로 질문을 지우지 않는다.
+        'sceneId' in current && current.sceneId === candidate.id ? 0 :
+          splitQuestionOutcomesAtScene(questionOutcomes, storyManifest, candidate.id).discarded.length,
+      ])),
+    };
+    await stopNarration();
+    navigate(storyChaptersPath(storyPackage.storyId, location.search), { state: { chapterNavigation } });
+  }, [location, navigate, persistCurrentProgress, questionOutcomes, sessionId, stopNarration, storyManifest, storyPackage.storyId]);
 
   // Q-34: 나가기는 한 길 - 도중이면 진행을 저장하고(돌아오면 이어 듣기), 완주 후 로그인 상태면
   // 기록을 정리한 뒤 홈(homePathForAuth)으로 간다. 비로그인 체험은 어디서 나가든 메인 홈페이지(qstory.ai.kr)로 간다.
@@ -1664,10 +1777,17 @@ export function useOneStoryRuntime(
     await restartStory();
   }, [restartStory]);
 
+  // 로그인한 보호자 계정은 플레이어에서 리포트를 열지 않는다(lib/report-placement).
+  const parentReportInPlayer = showsParentReportInPlayer({
+    authState,
+    isClassLesson: Boolean(lessonId),
+    isKiosk: Boolean(kiosk),
+  });
   const openParentReport = useCallback(() => {
+    if (!parentReportInPlayer) return;
     setParentReportVisible(true);
     void trackStoryEvent('parent_report_opened');
-  }, [trackStoryEvent]);
+  }, [parentReportInPlayer, trackStoryEvent]);
 
   const closeParentReport = useCallback(() => {
     setParentReportVisible(false);
@@ -1697,11 +1817,10 @@ export function useOneStoryRuntime(
     plan !== null && ['DIRECT_ACTION', 'SCENE_REPLACE', 'DETOUR_REJOIN'].includes(plan.route);
   const isSafetyRedirect = plan?.route === 'GENTLE_REDIRECT';
   const isParentReport =
-    runtimeState.status === 'complete' && parentReportVisible;
+    runtimeState.status === 'complete' && parentReportVisible && parentReportInPlayer;
 
   const showPlaybackControls =
     isPlaybackDockState && !isParentReport && Boolean(currentClip || isBranchPlaybackState);
-  const showPlaybackDock = isNarrow && showPlaybackControls;
 
   const readingContext = readingContextFor({
     lessonId,
@@ -1710,6 +1829,8 @@ export function useOneStoryRuntime(
   });
 
   return {
+    narrationSpeed,
+    toggleNarrationSpeed,
     // 반 수업(lessonId)으로 연 이야기 - 선생님이 반 아이들과 읽으니 "부모님과 함께" 문구를 바꾼다.
     isClassLesson: Boolean(lessonId),
     // 누가 아이와 읽는지(가정·선생님 한 명·반 수업) - 시작 화면 문구가 "부모님/선생님"을 고른다.
@@ -1725,11 +1846,11 @@ export function useOneStoryRuntime(
     isNarrow,
     isCompact,
     isPlaybackDockState,
-    // 재생 컨트롤(일시정지/다시/다음/자막)을 보일지 - TopBar(넓은 화면)와 PlaybackDock(폰)이 같은
-    // 조건을 써야 도크 자리를 비워 둔 여백(scrollContentNarrowPlayback)과 실제 도크가 어긋나지 않는다.
+    // 현재 플레이어와 상단 바가 재생 컨트롤을 표시하는 공통 조건.
     showPlaybackControls,
-    showPlaybackDock,
     isParentReport,
+    // false면 완주 화면에 리포트 버튼 대신 "리포트 탭에서 볼 수 있어요" 안내를 띄운다.
+    parentReportInPlayer,
     storyPackage,
     // runtime 및 파생 view 상태
     runtimeState,
@@ -1748,8 +1869,8 @@ export function useOneStoryRuntime(
     clearAttemptBackdrop,
     currentClip,
     isQuestionInvitePlayback,
+    isBeforeQuestionInvite,
     isBranchPlaybackState,
-    questionInviteSpeaking,
     captionVisible,
     setCaptionVisible,
     captionSpeaker,
@@ -1806,9 +1927,12 @@ export function useOneStoryRuntime(
     skipCurrentScene,
     restartStory,
     jumpToScene,
+    seekToClip,
+    storyTimeline,
     resumeStory,
     dismissResumeAndRestart,
     openHomeMenu,
+    openStoryChapters,
     continueFromHomeMenu,
     // onPress가 넘기는 이벤트 객체가 옵션으로 들어가지 않게 감싼다. 완주 화면·리포트의 "홈으로"도 같은 길이다.
     leaveStory: () => leaveStory(),

@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useSearchParams } from 'react-router-dom';
 
 import { LaunchNotificationGate } from '@/features/launch-notification-gate';
 import {
@@ -24,6 +25,7 @@ const DEMO_UT_CONTEXT = { entrySource: 'demo', playSetting: 'HOME' } as const;
 
 /** 계정 없이 여는 무료 데모 - "/demo". 기본 동화를 불러와 플레이어를 띄운다. */
 export function DemoStoryRoute() {
+  const [searchParams] = useSearchParams();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -58,7 +60,12 @@ export function DemoStoryRoute() {
             </SafeAreaView>
           }
         >
-          <OneStoryPage storyPackage={state.storyPackage} utContext={DEMO_UT_CONTEXT} />
+          <OneStoryPage
+            storyPackage={state.storyPackage}
+            utContext={DEMO_UT_CONTEXT}
+            entry={searchParams.get('resume') === '1' ? 'resume' : undefined}
+            startSceneId={searchParams.get('scene') ?? undefined}
+          />
         </Suspense>
       </LaunchNotificationGate>
     );

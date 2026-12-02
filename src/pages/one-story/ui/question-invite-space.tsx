@@ -1,46 +1,62 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { KID_BUDDY_NAME, KidChoiceButton, KidMicButton, kidAsset, kidColor, useKidScale } from '@/shared/ui';
+
+import { inviteAskKind } from '../lib/invite-ask-kind';
 import type { OneStoryRuntime } from '../model';
 import type { UseDialogue } from '../model/use-dialogue';
-import { inviteAskCopy, inviteAskKind } from '../lib/invite-ask-kind';
-import { QuestionSpace } from './question-space';
+import { BuddyOverlay, BuddyQuestionCard } from './question-space';
+
+/** 아이의 방법(생각)을 묻는 질문이면 궁금해하는 큐돌이를 쓴다(큐돌이 18, 1333:4127). 나머지는 기본 큐돌이(14~17). */
+export function inviteBuddyImage(prompt: string): string | undefined {
+  return inviteAskKind(prompt) === 'idea' ? kidAsset('pre-reading/qdori-curious.png') : undefined;
+}
 
 /**
- * 이야기 속 질문 초대(피그마 질문 896:635). 그레텔이 질문을 말하는 동안은 마이크가 흐리고,
- * 다 말하면 노란 마이크가 켜진다. 마이크를 누르면 대화(DialoguePanel)가 이어 받아 바로 듣기 시작한다.
- * [이야기 계속 듣기]는 질문을 건너뛴다.
+ * 이야기 속 질문 초대(피그마 「2차 수정안」 큐돌이 14~17, 1333:3693~3732).
+ * 큐돌이가 질문을 말하는 동안은 넓은 카드만 뜨고(15), 다 말하면 아래에 마이크와 "눌러서 대답해줘!"가 뜬다(16).
+ * 마이크를 누르면 대화(DialoguePanel)가 이어 받아 바로 듣기 시작한다(17). [이어보기]는 질문을 건너뛴다.
+ * 낭독이 끝나면 화면이 어두워지고 큐돌이가 질문을 권한다. 반짝임은 바로 앞 대사의 큐돌이 버튼이 맡고 카드 속 큐돌이는 그대로 둔다. 아무것도 누르지 않으면
+ * useDialogue가 INVITE_AUTO_CONTINUE_MS 뒤에 다음 장면으로 넘긴다.
  */
 export function QuestionInviteSpace({ runtime, dialogue }: { runtime: OneStoryRuntime; dialogue: UseDialogue }) {
+  const { k } = useKidScale();
   const { isQuestionInvitePlayback, runtimeState, activeQuestionPrompt } = runtime;
   const awaitingInvite = runtimeState.status === 'awaiting-question';
-  if (dialogue.open || !(isQuestionInvitePlayback || awaitingInvite)) return null;
-
-  const askCopy = inviteAskCopy(inviteAskKind(activeQuestionPrompt));
-  const skip = () => void dialogue.skipInvite();
+  const showing = !dialogue.open && (isQuestionInvitePlayback || awaitingInvite);
+  // 바로 앞 대사에서 큐돌이 버튼이 화면을 어둡게 덮어 두었는지(이전 렌더 값을 기억한다). 그랬으면 바탕을 다시 페이드하지 않는다.
+  const [afterBeckon, setAfterBeckon] = useState(false);
+  const nextAfterBeckon = runtime.isBeforeQuestionInvite || (showing && afterBeckon);
+  if (nextAfterBeckon !== afterBeckon) setAfterBeckon(nextAfterBeckon);
+  if (!showing) return null;
 
   return (
-    <QuestionSpace
-      characterName={dialogue.character.displayName}
-      avatarUri={dialogue.character.avatarImageUri}
-      bubbleText={activeQuestionPrompt}
-      replayAccent
-      mic={awaitingInvite ? 'idle' : 'disabled'}
-      onMicPress={dialogue.openInvite}
-      menuActions={[
-        { key: 'ask', label: askCopy.askLabel, onPress: dialogue.openInvite },
-        { key: 'continue', label: '이야기 계속 듣기', onPress: skip },
-      ]}
-    >
-      {awaitingInvite && (
-        <Pressable accessibilityRole="button" onPress={skip} hitSlop={10} style={styles.skip}>
-          <Text style={styles.skipText}>이야기 계속 듣기 ›</Text>
-        </Pressable>
-      )}
-    </QuestionSpace>
+    <BuddyOverlay label={`${KID_BUDDY_NAME}의 질문`} fadeIn dimSettled={afterBeckon}>
+      <BuddyQuestionCard
+        text={activeQuestionPrompt}
+        wide
+        buddyImageUri={inviteBuddyImage(activeQuestionPrompt)}
+        actions={
+          awaitingInvite ? (
+            <KidChoiceButton label="이어보기" icon="choice-play" tone="orange" onPress={() => void dialogue.skipInvite()} />
+          ) : undefined
+        }
+        footer={
+          awaitingInvite ? (
+            <View style={[styles.mic, { gap: k(24) }]}>
+              <KidMicButton onPress={dialogue.openInvite} label="눌러서 대답하기" />
+              <Text style={[styles.hint, { fontSize: k(26), lineHeight: k(39), letterSpacing: k(-0.52) }]}>눌러서 대답해줘!</Text>
+            </View>
+          ) : undefined
+        }
+        footerBottom={90}
+      />
+    </BuddyOverlay>
   );
 }
 
 const styles = StyleSheet.create({
-  skip: { alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 4 },
-  skipText: { color: '#6b6178', fontSize: 18, fontWeight: '700' },
+  mic: { alignItems: 'center' },
+  hint: { fontWeight: '700', color: kidColor.white, textAlign: 'center' },
 });

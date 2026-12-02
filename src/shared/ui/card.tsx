@@ -82,6 +82,7 @@ export const SELECTABLE_MARK = {
 
 const styles = StyleSheet.create({
   base: {
+    minWidth: 0,
     borderRadius: radius[16],
     width: '100%',
   },

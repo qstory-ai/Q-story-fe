@@ -29,6 +29,7 @@ const LoginPage = page(() => import('@/pages/login'), 'LoginPage');
 const ClassDetailPage = page(() => import('@/pages/class-detail'), 'ClassDetailPage');
 const ClassKioskPage = page(() => import('@/pages/class-kiosk'), 'ClassKioskPage');
 const ClassKioskDonePage = page(() => import('@/pages/class-kiosk'), 'ClassKioskDonePage');
+const ReportPrintPage = page(() => import('@/pages/report-print'), 'ReportPrintPage');
 const TutorClassGroupNewPage = page(() => import('@/pages/tutor-class-group'), 'TutorClassGroupNewPage');
 const JoinClassPage = page(() => import('@/pages/join-class'), 'JoinClassPage');
 const SignupPage = page(() => import('@/pages/signup'), 'SignupPage');
@@ -52,6 +53,11 @@ const StaffScenePage = page(() => import('@/pages/staff'), 'StaffScenePage');
 const TutorHomePage = page(() => import('@/pages/tutor-home'), 'TutorHomePage');
 const TutorStudentsPage = page(() => import('@/pages/tutor-student'), 'TutorStudentsPage');
 const StoryDetailPage = page(() => import('@/pages/story-detail'), 'StoryDetailPage');
+const PreReadingPage = page(() => import('@/pages/pre-reading'), 'PreReadingPage');
+const AfterReadingPage = page(() => import('@/pages/after-reading'), 'AfterReadingPage');
+const ActivityAuthorPage = page(() => import('@/pages/activity-author'), 'ActivityAuthorPage');
+const ActivityRobotPage = page(() => import('@/pages/activity-robot'), 'ActivityRobotPage');
+const ActivityReporterPage = page(() => import('@/pages/activity-reporter'), 'ActivityReporterPage');
 const LibraryPage = page(() => import('@/pages/library'), 'LibraryPage');
 const TutorLibraryPage = page(() => import('@/pages/tutor-library'), 'TutorLibraryPage');
 const TutorLessonsPage = page(() => import('@/pages/tutor-lessons'), 'TutorLessonsPage');
@@ -74,6 +80,7 @@ const PaymentCheckoutPage = page(() => import('@/pages/payment-checkout'), 'Paym
 const PaymentSuccessPage = page(() => import('@/pages/payment-success'), 'PaymentSuccessPage');
 const InternalUiKitPage = page(() => import('@/pages/internal-ui-kit'), 'InternalUiKitPage');
 const InternalReplayPage = page(() => import('@/pages/internal-replay'), 'InternalReplayPage');
+const InternalGuardianContactsPage = page(() => import('@/pages/internal-guardian-contacts'), 'InternalGuardianContactsPage');
 const PaymentFailPage = page(() => import('@/pages/payment-fail'), 'PaymentFailPage');
 
 function RouteLoadingFallback() {
@@ -140,6 +147,7 @@ export function App() {
             <Route path="/tutor/classes/:classId" element={<ClassDetailPage />} />
             <Route path="/tutor/classes/:classId/kiosk" element={<ClassKioskPage />} />
             <Route path="/tutor/classes/:classId/kiosk/done/:studentId" element={<ClassKioskDonePage />} />
+            <Route path="/print/reports" element={<ReportPrintPage />} />
             <Route path="/tutor/lessons" element={<TutorLessonsPage />} />
             <Route path="/tutor/reports" element={<TutorReportsPage />} />
             <Route path="/tutor/join-organization" element={<TutorJoinOrganizationPage />} />
@@ -173,8 +181,14 @@ export function App() {
             <Route path="/staff/:storyId" element={<StaffStoryPage />} />
             <Route path="/staff/:storyId/scenes/:sceneId" element={<StaffScenePage />} />
             <Route path="/stories/:storyId" element={<StoryDetailPage />} />
+            <Route path="/stories/:storyId/before" element={<PreReadingPage />} />
             <Route path="/stories/:storyId/play" element={<StoryPlayerRoute />} />
+            <Route path="/stories/:storyId/after" element={<AfterReadingPage />} />
+            <Route path="/stories/:storyId/activities/author" element={<ActivityAuthorPage />} />
+            <Route path="/stories/:storyId/activities/robot" element={<ActivityRobotPage />} />
+            <Route path="/stories/:storyId/activities/reporter" element={<ActivityReporterPage />} />
             <Route path="/internal/replay" element={<InternalReplayPage />} />
+            <Route path="/internal/guardian-contacts" element={<InternalGuardianContactsPage />} />
             <Route path="/internal/ui-kit" element={<InternalUiKitPage />} />
             {LEGACY_ROUTE_PATHS.map((path) => (
               <Route key={path} path={path} element={<LegacyRedirect />} />

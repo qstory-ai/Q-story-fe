@@ -12,7 +12,6 @@ import { GeneratingBranchPanel } from './generating-branch-panel';
 import { IdlePanel } from './idle-panel';
 import { ParentMessageBanner } from './parent-message-banner';
 import { PlaybackCaption } from './playback-caption';
-import { QuestionInvitePanel } from './question-invite-panel';
 import { ResponsePanel } from './response-panel';
 
 export function ReaderCard({ runtime, dialogue }: { runtime: OneStoryRuntime; dialogue: UseDialogue }) {
@@ -28,8 +27,8 @@ export function ReaderCard({ runtime, dialogue }: { runtime: OneStoryRuntime; di
     sceneEndActive,
   } = runtime;
 
-  // 읽는 동안 자막은 아래 PlayerCaption 카드가 맡는다. 장면 끝 쉼만 이 카드에 남는다.
-  if (isPlaybackDockState && !sceneEndActive) return null;
+  // 읽는 동안 자막은 아래 PlayerCaption 카드가, 장면 끝 쉼은 SceneEndSpace가 맡는다.
+  if (isPlaybackDockState || sceneEndActive) return null;
   // 질문 초대는 「그레텔의 공간」 화면(QuestionInviteSpace)이 맡는다.
   if (!isParentReport && (isQuestionInvitePlayback || runtimeState.status === 'awaiting-question')) return null;
 
@@ -63,7 +62,6 @@ export function ReaderCard({ runtime, dialogue }: { runtime: OneStoryRuntime; di
 
       <IdlePanel runtime={runtime} />
       <PlaybackCaption runtime={runtime} dialogue={dialogue} />
-      <QuestionInvitePanel runtime={runtime} dialogue={dialogue} />
       <GeneratingBranchPanel runtime={runtime} />
       <AwaitingChoicePanel runtime={runtime} />
       <ResponsePanel runtime={runtime} />

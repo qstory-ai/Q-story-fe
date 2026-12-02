@@ -32,3 +32,7 @@ test('건너뛴 질문 기록 - 상태별 기본 사유', () => {
 test('무응답으로 건너뛰면 사유를 no_speech_timeout으로 남긴다', () => {
   assert.equal(questionSkipMetadata(awaiting('A1'), 'no_speech_timeout').skip_reason, 'no_speech_timeout');
 });
+
+test('질문 초대에서 아무것도 안 눌러 넘어가면 사유를 invite_timeout으로 남긴다', () => {
+  assert.equal(questionSkipMetadata(awaiting('A1'), 'invite_timeout').skip_reason, 'invite_timeout');
+});

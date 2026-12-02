@@ -11,6 +11,13 @@ import { exposedNarrationProgress } from './narration-progress';
 import { getLineNarration } from './line-narration';
 import { playResponseAudio, pauseActivePlayback, resumeActivePlayback } from '@/shared/lib';
 
+/**
+ * 녹음된 낭독을 트는 기본 속도. 아이가 따라 듣기에 원본이 빨라서 0.9배로 늦춘다(음높이는 브라우저가 그대로 지킨다).
+ * 플레이어 메뉴에서 거북이를 고르면 rate 인자로 더 느린 속도가 들어온다(model/narration-speed).
+ * 자막은 재생 위치 비율로 움직여서 속도를 바꿔도 낭독과 어긋나지 않는다.
+ */
+export const FIXED_NARRATION_RATE = 0.9;
+
 type FixedPlayback = {
   generation: number;
   requestId: string;
@@ -55,6 +62,7 @@ export function preloadFixedNarration(
 export function useStoryNarration(
   fixedNarrationAssets: Readonly<Record<string, AudioSource>>,
   storyId: StoryId,
+  rate: number = FIXED_NARRATION_RATE,
 ) {
   const {
     speak: speakDevice,
@@ -64,6 +72,7 @@ export function useStoryNarration(
     state: deviceState,
   } = useDeviceSpeechNarration();
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const rateRef = useRef(rate);
   const generationRef = useRef(0);
   const pendingRef = useRef<FixedPlayback | null>(null);
   const liveAbortRef = useRef<AbortController | null>(null);
@@ -122,6 +131,10 @@ export function useStoryNarration(
     const audio = new Audio();
     audio.preload = 'auto';
     audio.setAttribute('playsinline', '');
+    // load()는 속도를 defaultPlaybackRate로 되돌리므로 둘 다 맞춰 둔다.
+    audio.defaultPlaybackRate = rateRef.current;
+    audio.playbackRate = rateRef.current;
+    audio.preservesPitch = true;
     audioRef.current = audio;
 
     const onPlaying = () => {
@@ -178,6 +191,15 @@ export function useStoryNarration(
     };
   }, [settleFixed]);
 
+  // 속도를 바꾸면 지금 읽는 대사부터 바로 그 속도로 읽는다. load()가 되돌리지 않게 기본값도 같이 바꾼다.
+  useEffect(() => {
+    rateRef.current = rate;
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.defaultPlaybackRate = rate;
+    audio.playbackRate = rate;
+  }, [rate]);
+
   const stopFixed = useCallback(() => {
     generationRef.current += 1;
     const audio = audioRef.current;
@@ -223,7 +245,8 @@ export function useStoryNarration(
       return new Promise<void>((resolve, reject) => {
         const timeoutMillis = Math.min(
           120_000,
-          Math.max(20_000, request.text.length * 300),
+          // 느리게 읽으면 그만큼 오래 걸리니 완료 신호를 기다리는 시간도 늘린다.
+          Math.max(20_000, (request.text.length * 300 * FIXED_NARRATION_RATE) / rateRef.current),
         );
         const pending: FixedPlayback = {
           generation,
@@ -241,6 +264,7 @@ export function useStoryNarration(
         audio.src = uri;
         audio.currentTime = 0;
         audio.load();
+        audio.playbackRate = rateRef.current;
         audio.play().catch((error: unknown) => {
           if (pendingRef.current?.generation !== generation) {
             return;

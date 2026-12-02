@@ -14,6 +14,7 @@ import {
   DEFAULT_BETA_STORY_ID,
 } from './story-registry';
 import { availableAttemptBackdrops, buildStoryRuntimePackage } from './story-package';
+import type { GeneratedStoryContent, StoryPackageData } from './story-package-types';
 import { setRequestAuthToken } from '@/shared/api';
 import {
   fallbackFamilyId,
@@ -24,6 +25,29 @@ import {
 
 test('DEFAULT_BETA_STORY_ID matches the currently-authored story', () => {
   assert.equal(DEFAULT_BETA_STORY_ID, 'HG');
+});
+
+test('an appended chapter-end invitation preserves narration ids and resumes in the next chapter', () => {
+  const content = structuredClone(generatedContent) as GeneratedStoryContent;
+  const data = structuredClone(packageData) as StoryPackageData;
+  const scene = content.scenes[0];
+  const slot = 'END';
+  const id = 'TEST-Q-END';
+  scene.segments.push({ kind: 'utterance', visualId: scene.visuals[0].id,
+    speaker: 'GRETEL', role: `QUESTION_INVITE:${slot}`, text: '너는 어떤 생각이 들어?' },
+    { kind: 'interaction', visualId: scene.visuals[0].id, slot });
+  scene.questionSlots.push(slot);
+  data.routeContext.anchors[id] = { slot, sceneId: scene.id, primarySpeakerId: 'HG-SPK-GRETEL',
+    allowedSpeakerIds: ['HG-SPK-GRETEL'], defaultFallbackFamilyId: null, defaultRejoinAt: content.scenes[1].id,
+    liveBranchGeneration: false, actionFamilies: [] };
+  const runtime = buildStoryRuntimePackage({ generatedContent: content, packageData: data,
+    imageAssets: hanselGretelStoryPackage.imageAssets, audioAssets: hanselGretelStoryPackage.audioAssets });
+  const originalIds = hanselGretelStoryPackage.manifest.scenes[0].audioGroupIds;
+  assert.deepEqual(runtime.manifest.scenes[0].audioGroupIds.slice(0, originalIds.length), originalIds);
+  const invite = runtime.manifest.questionAnchors.find(anchor => anchor.id === id)!;
+  assert.equal(invite.resumeAudioGroupId, null);
+  assert.equal(invite.afterAudioGroupId, runtime.manifest.scenes[0].audioGroupIds.at(-1));
+  assert.equal(invite.prompt, '너는 어떤 생각이 들어?');
 });
 
 test('loadStoryPackage fetches the content endpoint, builds the runtime package, and caches it', async () => {

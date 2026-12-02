@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { storybookTheme } from './theme';
 import { borderWidth, minTouchTarget, radius, semanticColors, space } from './tokens';
@@ -125,6 +125,7 @@ export function ActionButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       aria-disabled={disabled || loading} aria-busy={loading}
       disabled={disabled || loading}
       onPress={onPress}
@@ -139,19 +140,18 @@ export function ActionButton({
         ).container
       }
     >
-      {loading ? (
+      {icon ? <Text style={[resting.iconStyle, loading && styles.hidden]}>{icon}</Text> : null}
+      <Text style={[resting.labelStyle, loading && styles.hidden]}>{label}</Text>
+      {loading ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.spinner]}>
         <ActivityIndicator size="small" color={resting.labelColor} />
-      ) : (
-        <>
-          {icon ? <Text style={resting.iconStyle}>{icon}</Text> : null}
-          <Text style={resting.labelStyle}>{label}</Text>
-        </>
-      )}
+      </View> : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  hidden: { opacity: 0 },
+  spinner: { alignItems: 'center', justifyContent: 'center' },
   // minHeight는 BUTTON_HEIGHT[resolvedSize]가 유일한 출처다(record/stop만 자기 높이를 직접 갖는다).
   // 랜딩처럼 알약형(radius rounded). 높이는 BUTTON_HEIGHT(최소 44), 폭도 minWidth 44.
   base: {
@@ -162,6 +162,9 @@ const styles = StyleSheet.create({
     gap: space[8],
     paddingHorizontal: space[20],
     minWidth: minTouchTarget,
+    maxWidth: '100%',
+    flexShrink: 1,
+    paddingVertical: space[8],
   },
   primary: {
     backgroundColor: L.bg.interactive.primary.default,
@@ -212,6 +215,9 @@ const styles = StyleSheet.create({
     fontSize: storybookTheme.type.xs,
   },
   label: {
+    minWidth: 0,
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: storybookTheme.type.md,
     fontWeight: storybookTheme.type.weight.bold,
     letterSpacing: -0.2,

@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { activityRequest, finishActivitySession, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityMailStatus, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
+import { playResponseAudio, primeResponseAudio, type BufferedResponseAudio } from '@/shared/lib';
+
+export type ImageStage = 'QUEUED' | 'PROMPT' | 'DRAWING' | 'SAVING' | 'DONE';
+export type ImageProgress = { stage: ImageStage; percent: number | null; failed: boolean };
+const IMAGE_STAGES = new Set<string>(['QUEUED', 'PROMPT', 'DRAWING', 'SAVING', 'DONE']);
+/** 폴링 응답의 stage · percent. 모르는 값이면 null이라 화면은 예전처럼 그린다. */
+export function parseImageProgress(result: { status?: unknown; stage?: unknown; percent?: unknown }): ImageProgress | null {
+  const stage = result.status === 'READY' ? 'DONE' : result.stage;
+  if (typeof stage !== 'string' || !IMAGE_STAGES.has(stage)) return null;
+  const percent = typeof result.percent === 'number' && Number.isFinite(result.percent) ? Math.max(0, Math.min(100, Math.round(result.percent))) : null;
+  return { stage: stage as ImageStage, percent, failed: result.status === 'FAILED' };
+}
+
+/** Real work generation and narration. Pausing invalidates outstanding replies and audio. */
+export function useActivityWork(storyId: string | undefined, activity: WorkActivity) {
+  const [context, setContext] = useState<ActivityContext | null>(null);
+  const [contextError, setContextError] = useState('');
+  const [reload, setReload] = useState(0);
+  const [work, setWork] = useState<ActivityWork | null>(null);
+  const [status, setStatus] = useState<'idle' | 'generating' | 'ready' | 'error'>('idle');
+  const [error, setError] = useState('');
+  const [imageStatus, setImageStatus] = useState('');
+  // 그림 작업의 실제 단계와 진행률(BE 119). 예전 서버는 stage를 주지 않아 null로 남는다.
+  const [imageProgress, setImageProgress] = useState<ImageProgress | null>(null);
+  const [imageWaiting, setImageWaiting] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [sessionId] = useState(() => crypto.randomUUID());
+  const request = useRef<AbortController | null>(null);
+  const audio = useRef<AbortController | null>(null);
+  const poll = useRef<AbortController | null>(null);
+  const finished = useRef(false);
+  const [mail, setMail] = useState<ActivityMailStatus | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    let mounted = true;
+    const timer = setTimeout(() => controller.abort(), 20_000);
+    if (storyId) void getActivityContext(storyId, controller.signal).then(setContext).catch(() => {
+      if (mounted) setContextError('이야기 정보를 불러오지 못했어. 다시 시도해 줘.');
+    });
+    return () => { mounted = false; clearTimeout(timer); controller.abort(); };
+  }, [storyId, reload]);
+
+  const cancel = useCallback(() => {
+    request.current?.abort(); request.current = null;
+    audio.current?.abort(); audio.current = null;
+    poll.current?.abort(); poll.current = null;
+  }, []);
+  useEffect(() => cancel, [cancel]);
+  const pause = () => {
+    cancel(); setReading(false);
+    setStatus(previous => previous === 'generating' ? 'error' : previous);
+    if (status === 'generating') setError('생성을 멈췄어. 이어서 다시 만들어 줘.');
+  };
+  const loadImage = useCallback(async (id: string) => {
+    poll.current?.abort();
+    const controller = new AbortController(); poll.current = controller;
+    setImageStatus('그림을 만들고 있어…'); setImageProgress(null); setImageWaiting(true);
+    const timer = setTimeout(() => controller.abort(), 180_000);
+    try {
+      while (!controller.signal.aborted) {
+        const result = await activityRequest<{ status: string; imageUrl?: string; stage?: unknown; percent?: unknown }>(`/v1/realtime-images/${encodeURIComponent(id)}`, controller.signal);
+        if (poll.current === controller) setImageProgress(parseImageProgress(result));
+        if (result.status === 'READY' && result.imageUrl) {
+          setWork(previous => previous?.imageJobId === id ? { ...previous, imageUrl: result.imageUrl } : previous);
+          setImageStatus(''); return;
+        }
+        if (result.status === 'FAILED') throw new Error('그림을 만들지 못했어. 글과 생각은 그대로 남아 있어.');
+        await new Promise<void>((resolve, reject) => {
+          const onAbort = () => { clearTimeout(wait); reject(new Error('취소')); };
+          const wait = setTimeout(() => { controller.signal.removeEventListener('abort', onAbort); resolve(); }, 1000);
+          controller.signal.addEventListener('abort', onAbort, { once: true });
+        });
+      }
+    } catch (failure) {
+      if (poll.current === controller) setImageStatus(controller.signal.aborted ? '그림 확인이 멈췄어. 다시 확인해 줘.' : (failure as Error).message);
+    } finally {
+      clearTimeout(timer);
+      // 새 확인이 이어받았으면 그쪽이 기다림 표시를 맡는다. 멈추기(cancel)로 끝났으면 poll.current가 비어 있다.
+      if (poll.current === controller || poll.current === null) setImageWaiting(false);
+    }
+  }, []);
+  const generate = useCallback(async (notes: string[], extra?: ActivityWorkExtra) => {
+    if (!storyId || request.current) return;
+    cancel(); const controller = new AbortController(); request.current = controller;
+    setStatus('generating'); setError(''); setWork(null); setImageStatus(''); setImageProgress(null);
+    const timer = setTimeout(() => controller.abort(), 60_000);
+    try {
+      const result = await generateActivityWork(storyId, activity, notes, sessionId, controller.signal, extra);
+      if (controller.signal.aborted) return;
+      setWork(result); setStatus('ready');
+      if (result.imageJobId) void loadImage(result.imageJobId);
+      // 동화작가는 대화 중에 그린 턴 그림이 있으면 서버가 새로 그리지 않고 그중 마지막 그림(imageUrl)을 준다.
+      else if (activity !== 'REPORTER' && !result.imageUrl) setImageStatus('지금은 그림을 만들 수 없어. 네 생각으로 만든 글을 먼저 볼 수 있어.');
+    } catch (failure) {
+      if (request.current === controller) { setStatus('error'); setError(controller.signal.aborted ? '만드는 데 오래 걸리고 있어. 다시 시도해 줘.' : (failure as Error).message); }
+    } finally { clearTimeout(timer); if (request.current === controller) request.current = null; }
+  }, [storyId, activity, sessionId, cancel, loadImage]);
+  const read = async (text: string) => {
+    if (audio.current) { audio.current.abort(); audio.current = null; setReading(false); return; }
+    if (!context || !storyId) return;
+    primeResponseAudio(); const controller = new AbortController(); audio.current = controller;
+    setReading(true); setError('');
+    const timer = setTimeout(() => controller.abort(), 300_000);
+    try {
+      // Narration API accepts short lines; split at paragraph/sentence boundaries.
+      const chunks = text.match(/[^\n.!?。！？]+[.!?。！？]?/g) ?? [text];
+      for (const sentence of chunks) for (let offset = 0; offset < sentence.length; offset += 240) {
+        const reply = await activityRequest<{ audio?: BufferedResponseAudio }>('/v1/narrations', controller.signal,
+          { storyId, anchorId: '', speakerId: context.narratorId, text: sentence.slice(offset, offset + 240) });
+        if (!reply.audio) throw new Error('목소리를 준비하지 못했어. 다시 눌러 줘.');
+        await playResponseAudio(reply.audio, controller.signal);
+      }
+    } catch (failure) { if (audio.current === controller) setError(controller.signal.aborted ? '읽어주기가 멈췄어. 다시 눌러 줘.' : (failure as Error).message); }
+    finally { clearTimeout(timer); if (audio.current === controller) { audio.current = null; setReading(false); } }
+  };
+  /**
+   * 활동 마치기. 세션마다 한 번만 서버에 알린다(실패하면 다시 부를 수 있다).
+   * 꼬마 기자단은 서버가 이때 기사 PDF를 보호자 메일로 보낸다.
+   */
+  const finish = useCallback(async () => {
+    if (finished.current) return;
+    finished.current = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
+    try { setMail(await finishActivitySession(sessionId, controller.signal)); }
+    catch { finished.current = false; }
+    finally { clearTimeout(timer); }
+  }, [sessionId]);
+  return { sessionId, finish, mail, context, contextError, retryContext: () => { setContextError(''); setReload(value => value + 1); }, work, open: (value: ActivityWork) => { setWork(value); if (value.imageJobId && !value.imageUrl) void loadImage(value.imageJobId); },
+    status, error, imageStatus, imageProgress, imageWaiting, reading, generate, read, pause, cancel,
+    retryImage: () => { if (work?.imageJobId) void loadImage(work.imageJobId); } };
+}

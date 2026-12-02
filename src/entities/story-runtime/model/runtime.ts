@@ -272,10 +272,11 @@ function nextAfterAudioGroup(
   scene: StoryScene,
   group: AudioGroup,
   questionRound: number,
+  resolvedAnchorId?: string,
 ): RuntimeTransition {
   const anchor = manifest.questionAnchors.find(
     (candidate) =>
-      candidate.sceneId === scene.id &&
+      candidate.id !== resolvedAnchorId && candidate.sceneId === scene.id &&
       candidate.afterAudioGroupId === group.id,
   );
 
@@ -398,7 +399,7 @@ function continueFromAnchor(
 
   const group = findAudioGroup(manifest, anchor.afterAudioGroupId);
   return group
-    ? nextAfterAudioGroup(manifest, scene, group, state.questionRound)
+    ? nextAfterAudioGroup(manifest, scene, group, state.questionRound, anchor.id)
     : invalidTransition(state, { type: 'CONTINUE_SELECTED' });
 }
 
@@ -428,6 +429,36 @@ export function jumpToScene(
     };
   }
   return playScene(manifest, scene);
+}
+
+/**
+ * 진행 막대를 끌어 놓은 자리의 대사로 곧장 옮긴다. jumpToScene과 같은 방식이되 장면의 처음이
+ * 아니라 그 장면 안의 한 대사(audioGroupId · clipIndex)에서 시작한다. 장면에 속하지 않은 묶음이나
+ * 없는 대사를 가리키면 실패로 돌려준다.
+ */
+export function jumpToClip(
+  manifest: StoryManifest,
+  target: { sceneId: SceneId; audioGroupId: AudioGroupId; clipIndex: number },
+): RuntimeTransition {
+  const scene = findScene(manifest, target.sceneId);
+  const group = manifest.audioGroups.find((candidate) => candidate.id === target.audioGroupId);
+  if (!scene || !group || !scene.audioGroupIds.includes(target.audioGroupId) || !group.clips[target.clipIndex]) {
+    return {
+      ok: false,
+      state: { status: 'idle', storyId: manifest.storyId },
+      failure: { code: 'SCENE_NOT_FOUND', stage: 'asset', retryable: false },
+    };
+  }
+  return {
+    ok: true,
+    state: {
+      status: 'playing-fixed',
+      sceneId: scene.id,
+      audioGroupId: group.id,
+      clipIndex: target.clipIndex,
+    },
+    commands: [{ type: 'PLAY_AUDIO', audioGroupId: group.id, startClipIndex: target.clipIndex }],
+  };
 }
 
 function transitionFromIdle(

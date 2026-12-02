@@ -139,6 +139,10 @@ export type StoryPackageData = {
         profile: string;
         direction: string;
         samePersonKey?: string;
+        /** 꼬마 기자 인터뷰를 고를 수 있는 주인공(BE 115). */
+        mainCharacter?: boolean;
+        /** 인물 고르기 카드의 한 줄 소개(BE 117). 80자 이내. */
+        intro?: string;
       }
     >;
   };

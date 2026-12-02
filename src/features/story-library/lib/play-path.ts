@@ -25,6 +25,8 @@ export function storyPlayPath(
     tutorStudentId?: string;
     /** 체험 모드(반 id) - 같은 태블릿을 여러 아이가 쓰므로 이어 읽기를 남기지 않고 끝나면 "다음 친구"로 간다. */
     kioskClassId?: string;
+    /** 책 상세의 챕터 보기에서 고른 장(장면 id) - 플레이어가 시작하자마자 그 장으로 간다. */
+    sceneId?: string | null;
   } = {},
 ): string {
   const params = new URLSearchParams();
@@ -36,6 +38,7 @@ export function storyPlayPath(
   if (options.childId) params.set('childId', options.childId);
   if (options.resume) params.set('resume', '1');
   if (options.from) params.set('from', options.from);
+  if (options.sceneId) params.set('scene', options.sceneId);
   const query = params.toString();
   return `/stories/${encodeURIComponent(storyId)}/play${query ? `?${query}` : ''}`;
 }

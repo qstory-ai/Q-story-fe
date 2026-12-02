@@ -30,6 +30,7 @@ import {
   ageBandFromBirthYear,
   defaultBirthYearForBand,
   CHILD_AVATARS,
+  ChildPhotoField,
   useChildren,
   type ChildAvatarKey,
 } from '@/entities/child';
@@ -51,12 +52,13 @@ export function OnboardingParentPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { state } = useAuth();
-  const { addChild, children, load } = useChildren();
+  const { addChild, children, load, setChildPhoto } = useChildren();
   const [next] = useState(() => readNext(location.state));
 
   const [name, setName] = useState('');
   const [birthYear, setBirthYear] = useState<number>(() => defaultBirthYearForBand());
   const [avatarKey, setAvatarKey] = useState<ChildAvatarKey>(CHILD_AVATARS[0].key);
+  const [photo, setPhoto] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [consentAudio, setConsentAudio] = useState(false);
@@ -118,7 +120,9 @@ export function OnboardingParentPage() {
     }
     try {
       const ageBand = ageBandFromBirthYear(birthYear);
-      await addChild({ name: name.trim(), birthYear, ageBand, avatarKey });
+      const created = await addChild({ name: name.trim(), birthYear, ageBand, avatarKey });
+      // 사진이 안 올라가도 가입은 이어 간다. 아이 관리에서 다시 넣을 수 있다.
+      if (photo) await setChildPhoto(created.id, photo).catch(() => undefined);
       void trackBetaEvent('child_registered', { age_years: ageYearsFromBirthYear(birthYear), age_band: ageBand });
     } catch (failure: unknown) {
       const message = messageForError(failure, '아이 프로필을 만들지 못했어요. 잠시 후 다시 시도해 주세요.');
@@ -143,7 +147,7 @@ export function OnboardingParentPage() {
             <Text style={authText.eyebrow}>아이 등록</Text>
             <Text style={authText.title} accessibilityRole="header">아이 프로필을 만들어 주세요</Text>
             <Text style={authText.lead}>
-              아이 이름과 출생연도, 아바타를 골라 주세요. 나이는 자동으로 계산돼요. 언제든 마이페이지에서 바꿀 수 있어요.
+              아이 이름과 출생연도, 아바타를 골라 주세요. 사진을 넣으면 기자증 같은 자격증에 들어가요. 나이는 자동으로 계산돼요. 언제든 마이페이지에서 바꿀 수 있어요.
             </Text>
 
             <TextField
@@ -181,6 +185,8 @@ export function OnboardingParentPage() {
                 })}
               </View>
             </View>
+
+            <ChildPhotoField value={photo} onChange={setPhoto} disabled={submitting} />
           </>
         )}
 

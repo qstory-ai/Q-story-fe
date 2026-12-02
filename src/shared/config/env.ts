@@ -44,6 +44,11 @@ export function envSwitch(key: EnvKey): boolean {
   return readEnv(key).toLowerCase() !== 'false';
 }
 
+/** 기본 꺼짐인 스위치 - 'true'라고 적어야만 켜진다. */
+export function envFlag(key: EnvKey): boolean {
+  return readEnv(key).toLowerCase() === 'true';
+}
+
 /** 개발 서버(vite dev)인지 - 빌드·Node 테스트에서는 false. */
 export function isDevBuild(): boolean {
   try {

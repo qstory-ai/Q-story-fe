@@ -14,10 +14,11 @@ export function parseImageProgress(result: { status?: unknown; stage?: unknown; 
   return { stage: stage as ImageStage, percent, failed: result.status === 'FAILED' };
 }
 
-const NARRATION_CHUNK = 240;
+// BE NarrationContractValidator는 UTF-16 기준 120자를 넘는 요청을 거절한다.
+const NARRATION_CHUNK = 120;
 /**
  * 읽어주기 글을 /v1/narrations 한 번에 보낼 조각으로 나눈다.
- * 줄바꿈과 겹친 공백은 한 칸으로 줄이고 문장 단위로 자른 뒤, 짧은 문장은 240자 안에서 이어 붙인다.
+ * 줄바꿈과 겹친 공백은 한 칸으로 줄이고 문장 단위로 자른 뒤, 짧은 문장은 서버 제한인 120자 안에서 이어 붙인다.
  * 예전에는 "문장. ⏎" 처럼 마침표 뒤 공백과 줄바꿈이 붙은 자리에서 공백만 남은 조각이 생겼고 서버가 400(INVALID_NARRATION_TEXT)을 돌려 읽기 전체가 멈췄다(QA 12-02).
  */
 export function narrationChunks(text: string): string[] {

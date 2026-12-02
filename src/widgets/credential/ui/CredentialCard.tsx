@@ -39,10 +39,10 @@ function cardText(k: Scale, size: number, weight: '700' | '800', textColor: stri
 }
 
 function Stamp({ label, compact }: { label: string; compact: boolean }) {
-  const { k, border } = useKidScale();
+  const { k } = useKidScale();
   const size = k(170);
   const inner = k(146);
-  // 시안: 기울인 도장이 차지하는 201.63 칸이 카드 왼쪽 684, 위 309.66에 놓인다. 좁은 화면은 카드 아래 오른쪽에 붙인다.
+  // 도장은 글 너비를 줄이지 않고 카드 오른쪽 아래에 겹쳐 찍는다. 카드 크기가 달라도 밖으로 잘리지 않게 고정한다.
   const slot = k(201.63);
   return (
     <View
@@ -51,7 +51,7 @@ function Stamp({ label, compact }: { label: string; compact: boolean }) {
         styles.center,
         compact
           ? { position: 'relative', alignSelf: 'flex-end', marginRight: 16, marginBottom: 16, width: slot, height: slot }
-          : { position: 'absolute', left: k(684) - border(6), top: k(309.66) - border(6), width: slot, height: slot },
+          : { position: 'absolute', right: k(16), bottom: k(16), width: slot, height: slot },
       ]}
     >
       <View style={[styles.center, { width: size, height: size, transform: [{ rotate: '-12deg' }] }]}>

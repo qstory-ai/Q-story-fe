@@ -7,7 +7,7 @@ import { useAuth } from '@/entities/auth';
 import { useQaSession } from '@/shared/qa';
 import { authorQaState, type AuthorPhase as Phase } from '../model/qa';
 import { useActivityExit, useGoHome } from '@/features/reading-flow';
-import { useChildPhoto, useChildren } from '@/entities/child';
+import { useChildren } from '@/entities/child';
 import type { CredentialContent } from '@/entities/credential';
 import { activityCardPayload, activityGuideVoice, getAuthorPlan, type AuthorPlan } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
@@ -20,7 +20,7 @@ import {
   authorBookPages, authorCopy, authorStageTopic, confirmedTurns, initialWorkshopState, savedBookPages, useTurnImages,
   workshopHistory, workshopNotes, workshopReducer, type BookPage,
 } from '@/widgets/activity-workshop';
-import { CredentialCard, CredentialPhoto, credentialPhotoOwner, lastCredentialPhoto } from '@/widgets/credential';
+import { CredentialCard, CredentialPhoto, useCredentialPhoto } from '@/widgets/credential';
 import { KidCtaButton, KidTag, kidColor, useKidScale } from '@/shared/ui';
 
 import { sceneGroups, sceneIdea, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, type SceneNo } from '../model/scenes';
@@ -29,7 +29,7 @@ import {
   AuthorShell, BuddyFigure, CardIcon, CardThumb, PatternBackdrop, PauseOverlay, PhotoBackdrop, PillButton, PinkCard, aText, authorArt, authorAsset, authorColor,
 } from './author-parts';
 import {
-  BuddyCard, CardRow, FigureBlock, HelpOverlay, MicBlock, NotesOverlay, OverviewCards, PillRow, SceneView, StepPills, WorkScreen, type ThoughtView,
+  BuddyCard, CardRow, CompletionScreen, FigureBlock, HelpOverlay, MicBlock, NotesOverlay, OverviewCards, PillRow, SceneView, StepPills, WorkScreen, type ThoughtView,
 } from './author-screens';
 
 export type ActivityAuthorPageProps = { childName?: string; sceneImages?: { scene1?: string; scene2?: string } };
@@ -71,10 +71,9 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   // 방금 읽은 회차. 시작 계획이 이 회차 대화로 이어 갈 장면과 첫 질문을 고른다.
   const readingSessionId = params.get('readingSessionId') ?? undefined;
   const attribution = useMemo(() => ({ childId: parentChildId, lessonId, tutorStudentId }), [parentChildId, lessonId, tutorStudentId]);
-  // 자격증 사진. 아이 프로필 사진이 있으면 그것을, 없으면 앞 활동(기자)에서 찍은 사진을 쓴다(QA 12-02).
-  const profilePhoto = useChildPhoto(parentChildId ? child : null);
-  const credentialPhoto = profilePhoto.dataUrl
-    ?? lastCredentialPhoto(credentialPhotoOwner(auth.status === 'authenticated' ? auth.user.id : '', parentChildId, tutorStudentId));
+  const photoStorage = useCredentialPhoto({ child: parentChildId ? child : null, tutorStudentId, lessonId });
+  const credentialPhoto = photoStorage.photo;
+
 
   const [state, dispatch] = useReducer(workshopReducer, initial.state);
   const [phase, setPhase] = useState<Phase>(initial.phase);
@@ -560,14 +559,13 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
         const status = save.status === 'saved' ? author.doneSaved : save.status === 'saving' ? author.doneSaving
           : save.status === 'error' ? '아직 저장하지 못했어. 다시 시도하거나 결과를 내려받아 줘.' : author.doneReady;
         return (
-          <AuthorShell label={author.doneTitle} background={authorColor.pink100} title={author.doneTitle} {...shell}
-            footer={(
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: k(24) }}>
+          <AuthorShell label={author.doneTitle} background={authorColor.pink100} {...shell}>
+            <CompletionScreen title={author.doneTitle} caption={status} actions={(
+              <>
                 <PillButton label="결과 내려받기" glyph="glyph-download.svg" tone="orange" onPress={exportWork} />
                 <KidCtaButton label="자격증 받기" onPress={() => { stop(); setPhase('credential'); }} />
-              </View>
-            )}>
-            <FigureBlock top={200} captionTop={805} figure={<BuddyFigure art="qdori-celebrate.png" size={640} shadowCenterY={515} />} caption={status} />
+              </>
+            )} />
           </AuthorShell>
         );
       }

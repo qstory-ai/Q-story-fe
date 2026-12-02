@@ -183,6 +183,9 @@ const DYNAMIC_ROUTES = [
   { method: 'GET', pattern: new RegExp(`^v1/tutor-students/${UUID_SEGMENT}$`) },
   { method: 'PATCH', pattern: new RegExp(`^v1/tutor-students/${UUID_SEGMENT}$`) },
   { method: 'DELETE', pattern: new RegExp(`^v1/tutor-students/${UUID_SEGMENT}$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/tutor-students/${UUID_SEGMENT}/photo$`) },
+  { method: 'PUT', pattern: new RegExp(`^v1/tutor-students/${UUID_SEGMENT}/photo$`) },
+  { method: 'DELETE', pattern: new RegExp(`^v1/tutor-students/${UUID_SEGMENT}/photo$`) },
   { method: 'GET', pattern: new RegExp(`^v1/tutor-students/${UUID_SEGMENT}/completions$`) },
   // ---- tutor lessons(수업 세션)
   { method: 'GET', pattern: new RegExp(`^v1/tutor-lessons/${UUID_SEGMENT}$`) },
@@ -269,7 +272,7 @@ const MAX_COMPLETION_SURVEY_BODY_BYTES = 16_384;
 const MAX_PROFILE_IMAGE_BODY_BYTES = 4 * 1024 * 1024;
 // 아이 프로필 사진은 data URL JSON이다. ChildPhotoService 상한(400KB)을 base64로 늘린 크기에 여유를 둔다.
 const MAX_CHILD_PHOTO_BODY_BYTES = Math.ceil((400 * 1024) / 3) * 4 + 4_096;
-const CHILD_PHOTO_PATH = /^v1\/parents\/me\/children\/[^/]+\/photo$/;
+const CHILD_PHOTO_PATH = /^v1\/(?:parents\/me\/children|tutor-students)\/[^/]+\/photo$/;
 const AUTH_PATH_PREFIXES = ['v1/auth/', 'v1/organizations', 'v1/organization-join-requests', 'v1/classes', 'v1/tutor-students', 'v1/tutor-classes', 'v1/parents/', 'v1/payments/', 'v1/printed-reports/'];
 
 function maxBodyBytesFor(upstreamPath) {

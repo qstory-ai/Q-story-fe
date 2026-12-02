@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { KID_BUDDY_NAME, KidCtaButton, kidAsset, useKidScale } from '@/shared/ui';
 import { CredentialCard } from '@/widgets/credential';
@@ -23,6 +23,7 @@ export function PressCardScreen({
   onPause,
   photo,
   secondary,
+  status,
   ctaDisabled = false,
 }: {
   script: PressCardScript;
@@ -31,52 +32,63 @@ export function PressCardScreen({
   photo?: ReactNode;
   /** 큰 버튼 왼쪽에 놓을 버튼(기자증의 다시 찍기). */
   secondary?: ReactNode;
+  status?: ReactNode;
   ctaDisabled?: boolean;
   onNext: () => void;
   onHome: () => void;
   onPause: () => void;
 }) {
   const { k } = useKidScale();
+  const { width } = useWindowDimensions();
+  const compact = width < 900;
+  const buddy = look === 'license' ? (
+    <Image
+      source={{ uri: kidAsset(reporterArt.buddyReporter) }}
+      accessibilityLabel={KID_BUDDY_NAME}
+      resizeMode="contain"
+      style={compact
+        ? { width: 72, height: 72, flexShrink: 0 }
+        : { position: 'absolute', right: '100%', bottom: 0, marginRight: k(24), width: k(240), height: k(240) }}
+    />
+  ) : null;
   return (
     <ReporterShell
       label={script.screenTitle}
       background={reporterColor.yellow50}
       backdrop={<SunburstBackdrop />}
-      title={script.screenTitle}
-      footerBottom={126}
-      footer={
-        <View style={[styles.footer, { gap: k(40) }]}>
-          {/* 안내 줄이 없어도 버튼이 움직이지 않게 자리는 남긴다. */}
-          <Text style={[kidText(k, 26, '700'), styles.centerText, script.guide ? null : styles.hidden]} accessibilityElementsHidden={!script.guide}>
-            {script.guide || ' '}
-          </Text>
-          <View style={[styles.actions, { gap: k(24) }]}>
-            {secondary}
-            <KidCtaButton label={script.cta} onPress={onNext} disabled={ctaDisabled} />
-          </View>
-        </View>
-      }
       onHome={onHome}
       onPause={onPause}
     >
-      <CredentialCard content={script} theme={THEME[look]} photo={photo} />
-      {look === 'license' ? (
-        <Image
-          source={{ uri: kidAsset(reporterArt.buddyReporter) }}
-          accessibilityLabel={KID_BUDDY_NAME}
-          resizeMode="contain"
-          // 2차 수정안 37: 카드 왼쪽 아래에 겹쳐 둔다(화면 기준 왼쪽 271 · 위 566).
-          // 본문 칸이 아래 묶음 위에서 끝나므로 아래로 내려 시안 자리에 맞춘다.
-          style={{ position: 'absolute', left: k(271), bottom: -k(159), width: k(380), height: k(380) }}
-        />
-      ) : null}
+      {/* 제목·카드·안내·버튼을 같은 흐름에 둬 카드가 길어져도 서로 밀어내게 한다. */}
+      <ScrollView style={styles.scroll} contentContainerStyle={[
+        styles.column,
+        { paddingTop: Math.max(80, k(92)), paddingBottom: Math.max(24, k(64)), paddingHorizontal: 24, gap: Math.max(20, k(24)) },
+      ]}>
+        <Text accessibilityRole="header" style={[kidText(k, 56, '800'), styles.centerText]}>{script.screenTitle}</Text>
+        <View style={{ width: k(900), maxWidth: '100%', flexShrink: 0 }}>
+          <CredentialCard content={script} theme={THEME[look]} photo={photo} />
+          {!compact ? buddy : null}
+        </View>
+        {script.guide || (compact && buddy) ? (
+          <View style={[styles.guideRow, { width: k(900), maxWidth: '100%', gap: 12 }]}>
+            {compact ? buddy : null}
+            {script.guide ? <Text style={[kidText(k, 26, '700'), styles.centerText, { flexShrink: 1, fontSize: Math.max(16, k(26)), lineHeight: Math.max(24, k(39)) }]}>{script.guide}</Text> : null}
+          </View>
+        ) : null}
+        {status}
+        <View style={[styles.actions, { gap: k(24) }]}>
+          {secondary}
+          <KidCtaButton label={script.cta} onPress={onNext} disabled={ctaDisabled} />
+        </View>
+      </ScrollView>
     </ReporterShell>
   );
 }
 
 const styles = StyleSheet.create({
-  footer: { alignItems: 'center' },
-  actions: { flexDirection: 'row', alignItems: 'center' },
+  scroll: { flex: 1, width: '100%' },
+  column: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  guideRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', flexShrink: 0, maxWidth: '100%' },
   centerText: { textAlign: 'center' },
-  hidden: { opacity: 0 },
 });

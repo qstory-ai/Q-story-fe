@@ -206,9 +206,9 @@ export function TalkScene({
       onLayout={event => setViewHeight(event.nativeEvent.layout.height)}
       contentContainerStyle={[styles.talkScene, { paddingLeft: k(90), paddingRight: k(221), paddingTop: top, paddingBottom: k(63) }]}
     >
-      {/* 긴 질문 말풍선이 표지에 붙지 않게 왼쪽 칸과 표지 사이를 띄운다. */}
+      {/* 긴 질문 말풍선이 표지에 붙지 않게 왼쪽 칸과 표지 사이를 띄운다. 64로는 태블릿에서 40px 남짓이라 붙어 보였다(QA 12-02). */}
       {/* 왼쪽 칸과 표지는 바닥에 붙어 있어서 각자 높이가 곧 차지하는 높이다(여백과 무관). 질문이 짧아지면 여백도 다시 늘어난다. */}
-      <View style={[styles.talkLeft, { marginRight: k(64) }]} onLayout={event => setLeftHeight(event.nativeEvent.layout.height)}>
+      <View style={[styles.talkLeft, { marginRight: k(150) }]} onLayout={event => setLeftHeight(event.nativeEvent.layout.height)}>
         {line ? (
           <View style={[styles.talkBubble, { marginLeft: k(110), marginBottom: k(-21) }]}>
             <SpeechBubble text={line} tail="left" />

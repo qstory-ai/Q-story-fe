@@ -4,10 +4,11 @@ import type { WorkshopTurn } from '@/widgets/activity-workshop';
 /**
  * 꼬마 기자단 화면 단계. 인터뷰 대화(녹음 · 받아쓰기 · 인물의 답)는 공통 workshopReducer가 맡고,
  * 여기서는 어느 화면을 보여 줄지와 덮개 · 기자증 발급 · 기자의 생각만 정한다.
- * 취재 요청 → 인터뷰 대상 → 인터뷰 → 기자증 → 생각 한마디 → 기사 만드는 중 → 신문 → 자격증 → 완료.
+ * 취재 요청 → 인터뷰 대상 → 취재 방향 → 인터뷰 → 기자증 → 생각 한마디 → 기사 만드는 중 → 신문 → 자격증 → 완료.
  * 기자증은 인터뷰를 마친 뒤에 발급한다(2026-12-01 피드백).
+ * 취재 방향은 인물을 고른 뒤 AI가 만든 세 방향 중 하나를 고른다(QA 12-02). 방향을 못 받아도 그냥 인터뷰로 넘어갈 수 있다.
  */
-export type ReporterScreen = 'request' | 'pass' | 'who' | 'interview' | 'thought' | 'writing' | 'paper' | 'license' | 'done';
+export type ReporterScreen = 'request' | 'pass' | 'who' | 'angle' | 'interview' | 'thought' | 'writing' | 'paper' | 'license' | 'done';
 export type ReporterOverlay = 'hint' | 'note' | 'finish' | null;
 
 export type ReporterState = {
@@ -17,6 +18,8 @@ export type ReporterState = {
   overlay: ReporterOverlay;
   /** 고른 인물 id. */
   guest: string;
+  /** 고른 취재 방향. 고르지 않고 넘어가면 비어 있다. */
+  angle: string;
   /** 신문에 넣기로 한 아이의 생각. 비어 있으면 넣지 않는다. */
   thought: string;
   /** 저장한 신문을 다시 보는 중이면 자격증 · 저장을 건너뛴다. */
@@ -33,12 +36,13 @@ export type ReporterState = {
 export type ReporterAction =
   | { type: 'next' | 'issuePass' | 'retakePhoto' | 'openHint' | 'openNote' | 'closeOverlay' | 'writeArticle' | 'finishInterview' | 'backToInterview' | 'generated' }
   | { type: 'pick'; guest: string }
+  | { type: 'pickAngle'; angle: string }
   | { type: 'photo'; uri: string }
   | { type: 'keepThought'; text: string }
   | { type: 'openSaved'; guest: string; thought: string };
 
 export const initialReporterState: ReporterState = {
-  screen: 'request', passIssued: false, overlay: null, guest: '', thought: '', savedView: false, photo: '', retaking: false,
+  screen: 'request', passIssued: false, overlay: null, guest: '', angle: '', thought: '', savedView: false, photo: '', retaking: false,
 };
 
 /** 버튼 하나로 넘어가는 화면의 다음 화면. 인터뷰 · 생각 · 기사 만드는 중은 따로 넘긴다. */
@@ -59,10 +63,12 @@ export function reporterReducer(state: ReporterState, action: ReporterAction): R
     case 'photo': return state.screen === 'pass' && action.uri ? { ...state, photo: action.uri, passIssued: true, retaking: false } : state;
     case 'issuePass': return state.screen === 'pass' ? { ...state, passIssued: true, retaking: false } : state;
     case 'retakePhoto': return state.screen === 'pass' && state.passIssued ? { ...state, retaking: true } : state;
-    case 'pick': return state.screen === 'who' ? { ...state, guest: action.guest } : state;
+    case 'pick': return state.screen === 'who' ? { ...state, guest: action.guest, angle: '' } : state;
+    case 'pickAngle': return state.screen === 'angle' ? { ...state, angle: action.angle.trim(), screen: 'interview' } : state;
     case 'next':
       if (state.screen === 'pass' && (!state.passIssued || state.retaking)) return state;
-      if (state.screen === 'who') return state.guest ? { ...state, screen: 'interview' } : state;
+      if (state.screen === 'who') return state.guest ? { ...state, screen: 'angle' } : state;
+      if (state.screen === 'angle') return { ...state, angle: '', screen: 'interview' };
       if (state.savedView && state.screen === 'paper') return state;
       return NEXT_SCREEN[state.screen] ? { ...state, screen: NEXT_SCREEN[state.screen]! } : state;
     case 'openHint': return state.screen === 'interview' ? { ...state, overlay: 'hint' } : state;

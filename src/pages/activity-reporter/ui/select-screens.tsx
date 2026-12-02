@@ -90,6 +90,49 @@ export function IntervieweeScreen({ people, selected, title, coverUrl, onSelect,
   );
 }
 
+/**
+ * 취재 방향 고르기(QA 12-02). 인물을 고른 뒤 AI가 만든 방향 세 개 중 하나를 고르고 인터뷰실로 간다.
+ * 방향을 받는 중이거나 못 받았으면 그냥 인터뷰로 넘어갈 수 있다.
+ */
+export function AngleScreen({ guestName, angles, loading, error, selected, onSelect, onNext, onSkip, onRetry, ...chrome }: Chrome & {
+  guestName: string; angles: string[]; loading: boolean; error: string; selected: string;
+  onSelect: (angle: string) => void; onNext: () => void; onSkip: () => void; onRetry: () => void;
+}) {
+  const { k } = useKidScale();
+  const title = `${guestName}에게 무엇을 취재할까?`;
+  const ready = angles.length > 0;
+  return (
+    <ReporterShell
+      label={title}
+      background={reporterColor.mint50}
+      backdrop={<PatternBackdrop name="bg-dots-mint" width={2094} height={1278} />}
+      title={title}
+      footer={ready
+        ? <KidCtaButton label={selected ? '이 방향으로 취재할래!' : '취재 방향을 골라 줘'} disabled={!selected} onPress={onNext} />
+        : <KidCtaButton label="그냥 인터뷰할래" disabled={loading} onPress={onSkip} />}
+      {...chrome}
+    >
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.row, { gap: k(48), paddingVertical: k(40), paddingHorizontal: k(90) }]}>
+        {ready ? angles.map((angle, index) => (
+          <SelectCard key={angle} width={480} selected={angle === selected} label={`취재 방향 ${index + 1}. ${angle}`} onPress={() => onSelect(angle)}>
+            <View style={[styles.texts, { gap: k(16), paddingVertical: k(32), minHeight: k(220), justifyContent: 'center' }]}>
+              <Text style={[kidText(k, 26, '700', kidColor.neutral700), styles.centerText]}>{`취재 방향 ${index + 1}`}</Text>
+              <Text style={[kidText(k, 40, '800'), styles.centerText]}>{angle}</Text>
+            </View>
+          </SelectCard>
+        )) : (
+          <View style={[styles.texts, { gap: k(24) }]}>
+            <Text accessibilityLiveRegion="polite" style={[kidText(k, 36, '800'), styles.centerText]}>
+              {loading ? `${guestName}의 이야기에서 취재거리를 찾고 있어…` : error || '취재 방향을 준비하지 못했어.'}
+            </Text>
+            {!loading ? <KidCtaButton label="다시 받기" onPress={onRetry} /> : null}
+          </View>
+        )}
+      </ScrollView>
+    </ReporterShell>
+  );
+}
+
 const styles = StyleSheet.create({
   scroll: { flex: 1, alignSelf: 'stretch' },
   row: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },

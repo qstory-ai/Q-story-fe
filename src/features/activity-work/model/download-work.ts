@@ -1,4 +1,8 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { ActivityWork } from '@/entities/story-activity';
+
+/** 태블릿 앱 안에 둔 인쇄 플러그인(android PrintPlugin.java, ios SceneDelegate.swift). */
+const QstoryPrint = registerPlugin<{ printHtml(options: { html: string; name: string }): Promise<void> }>('QstoryPrint');
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, ch => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] ?? ch));
@@ -29,14 +33,19 @@ function downloadText(work: ActivityWork, owner: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const isNativeApp = () => Boolean((window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
 
 /**
  * 결과 내려받기. 숨은 iframe에 그림과 글을 담은 인쇄 화면을 그리고 브라우저 인쇄창을 연다.
- * 인쇄창에서 "PDF로 저장"을 고르면 PDF로 남는다(리포트 인쇄와 같은 방식). 태블릿 앱은 인쇄창을 못 열어서 예전처럼 글 파일로 받는다.
+ * 인쇄창에서 "PDF로 저장"을 고르면 PDF로 남는다(리포트 인쇄와 같은 방식).
+ * 태블릿 앱 WebView는 인쇄창을 못 열어서 같은 HTML을 네이티브 인쇄 플러그인에 넘긴다. 플러그인이 없는 예전 앱은 글 파일로 받는다.
  */
 export function downloadActivityWork(work: ActivityWork, owner: string) {
-  if (isNativeApp()) { downloadText(work, owner); return; }
+  if (Capacitor.isNativePlatform()) {
+    if (!Capacitor.isPluginAvailable('QstoryPrint')) { downloadText(work, owner); return; }
+    QstoryPrint.printHtml({ html: buildWorkPrintHtml(work, owner), name: work.title || 'Q-Story' })
+      .catch(() => downloadText(work, owner));
+    return;
+  }
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   Object.assign(frame.style, { position: 'fixed', right: '0', bottom: '0', width: '0', height: '0', border: '0' });

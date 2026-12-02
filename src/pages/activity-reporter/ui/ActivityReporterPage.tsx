@@ -6,7 +6,7 @@ import { useAuth } from '@/entities/auth';
 import { readingPlayerPath, useActivityExit } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
 import { credentialTemplate } from '@/entities/credential';
-import { activityGuideVoice, generateReporterHints, summarizeReporterText } from '@/entities/story-activity';
+import { activityGuideVoice, generateReporterHints, getReporterAngles, summarizeReporterText } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useGuideVoice } from '@/features/narrate-story';
@@ -30,7 +30,7 @@ import { PressCardScreen } from './press-card-screen';
 import { PassPhotoScreen } from './press-photo';
 import { ReporterScriptsContext } from './reporter-scripts';
 import { PhotoBackdrop, ReporterChoiceButton, ReporterShell, kidText } from './reporter-parts';
-import { IntervieweeScreen } from './select-screens';
+import { AngleScreen, IntervieweeScreen } from './select-screens';
 import { ThoughtScreen } from './thought-screen';
 
 /**
@@ -156,6 +156,7 @@ function ReporterActivity() {
   const voiceLine = state.savedView ? null
     : state.screen === 'request' ? { speaker: guideVoice, text: requestScript(title).text }
       : state.screen === 'who' ? { speaker: guideVoice, text: whoScript.title }
+        : state.screen === 'angle' && guestName ? { speaker: guideVoice, text: `${guestName}에게 무엇을 취재할까?` }
         : firstGreeting ? { speaker: state.guest || guideVoice, text: firstGreeting }
           : state.screen === 'thought' && guestName ? { speaker: guideVoice, text: thoughtScript.ask(guestName) }
             : null;
@@ -241,6 +242,29 @@ function ReporterActivity() {
   }, [storyId, state.guest, sessionId]);
   useEffect(() => () => hintRequest.current?.abort(), []);
 
+  // 취재 방향(QA 12-02). 인물 고르기에서 다음을 누를 때 서버에 세 방향을 요청한다.
+  // 이어하기로 방향 화면에 바로 들어오면 받은 방향이 없어서 다시 받기 버튼을 보여 준다.
+  const [angles, setAngles] = useState<{ guest: string; loading: boolean; list: string[]; error: string }>({ guest: '', loading: false, list: [], error: '' });
+  const [anglePick, setAnglePick] = useState('');
+  const angleRequest = useRef<AbortController | null>(null);
+  const loadAngles = useCallback(() => {
+    if (!storyId || !state.guest) return;
+    angleRequest.current?.abort();
+    const controller = new AbortController();
+    angleRequest.current = controller;
+    const guest = state.guest;
+    setAnglePick('');
+    setAngles({ guest, loading: true, list: [], error: '' });
+    const timer = setTimeout(() => controller.abort(), 20_000);
+    getReporterAngles(storyId, guest, controller.signal)
+      .then(list => { if (angleRequest.current === controller) setAngles({ guest, loading: false, list, error: '' }); })
+      .catch((failure: unknown) => {
+        if (angleRequest.current === controller) setAngles({ guest, loading: false, list: [], error: failure instanceof Error && !controller.signal.aborted ? failure.message : '취재 방향을 준비하지 못했어.' });
+      })
+      .finally(() => clearTimeout(timer));
+  }, [storyId, state.guest]);
+  useEffect(() => () => angleRequest.current?.abort(), []);
+
   const exit = useActivityExit();
   const location = useLocation();
   const goLibrary = () => { conversation.cancel(); work.cancel(); hintRequest.current?.abort(); navigate(exit.path); };
@@ -286,7 +310,13 @@ function ReporterActivity() {
   } else if (state.screen === 'who') {
     screen = <IntervieweeScreen people={people.map(person => ({ ...person, art: guestArt(person.id), portrait: guestPortrait(person.id) }))} selected={state.guest} title={title} coverUrl={coverUrl}
       onSelect={guest => dispatch({ type: 'pick', guest })}
-      onNext={() => { if (!guestName) return; dispatchWorkshop({ type: 'topic', topic: `${guestName} 인터뷰` }); dispatch({ type: 'next' }); }} {...chrome} />;
+      onNext={() => { if (!guestName) return; dispatchWorkshop({ type: 'topic', topic: `${guestName} 인터뷰` }); loadAngles(); dispatch({ type: 'next' }); }} {...chrome} />;
+  } else if (state.screen === 'angle') {
+    // 고른 방향은 인터뷰 주제로 넘겨 인물의 답이 그 방향에 맞춰지게 한다.
+    screen = <AngleScreen guestName={guestName} angles={angles.guest === state.guest ? angles.list : []} loading={angles.guest === state.guest && angles.loading}
+      error={angles.guest === state.guest ? angles.error : '취재 방향을 다시 받아 볼까?'} selected={anglePick} onSelect={setAnglePick} onRetry={loadAngles}
+      onNext={() => { if (!anglePick) return; dispatchWorkshop({ type: 'topic', topic: `${guestName} 인터뷰 · 취재 방향: ${anglePick}` }); dispatch({ type: 'pickAngle', angle: anglePick }); }}
+      onSkip={() => dispatch({ type: 'next' })} {...chrome} />;
   } else if (state.screen === 'interview') {
     screen = (
       <InterviewStage

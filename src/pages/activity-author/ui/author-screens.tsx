@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { KID_BUDDY_NAME, KidMicButton, KidSpeechBubble, KidTag, kidColor, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidHintButton, KidMicButton, KidSpeechBubble, KidTag, kidColor, useKidScale } from '@/shared/ui';
 
 import { BuddyHelper, PillButton, SmallTag, aText, authorAsset, authorColor, fill } from './author-parts';
 
@@ -232,6 +232,34 @@ const SPRINGS = Array.from({ length: 12 }, (_, index) => index);
 export type NoteRow = { head: string; line: string; onEdit?: () => void };
 
 /** 이야기 노트(23). 화면을 어둡게 덮고 지금까지 말한 생각을 장면별로 보여 준다. 줄을 누르면 그 생각을 고친다. 바깥을 누르면 닫힌다. */
+/**
+ * 도와줘 덮개(QA 12-02). 꼬마 기자단 힌트처럼 대답 후보를 카드로 보여 주고, 고르면 그 말을 아이 말 칸에 넣는다.
+ * 질문이 어려우면 예전처럼 다른 질문을 들을 수도 있다.
+ */
+export function HelpOverlay({ question, hints, loading, error, onPick, onRetry, onOtherQuestion, onClose }: {
+  question: string; hints: string[]; loading: boolean; error: string;
+  onPick: (text: string) => void; onRetry: () => void; onOtherQuestion: () => void; onClose: () => void;
+}) {
+  const { k, border } = useKidScale();
+  return (
+    <View accessibilityViewIsModal style={[fill, styles.cardScreen, { paddingTop: k(250), paddingHorizontal: k(40) }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="도와줘 닫기" onPress={onClose} style={[fill, { backgroundColor: authorColor.dim }]} />
+      <View style={[styles.card, { maxWidth: k(1200), borderRadius: k(48), borderWidth: border(6), paddingHorizontal: k(56), paddingVertical: k(44), gap: k(20), alignItems: 'center' }, shadow(k)]}>
+        <Text style={[aText(k, 26, '700', kidColor.purple500), styles.centerText]}>이렇게 말해 볼까?</Text>
+        {question ? <Text numberOfLines={2} style={[aText(k, 32, '700', authorColor.neutral600), styles.centerText]}>{question}</Text> : null}
+        <Text accessibilityLiveRegion="polite" style={[aText(k, 40, '800'), styles.centerText]}>
+          {error || (loading ? '어떤 말을 하면 좋을지 생각하고 있어…' : '마음에 드는 말을 골라 봐. 고른 말은 고쳐서 보낼 수 있어.')}
+        </Text>
+        {hints.map((text) => <KidHintButton key={text} label={text} onPress={() => onPick(text)} />)}
+        <View style={[styles.row, styles.wrap, { gap: k(24), marginTop: k(8) }]}>
+          {error ? <PillButton label="다시 받기" glyph="glyph-refresh.svg" onPress={onRetry} /> : null}
+          <PillButton label="다른 질문 듣기" glyph="glyph-mic.svg" tone="orange" disabled={loading} onPress={onOtherQuestion} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function NotesOverlay({ title, count, rows, onClose }: { title: string; count: string; rows: NoteRow[]; onClose: () => void }) {
   const { k, border } = useKidScale();
   return (

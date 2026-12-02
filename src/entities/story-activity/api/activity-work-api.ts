@@ -135,6 +135,28 @@ export async function generateRobotHints(storyId: string, input: RobotHintInput,
   return hints.slice(0, 2).map(hint => hint.trim());
 }
 /**
+ * 동화 작가 도와줘(QA 12-02). 지금 질문과 장면, 아이가 이미 말한 생각을 보고 서버가 대답 후보 세 개를 만든다.
+ * AI가 실패하면 서버가 기본 후보를 준다.
+ */
+export type AuthorHintInput = ActivityRecordAttribution & { topic: string; question: string; notes: string[] };
+export async function generateAuthorHints(storyId: string, input: AuthorHintInput, signal: AbortSignal): Promise<string[]> {
+  const result = await activityRequest<{ hints: unknown; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/author-hints`, signal,
+    { topic: input.topic.slice(0, 240), question: input.question.slice(0, 240), notes: activityNoteContext(input.notes, 8, 1000), ageBand: dialogueAgeBand(input) });
+  const hints = Array.isArray(result.hints) ? result.hints.filter((hint): hint is string => typeof hint === 'string' && Boolean(hint.trim())) : [];
+  if (!hints.length) throw new Error('후보를 준비하지 못했어. 떠오르는 대로 말해도 좋아.');
+  return hints.slice(0, 3).map(hint => hint.trim());
+}
+/**
+ * 꼬마 기자단 취재 방향(QA 12-02). 고른 인물이 책에서 한 일을 짚는 방향 세 개. AI가 실패하면 서버가 기본 방향을 준다.
+ */
+export async function getReporterAngles(storyId: string, selection: string, signal: AbortSignal): Promise<string[]> {
+  const result = await activityRequest<{ angles: unknown; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/reporter-angles`, signal,
+    { activity: 'REPORTER', selection });
+  const angles = Array.isArray(result.angles) ? result.angles.filter((angle): angle is string => typeof angle === 'string' && Boolean(angle.trim())) : [];
+  if (!angles.length) throw new Error('취재 방향을 준비하지 못했어.');
+  return angles.slice(0, 3).map(angle => angle.trim());
+}
+/**
  * 꼬마 기자단 짧은 요약(BE activity-summaries, 2차 수정안 31 · 32).
  * NOTE는 인물의 답을 노트 한 줄로, THOUGHT는 아이 생각을 큐돌이가 "아까 ~했지?"로 되짚는 말로 바꾼다.
  * 서버가 줄이지 못했으면(summarized=false) null이다. 화면은 답 원문이나 고쳐 쓰는 칸을 그대로 쓴다.

@@ -111,6 +111,9 @@ const DYNAMIC_ROUTES = [
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-hints$`) },
   // 로봇 만들기 도와줘 큐돌이(백엔드 db/schema/119와 같이 들어온 RobotHelpController).
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/robot-hints$`) },
+  // 동화 작가 도와줘 답 후보 카드와 꼬마 기자단 취재 방향 세 개(백엔드 AuthorHelpController · ActivityWorkController).
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/author-hints$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/reporter-angles$`) },
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-summaries$`) },
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/author-plan$`) },
   // 활동 세션(백엔드 db/schema/109). 마치기는 꼬마 기자단 기사 PDF를 보호자 메일로 보낸다. 목록 · 상세는 활동별 대화 열람용.

@@ -138,7 +138,10 @@ export function TitleScene({
         <BuddyPose pose={pose} />
       </View>
       <View style={[styles.cta, { gap: k(40) }]}>
-        <Text style={[styles.guide, { fontSize: k(26), lineHeight: k(31.2) }]}>{guide}</Text>
+        {/* 책상 그림의 윗선은 화면 비율에 따라 오르내린다. 어느 화면에서도 선과 겹쳐 보이지 않게 글 뒤에 바탕을 깐다. */}
+        <View style={[styles.guidePill, { paddingHorizontal: k(32), paddingVertical: k(12), borderRadius: k(40) }]}>
+          <Text style={[styles.guide, { fontSize: k(28), lineHeight: k(36) }]}>{guide}</Text>
+        </View>
         <KidCtaButton label={ctaLabel} onPress={onCta} />
       </View>
     </View>
@@ -188,7 +191,8 @@ export function TalkScene({
   return (
     // 표지 자리(시안 1333:4524 y 190~940)에 맞춘다. 표지 아래 77을 빼면 아래 여백은 63이다.
     <ScrollView style={fill} contentContainerStyle={[styles.talkScene, { paddingLeft: k(90), paddingRight: k(221), paddingTop: k(190), paddingBottom: k(63) }]}>
-      <View style={styles.talkLeft}>
+      {/* 긴 질문 말풍선이 표지에 붙지 않게 왼쪽 칸과 표지 사이를 띄운다. */}
+      <View style={[styles.talkLeft, { marginRight: k(64) }]}>
         {line ? (
           <View style={[styles.talkBubble, { marginLeft: k(110), marginBottom: k(-21) }]}>
             <SpeechBubble text={line} tail="left" />
@@ -259,6 +263,7 @@ const styles = StyleSheet.create({
   poseSlot: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'flex-start' },
   cta: { alignItems: 'center', zIndex: 1 },
   guide: { fontWeight: '700', color: kidColor.neutral900, textAlign: 'center' },
+  guidePill: { backgroundColor: 'rgba(255, 255, 255, 0.85)' },
   talkScene: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   talkLeft: { flex: 1, minWidth: 0 },
   // 2차 수정안(1333:4517)은 말풍선이 글 길이만큼만 넓다. 긴 질문은 왼쪽 칸 너비에서 줄을 바꾼다.

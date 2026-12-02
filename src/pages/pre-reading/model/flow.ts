@@ -11,6 +11,8 @@ export type PreReadingState = {
   error: string | null;
   paused: boolean;
   wantsToEnd: boolean;
+  /** 대화창을 한 번 열었으면 다시 말할 때도 표지 장면으로 돌아가지 않고 대화창 안에서 듣는다. */
+  chatOpen: boolean;
 };
 export type PreReadingAction =
   | { type: 'start' | 'tick' | 'request-mic' | 'listening' | 'transcribing' | 'submit' | 'type' | 'stop' | 'next' | 'pause' | 'resume' }
@@ -22,13 +24,21 @@ export const MAX_PRE_READING_TEXT = 240;
 // 활동 저장 payload(16KB)에 실제 대화를 온전히 담을 수 있는 범위.
 export const MAX_PRE_READING_TURNS = 10;
 export const initialPreReadingState: PreReadingState = {
-  stage: 'intro', question: '', turns: [], draft: '', inputMode: 'VOICE', error: null, paused: false, wantsToEnd: false,
+  stage: 'intro', question: '', turns: [], draft: '', inputMode: 'VOICE', error: null, paused: false, wantsToEnd: false, chatOpen: false,
 };
 const TICK_NEXT: Partial<Record<PreReadingStage, PreReadingStage>> = { ask: 'prompt', closing1: 'closing2', closing2: 'done' };
 const AUTO_ADVANCE_MS: Partial<Record<PreReadingStage, number>> = { ask: 4000, closing1: 3500, closing2: 3000 };
 export function autoAdvanceMs(stage: PreReadingStage): number | null { return AUTO_ADVANCE_MS[stage] ?? null; }
 export function isChatStage(stage: PreReadingStage): boolean {
   return ['transcribing', 'heard', 'thinking', 'reply', 'error'].includes(stage);
+}
+/** 대화창을 띄우는지. 대화가 시작된 뒤에는 마이크를 준비하고 듣는 동안에도 대화창을 그대로 둔다. */
+export function showsChatWindow(state: Pick<PreReadingState, 'stage' | 'chatOpen'>): boolean {
+  return isChatStage(state.stage) || (state.chatOpen && ['requesting', 'listening'].includes(state.stage));
+}
+/** 말로 한 대답은 받아 적자마자 보낸다(확인 단계 없음). 글로 쓸 때만 아이가 직접 보내기를 누른다. */
+export function shouldAutoSubmit(state: Pick<PreReadingState, 'stage' | 'inputMode' | 'paused' | 'draft'>): boolean {
+  return state.stage === 'heard' && state.inputMode === 'VOICE' && !state.paused && Boolean(state.draft.trim());
 }
 export function preReadingReducer(state: PreReadingState, action: PreReadingAction): PreReadingState {
   if (action.type === 'resume') return { ...state, paused: false };
@@ -38,7 +48,7 @@ export function preReadingReducer(state: PreReadingState, action: PreReadingActi
       return {
         ...state, paused: true,
         stage: ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage)
-          ? (state.draft ? 'heard' : 'prompt') : state.stage,
+          ? (state.draft ? 'heard' : state.chatOpen && state.turns.length ? 'reply' : 'prompt') : state.stage,
       };
     case 'question': return ['intro', 'ask', 'prompt'].includes(state.stage) ? { ...state, question: action.text } : state;
     case 'start': return state.stage === 'intro' ? { ...state, stage: 'ask' } : state;
@@ -51,11 +61,11 @@ export function preReadingReducer(state: PreReadingState, action: PreReadingActi
     case 'transcribed':
       if (state.stage !== 'transcribing') return state;
       return action.text.trim()
-        ? { ...state, stage: 'heard', draft: action.text.trim().slice(0, MAX_PRE_READING_TEXT), error: null }
-        : { ...state, stage: 'error', error: '잘 안 들렸어. 다시 말하거나 글로 적어 줄래?' };
+        ? { ...state, stage: 'heard', draft: action.text.trim().slice(0, MAX_PRE_READING_TEXT), error: null, chatOpen: true }
+        : { ...state, stage: 'error', error: '잘 안 들렸어. 다시 말하거나 글로 적어 줄래?', chatOpen: true };
     case 'type':
       return ['prompt', 'ask', 'heard', 'reply', 'error'].includes(state.stage) && !state.wantsToEnd && state.turns.length < MAX_PRE_READING_TURNS
-        ? { ...state, stage: 'heard', inputMode: 'TEXT', error: null } : state;
+        ? { ...state, stage: 'heard', inputMode: 'TEXT', error: null, chatOpen: true } : state;
     case 'edit':
       return state.stage === 'heard' || state.stage === 'error'
         ? { ...state, stage: 'heard', draft: action.text.slice(0, MAX_PRE_READING_TEXT), inputMode: 'TEXT', error: null } : state;
@@ -70,7 +80,7 @@ export function preReadingReducer(state: PreReadingState, action: PreReadingActi
       };
     case 'failure':
       return ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage)
-        ? { ...state, stage: 'error', error: action.text } : state;
+        ? { ...state, stage: 'error', error: action.text, chatOpen: true } : state;
     case 'stop': return state.stage !== 'intro' && state.stage !== 'done' ? { ...state, stage: 'closing1', draft: '', error: null } : state;
     case 'next':
       return state.stage === 'closing1' ? { ...state, stage: 'closing2' }

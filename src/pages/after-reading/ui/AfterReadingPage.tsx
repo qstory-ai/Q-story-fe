@@ -6,7 +6,7 @@ import { useActivityParticipant } from '@/features/activity-participant';
 import { useGuideVoice } from '@/features/narrate-story';
 import { useActivityExit, useGoHome } from '@/features/reading-flow';
 import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidBuddyJumpStyle, kidColor, useKidScale } from '@/shared/ui';
-import { qaPath, useQaSession } from '@/shared/qa';
+import { qaPath, useQaSession, useQaCurrentStep } from '@/shared/qa';
 
 import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
 import { pickCopy, useActivityContent, useActivityGuideVoice } from '@/entities/story-activity';
@@ -34,6 +34,7 @@ export function AfterReadingPage() {
   const narrow = width < 700;
   const compact = narrow || height < 600;
   const [state, dispatch] = useReducer(afterReadingReducer, qa, afterReadingQaState);
+  useQaCurrentStep('after', state.step === 'pick' ? state.selected ?? 'pick' : state.step);
 
   const goLibrary = () => navigate(exit.path);
   const picking = state.step === 'pick';

@@ -26,6 +26,7 @@ function page<M, K extends keyof M>(load: () => Promise<M>, name: K) {
 const HomePage = page(() => import('@/pages/home'), 'HomePage');
 const AdminPage = page(() => import('@/pages/admin'), 'AdminPage');
 const QaAccountsPage = page(() => import('@/pages/admin'), 'QaAccountsPage');
+const QaIssuesPage = page(() => import('@/pages/admin'), 'QaIssuesPage');
 const TutorialPage = page(() => import('@/pages/tutorial'), 'TutorialPage');
 const OnboardingParentPage = page(() => import('@/pages/onboarding-parent'), 'OnboardingParentPage');
 const OnboardingTutorPage = page(() => import('@/pages/onboarding-tutor'), 'OnboardingTutorPage');
@@ -148,6 +149,7 @@ export function App() {
             <Route path="/" element={<RootPage />} />
             <Route path="/admin" element={<AdminGate><AdminPage /></AdminGate>} />
             <Route path="/admin/accounts" element={<AdminGate><QaAccountsPage /></AdminGate>} />
+            <Route path="/admin/issues" element={<AdminGate><QaIssuesPage /></AdminGate>} />
             <Route path="/admin/qa/:storyId/:activity" element={<AdminGate><QaActivityRoute /></AdminGate>} />
             <Route path="/tutorial" element={<TutorialPage />} />
             <Route path="/onboarding/parent" element={<OnboardingParentPage />} />

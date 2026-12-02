@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { getBetaSessionId } from '@/entities/analytics';
 import { useAuth } from '@/entities/auth';
-import { useQaSession } from '@/shared/qa';
+import { useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { authorQaState, type AuthorPhase as Phase } from '../model/qa';
 import { useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
@@ -89,6 +89,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   // 장면 2를 시작할 때의 턴 개수. 그 앞 턴은 장면 1이다.
   const [boundary, setBoundary] = useState<number | null>(initial.boundary);
   const [scene, setScene] = useState<SceneNo>(initial.scene);
+  useQaCurrentStep('author', phase, scene, `${phase}:${scene}:${state.stage}`);
   // 26 "고칠래"로 들어온 고치기. 다 말하면 그림을 다시 그린다.
   const [fixing, setFixing] = useState(false);
   // "고칠래"를 누른 쪽. 고친 말을 보내면 바로 다시 그리고, 다 그리면 장면 목록(25)을 건너뛰고 이 쪽으로 돌아온다(QA 12-02 2차).

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { QaSidebar } from '@/features/qa-workspace';
+import { QaSidebar, QaBuildInfo, QaCheckControl, QaSavedScreens, useQaResource, type QaCheck } from '@/features/qa-workspace';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
 import { QA_ACTIVITIES, qaActivityEnabled, qaCheckpointEnabled, qaPath } from '@/shared/qa';
 import { storyQaActivities } from '../model/story-qa';
@@ -19,6 +19,7 @@ export function AdminPage() {
   const available = Boolean(activity && qaActivityEnabled(activity.id, enabled));
   const checkpoints = activity?.checkpoints.filter(item => qaCheckpointEnabled(item, enabled) && item.label.includes(query.trim())) ?? [];
   const alternatives = activity ? stories.filter(item => item.storyId !== story?.storyId && qaActivityEnabled(activity.id, storyQaActivities(item))) : [];
+  const checks = useQaResource<QaCheck[]>(story ? `checks?storyId=${encodeURIComponent(story.storyId)}` : null);
 
   useEffect(() => {
     let active = true;
@@ -36,6 +37,9 @@ export function AdminPage() {
     <QaSidebar />
     <section className="qa-content">
       <header className="qa-heading"><div><span className="qa-environment">개발서버</span><h1>원하는 순간부터, QA</h1><p>독서 전·후의 모든 활동을 고르고, 원하는 화면부터 확인하세요.</p></div></header>
+      <QaBuildInfo />
+      <QaSavedScreens />
+      {checks.error && <p role="alert">{checks.error} <button onClick={checks.refresh}>체크리스트 다시 불러오기</button></p>}
       {status === 'loading' && <p role="status">책 목록을 불러오고 있어요…</p>}
       {status === 'error' && <div role="alert"><p>책 목록을 불러오지 못했어요.</p><button onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>다시 불러오기</button></div>}
       {status === 'ready' && !story && <p>개발서버에 등록된 책이 없어요.</p>}
@@ -58,7 +62,7 @@ export function AdminPage() {
               const count = item.checkpoints.filter(point => qaCheckpointEnabled(point, enabled)).length;
               return <button className="qa-activity-option" key={item.id} aria-pressed={item.id === activity?.id} onClick={() => { setQuery(''); setParams({ story: story.storyId, activity: item.id }); }}>
                 <strong>{item.id === 'before' ? '표지 보고 상상하기' : item.label}</strong>
-                <span>{supported ? `${count}개 화면 바로가기` : '다른 책에서 확인하기'}</span>
+                <span>{supported ? `${count}개 화면 · 통과 ${item.checkpoints.filter(point => checks.data?.some(check => check.path === qaPath(story.storyId, item.id, point.id) && check.status === 'PASSED')).length}/${count}` : '다른 책에서 확인하기'}</span>
               </button>;
             })}</div>
           </section>)}
@@ -72,6 +76,8 @@ export function AdminPage() {
           <div className="qa-checkpoints">
             {checkpoints.map(item => <article className="qa-checkpoint" key={item.id}>
               <div><span className="qa-step-kind">{item.sample ? '예시 상태' : '실제 화면'}</span><h3>{item.label}</h3></div>
+              <QaCheckControl screen={{ storyId: story.storyId, storyTitle: story.title, activity: activity.id, step: item.id, scenario: 'normal', runtimeStage: item.id }}
+                check={checks.data?.find(check => check.path === qaPath(story.storyId, activity.id, item.id))} token={checks.token} onChange={checks.refresh} disabled={!checks.data} />
               <div className="qa-card-actions"><Link className="qa-primary" to={qaPath(story.storyId, activity.id, item.id)}>화면 열기</Link><button aria-label={`${item.label} 링크 복사`} onClick={() => void copy(qaPath(story.storyId, activity.id, item.id))}>링크 복사</button></div>
             </article>)}
           </div>{!checkpoints.length && <p>검색한 단계가 없어요.</p>}</>}</>

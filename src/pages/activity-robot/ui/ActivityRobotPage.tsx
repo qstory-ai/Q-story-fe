@@ -4,7 +4,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
-import { qaPath, useQaSession } from '@/shared/qa';
+import { qaPath, useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { robotQaState } from '../model/qa';
 import { useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
@@ -61,6 +61,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const { name: childName, isGroup } = useRobotChildName(location.search);
   const [state, dispatch] = useReducer(robotReducer, initial.state);
   const { stage: step, paused } = state;
+  useQaCurrentStep('robot', step, state.question, `${step}:${state.question + 1}`);
   // 서버가 질문과 함께 알려 준 큐돌이 목소리. 받기 전에는 활동 정보의 안내자 화자로 읽는다.
   const [questionVoice, setQuestionVoice] = useState<string | null>(null);
   const work = useActivityWork(storyId, 'ROBOT', initial.work);

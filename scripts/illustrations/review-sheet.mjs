@@ -8,7 +8,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { flag } from './_cli.mjs';
 
 const appDirectory = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
-const args = process.argv.slice(2);
 const story = flag('--story', 'hansel-gretel');
 const workDir = flag('--out', join(appDirectory, 'build-output', 'illustrations', story));
 const assetsRoot = join(appDirectory, 'assets', 'story', story);

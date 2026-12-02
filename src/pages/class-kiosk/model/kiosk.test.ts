@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { ClassStudentResponse } from '@/entities/auth';
 import type { StoryCatalogEntry } from '@/entities/story';
 
-import { duplicateNames, kioskDoneView, pickKioskStory, sortKioskStudents } from './kiosk';
+import { duplicateNames, guardianPhoneDigits, kioskDoneView, pickKioskStory, sortKioskStudents } from './kiosk';
 
 function story(slug: string, requiresEntitlement: boolean): StoryCatalogEntry {
   return {
@@ -58,4 +58,15 @@ test('다 읽은 뒤 화면 - 보호자 있으면 보냈다, 현장 학생이면
   });
   assert.deepEqual(kioskDoneView(student('a', { parentClaimCode: 'K7QX2M' }), null), { kind: 'teacher' });
   assert.deepEqual(kioskDoneView(student('a'), 'https://x/join?code=AB'), { kind: 'teacher' });
+});
+
+test('guardianPhoneDigits keeps digits of a mobile number and allows empty', () => {
+  assert.deepEqual(guardianPhoneDigits(''), { digits: null, error: null });
+  assert.deepEqual(guardianPhoneDigits(' - '), { digits: null, error: null });
+  assert.deepEqual(guardianPhoneDigits('010-1234-5678'), { digits: '01012345678', error: null });
+  assert.deepEqual(guardianPhoneDigits('011 123 4567'), { digits: '0111234567', error: null });
+  for (const bad of ['1234', '02-123-4567', '010123456789', '015-1234-5678']) {
+    assert.equal(guardianPhoneDigits(bad).digits, null, bad);
+    assert.ok(guardianPhoneDigits(bad).error, bad);
+  }
 });

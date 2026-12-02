@@ -16,6 +16,9 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/me/usage-tracking', true],
   // 팀 내부 화면 녹화 다시 보기(STAFF) - 코드는 쿼리(?code=)로 넘어간다.
   ['GET v1/admin/session-recordings', true],
+  // 체험 보호자 문자 연락처(STAFF) - 목록과 보냄 표시.
+  ['GET v1/admin/trial-guardian-contacts', true],
+  ['POST v1/admin/trial-guardian-contacts/sent', true],
   ['POST v1/voice-research', true],
   ['POST v1/voice-research/withdraw', true],
   // 마이페이지 계정 단위 음성 연구 동의(조회/동의/철회) - 본문은 약관 버전 한 줄뿐이다.
@@ -48,6 +51,8 @@ const ALLOWED_ROUTES = new Map([
   // 랜딩(qstory.ai.kr) "협업하기" 문의 - 인증 없음, 아래 LANDING_CORS_PATHS로 랜딩 출처만 CORS를 연다.
   ['POST v1/partnership-inquiries', true],
   ['POST v1/completion-surveys', true],
+  // 체험 후기 설문 문항(문항 글과 선택지). 인증 없음.
+  ['GET v1/completion-surveys/form', true],
   ['GET v1/stories', true],
   ['POST v1/story-completions', true],
   ['GET v1/story-completions', true],
@@ -67,6 +72,8 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/me/push-tokens', true],
   ['POST v1/me/push-tokens/remove', true],
   ['GET v1/me/bookmarks', true],
+  // 서재 자격증 모음(?childId= 또는 ?tutorStudentId=).
+  ['GET v1/credentials', true],
   ['POST v1/me/bookmarks', true],
   ['GET v1/tutor-lessons', true],
   ['POST v1/tutor-lessons', true],
@@ -98,9 +105,25 @@ const INVITE_TOKEN_SEGMENT = '[A-Za-z0-9_-]{16,64}';
 const SHORT_CODE_SEGMENT = '[A-Z0-9]{4,16}';
 const DYNAMIC_ROUTES = [
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-results$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-questions$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-hints$`) },
+  // 로봇 만들기 도와줘 큐돌이(백엔드 db/schema/119와 같이 들어온 RobotHelpController).
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/robot-hints$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-summaries$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/author-plan$`) },
+  // 활동 세션(백엔드 db/schema/109). 마치기는 꼬마 기자단 기사 PDF를 보호자 메일로 보낸다. 목록 · 상세는 활동별 대화 열람용.
+  { method: 'POST', pattern: new RegExp(`^v1/activity-sessions/${UUID_SEGMENT}/finish$`) },
+  { method: 'GET', pattern: /^v1\/activity-sessions$/ },
+  { method: 'GET', pattern: new RegExp(`^v1/activity-sessions/${UUID_SEGMENT}$`) },
+  { method: 'GET', pattern: /^v1\/tutor\/story-activities$/ },
+  { method: 'POST', pattern: /^v1\/tutor\/story-activities$/ },
   // 종합 리포트가 이야기별 전략 표(strategyByFamily)를 읽는 가벼운 경로(entities/story/api/story-api.ts).
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/report-copy$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}$`) },
+  // 책 상세의 장 목록(entities/story/api/story-api.ts fetchStoryChapters).
+  { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/chapters$`) },
   // NEW_CHOICES 실시간 생성 job 폴링(entities/live-branch/api/live-branch-api.ts) - jobId는 UUID.
   { method: 'GET', pattern: new RegExp(`^v1/live-branch/${UUID_SEGMENT}$`) },
   // 그레텔이 제안한 새 계획을 아이가 수락하면 실시간 분기 생성을 큐에 넣는다(같은 파일 enqueueLiveBranch).
@@ -137,6 +160,7 @@ const DYNAMIC_ROUTES = [
   { method: 'POST', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/term-transition$`) },
   // 담임·원장이 반 학생의 잘못된 보호자 연결을 끊는다(be#43).
   { method: 'DELETE', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/students/${UUID_SEGMENT}/parent-link$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/students/${UUID_SEGMENT}/parent-claim-code$`) },
   { method: 'GET', pattern: new RegExp(`^v1/tutor-students/${UUID_SEGMENT}/class-history$`) },
   // 담임 초대 - 관리자가 만들기·지금 코드 보기, 선생님이 코드로 미리 보기(로그인 없이)·수락.
   { method: 'POST', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/homeroom-invites$`) },
@@ -175,6 +199,15 @@ const DYNAMIC_ROUTES = [
   // ---- 아이 프로필(부모)
   { method: 'PATCH', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}$`) },
   { method: 'DELETE', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}$`) },
+  // 아이 프로필 사진(be 114).
+  { method: 'GET', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/photo$`) },
+  { method: 'PUT', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/photo$`) },
+  { method: 'DELETE', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/photo$`) },
+  // 아이별 읽기 진행(entities/reading-progress)과 독서 활동 기록(entities/story-activity).
+  { method: 'GET', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/reading-progress$`) },
+  { method: 'PUT', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/reading-progress/${STORY_ID_SEGMENT}$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/story-activities$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/parents/me/children/${UUID_SEGMENT}/story-activities$`) },
   // ---- 북마크
   { method: 'DELETE', pattern: new RegExp(`^v1/me/bookmarks/${STORY_ID_SEGMENT}$`) },
   // ---- 인앱 알림
@@ -222,6 +255,9 @@ const MAX_COMPLETION_SURVEY_BODY_BYTES = 16_384;
 // Matches application.yml's spring.servlet.multipart.max-file-size/max-request-size (4MB); the
 // generic AUTH_PATH_PREFIXES cap below (8KB) would 413 every real photo.
 const MAX_PROFILE_IMAGE_BODY_BYTES = 4 * 1024 * 1024;
+// 아이 프로필 사진은 data URL JSON이다. ChildPhotoService 상한(400KB)을 base64로 늘린 크기에 여유를 둔다.
+const MAX_CHILD_PHOTO_BODY_BYTES = Math.ceil((400 * 1024) / 3) * 4 + 4_096;
+const CHILD_PHOTO_PATH = /^v1\/parents\/me\/children\/[^/]+\/photo$/;
 const AUTH_PATH_PREFIXES = ['v1/auth/', 'v1/organizations', 'v1/organization-join-requests', 'v1/classes', 'v1/tutor-students', 'v1/tutor-classes', 'v1/parents/', 'v1/payments/'];
 
 function maxBodyBytesFor(upstreamPath) {
@@ -238,6 +274,7 @@ function maxBodyBytesFor(upstreamPath) {
   if (upstreamPath === 'v1/stt/stream-tickets') return MAX_AUTH_BODY_BYTES;
   if (upstreamPath === 'v1/completion-surveys') return MAX_COMPLETION_SURVEY_BODY_BYTES;
   if (upstreamPath === 'v1/auth/me/profile-image') return MAX_PROFILE_IMAGE_BODY_BYTES;
+  if (CHILD_PHOTO_PATH.test(upstreamPath)) return MAX_CHILD_PHOTO_BODY_BYTES;
   if (AUTH_PATH_PREFIXES.some((prefix) => upstreamPath.startsWith(prefix))) return MAX_AUTH_BODY_BYTES;
   return MAX_TRANSCRIPTION_BODY_BYTES;
 }

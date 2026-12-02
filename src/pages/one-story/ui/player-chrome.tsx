@@ -1,181 +1,166 @@
-import { Icon } from '@/shared/ui';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  KID_BUDDY_NAME,
+  KidBuddyButton,
+  KidCircleButton,
+  KidIcon,
+  KidProgressBar,
+  KidScope,
+  KidTopBar,
+  Modal,
+  ModalBody,
+  kidAsset,
+  kidColor,
+  modalBackdropStyle,
+  useKidScale,
+} from '@/shared/ui';
+import { narrationSpeedGlyph, narrationSpeedLabel } from '@/features/narrate-story';
+import { useState } from 'react';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { OneStoryRuntime } from '../model';
 import type { UseDialogue } from '../model/use-dialogue';
-import { scaledText, textScaleLabel, useReaderTextScale, type ReaderTextScaleKey } from '../lib/reader-text-scale';
+import { sceneSpeakerAvatar } from '../lib/companion-character';
+import { scaledText, textScaleFactor, textScaleLabel, useReaderTextScale, type ReaderTextScaleKey } from '../lib/reader-text-scale';
+import { splitQuestionOutcomesAtClip, timelineClipAt, timelineFraction, type TimelineClip } from '../lib/story-timeline';
 
 /**
- * 아이 플레이어 화면 틀(피그마 「인터랙션 플로우_수정본」 03 읽기 · 04 일시정지 · 05 메뉴 열기).
- * - 왼쪽 위 메뉴 버튼: 누르면 낭독을 멈추고 세로 타일 메뉴(글씨 · 다음 장면 · 장면 목록 · 처음부터 · 나가기)를 연다.
- * - 가운데 위 진행 막대: 이야기 전체에서 지금 어디쯤인지.
- * - 오른쪽 위 일시정지/재생 버튼, 멈춘 동안은 화면을 살짝 어둡게 하고 가운데 큰 재생 버튼을 띄운다.
- * - 아래 자막 카드와 말하는 캐릭터 동그라미. 캐릭터를 누르면 그레텔과 이야기한다.
- * 아이콘은 피그마에서 내려받은 public/player/*.svg를 그대로 쓴다.
+ * 아이 플레이어 화면 틀(피그마 1285:1347 진행중 · 1285:1348 홈버튼 누를 경우).
+ * - 상단 바: 왼쪽 햄버거(세 줄), 가운데 진행 바, 오른쪽 일시정지. 화면 x90 · y90(1920 기준)에 둔다.
+ * - 햄버거를 누르면 낭독을 멈추고 메뉴를 편다. 햄버거 자리가 닫기(회색 X)로 바뀌고 그 둘레에
+ *   속도 · 글씨 크기 · 목록(챕터)이 부채꼴로 놓인다.
+ *   속도는 토끼·거북이를 오가고, 크기는 보통 → 크게 → 아주 크게를 돈다. 둘은 메뉴를 열어 둔 채 바로 바뀐다.
+ *   목록은 책 상세의 챕터 탭으로 이동한다.
+ *   진행 바는 숨기고 오른쪽은 홈으로 바뀐다. 홈은 진행을 저장하는 나가기 확인창을 연다.
+ * - 메뉴가 열린 동안 배경은 neutral900 25%로 어둡게 덮는다(피그마 삽화 딤 1184:3867).
+ * - 오른쪽 일시정지 버튼은 메뉴를 열지 않고 낭독만 멈춘다.
+ * - 아래 자막 카드와 큐돌이 버튼. 큐돌이를 누르면 대화를 연다.
+ * 치수는 shared/ui/kid 의 useKidScale이 화면에 맞게 줄인다. 아이콘은 public/kid/*.svg 를 그대로 쓴다.
  */
 
-const icon = (name: string) => `${import.meta.env.BASE_URL}player/${name}.svg`;
-
-export const playerColor = {
-  purple500: '#7550d3',
-  purple50: '#f5f1fd',
-  purpleTrack: '#eae2fa',
-  neutral50: '#faf8fc',
-  neutral200: '#e8e2ee',
-  neutral400: '#b5abbf',
-  neutral900: '#27222d',
-  yellow: '#ffd447',
-  white: '#ffffff',
-} as const;
-
-export function PlayerIcon({ name, size, style }: { name: string; size: number; style?: object }) {
-  return <Image source={{ uri: icon(name) }} style={[{ width: size, height: size }, style]} resizeMode="contain" />;
-}
-
-export function PlayerIconButton({
-  iconName,
-  label,
-  onPress,
-  variant = 'white',
-  size = 64,
-  iconSize = 28,
-  style,
-}: {
-  iconName: string;
-  label: string;
-  onPress: () => void;
-  variant?: 'white' | 'outlined' | 'purple';
-  size?: number;
-  iconSize?: number;
-  style?: object;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [
-        chrome.iconButton,
-        { width: size, height: size, borderRadius: size / 2 },
-        variant === 'outlined' && chrome.iconButtonOutlined,
-        variant === 'purple' && chrome.iconButtonPurple,
-        pressed && chrome.pressed,
-        style,
-      ]}
-    >
-      <PlayerIcon name={iconName} size={iconSize} />
-    </Pressable>
-  );
-}
-
-/** 이야기 전체 진행률(0~1) - 지난 장면 수 + 지금 장면 안 진행률. */
+/**
+ * 이야기 전체 진행률(0~1). 전체 대사 길이를 막대 전체로 두고 지금 대사 자리 + 대사 안 진행률로 그린다
+ * (lib/story-timeline). 대사가 바뀔 때마다 0으로 돌아가는 대사별 진행률을 그대로 쓰지 않는다.
+ */
 function storyProgress(runtime: OneStoryRuntime) {
-  const { totalScenes, displayedSceneIndex, runtimeState, narrationState } = runtime;
-  if (runtimeState.status === 'complete') return 1;
-  if (totalScenes <= 0) return 0;
-  const inScene = Math.max(0, Math.min(1, narrationState.progress));
-  return Math.max(0, Math.min(1, (displayedSceneIndex + inScene) / totalScenes));
+  const { storyTimeline, storyPackage, runtimeState, narrationState } = runtime;
+  return timelineFraction(storyTimeline, storyPackage.manifest, runtimeState, {
+    captionClipId: narrationState.captionRequestId,
+    clipProgress: narrationState.progress,
+  });
 }
 
-export function PlayerProgress({ runtime, compact }: { runtime: OneStoryRuntime; compact: boolean }) {
-  const progress = storyProgress(runtime);
-  const trackWidth = compact ? 140 : 240;
-  const label = `${Math.min(runtime.displayedSceneIndex + 1, runtime.totalScenes)} / ${runtime.totalScenes} 장면`;
+/** 막대를 끌어 놓은 자리. 기록이 사라지는 이동이면 확인을 받는 동안 들고 있는다. */
+type SeekTarget = { clip: TimelineClip; discardedCount: number };
+
+/** 장면 목록 아이콘 - 시안처럼 흰 줄 세 개를 겹쳐 그린다(줄 하나가 내려받은 자산이다). */
+function MenuLines() {
+  const { k } = useKidScale();
   return (
-    <View
-      style={[chrome.progressPill, compact && chrome.progressPillCompact]}
-      accessibilityRole="progressbar"
-      accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
-    >
-      <View style={[chrome.track, { width: trackWidth }]}>
-        <View style={[chrome.trackFill, { width: `${progress * 100}%` }, widthTransition]} />
-        <View style={[chrome.knob, { left: progress * trackWidth - 8.5 }, leftTransition]} />
-      </View>
+    <View style={{ gap: k(7.54), transform: [{ translateX: k(-0.22) }, { translateY: k(0.67) }] }}>
+      {[0, 1, 2].map((line) => (
+        <Image key={line} source={{ uri: kidAsset('menu-line.svg') }} style={{ width: k(36.83), height: k(4), borderRadius: k(2) }} resizeMode="stretch" />
+      ))}
     </View>
   );
 }
 
-const widthTransition = { transitionProperty: 'width', transitionDuration: '280ms', transitionTimingFunction: 'linear' } as never;
-const leftTransition = { transitionProperty: 'left', transitionDuration: '280ms', transitionTimingFunction: 'linear' } as never;
-
-type MenuTile = {
-  key: string;
-  iconName: string;
-  label: string;
-  tone: 'sky' | 'orange' | 'green' | 'pink' | 'neutral';
-  onPress: () => void;
-};
-
-const TILE_TONE = StyleSheet.create<Record<MenuTile['tone'], { backgroundColor: string; borderColor: string; borderWidth: number }>>({
-  sky: { backgroundColor: '#f1f9ff', borderColor: '#5eb6f6', borderWidth: 1 },
-  orange: { backgroundColor: '#fff5ef', borderColor: '#fd7b26', borderWidth: 2 },
-  green: { backgroundColor: '#f1fcf6', borderColor: '#7bd9a6', borderWidth: 1 },
-  pink: { backgroundColor: '#fff2f5', borderColor: '#ff6685', borderWidth: 2 },
-  neutral: { backgroundColor: '#ffffff', borderColor: '#d6cedf', borderWidth: 1.5 },
-});
-
 /**
- * 이야기 중 화면 틀 전체. 메뉴 열림은 OneStoryPage가 갖고(menuOpen), 열 때 낭독을 멈추고 닫을 때 다시 잇는 것도
- * 이 컴포넌트가 맡는다.
+ * 이야기 중 화면 틀 전체. 메뉴 열림은 OneStoryPage가 갖는다(menuOpen).
+ * inert면 상단 바만 그리고 누를 수 없다(대화창이 위를 덮는 동안 배경으로 남는다).
  */
 export function PlayerChrome({
   runtime,
   menuOpen,
   onMenuOpenChange,
+  onOpenChapters,
   textScaleKey,
   onCycleTextScale,
-  onOpenChapters,
+  inert = false,
 }: {
   runtime: OneStoryRuntime;
   menuOpen: boolean;
   onMenuOpenChange: (open: boolean) => void;
+  onOpenChapters: () => void;
   textScaleKey: ReaderTextScaleKey;
   onCycleTextScale: () => void;
-  onOpenChapters: () => void;
+  inert?: boolean;
 }) {
-  const { isNarrow, narrationState, sceneEndActive, sceneEndAutoAdvancing, toggleNarration, showPlaybackControls } = runtime;
+  const { k } = useKidScale();
+  const { narrationState, sceneEndActive, sceneEndAutoAdvancing, toggleNarration, showPlaybackControls } = runtime;
   const paused = sceneEndActive ? !sceneEndAutoAdvancing : narrationState.isPaused;
-  const buttonSize = isNarrow ? 52 : 64;
-  const iconSize = isNarrow ? 24 : 28;
+  const progressLabel = `${Math.min(runtime.displayedSceneIndex + 1, runtime.totalScenes)} / ${runtime.totalScenes} 장면`;
+  const [seekTarget, setSeekTarget] = useState<SeekTarget | null>(null);
+  const [seekConfirmOpen, setSeekConfirmOpen] = useState(false);
+  const seekTo = (clip: TimelineClip) => {
+    onMenuOpenChange(false);
+    void runtime.seekToClip(clip);
+  };
+  // 막대를 끌어 놓으면 그 자리의 대사 처음부터 읽는다. 그 뒤에서 한 질문 기록이 사라지거나 지금 질문 중이면
+  // 장면 고르기와 똑같이 먼저 묻는다(아이가 실수로 끌어 리포트 내용을 날리지 않게).
+  const requestSeek = (fraction: number) => {
+    const clip = timelineClipAt(runtime.storyTimeline, fraction);
+    if (!clip) return;
+    const { discarded } = splitQuestionOutcomesAtClip(
+      runtime.questionOutcomes,
+      runtime.storyPackage.manifest,
+      runtime.storyTimeline,
+      clip,
+    );
+    const midInteraction = runtime.runtimeState.status !== 'playing-fixed' && runtime.runtimeState.status !== 'complete';
+    if (discarded.length === 0 && !midInteraction) {
+      seekTo(clip);
+      return;
+    }
+    setSeekTarget({ clip, discardedCount: discarded.length });
+    setSeekConfirmOpen(true);
+  };
+  const canSeek = !inert && runtime.runtimeState.status !== 'idle' && runtime.storyTimeline.total > 0;
+  // 확인을 받는 동안에는 막대를 놓은 자리에 세워 둔다. 취소하면 지금 자리로 돌아온다.
+  const shownProgress =
+    seekConfirmOpen && seekTarget ? seekTarget.clip.start / runtime.storyTimeline.total : storyProgress(runtime);
+  const progress = <KidProgressBar progress={shownProgress} label={progressLabel} onSeek={canSeek ? requestSeek : undefined} seekHandle="dragging" />;
+
+  if (inert) {
+    return (
+      <KidScope style={chrome.layer} pointerEvents="none" aria-hidden>
+        <KidTopBar
+          left={
+            <KidCircleButton label="메뉴" onPress={noop}>
+              <MenuLines />
+            </KidCircleButton>
+          }
+          center={progress}
+          right={showPlaybackControls ? <KidCircleButton icon="pause" label="일시정지" onPress={noop} /> : undefined}
+        />
+      </KidScope>
+    );
+  }
 
   const openMenu = () => {
-    if (narrationState.isSpeaking && !narrationState.isPaused) void toggleNarration();
+    if (!paused) void toggleNarration();
     onMenuOpenChange(true);
   };
-  const closeMenu = () => onMenuOpenChange(false);
+  // 닫기 · 메뉴 바깥은 이야기를 잇는다. 메뉴가 닫힌 일시정지 상태에서는 재생도 같은 동작이다.
+  const resume = () => {
+    onMenuOpenChange(false);
+    if (paused) void toggleNarration();
+  };
   // 메뉴에서 고른 일은 메뉴를 닫고 한다. 다음 장면·처음부터는 스스로 재생을 다시 시작한다.
   const run = (action: () => void) => () => {
     onMenuOpenChange(false);
     action();
   };
-
-  const tiles: MenuTile[] = [
-    {
-      key: 'text',
-      iconName: 'text',
-      label: `글씨 크기 ${textScaleLabel(textScaleKey)}, 눌러서 바꾸기`,
-      tone: 'sky',
-      onPress: onCycleTextScale,
-    },
-    { key: 'next', iconName: 'fast-forward', label: '다음 장면', tone: 'orange', onPress: run(() => void runtime.skipCurrentScene()) },
-    { key: 'chapters', iconName: 'skip-next', label: '장면 고르기', tone: 'green', onPress: run(onOpenChapters) },
-    { key: 'restart', iconName: 'restart', label: '처음부터 다시', tone: 'pink', onPress: run(runtime.requestRestart) },
-    { key: 'home', iconName: 'home', label: '이야기 나가기', tone: 'neutral', onPress: run(() => void runtime.openHomeMenu()) },
-  ];
-
-  const edge = isNarrow ? 16 : 50;
-  const top = isNarrow ? 16 : 32;
   const showPausedOverlay = paused && !menuOpen && showPlaybackControls;
+  const bigPlay = k(144);
 
   return (
-    <>
+    <KidScope style={chrome.layer} pointerEvents="box-none">
       {(menuOpen || showPausedOverlay) && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={menuOpen ? '메뉴 닫기' : '이어 듣기'}
-          style={chrome.dim}
-          onPress={menuOpen ? closeMenu : () => void toggleNarration()}
+          style={[chrome.backdrop, chrome.dim]}
+          onPress={resume}
         />
       )}
       {showPausedOverlay && (
@@ -183,69 +168,94 @@ export function PlayerChrome({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="이어 듣기"
-            onPress={() => void toggleNarration()}
-            style={({ pressed }) => [chrome.bigPlay, isNarrow && chrome.bigPlayNarrow, pressed && chrome.pressed]}
+            onPress={resume}
+            style={({ pressed }) => [
+              chrome.bigPlay,
+              { width: bigPlay, height: bigPlay, borderRadius: bigPlay / 2, borderWidth: Math.max(1.5, k(3)) },
+              pressed && chrome.pressed,
+            ]}
           >
-            <PlayerIcon name="play-large" size={isNarrow ? 40 : 56} />
+            <KidIcon name="play" size={k(64)} />
           </Pressable>
         </View>
       )}
 
-      <View style={[chrome.topRow, { top, left: edge, right: edge }]} pointerEvents="box-none">
-        {menuOpen ? (
-          <PlayerIconButton iconName="menu-close" label="메뉴 닫기" onPress={closeMenu} size={buttonSize} iconSize={buttonSize} style={chrome.bare} />
-        ) : (
-          <PlayerIconButton iconName="menu" label="메뉴 열기" variant="outlined" onPress={openMenu} size={buttonSize} iconSize={iconSize} />
-        )}
-        <PlayerProgress runtime={runtime} compact={isNarrow} />
-        {showPlaybackControls ? (
-          paused || menuOpen ? (
-            <PlayerIconButton
-              iconName="play"
-              label="이어 듣기"
-              variant="purple"
-              onPress={() => {
-                closeMenu();
-                if (paused) void toggleNarration();
-              }}
-              size={buttonSize}
-              iconSize={iconSize}
-            />
+      <KidTopBar
+        style={chrome.topBar}
+        left={
+          menuOpen ? (
+            <KidCircleButton icon="close" label="메뉴 닫기" tone="neutral" raised expanded onPress={resume} />
           ) : (
-            <PlayerIconButton iconName="pause" label="일시정지" onPress={() => void toggleNarration()} size={buttonSize} iconSize={iconSize} />
+            <KidCircleButton label="메뉴 열기" expanded={false} onPress={openMenu}>
+              <MenuLines />
+            </KidCircleButton>
           )
-        ) : (
-          <View style={{ width: buttonSize }} />
-        )}
-      </View>
+        }
+        center={menuOpen ? undefined : progress}
+        right={
+          menuOpen ? (
+            <KidCircleButton icon="home" label="홈으로 이동" raised onPress={run(() => void runtime.openHomeMenu())} />
+          ) : showPlaybackControls ? (
+            paused ? (
+              <KidCircleButton icon="play" label="이어 듣기" onPress={resume} />
+            ) : (
+              <KidCircleButton icon="pause" label="일시정지" onPress={() => void toggleNarration()} />
+            )
+          ) : undefined
+        }
+      />
 
       {menuOpen && (
-        <View style={[chrome.tiles, { left: edge, top: top + buttonSize + (isNarrow ? 20 : 34), gap: isNarrow ? 16 : 34 }]}>
-          {tiles.map((tile) => (
-            <Pressable
-              key={tile.key}
-              accessibilityRole="button"
-              accessibilityLabel={tile.label}
-              onPress={tile.onPress}
-              style={({ pressed }) => [
-                chrome.tile,
-                { width: buttonSize, height: buttonSize, borderRadius: buttonSize / 2 },
-                TILE_TONE[tile.tone],
-                pressed && chrome.pressed,
-              ]}
-            >
-              {tile.iconName === 'home' ? (
-                <Icon name="home" size={isNarrow ? 26 : 30} color={playerColor.neutral900} />
-              ) : (
-                <PlayerIcon name={tile.iconName} size={isNarrow ? 30 : 36} />
-              )}
-            </Pressable>
-          ))}
-        </View>
+        // 닫기 버튼(90, 90)을 중심으로 한 부채꼴 - 시안 좌표 그대로(277.5·90 / 217·220 / 90·264).
+        // 지금 고른 값은 버튼 그림이 보여 준다(토끼·거북이 얼굴, 가 글자 크기).
+        <>
+          <KidCircleButton
+            label={`${narrationSpeedLabel(runtime.narrationSpeed)}. 눌러서 속도 바꾸기`}
+            raised
+            onPress={runtime.toggleNarrationSpeed}
+            style={[chrome.fan, { left: k(277.5), top: k(90) }]}
+          >
+            <Text style={[chrome.fanGlyph, { fontSize: k(44), lineHeight: k(52) }]}>{narrationSpeedGlyph(runtime.narrationSpeed)}</Text>
+          </KidCircleButton>
+          <KidCircleButton
+            label={`글씨 크기 ${textScaleLabel(textScaleKey)}. 눌러서 크기 바꾸기`}
+            raised
+            onPress={onCycleTextScale}
+            style={[chrome.fan, { left: k(217), top: k(220) }]}
+          >
+            <Text style={[chrome.fanGlyph, chrome.sizeGlyph, { fontSize: k(30 * textScaleFactor(textScaleKey)) }]}>가</Text>
+          </KidCircleButton>
+          <KidCircleButton label="챕터 목록 보기" raised onPress={run(onOpenChapters)} style={[chrome.fan, { left: k(90), top: k(264) }]}>
+            <MenuLines />
+          </KidCircleButton>
+        </>
       )}
-    </>
+      <Modal
+        visible={seekConfirmOpen}
+        eyebrow="자리 옮기기"
+        title="여기부터 다시 들을까요?"
+        positiveAction={{
+          label: '여기부터 듣기',
+          onPress: () => {
+            setSeekConfirmOpen(false);
+            if (seekTarget) seekTo(seekTarget.clip);
+          },
+        }}
+        negativeAction={{ label: '그냥 계속 듣기', onPress: () => setSeekConfirmOpen(false) }}
+        accessibilityLabel="자리 옮기기 확인"
+      >
+        <ModalBody>
+          {seekTarget && seekTarget.discardedCount > 0
+            ? `옮긴 자리 뒤에서 한 질문 ${seekTarget.discardedCount}개의 기록은 사라지고, 다시 들으면서 새로 쌓여요.`
+            : '지금 하던 질문은 저장되지 않고 사라져요.'}
+        </ModalBody>
+      </Modal>
+    </KidScope>
   );
 }
+
+const noop = () => undefined;
+
 
 /** 낱말 단위로 자른 지금 줄 - 읽은 낱말 · 지금 낱말 · 아직 안 읽은 낱말. */
 function splitByProgress(text: string, cueProgress: number) {
@@ -267,199 +277,127 @@ function splitByProgress(text: string, cueProgress: number) {
   return { read, current, rest };
 }
 
-/** 아래 자막 카드 + 말하는 캐릭터. 장면 끝 쉼과 질문 초대는 ReaderCard가 그대로 맡는다. */
+/**
+ * 아래 자막 바(1480×144, 아이보리 85%)와 큐돌이 버튼(168).
+ * 자막 바를 누르면 지금 문장을 다시 듣는다(시안에 다시 듣기 버튼이 따로 없어 카드 전체가 그 일을 맡는다).
+ */
 export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime; dialogue: UseDialogue }) {
   const textScale = useReaderTextScale();
-  const {
-    isNarrow,
-    isPlaybackDockState,
-    currentClip,
-    isBranchPlaybackState,
-    sceneEndActive,
-    captionVisible,
-    subtitleWindow,
-    replayCurrent,
-  } = runtime;
+  const { k, border } = useKidScale();
+  const { isPlaybackDockState, isBeforeQuestionInvite, currentClip, isBranchPlaybackState, sceneEndActive, captionVisible, subtitleWindow, replayCurrent } = runtime;
+  // 지금 자막을 말하는 화자가 등장인물(단이·두두)이면 버튼 그림만 그 얼굴로 바꾼다. 눌러서 여는 대화 상대는 늘 큐돌이다.
+  const speakingId = isBranchPlaybackState ? runtime.branchCaptionSpeaker?.id : (runtime.captionSpeaker?.id ?? currentClip?.speakerId);
+  const speakingFace = sceneSpeakerAvatar(speakingId);
 
   if (!isPlaybackDockState || !(currentClip || isBranchPlaybackState) || sceneEndActive) return null;
 
   const { read, current, rest } = splitByProgress(subtitleWindow.text, subtitleWindow.cueProgress);
-  const character = dialogue.character;
-  const lineStyle = isNarrow ? chrome.captionLineNarrow : chrome.captionLine;
-  const nextStyle = isNarrow ? chrome.captionNextNarrow : chrome.captionNext;
+  const lineStyle = { fontSize: k(45), lineHeight: k(58) };
+  const buddy = (
+    <KidBuddyButton
+      label={speakingFace ? `${speakingFace.displayName}가 말하는 중. ${KID_BUDDY_NAME}에게 말하기` : `${KID_BUDDY_NAME}에게 말하기`}
+      imageUri={speakingFace?.avatarImageUri}
+      onPress={() => void dialogue.openChat()}
+      beckon={isBeforeQuestionInvite}
+    />
+  );
 
   return (
-    <View style={[chrome.captionRow, isNarrow && chrome.captionRowNarrow]} pointerEvents="box-none">
-      {captionVisible && (
-        <View style={[chrome.captionCard, isNarrow && chrome.captionCardNarrow]}>
+    <>
+      <KidScope
+        style={[chrome.captionRow, { left: k(90), right: k(90), bottom: k(113), gap: k(92), minHeight: k(168) }]}
+        pointerEvents="box-none"
+      >
+        {captionVisible ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={isBranchPlaybackState ? '선택한 전개 처음부터 다시 듣기' : '현재 문장 다시 듣기'}
             onPress={() => void replayCurrent()}
-            style={({ pressed }) => [chrome.listen, isNarrow && chrome.listenNarrow, pressed && chrome.pressed]}
+            style={[
+              chrome.captionCard,
+              {
+                minHeight: k(144),
+                borderRadius: k(48),
+                borderWidth: border(6),
+                paddingHorizontal: k(61),
+                paddingVertical: k(20),
+                boxShadow: `0px ${k(10)}px 0px ${kidColor.hardShadow}`,
+              } as never,
+            ]}
           >
-            <PlayerIcon name="volume" size={isNarrow ? 24 : 28} />
-          </Pressable>
-          <View style={chrome.captionLines}>
-            <Text accessibilityLiveRegion="polite" numberOfLines={2} style={[lineStyle, scaledText(lineStyle, textScale)]}>
+            <Text accessibilityLiveRegion="polite" numberOfLines={2} style={[chrome.captionLine, lineStyle, scaledText(lineStyle, textScale)]}>
               {read}
               {current ? <Text style={chrome.captionCurrent}>{current}</Text> : null}
               {rest ? <Text style={chrome.captionRest}>{rest}</Text> : null}
             </Text>
-            {subtitleWindow.next ? (
-              <Text numberOfLines={1} style={[nextStyle, scaledText(nextStyle, textScale)]}>
-                {subtitleWindow.next}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${character.displayName}에게 말하기`}
-        onPress={() => void dialogue.openChat()}
-        style={({ pressed }) => [
-          chrome.character,
-          isNarrow && chrome.characterNarrow,
-          runtime.sceneEndActive && chrome.characterHighlight,
-          pressed && chrome.pressed,
-        ]}
-      >
-        <Image source={{ uri: character.avatarImageUri }} style={chrome.characterImage} resizeMode="cover" />
-      </Pressable>
-    </View>
+          </Pressable>
+        ) : (
+          <View style={chrome.captionSpacer} />
+        )}
+        {isBeforeQuestionInvite ? <View style={{ width: k(168), height: k(168) }} /> : buddy}
+      </KidScope>
+      {isBeforeQuestionInvite ? (
+        // 질문 초대 직전(큐돌이 14, 1333:3693) - 상단 바·자막까지 어둡게 덮고 큐돌이 버튼만 그 위에 밝게 둔다.
+        // 어두운 바탕은 터치를 막지 않아 일시정지·다시 듣기는 그대로 눌린다.
+        <KidScope style={chrome.beckonLayer} pointerEvents="box-none">
+          <View style={[chrome.dim, chrome.beckonDim]} pointerEvents="none" />
+          <View style={[chrome.beckonBuddy, { right: k(90), bottom: k(113) }]}>{buddy}</View>
+        </KidScope>
+      ) : null}
+    </>
   );
 }
 
+const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
+
 const chrome = StyleSheet.create({
-  pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
-  iconButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: playerColor.white,
-  },
-  iconButtonOutlined: { borderWidth: 2, borderColor: playerColor.neutral200 },
-  iconButtonPurple: { backgroundColor: playerColor.purple500 },
-  bare: { backgroundColor: 'transparent' },
-  topRow: {
-    position: 'absolute',
-    zIndex: 30,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-  },
-  progressPill: {
-    marginTop: 6,
-    backgroundColor: playerColor.white,
-    borderWidth: 1.5,
-    borderColor: playerColor.neutral200,
-    borderRadius: 28,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-  },
-  progressPillCompact: { marginTop: 4, paddingHorizontal: 16, paddingVertical: 12 },
-  track: { height: 12, borderRadius: 6, backgroundColor: playerColor.purpleTrack },
-  trackFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 6, backgroundColor: playerColor.purple500 },
-  knob: {
-    position: 'absolute',
-    top: -2.5,
-    width: 17,
-    height: 17,
-    borderRadius: 8.5,
-    backgroundColor: playerColor.yellow,
-    borderWidth: 3,
-    borderColor: playerColor.white,
-  },
-  dim: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 25,
-    backgroundColor: 'rgba(39, 34, 45, 0.2)',
-  },
-  centerLayer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  layer: { ...fill, zIndex: 30 },
+  pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
+  topBar: { zIndex: 3 },
+  fan: { position: 'absolute', zIndex: 3 },
+  fanGlyph: { textAlign: 'center' },
+  sizeGlyph: { fontWeight: '800', color: kidColor.white },
+  backdrop: { ...fill, zIndex: 1 },
+  dim: modalBackdropStyle,
+  centerLayer: { ...fill, zIndex: 2, alignItems: 'center', justifyContent: 'center' },
   bigPlay: {
-    width: 144,
-    height: 144,
-    borderRadius: 72,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: playerColor.purple500,
-    boxShadow: '0px 12px 16px rgba(48, 33, 105, 0.12)',
-  } as never,
-  bigPlayNarrow: { width: 104, height: 104, borderRadius: 52 },
-  tiles: { position: 'absolute', zIndex: 30 },
-  tile: { alignItems: 'center', justifyContent: 'center' },
+    backgroundColor: kidColor.purple500,
+    borderColor: kidColor.white,
+  },
   captionRow: {
     position: 'absolute',
-    left: 24,
-    right: 24,
-    bottom: 50,
     zIndex: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 72,
   },
-  captionRowNarrow: { left: 12, right: 12, bottom: 16, gap: 10 },
   captionCard: {
-    flexShrink: 1,
-    flexGrow: 1,
-    maxWidth: 940,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 24,
-    backgroundColor: playerColor.white,
-    borderWidth: 1.5,
-    borderColor: playerColor.neutral200,
-    borderRadius: 32,
-    paddingHorizontal: 36,
-    paddingVertical: 28,
-  },
-  captionCardNarrow: { gap: 12, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 14 },
-  listen: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
+    flex: 1,
     justifyContent: 'center',
-    backgroundColor: playerColor.purple50,
+    backgroundColor: kidColor.ivory,
+    borderColor: kidColor.white,
+    opacity: 0.85,
   },
-  listenNarrow: { width: 48, height: 48, borderRadius: 24 },
-  captionLines: { flex: 1, gap: 6 },
-  captionLine: { fontSize: 30, lineHeight: 45, fontWeight: '700', letterSpacing: -0.6, color: playerColor.neutral900 },
-  captionLineNarrow: { fontSize: 19, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4, color: playerColor.neutral900 },
+  captionSpacer: { flex: 1 },
+  beckonLayer: { ...fill, zIndex: 35 },
+  beckonDim: {
+    ...fill,
+    ...(Platform.OS === 'web'
+      ? {
+          animationKeyframes: [{ from: { opacity: 0 }, to: { opacity: 1 } }],
+          animationDuration: '700ms',
+          animationTimingFunction: 'ease-out',
+        }
+      : {}),
+  } as object,
+  beckonBuddy: { position: 'absolute' },
+  captionLine: { fontWeight: '700', color: kidColor.neutral800 },
   captionCurrent: {
-    color: playerColor.purple500,
+    fontWeight: '800',
+    color: kidColor.purple500,
     textDecorationLine: 'underline',
-    textDecorationColor: playerColor.purple500,
-    textDecorationThickness: 3,
+    textDecorationColor: kidColor.purple500,
   } as never,
-  captionRest: { color: playerColor.neutral400 },
-  captionNext: { fontSize: 26, lineHeight: 39, fontWeight: '400', letterSpacing: -0.52, color: playerColor.neutral400 },
-  captionNextNarrow: { fontSize: 16, lineHeight: 24, fontWeight: '400', color: playerColor.neutral400 },
-  character: {
-    width: 146,
-    height: 146,
-    borderRadius: 73,
-    overflow: 'hidden',
-    backgroundColor: playerColor.white,
-    borderWidth: 3,
-    borderColor: playerColor.white,
-    boxShadow: '0px 12px 36px rgba(91, 46, 158, 0.1)',
-  } as never,
-  characterNarrow: { width: 72, height: 72, borderRadius: 36 },
-  characterHighlight: { borderColor: playerColor.yellow },
-  characterImage: { width: '100%', height: '100%' },
+  captionRest: { color: kidColor.neutral500 },
 });

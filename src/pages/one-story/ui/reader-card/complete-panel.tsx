@@ -1,8 +1,11 @@
 import { Text, View } from 'react-native';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { ActionButton } from '@/shared/ui';
 import { hasKoreanBatchim } from '@/entities/narration';
+import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
 
+import { companionForStory } from '../../lib/companion-character';
 import type { OneStoryRuntime } from '../../model';
 import { styles } from '../styles';
 import { ParentReportPanel } from './parent-report-panel';
@@ -11,6 +14,7 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
   const {
     runtimeState,
     isParentReport,
+    parentReportInPlayer,
     openParentReport,
     leaveStory,
     restartStory,
@@ -19,7 +23,17 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
     completionSaveStatus,
     retryCompletionSave,
     liveTurns,
+    sessionId,
   } = runtime;
+  const navigate = useNavigate();
+  const location = useLocation();
+  // The loaded package identifies the book even on /demo. Kiosk uses the same activities.
+  const storyId = runtime.storyPackage.storyId;
+  // 서버가 이 이야기의 독서 후 활동을 비워 두었으면 버튼을 숨긴다. 못 받았거나 필드가 없으면 예전처럼 보여 준다.
+  const storyEntry = useStoryEntryQuietly(storyId);
+  const noAfterReading = afterReadingKinds(storyEntry)?.length === 0;
+  // 방금 읽은 회차 id를 같이 넘겨, 동화작가가 이 회차 대화로 이어 갈 장면을 고르게 한다.
+  const afterReadingPath = !noAfterReading ? `/stories/${encodeURIComponent(storyId)}/after${withReadingSession(location.search, sessionId)}` : null;
   // 오늘 아이가 한 말 - 끝나는 순간 "내가 한 생각"을 한 번 돌아보게 한다(10/19 QA). 도와줘 버튼 말은 뺀다.
   const childLines = liveTurns
     .filter((turn) => turn.role === 'CHILD' && turn.text && !HELP_LABELS.has(turn.text.trim()))
@@ -44,7 +58,7 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
           {childLines.length > 0 && (
             <View style={styles.completeThoughts}>
               <Text style={styles.completeThoughtsTitle}>
-                {`오늘 ${isClassLesson ? '우리 반이 ' : ''}그레텔에게 한 말 ${childLines.length}개`}
+                {`오늘 ${isClassLesson ? '우리 반이 ' : ''}${companionForStory(runtime.storyPackage.manifest.storyId).displayName}에게 한 말 ${childLines.length}개`}
               </Text>
               {childLines.slice(-3).map((line, index) => (
                 <Text key={`${index}-${line}`} style={styles.completeThoughtLine} numberOfLines={2}>
@@ -68,12 +82,22 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
               <ActionButton variant="secondaryFull" label="다시 저장하기" onPress={retryCompletionSave} />
             </View>
           )}
-          <ActionButton
-            variant="primary"
-            // 반 수업은 선생님이 보는 수업 기록 - 보호자 리포트는 연결된 보호자에게 따로 간다.
-            label={isClassLesson ? '오늘 수업 기록 보기' : '보호자 리포트 보기'}
-            onPress={openParentReport}
-          />
+          {afterReadingPath ? (
+            <ActionButton variant="primary" label="독서 후 활동 하러 가기" onPress={() => navigate(afterReadingPath, { state: location.state })} />
+          ) : null}
+          {parentReportInPlayer ? (
+            <ActionButton
+              variant={afterReadingPath ? 'secondaryFull' : 'primary'}
+              // 반 수업은 선생님이 보는 수업 기록 - 보호자 리포트는 연결된 보호자에게 따로 간다.
+              label={isClassLesson ? '오늘 수업 기록 보기' : '보호자 리포트 보기'}
+              onPress={openParentReport}
+            />
+          ) : completionSaveStatus === 'saved' ? (
+            // 로그인한 보호자 계정은 리포트를 아이 화면에서 열지 않는다. 보호자가 리포트 탭에서 본다(lib/report-placement).
+            <Text style={styles.completeReportNotice} accessibilityLiveRegion="polite">
+              {PARENT_REPORT_NOTICE}
+            </Text>
+          ) : null}
           <View style={styles.splitRow}>
             <ActionButton
               variant="secondary"
@@ -87,11 +111,18 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
             />
           </View>
         </>
-      ) : (
-        <ParentReportPanel runtime={runtime} />
-      )}
+      ) : parentReportInPlayer ? (
+        <ParentReportPanel runtime={runtime} afterReadingPath={afterReadingPath} />
+      ) : null}
     </View>
   );
 }
 
 const HELP_LABELS = new Set(['도와줘', '응, 도와줘']);
+const PARENT_REPORT_NOTICE = "보호자 리포트가 도착했어요. 보호자가 '리포트' 탭에서 볼 수 있어요.";
+
+function withReadingSession(search: string, sessionId: string) {
+  const params = new URLSearchParams(search);
+  params.set('readingSessionId', sessionId);
+  return `?${params}`;
+}

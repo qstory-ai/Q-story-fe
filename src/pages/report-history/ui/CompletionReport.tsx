@@ -6,17 +6,19 @@ import { ActionButton, ErrorState, LoadingState, storybookTheme } from '@/shared
 import { buildParentReport, type ParentReport } from '@/entities/report';
 import { refetchStoryPackage, type StoryRuntimePackage } from '@/entities/story';
 import {
+  ReadingActivities,
   ReportContent,
   ReportHeader,
   SessionReport,
   TeacherNoteEditor,
   readAgainChoice,
   useCompletionDetail,
+  useReadingActivities,
   useReportTracking,
   type ReportViewSource,
   type SessionReportView,
 } from '@/widgets/session-report';
-import { useAuth } from '@/entities/auth';
+import { reportPrintPath, useAuth } from '@/entities/auth';
 import { getStoryCompletion, type StoryCompletionDetail } from '@/entities/story-completion';
 import { SessionCodeNote } from '@/entities/play-session';
 import { messageForError } from '@/shared/api';
@@ -120,6 +122,7 @@ export function CompletionReport({
     return (
       <View style={styles.body}>
         <SessionHeader detail={detail} storyTitle={effectiveLoad.parentReport.storyTitle} />
+        <PrintButton completionId={detail.id} isParent={isParent} />
         <SessionReport
           storyPackage={effectiveLoad.storyPackage}
           isWide={isWide}
@@ -152,6 +155,7 @@ export function CompletionReport({
           }
           readAgainSlot={readAgain}
         />
+        <ActivitiesSection token={token} detail={detail} isParent={isParent} />
         <SessionCodeNote code={detail.sessionCode} sessionId={detail.sessionId} />
       </View>
     );
@@ -163,6 +167,7 @@ export function CompletionReport({
         storyTitle={effectiveLoad.parentReport.storyTitle}
         onReadAgain={isParent ? () => readAgainLegacy(effectiveLoad.detail) : undefined}
       />
+      <PrintButton completionId={effectiveLoad.detail.id} isParent={isParent} />
       <ReportContent
         parentReport={effectiveLoad.parentReport}
         isWide={isWide}
@@ -175,9 +180,35 @@ export function CompletionReport({
           onPress={() => readAgainLegacy(effectiveLoad.detail)}
         />
       )}
+      <ActivitiesSection token={token} detail={effectiveLoad.detail} isParent={isParent} />
       <SessionCodeNote code={effectiveLoad.detail.sessionCode} sessionId={effectiveLoad.detail.sessionId} />
     </View>
   );
+}
+
+/**
+ * 인쇄 · PDF로 저장 - A4 한 장 요약 화면을 열고 인쇄창을 띄운다. 선생님이 뽑으면 보호자가 없는 아이 장에 가입 QR이 붙는다.
+ */
+function PrintButton({ completionId, isParent }: { completionId: string; isParent: boolean }) {
+  const navigate = useNavigate();
+  return (
+    <View style={styles.printRow}>
+      <ActionButton
+        variant="secondary"
+        size="sm"
+        label={isParent ? 'PDF로 저장 · 인쇄' : '인쇄 · PDF로 저장'}
+        onPress={() => navigate(reportPrintPath({ ids: [completionId] }))}
+      />
+    </View>
+  );
+}
+
+/** 이 회차와 이어진 읽기 전 · 읽은 뒤 활동. 보호자와 선생님이 같은 기록을 각자 말투로 본다. */
+function ActivitiesSection({ token, detail, isParent }: { token: string; detail: StoryCompletionDetail; isParent: boolean }) {
+  const { state } = useAuth();
+  const role = state.status === 'authenticated' ? state.user.role : null;
+  const activities = useReadingActivities(token, role, detail);
+  return <ReadingActivities activities={activities} audience={isParent ? 'parent' : 'teacher'} />;
 }
 
 /**
@@ -279,6 +310,7 @@ const styles = StyleSheet.create({
     color: storybookTheme.color.onCardBody,
   },
   body: { gap: 16 },
+  printRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   readAgain: { gap: storybookTheme.spacing.sm },
   readAgainChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: storybookTheme.spacing.sm },
   childChoice: {

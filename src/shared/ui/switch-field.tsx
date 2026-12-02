@@ -17,6 +17,7 @@ export function SwitchField({ label, description, checked, onChange, disabled }:
       <Pressable
         accessibilityRole="switch"
         aria-checked={checked} aria-disabled={disabled}
+        disabled={disabled}
         onPress={() => !disabled && onChange(!checked)}
         style={styles.row}
         hitSlop={4}

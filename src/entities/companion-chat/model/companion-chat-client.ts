@@ -1,8 +1,11 @@
+import { learningRequest, rememberLearning, parseLearning, type LearningState } from '@/extensions/qstory-learning/learning-session';
 import { apiBaseUrl } from '@/shared/config';
 import { authorizationHeader } from '@/shared/api';
 import type { BufferedResponseAudio } from '@/shared/lib';
 
 export type CompanionChatSafetyMode = 'ANSWER' | 'GENTLE_REDIRECT';
+/** STT의 식별자 계약에 맞춰 밑줄 대신 하이픈을 쓴다. */
+export const PRE_READING_SCENE_ID = 'PRE-READING';
 
 /**
  * 질문 초대 시도 장면(서버 스위치 QSTORY_TRY_AND_FAIL_ENABLED):
@@ -49,9 +52,14 @@ export type CompanionDialogueSignal = {
   attempt?: CompanionAttemptStart;
   /** NEW_BRANCH일 때만 - 아이가 수락하면 이 말(transcript)로 실시간 분기를 만든다. meaning은 아이 말의 뜻(확인 카드 문구). */
   newBranch?: { transcript: string; meaning: string };
+  /** 동화작가 활동에서 아이 답으로 그리기 시작한 그림의 작업 id(GET /v1/realtime-images/{id}). 그리지 않는 턴이면 없다. */
+  imageJobId?: string;
 };
 
 export type CompanionChatReply = {
+  learning?: LearningState;
+  /** 독서 전 전용 응답인지 확인한다. 구버전 서버의 등장인물 답은 사용하지 않는다. */
+  activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   responseText: string;
   safetyMode: CompanionChatSafetyMode;
   audio: BufferedResponseAudio | null;
@@ -82,6 +90,10 @@ export function textOnlyCompanionReply(responseText: string): CompanionChatReply
 
 /** 그레텔 대화가 한 턴마다 같이 보내는 맥락(BE DialogueInput). 모두 선택. */
 export type CompanionDialogueContext = {
+  /** sceneId는 아이가 고른 장면. 동화작가는 서버가 이 장면 삽화를 답마다 그리는 그림의 참고로 쓴다. */
+  workshop?: { topic: string; notes: string[]; sceneId?: string };
+  robot?: { topic: 'APPEARANCE' | 'JOB' | 'REASON'; notes: string[] };
+  activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   history?: { role: 'CHILD' | 'CHARACTER'; text: string }[];
   scene?: { title: string; storySoFar: string[]; recentLines: string[]; visual: string } | null;
   executedActions?: string[];
@@ -130,7 +142,7 @@ export class CompanionChatError extends Error {
  * 요청 상한(서버 429 - 보안 점검 M1)에 걸렸을 때 그레텔이 하는 짧은 말. 글로만 보여 주고 기기 음성으로 읽지 않는다
  * (목소리가 달라지고, 음성을 또 만들면 같은 상한에 걸린다).
  */
-export const RATE_LIMITED_CHILD_COPY = '그레텔이 잠깐 쉬고 있어. 잠시 후에 다시 말해 줘.';
+export const RATE_LIMITED_CHILD_COPY = '큐돌이가 잠깐 쉬고 있어. 잠시 후에 다시 말해 줘.';
 
 export function isRateLimitedError(error: unknown): boolean {
   return (
@@ -232,6 +244,8 @@ export async function transcribeCompanionChatAudio(
 }
 
 type CompanionChatBody = FailureEnvelope & {
+  learning?: LearningState;
+  activity?: 'PRE_READING' | 'ROBOT' | 'REPORTER' | 'AUTHOR';
   responseText: string;
   safety: { mode: CompanionChatSafetyMode };
   audio?: { mimeType: string; dataBase64: string };
@@ -322,9 +336,11 @@ export async function sendCompanionChatMessage(
     method: 'POST',
     signal,
     headers: { 'content-type': 'application/json', ...authorizationHeader() },
-    body: JSON.stringify(input),
+    body: JSON.stringify({ ...input, ...learningRequest(input) }),
   });
-  return readCompanionReply(response, onText);
+  const reply = await readCompanionReply(response, onText);
+  if (!signal?.aborted) rememberLearning(input, reply.learning);
+  return reply;
 }
 
 /** 답 응답 읽기 - 스트리밍(NDJSON)이면 답 문장 줄을 onText로 먼저 넘기고, 아니면 평소 JSON 하나. */
@@ -337,6 +353,8 @@ export async function readCompanionReply(
     ? await readStreamedBody(response, onText)
     : await readBody<CompanionChatBody>(response, REPLY_FAILED_COPY);
   return {
+    ...(parseLearning(body.learning) ? { learning: parseLearning(body.learning) } : {}),
+    ...(body.activity === 'PRE_READING' || body.activity === 'ROBOT' || body.activity === 'REPORTER' || body.activity === 'AUTHOR' ? { activity: body.activity } : {}),
     responseText: body.responseText,
     safetyMode: body.safety.mode,
     audio: body.audio ? { mimeType: body.audio.mimeType, dataBase64: body.audio.dataBase64 } : null,
@@ -350,6 +368,8 @@ export async function readCompanionReply(
       proposedActionFamilyId: body.dialogue?.proposedActionFamilyId ?? null,
       ...attemptOf(body.dialogue?.attempt),
       ...newBranchOf(body.dialogue?.newBranch),
+      ...(typeof body.dialogue?.imageJobId === 'string' && body.dialogue.imageJobId.trim()
+        ? { imageJobId: body.dialogue.imageJobId.trim() } : {}),
     },
     fallbackCode: typeof body.fallback?.code === 'string' && body.fallback.code ? body.fallback.code : null,
   };

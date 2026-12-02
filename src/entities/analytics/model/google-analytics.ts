@@ -52,6 +52,7 @@ export const GA_ROUTE_TEMPLATES: readonly string[] = [
   '/tutor/classes/:classId',
   '/tutor/classes/:classId/kiosk',
   '/tutor/classes/:classId/kiosk/done/:studentId',
+  '/print/reports',
   '/tutor/lessons',
   '/tutor/class-groups',
   '/tutor/class-groups/new',
@@ -94,7 +95,13 @@ export const GA_ROUTE_TEMPLATES: readonly string[] = [
   '/staff/:storyId/scenes/:sceneId',
   '/stories/:storyId',
   '/stories/:storyId/play',
+  '/stories/:storyId/before',
+  '/stories/:storyId/after',
+  '/stories/:storyId/activities/author',
+  '/stories/:storyId/activities/robot',
+  '/stories/:storyId/activities/reporter',
   '/internal/replay',
+  '/internal/guardian-contacts',
   '/internal/ui-kit',
 ];
 

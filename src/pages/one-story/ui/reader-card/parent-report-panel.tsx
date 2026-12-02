@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
 import { ActionButton, storybookTheme } from '@/shared/ui';
@@ -16,7 +16,14 @@ import {
 import type { OneStoryRuntime } from '../../model';
 import { styles } from '../styles';
 
-export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
+export function ParentReportPanel({
+  runtime,
+  afterReadingPath,
+}: {
+  runtime: OneStoryRuntime;
+  /** 완주 화면과 같은 활동 허용 조건·수업/학생 정보를 사용한다. */
+  afterReadingPath: string | null;
+}) {
   const {
     isWide,
     parentReport,
@@ -33,6 +40,7 @@ export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
   } = runtime;
   const { state: authState } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const token = authState.status === 'authenticated' ? authState.token : null;
   // 방금 저장한 기록을 받아 와 서버 분석(관심·대화 카드)과 이어 읽기 전 대화까지 채운다(Q-39).
   const { detail, retry } = useCompletionDetail(token, completedRecordId);
@@ -66,6 +74,13 @@ export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
       }}
     />
   );
+  const afterReadingAction = afterReadingPath ? (
+    <ActionButton
+      variant="primary"
+      label="독서 후 활동 하러 가기"
+      onPress={() => navigate(afterReadingPath, { state: location.state })}
+    />
+  ) : null;
 
   return (
     <View style={[styles.parentReportContent, panel.column]}>
@@ -74,7 +89,9 @@ export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
         title={storyPackage.manifest.title}
         description={isClassLesson ? '반 친구들이 함께 읽은 수업이에요.' : '집에서 우리 아이와 함께 읽은 기록이에요.'}
         note={reportsNote}
-      />
+      >
+        {afterReadingAction}
+      </ReportHeader>
       {useSessionReport ? (
         <SessionReport
           storyPackage={storyPackage}
@@ -153,6 +170,8 @@ export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
       )}
 
       {useSessionReport ? null : readAgain}
+      {/* 기록을 끝까지 읽은 뒤에도 바로 활동으로 이어 갈 수 있게 한다. */}
+      {afterReadingAction}
       {/* 후기와 나가기 - 머리 카드와 같은 흰 카드(예전 짙은 보라 상자는 리포트 탭과 달라 보였다). */}
       <ReportHeader
         kindLabel="1분이면 충분해요"
@@ -168,6 +187,33 @@ export function ParentReportPanel({ runtime }: { runtime: OneStoryRuntime }) {
             <ActionButton variant="secondaryFull" size="lg" label="홈으로" onPress={leaveStory} />
           </View>
         </View>
+        {/* 로그인하지 않은 체험은 리포트 끝에서 가입·로그인으로 이어 간다. 방금 읽은 기록은 가입 뒤 옮겨진다(SyncDemoCompletionOnAuth). */}
+        {!token && !isClassLesson ? (
+          <View style={[panel.actions, isWide && panel.actionsWide]}>
+            <View style={panel.action}>
+              <ActionButton
+                variant="secondaryFull"
+                size="lg"
+                label="회원가입하고 기록 이어 보기"
+                onPress={() => {
+                  trackReportAction('signup_click');
+                  navigate('/signup?role=parent&next=/reports');
+                }}
+              />
+            </View>
+            <View style={panel.action}>
+              <ActionButton
+                variant="secondaryFull"
+                size="lg"
+                label="로그인"
+                onPress={() => {
+                  trackReportAction('login_click');
+                  navigate('/login');
+                }}
+              />
+            </View>
+          </View>
+        ) : null}
       </ReportHeader>
       <SessionCodeNote code={sessionCode} />
     </View>

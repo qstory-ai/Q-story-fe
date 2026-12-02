@@ -186,7 +186,7 @@ function Kit() {
             positiveAction={{ label: '확인', onPress: () => setModalOpen(false) }}
             negativeAction={{ label: '닫기', onPress: () => setModalOpen(false) }}
           >
-            <Text style={styles.body}>radius 32 · elevation 5 · 버튼은 최대 2개.</Text>
+            <Text style={styles.body}>딤 25% · radius 32 · elevation 5 · 버튼은 최대 2개.</Text>
           </Modal>
         </Section>
 

@@ -58,8 +58,11 @@ export function StoryPlayerRoute() {
   // 홈 히어로·이어서 읽기·상세·리포트 "다시 읽기"가 이 재생을 기록할 아이를 싣는다. 플레이어는 전역 선택
   // 아이로 이름을 부르고 완주를 저장하므로, 띄우기 전에 전역 선택을 이 아이로 맞춘다.
   const requestedChildId = searchParams.get('childId');
-  // resume=1은 "이어서 읽기", childId만 있으면 홈에서 아이를 골라 시작 - 플레이어가 시작 화면을 건너뛴다.
-  const entry = searchParams.get('resume') === '1' ? 'resume' : requestedChildId ? 'start' : undefined;
+  // resume=1은 "이어서 읽기", childId 또는 고른 챕터가 있으면 바로 시작한다.
+  // 장 선택은 로그인하지 않은 아이와 선생님 수업에서도 가능하므로 childId만으로 판단하면 안 된다.
+  const startSceneId = searchParams.get('scene') ?? undefined;
+  const entry = searchParams.get('resume') === '1' ? 'resume' : requestedChildId || startSceneId ? 'start' : undefined;
+  // 책 상세의 챕터 보기에서 장을 골라 시작했으면 그 장면 id가 실려 온다.
   // Q-40 UT - 회차를 시작한 곳(리포트 다시 읽기·서재는 from=)과 수업 진행 형태(setting=, 선생님이 시작할 때 고름).
   const utContext = useMemo(
     () => ({
@@ -109,7 +112,7 @@ export function StoryPlayerRoute() {
   const effectiveState: LoadState = state.requestKey === requestKey ? state : { requestKey, status: 'loading' };
 
   if (effectiveState.status === 'ready' && childSync.kind === 'ready') {
-    return <OneStoryPage storyPackage={effectiveState.storyPackage} tutorStudentId={tutorStudentId} lessonId={lessonId} entry={entry} utContext={utContext} kiosk={kiosk} />;
+    return <OneStoryPage storyPackage={effectiveState.storyPackage} tutorStudentId={tutorStudentId} lessonId={lessonId} entry={entry} utContext={utContext} kiosk={kiosk} startSceneId={startSceneId} />;
   }
 
   return (

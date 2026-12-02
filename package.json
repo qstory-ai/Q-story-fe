@@ -33,7 +33,8 @@
     "art:review": "node scripts/illustrations/review-sheet.mjs",
     "art:promote": "node scripts/illustrations/promote.mjs",
     "art:devices": "node scripts/illustrations/device-preview.mjs",
-    "art:script-review": "node scripts/illustrations/script-device-review.mjs"
+    "art:script-review": "node scripts/illustrations/script-device-review.mjs",
+    "kid:images": "node scripts/optimize-kid-images.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.2",

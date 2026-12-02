@@ -18,6 +18,10 @@ type Props = {
   tutorId: string;
   storyId: string;
   storyTitle: string;
+  /** 책 상세의 챕터 보기에서 고른 장면. 수업으로 시작해도 그 장부터 재생한다. */
+  sceneId?: string | null;
+  /** 수업 정보를 담은 재생 경로. 호출한 화면이 독서 전 활동을 거칠지 정한다. */
+  onStarted: (playPath: string) => void;
   onClose: () => void;
 };
 
@@ -27,13 +31,13 @@ type Load =
   | { status: 'error' };
 
 /**
- * 선생님의 "이야기 시작하기" - 어느 반과 읽을지 고르면 그 자리에서 반 수업을 하나 만들고 플레이어로 간다.
+ * 선생님의 "이야기 시작하기" - 어느 반과 읽을지 고르면 반 수업을 준비하고 다음 경로를 호출부에 넘긴다.
  *
  * <p>선생님은 반 단위로만 일한다(1:1 과외도 아이 한 명짜리 반). 학생을 고르는 대신 반을 고르고,
  * studentIds를 비워 보내 서버가 반 명단 전원을 참여 학생으로 채우게 한다. 플레이어에는 lessonId만
  * 넘겨 완주 기록이 이 수업(=반 수업 리포트)으로 묶이게 한다.
  */
-export function ClassLessonStartModal({ visible, token, tutorId, storyId, storyTitle, onClose }: Props) {
+export function ClassLessonStartModal({ visible, token, tutorId, storyId, storyTitle, sceneId, onStarted, onClose }: Props) {
   const navigate = useNavigate();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [startingClassId, setStartingClassId] = useState<string | null>(null);
@@ -77,7 +81,7 @@ export function ClassLessonStartModal({ visible, token, tutorId, storyId, storyT
         studentIds: [],
         scheduledAt: new Date().toISOString(),
       });
-      navigate(storyPlayPath(storyId, { lessonId: lesson.id, setting: playSetting, recordLesson }));
+      onStarted(storyPlayPath(storyId, { lessonId: lesson.id, setting: playSetting, recordLesson, sceneId }));
     } catch (failure: unknown) {
       setStartError(messageForError(failure, '수업을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.'));
       setStartingClassId(null);

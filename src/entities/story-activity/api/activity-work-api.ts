@@ -1,0 +1,156 @@
+import { activityNoteContext } from './activity-note-context';
+import { dialogueAgeBand } from '@/extensions/qstory-learning/learning-session';
+import { parseIssuedCredential, type CredentialTemplates, type IssuedCredential } from '@/entities/credential';
+import { authorizationHeader } from '@/shared/api';
+import { parseActivityContent, type ActivityContent } from '../model/activity-copy';
+import { apiBaseUrl } from '@/shared/config';
+
+export type WorkActivity = 'REPORTER' | 'AUTHOR' | 'ROBOT';
+export type ActivityContext = {
+  title: string; coverImageUrl: string | null; narratorId: string; activities: string[];
+  /** intro는 인물 고르기 카드의 한 줄 소개(BE 117). 예전 서버나 소개가 없는 인물은 없다. */
+  characters: { id: string; name: string; intro?: string | null }[];
+  /** imageUrl은 장면 원래 삽화. 동화작가 그림을 기다리는 동안 흐리게 깔아 둔다(예전 서버·삽화 없는 장면은 없음). */
+  scenes: { id: string; title: string; imageUrl?: string | null }[];
+  /** 직업별 자격증 템플릿(BE 110). 예전 서버는 없다. 화면은 credentialTemplate으로 꺼내 쓰고 없으면 코드 문구로 그린다. */
+  credentials?: CredentialTemplates;
+  /** 활동 문구(BE 108 · 111). 화면은 mergeCopy로 기본 문구 위에 얹는다. */
+  content?: ActivityContent;
+};
+/** 꼬마 기자단 신문 지면. 서버가 대화 원장의 인터뷰로 AI에 만들게 한 값이고 activity_work에 같이 남는다. */
+export type ReporterPaper = {
+  guestId: string; guestName: string; caption: string; sectionLabel: string;
+  interviews: { question: string; answer: string }[]; thought: string; editorComment: string;
+  articleNumber: number; articleLabel: string;
+};
+/** id는 서버 activity_work 행. */
+/** credential은 이 작품으로 받은 자격증. 예전 서버나 발급 실패면 없다. */
+/** panels는 동화작가 그림책 컷. turn이 null이면 이어 간 원작 장면, 숫자면 아이가 확인한 생각 번호(0부터). 예전 서버는 없다. */
+export type AuthorPanel = { turn: number | null; text: string };
+export type ActivityWork = { id?: string; title: string; body: string; imageJobId: string | null; imageUrl?: string; paper?: ReporterPaper; credential?: IssuedCredential;
+  panels?: AuthorPanel[] };
+/** 원장에 남길 때 함께 보내는 선택 값. */
+export type ActivityRecordAttribution = { childId?: string; tutorStudentId?: string; lessonId?: string };
+/** owner는 자격증 이름 칸(예: 아름 기자). 40자 이내. */
+export type ActivityWorkExtra = ActivityRecordAttribution & { selection?: string; thought?: string; owner?: string };
+
+export async function activityRequest<T>(path: string, signal: AbortSignal, input?: unknown): Promise<T> {
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    signal, method: input === undefined ? 'GET' : 'POST',
+    headers: { 'content-type': 'application/json', ...authorizationHeader() },
+    ...(input === undefined ? {} : { body: JSON.stringify(input) }),
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body || body.ok === false) throw new Error(body?.failure?.safeDetail ?? '연결하지 못했어. 잠시 뒤 다시 시도해 줘.');
+  return body as T;
+}
+
+export async function getActivityContext(storyId: string, signal: AbortSignal) {
+  const context = await activityRequest<ActivityContext>(`/v1/stories/${encodeURIComponent(storyId)}/activity-context`, signal);
+  if (!context.title || !context.narratorId || !Array.isArray(context.activities) || !Array.isArray(context.characters) || !Array.isArray(context.scenes)) throw new Error('이야기 정보를 확인하지 못했어.');
+  return { ...context, content: parseActivityContent(context.content) };
+}
+export async function generateActivityWork(storyId: string, activity: WorkActivity, notes: string[], sessionId: string, signal: AbortSignal, extra: ActivityWorkExtra = {}) {
+  const work = await activityRequest<ActivityWork>(`/v1/stories/${encodeURIComponent(storyId)}/activity-results`, signal, { activity, notes: activityNoteContext(notes), sessionId, ...extra });
+  if (!work.title?.trim() || !work.body?.trim()) throw new Error('활동 결과를 확인하지 못했어. 다시 만들어 줘.');
+  // 형식이 틀린 자격증은 버린다. 화면이 코드 문구로 그린다.
+  return { ...work, credential: parseIssuedCredential(work.credential) ?? undefined, panels: parseAuthorPanels(work.panels) };
+}
+
+/** 동화작가 시작 계획. 서버가 읽기 대화에서 이어 갈 장면을 고르고 첫 말(recap)과 첫 질문을 만든다. 기록이 없으면 이야기 마지막 뒤. */
+export type AuthorPlan = { sceneId: string; sceneTitle: string; imageUrl: string | null; recap: string; question: string; fromReading: boolean };
+export type AuthorPlanInput = { readingSessionId?: string; betaSessionId?: string; childId?: string; tutorStudentId?: string };
+export async function getAuthorPlan(storyId: string, input: AuthorPlanInput, signal: AbortSignal): Promise<AuthorPlan> {
+  const plan = await activityRequest<AuthorPlan & { version?: string }>(`/v1/stories/${encodeURIComponent(storyId)}/author-plan`, signal, input);
+  if (plan.version !== 'AUTHOR_PLAN_V1' || !plan.sceneId || !plan.recap?.trim() || !plan.question?.trim()) throw new Error('이어 갈 장면을 고르지 못했어.');
+  return { sceneId: plan.sceneId, sceneTitle: plan.sceneTitle || '이야기의 마지막 뒤', imageUrl: plan.imageUrl ?? null,
+    recap: plan.recap.trim(), question: plan.question.trim(), fromReading: Boolean(plan.fromReading) };
+}
+/** 서버가 준 컷만 남긴다. 형식이 틀리면 버리고 화면은 예전처럼 글로 보여 준다. */
+export function parseAuthorPanels(value: unknown): AuthorPanel[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const panels = value.flatMap((item): AuthorPanel[] => {
+    if (!item || typeof item !== 'object') return [];
+    const { turn, text } = item as { turn?: unknown; text?: unknown };
+    if (typeof text !== 'string' || !text.trim()) return [];
+    if (turn === null || turn === undefined) return [{ turn: null, text: text.trim() }];
+    return typeof turn === 'number' && Number.isInteger(turn) && turn >= 0 ? [{ turn, text: text.trim() }] : [];
+  });
+  return panels.length ? panels : undefined;
+}
+
+export type ActivityMailStatus = 'NONE' | 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED';
+/**
+ * 활동 마치기. 서버는 세션(activity_session)을 마친 것으로 두고, 꼬마 기자단이면 마지막 기사를 PDF로 만들어
+ * 보호자 메일로 보낸다. 받는 사람은 서버가 계정 연결로 정한다. 같은 기사는 한 번만 간다.
+ */
+export async function finishActivitySession(sessionId: string, signal: AbortSignal) {
+  const result = await activityRequest<{ mail?: ActivityMailStatus }>(`/v1/activity-sessions/${encodeURIComponent(sessionId)}/finish`, signal, {});
+  return result.mail ?? 'NONE';
+}
+
+export type QuestionActivity = WorkActivity | 'PRE_READING';
+export type ActivityQuestionInput = ActivityRecordAttribution & {
+  activity: QuestionActivity; topic: string; selection?: string; notes: string[]; previousQuestions: string[]; sessionId?: string;
+};
+export async function generateActivityQuestion(storyId: string, input: ActivityQuestionInput, signal: AbortSignal): Promise<string> {
+  const result = await activityRequest<{ question: string; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/activity-questions`, signal, { ...input, ageBand: dialogueAgeBand(input) });
+  if (result.version !== 'QDORI_QUESTION_V1' || typeof result.question !== 'string' || !result.question.trim() || result.question.length > 240)
+    throw new Error('질문을 확인하지 못했어. 다시 해 보거나 하고 싶은 말을 먼저 들려줘.');
+  return result.question.trim();
+}
+
+/** 꼬마 기자단 힌트. 서버가 이 세션에서 이미 한 질문을 원장에서 읽고 겹치지 않는 예시 질문을 AI로 만든다. */
+export async function generateReporterHints(storyId: string, selection: string, sessionId: string, signal: AbortSignal): Promise<string[]> {
+  const result = await activityRequest<{ hints: unknown; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/activity-hints`, signal,
+    { activity: 'REPORTER', selection, sessionId });
+  const hints = Array.isArray(result.hints) ? result.hints.filter((hint): hint is string => typeof hint === 'string' && Boolean(hint.trim())) : [];
+  if (!hints.length) throw new Error('힌트를 준비하지 못했어. 궁금한 걸 그대로 물어봐도 좋아.');
+  return hints.slice(0, 2).map(hint => hint.trim());
+}
+
+/** 로봇 만들기 도와줘 큐돌이. 지금 질문과 설계 노트를 보고 서버가 대답 예시 두 개를 만든다. AI가 실패하면 서버가 기본 예시를 준다. */
+export type RobotHintInput = ActivityRecordAttribution & { topic: 'APPEARANCE' | 'JOB' | 'REASON'; question: string; notes: string[] };
+export async function generateRobotHints(storyId: string, input: RobotHintInput, signal: AbortSignal): Promise<string[]> {
+  const result = await activityRequest<{ hints: unknown; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/robot-hints`, signal,
+    { topic: input.topic, question: input.question.slice(0, 240), notes: activityNoteContext(input.notes, 3, 1000), ageBand: dialogueAgeBand(input) });
+  const hints = Array.isArray(result.hints) ? result.hints.filter((hint): hint is string => typeof hint === 'string' && Boolean(hint.trim())) : [];
+  if (!hints.length) throw new Error('힌트를 준비하지 못했어. 떠오르는 대로 말해도 좋아.');
+  return hints.slice(0, 2).map(hint => hint.trim());
+}
+/**
+ * 꼬마 기자단 짧은 요약(BE activity-summaries, 2차 수정안 31 · 32).
+ * NOTE는 인물의 답을 노트 한 줄로, THOUGHT는 아이 생각을 큐돌이가 "아까 ~했지?"로 되짚는 말로 바꾼다.
+ * 서버가 줄이지 못했으면(summarized=false) null이다. 화면은 답 원문이나 고쳐 쓰는 칸을 그대로 쓴다.
+ */
+export type ReporterSummaryKind = 'NOTE' | 'THOUGHT';
+export async function summarizeReporterText(storyId: string, input: { selection: string; kind: ReporterSummaryKind; text: string; question?: string; sessionId?: string },
+  signal: AbortSignal): Promise<string | null> {
+  const result = await activityRequest<{ summary?: unknown; summarized?: unknown; version?: string }>(`/v1/stories/${encodeURIComponent(storyId)}/activity-summaries`, signal,
+    { activity: 'REPORTER', ...input });
+  return parseReporterSummary(result);
+}
+export function parseReporterSummary(result: { summary?: unknown; summarized?: unknown; version?: string }): string | null {
+  if (result.version !== 'REPORTER_SUMMARY_V1' || result.summarized !== true || typeof result.summary !== 'string') return null;
+  return result.summary.trim() || null;
+}
+
+/** 활동 세션 원장 한 줄(GET /v1/activity-sessions). 부모 계정이면 연결된 학생이 선생님과 한 세션도 들어 있다. */
+export type ActivitySessionSummary = {
+  id: string; storyId: string; activity: string; childId?: string | null; tutorStudentId?: string | null; lessonId?: string | null;
+  status: string; startedAt: string; finishedAt?: string | null;
+};
+/** 한 세션의 턴과 결과(GET /v1/activity-sessions/{id}). 꼬마 기자단 layout은 ReporterPaper와 같은 칸을 쓴다. */
+export type ActivitySessionDetail = ActivitySessionSummary & {
+  thought?: string | null;
+  turns?: { question?: string | null; child?: string | null }[];
+  works?: { id: string; createdAt: string; title?: string | null; body?: string | null; layout?: Record<string, unknown> | null; mail?: ActivityMailStatus }[];
+};
+export async function listActivitySessions(signal: AbortSignal, filter: { activity?: WorkActivity; childId?: string; tutorStudentId?: string } = {}) {
+  const query = new URLSearchParams(Object.entries(filter).filter((entry): entry is [string, string] => Boolean(entry[1])));
+  const result = await activityRequest<{ sessions?: ActivitySessionSummary[] }>(`/v1/activity-sessions${query.size ? `?${query}` : ''}`, signal);
+  return Array.isArray(result.sessions) ? result.sessions : [];
+}
+export function getActivitySession(id: string, signal: AbortSignal) {
+  return activityRequest<ActivitySessionDetail>(`/v1/activity-sessions/${encodeURIComponent(id)}`, signal);
+}

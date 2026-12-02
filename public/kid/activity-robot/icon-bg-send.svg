@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon bg">
+<rect width="48" height="48" rx="24" fill="#7550D3"/>
+<path id="send" d="M32 16L22.5 25.5 M32 16L26 32L22.5 25.5L16 22L32 16Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</svg>

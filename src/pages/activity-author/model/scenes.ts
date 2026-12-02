@@ -1,0 +1,55 @@
+import type { BookPage, WorkshopTurn } from '@/widgets/activity-workshop';
+
+/**
+ * 동화작가 2차 시안은 장면 두 개를 만든다. 장면 1은 책 읽을 때 한 생각을 잇는 가벼운 장면, 장면 2는 아이가 고른 새 모험이다.
+ * 대화 턴은 한 줄(turns)로 쌓이고, 장면 2를 시작할 때의 턴 개수(boundary)로 어느 장면 턴인지 가른다.
+ * 고치기(replace)는 같은 칸을 바꾸므로 경계가 흔들리지 않는다.
+ */
+export type SceneNo = 1 | 2;
+
+export const sceneOfTurn = (turnIndex: number, boundary: number | null): SceneNo =>
+  boundary === null || turnIndex < boundary ? 1 : 2;
+
+/** 그 장면에서 확인한(무시되지 않은) 턴 수. 장면 2의 질문 단계(시작 · 자세히 · 끝)를 정할 때 쓴다. */
+export function sceneTurnCount(turns: WorkshopTurn[], boundary: number | null, scene: SceneNo) {
+  return turns.filter((turn, index) => !turn.ignored && sceneOfTurn(index, boundary) === scene).length;
+}
+
+/** 그 장면의 마지막 턴 그림. 다 그렸으면 주소, 그리는 중이면 drawing. */
+export function scenePicture(turns: WorkshopTurn[], boundary: number | null, scene: SceneNo): { imageUrl?: string; drawing?: boolean } {
+  for (let index = turns.length - 1; index >= 0; index -= 1) {
+    const turn = turns[index];
+    if (turn.ignored || sceneOfTurn(index, boundary) !== scene) continue;
+    if (turn.imageUrl) return { imageUrl: turn.imageUrl };
+    if (turn.imageJobId) return { drawing: true };
+  }
+  return {};
+}
+
+/** 그림책 한 쪽과 그 쪽이 나온 턴(state.turns 번호). 시작 컷처럼 턴이 없으면 turn은 null이다. */
+export type ScenePage = BookPage & { scene: SceneNo; turn: number | null };
+
+/**
+ * authorBookPages가 만든 쪽마다 장면 번호와 턴 번호를 붙인다.
+ * 서버 컷(panel.turn)은 확인한 턴 목록의 번호라 state.turns 번호로 바꿔 둔다. 컷이 없으면 쪽 순서가 확인한 턴 순서다.
+ */
+export function scenePages(
+  pages: BookPage[],
+  panels: { turn: number | null }[] | undefined,
+  turns: WorkshopTurn[],
+  boundary: number | null,
+): ScenePage[] {
+  const confirmed = turns.flatMap((turn, index) => (turn.ignored ? [] : [index]));
+  return pages.map((page, index) => {
+    const confirmedNo = panels?.length ? panels[index]?.turn ?? null : index;
+    const turn = confirmedNo === null ? null : confirmed[confirmedNo] ?? null;
+    return { ...page, scene: turn === null ? 1 : sceneOfTurn(turn, boundary), turn };
+  });
+}
+
+/** 장면별로 묶는다. 쪽이 없는 장면은 뺀다. */
+export function sceneGroups(pages: ScenePage[]) {
+  return ([1, 2] as const)
+    .map((scene) => ({ scene, pages: pages.filter((page) => page.scene === scene) }))
+    .filter((group) => group.pages.length > 0);
+}

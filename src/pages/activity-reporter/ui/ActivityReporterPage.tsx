@@ -330,7 +330,7 @@ function ReporterActivity() {
   } else if (state.screen === 'interview') {
     screen = (
       <InterviewStage
-        guestName={guestName} guestArt={guestArt(state.guest)} guestPortrait={guestPortrait(state.guest)} coverUrl={coverUrl} reporter={reporter} workshop={workshop} partial={heard}
+        guestName={guestName} guestArt={guestArt(state.guest)} guestPortrait={guestPortrait(state.guest)} coverUrl={coverUrl} reporter={reporter} angle={state.angle} workshop={workshop} partial={heard}
         notes={notes} overlay={state.overlay} hint={hint}
         onMic={mic} onSubmit={() => void conversation.submit()} onType={conversation.type} onEdit={editDraft}
         onAskMore={() => {

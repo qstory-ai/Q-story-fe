@@ -259,6 +259,8 @@ export type InterviewStageProps = {
   guestPortrait: GuestPortrait | null;
   coverUrl: string | null;
   reporter: string;
+  /** 아이가 고른 취재 방향. 건너뛴 인터뷰는 빈 문자열이다. */
+  angle: string;
   workshop: WorkshopState;
   partial: string;
   notes: NoteLine[];
@@ -282,8 +284,8 @@ export type InterviewStageProps = {
 
 export function InterviewStage(props: InterviewStageProps) {
   const { finishScript, hintScript, interviewScript, noteScript } = useReporterScripts();
-  const { guestName, guestArt, guestPortrait, coverUrl, reporter, workshop, partial, notes, overlay, hint, onHome, onPause } = props;
-  const { k } = useKidScale();
+  const { guestName, guestArt, guestPortrait, coverUrl, reporter, angle, workshop, partial, notes, overlay, hint, onHome, onPause } = props;
+  const { k, border } = useKidScale();
   const { stage, turns, draft } = workshop;
   const listening = stage === 'listening' || stage === 'requesting';
   const editing = stage === 'heard' || stage === 'error';
@@ -353,10 +355,20 @@ export function InterviewStage(props: InterviewStageProps) {
       onHome={onHome}
       onPause={onPause}
     >
-      <View style={[styles.stage, { paddingTop: k(210), paddingLeft: k(90), paddingRight: k(130), gap: k(64) }]} pointerEvents="box-none">
-        <GuestScreen guestName={guestName} art={guestArt} portrait={guestPortrait} coverUrl={coverUrl} />
-        <View style={[styles.talk, { gap: k(20) }]}>
-          <Bubbles workshop={workshop} guestName={guestName} reporter={reporter} partial={partial} onEdit={props.onEdit} />
+      <View style={[styles.content, { paddingTop: k(angle ? 90 : 210) }]} pointerEvents="box-none">
+        {angle ? (
+          <View style={{ minHeight: k(120), paddingBottom: k(24), paddingLeft: Math.max(k(220), k(90) + 68), paddingRight: k(130) }}>
+            <View style={[styles.direction, { borderWidth: border(3), borderRadius: k(24), paddingHorizontal: k(24), paddingVertical: k(12), gap: k(16) }]}>
+              <Text style={kidText(k, 26, '800', reporterColor.green600)}>취재 방향</Text>
+              <Text style={[kidText(k, 30, '800'), styles.directionText]}>{angle}</Text>
+            </View>
+          </View>
+        ) : null}
+        <View style={[styles.stage, { paddingLeft: k(90), paddingRight: k(130), gap: k(64) }]}>
+          <GuestScreen guestName={guestName} art={guestArt} portrait={guestPortrait} coverUrl={coverUrl} />
+          <View style={[styles.talk, { gap: k(20) }]}>
+            <Bubbles workshop={workshop} guestName={guestName} reporter={reporter} partial={partial} onEdit={props.onEdit} />
+          </View>
         </View>
       </View>
 
@@ -398,7 +410,10 @@ export function InterviewStage(props: InterviewStageProps) {
 }
 
 const styles = StyleSheet.create({
-  stage: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'flex-start' },
+  content: { position: 'absolute', top: 0, left: 0, right: 0 },
+  direction: { flexDirection: 'row', alignItems: 'center', backgroundColor: reporterColor.green50, borderColor: reporterColor.green300 },
+  directionText: { flex: 1 },
+  stage: { flexDirection: 'row', alignItems: 'flex-start' },
   talk: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   wrap: { flexWrap: 'wrap' },

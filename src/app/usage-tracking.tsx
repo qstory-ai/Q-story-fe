@@ -10,7 +10,7 @@ const ENTRY_HREF = typeof window === 'undefined' ? null : window.location.href;
 
 /** 팀 내부 화면(녹화 다시 보기)은 기록하지 않는다 - 녹화를 보는 화면이 다시 녹화되지 않게. */
 function isInternalPath(pathname: string) {
-  return pathname === '/internal' || pathname.startsWith('/internal/');
+  return pathname === '/internal' || pathname.startsWith('/internal/') || pathname === '/admin' || pathname.startsWith('/admin/');
 }
 
 /**
@@ -36,13 +36,13 @@ export function UsageTracking() {
   }, [authLoading, token]);
 
   useEffect(() => {
-    setInteractionTrackingEnabled(trackingEnabled);
-  }, [trackingEnabled]);
+    setInteractionTrackingEnabled(trackingEnabled && !isInternalPath(pathname));
+  }, [trackingEnabled, pathname]);
 
   // Google Analytics도 같은 "화면 이용 기록 수집" 설정을 따른다 - 설정이 정해지기 전에는 gtag.js를 불러오지 않는다.
   useEffect(() => {
-    if (trackingResolved) setGoogleAnalyticsEnabled(trackingEnabled);
-  }, [trackingEnabled, trackingResolved]);
+    if (trackingResolved) setGoogleAnalyticsEnabled(trackingEnabled && !isInternalPath(pathname));
+  }, [trackingEnabled, trackingResolved, pathname]);
 
   useEffect(() => {
     if (isInternalPath(pathname)) {

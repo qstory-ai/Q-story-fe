@@ -1,0 +1,51 @@
+export type QaActivity = 'before' | 'author' | 'reporter' | 'robot';
+export type QaCheckpoint = { id: string; label: string; sample?: boolean };
+export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string; checkpoints: QaCheckpoint[] }[] = [
+  { id: 'before', label: '독서 전 활동', description: '표지 보고 상상하기', checkpoints: [
+    { id: 'intro', label: '활동 소개' }, { id: 'prompt', label: '첫 질문' },
+    { id: 'heard', label: '글로 대답하기', sample: true }, { id: 'reply', label: '대답을 들은 뒤', sample: true },
+    { id: 'closing1', label: '대화 마무리', sample: true }, { id: 'done', label: '활동 완료', sample: true },
+  ] },
+  { id: 'author', label: '오늘은 내가 동화작가', description: '두 장면으로 만드는 나만의 이야기', checkpoints: [
+    { id: 'intro', label: '큐돌이의 특별 부탁' }, { id: 'overview', label: '두 장면 안내' },
+    { id: 'plan', label: '읽을 때 한 생각' }, { id: 'talk', label: '첫 번째 장면 상상하기' },
+    { id: 'sceneDone', label: '첫 번째 장면 완성 직후', sample: true },
+    { id: 'theme', label: '두 번째 장면 · 모험 고르기', sample: true },
+    { id: 'talk2', label: '두 번째 장면 상상하기', sample: true },
+    { id: 'scenes', label: '완성한 장면 목록', sample: true }, { id: 'view', label: '그림책 읽기', sample: true },
+    { id: 'done', label: '작품 완성', sample: true }, { id: 'credential', label: '작가 자격증', sample: true },
+  ] },
+  { id: 'reporter', label: '꼬마 기자단', description: '인물 인터뷰부터 신문과 기자증까지', checkpoints: [
+    { id: 'request', label: '취재 요청' }, { id: 'who', label: '인터뷰할 인물 고르기' },
+    { id: 'angle', label: '취재 방향 고르기', sample: true }, { id: 'interview', label: '인터뷰 시작', sample: true },
+    { id: 'pass', label: '기자증 사진 찍기', sample: true }, { id: 'thought', label: '기자의 생각 한마디', sample: true },
+    { id: 'paper', label: '완성한 신문 읽기', sample: true }, { id: 'license', label: '기자 자격증', sample: true },
+    { id: 'done', label: '활동 완료', sample: true },
+  ] },
+  { id: 'robot', label: '로봇 만들기', description: '설계 질문부터 활동지와 자격증까지', checkpoints: [
+    { id: 'intro', label: '연구소 소개' }, { id: 'ask', label: '첫 질문 · 생김새' },
+    { id: 'ask2', label: '두 번째 질문 · 하는 일', sample: true }, { id: 'ask3', label: '세 번째 질문 · 이유', sample: true },
+    { id: 'review', label: '설계 노트 확인', sample: true }, { id: 'sheet', label: '완성한 활동지', sample: true },
+    { id: 'confirm', label: '로봇 완성 확인', sample: true }, { id: 'certificate', label: '발명가 자격증', sample: true },
+    { id: 'done', label: '활동 완료', sample: true },
+  ] },
+];
+
+export function qaSelection(activity: string | undefined, step: string | null) {
+  const group = QA_ACTIVITIES.find(item => item.id === activity);
+  const checkpoint = group?.checkpoints.find(item => item.id === (step ?? group.checkpoints[0].id));
+  return group && checkpoint ? { group, checkpoint } : null;
+}
+
+export function qaPath(storyId: string, activity: QaActivity, step: string) {
+  return `/admin/qa/${encodeURIComponent(storyId)}/${activity}?step=${encodeURIComponent(step)}`;
+}
+
+/** Exact hosts only. The build flag separately keeps QA out of production builds. */
+export function isAdminHost(hostname: string) {
+  return hostname === 'admin.qstory.ai.kr' || hostname === 'qa.qstory.ai.kr';
+}
+
+export function qaHostAllowed(hostname: string) {
+  return isAdminHost(hostname) || ['dev.qstory.ai.kr', 'localhost', '127.0.0.1', '[::1]'].includes(hostname);
+}

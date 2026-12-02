@@ -4,6 +4,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { getBetaSessionId } from '@/entities/analytics';
 import { useAuth } from '@/entities/auth';
+import { useQaSession } from '@/shared/qa';
+import { authorQaState, type AuthorPhase as Phase } from '../model/qa';
 import { useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildPhoto, useChildren } from '@/entities/child';
 import type { CredentialContent } from '@/entities/credential';
@@ -46,9 +48,9 @@ export function ActivityAuthorPage(props: ActivityAuthorPageProps) {
   return <AuthorActivity key={[storyId, search, auth.status === 'authenticated' ? auth.user.id : auth.status, selectedChild?.id].join(':')} {...props} />;
 }
 
-type Phase = 'intro' | 'overview' | 'plan' | 'talk' | 'sceneDone' | 'theme' | 'drawing' | 'scenes' | 'view' | 'done' | 'credential';
-
 function AuthorActivity({ childName }: ActivityAuthorPageProps) {
+  const qa = useQaSession();
+  const [initial] = useState(() => authorQaState(qa, initialWorkshopState));
   const exit = useActivityExit();
   const goHome = useGoHome(exit.home);
   const { k } = useKidScale();
@@ -74,19 +76,19 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const credentialPhoto = profilePhoto.dataUrl
     ?? lastCredentialPhoto(credentialPhotoOwner(auth.status === 'authenticated' ? auth.user.id : '', parentChildId, tutorStudentId));
 
-  const [state, dispatch] = useReducer(workshopReducer, initialWorkshopState);
-  const [phase, setPhase] = useState<Phase>('intro');
+  const [state, dispatch] = useReducer(workshopReducer, initial.state);
+  const [phase, setPhase] = useState<Phase>(initial.phase);
   const [plan, setPlan] = useState<{ status: 'loading' | 'ready' | 'error'; value?: AuthorPlan }>({ status: 'loading' });
   const [fromPlan, setFromPlan] = useState(false);
   // 서버가 질문과 함께 알려 준 큐돌이 목소리. 받기 전에는 활동 정보의 안내자 화자로 읽는다.
   const [questionVoice, setQuestionVoice] = useState<string | null>(null);
   // 06-2 "다시 말할래". 계획 질문 대신 다시 말해 달라는 질문으로 시작한다.
   const [retell, setRetell] = useState(false);
-  const [selection, setSelection] = useState('');
+  const [selection, setSelection] = useState(qa ? 'ENDING' : '');
   const [themeChoice, setTheme] = useState('');
   // 장면 2를 시작할 때의 턴 개수. 그 앞 턴은 장면 1이다.
-  const [boundary, setBoundary] = useState<number | null>(null);
-  const [scene, setScene] = useState<SceneNo>(1);
+  const [boundary, setBoundary] = useState<number | null>(initial.boundary);
+  const [scene, setScene] = useState<SceneNo>(initial.scene);
   // 26 "고칠래"로 들어온 고치기. 다 말하면 그림을 다시 그린다.
   const [fixing, setFixing] = useState(false);
   // "고칠래"를 누른 쪽. 고친 말을 보내면 바로 다시 그리고, 다 그리면 장면 목록(25)을 건너뛰고 이 쪽으로 돌아온다(QA 12-02 2차).
@@ -98,9 +100,10 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const [viewed, setViewed] = useState<number[]>([]);
   const [savedView, setSavedView] = useState(false);
   const [savedPages, setSavedPages] = useState<BookPage[]>([]);
+  const needsPlan = !qa || ['intro', 'overview', 'plan'].includes(initial.phase);
 
   useEffect(() => {
-    if (!storyId) return;
+    if (!storyId || !needsPlan) return;
     const controller = new AbortController();
     let active = true;
     const timer = setTimeout(() => controller.abort(), 40_000);
@@ -109,9 +112,9 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       .catch(() => { if (active) setPlan({ status: 'error' }); })
       .finally(() => clearTimeout(timer));
     return () => { active = false; clearTimeout(timer); controller.abort(); };
-  }, [storyId, readingSessionId, parentChildId, tutorStudentId]);
+  }, [storyId, readingSessionId, parentChildId, tutorStudentId, needsPlan]);
 
-  const work = useActivityWork(storyId, 'AUTHOR');
+  const work = useActivityWork(storyId, 'AUTHOR', initial.work);
   // 안내 글은 activity-context로 받은 DB 활동 문구(AUTHOR). 받기 전에는 기본 문구다.
   const content = work.context?.content;
   const author = useMemo(() => authorCopy(content, { name: named, isGroup: participant.isGroup }), [content, named, participant.isGroup]);
@@ -187,8 +190,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const { finish } = work;
   const hasWork = Boolean(work.work);
   useEffect(() => {
-    if (finished && !savedView && hasWork) void finish();
-  }, [finished, savedView, hasWork, finish]);
+    if (finished && !savedView && hasWork && !initial.work) void finish();
+  }, [finished, savedView, hasWork, finish, initial.work]);
 
   // 그림이 다 되면 잠깐 단계 표시를 보여 준 뒤 25로 넘어간다. "고칠래"로 다시 그린 거면 고친 쪽으로 바로 돌아간다.
   useEffect(() => {

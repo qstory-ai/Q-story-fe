@@ -21,12 +21,13 @@ import {
 import { CredentialCard, CredentialPhoto, credentialPhotoOwner, lastCredentialPhoto } from '@/widgets/credential';
 import { KidCtaButton, KidTag, kidColor, useKidScale } from '@/shared/ui';
 
-import { sceneGroups, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, type SceneNo } from '../model/scenes';
+import { sceneGroups, sceneIdea, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, type SceneNo } from '../model/scenes';
+import { useAuthorHelp } from '../model/use-author-help';
 import {
   AuthorShell, BuddyFigure, CardIcon, CardThumb, PatternBackdrop, PauseOverlay, PhotoBackdrop, PillButton, PinkCard, aText, authorArt, authorAsset, authorColor,
 } from './author-parts';
 import {
-  BuddyCard, CardRow, FigureBlock, MicBlock, NotesOverlay, OverviewCards, PillRow, SceneView, StepPills, WorkScreen, type ThoughtView,
+  BuddyCard, CardRow, FigureBlock, HelpOverlay, MicBlock, NotesOverlay, OverviewCards, PillRow, SceneView, StepPills, WorkScreen, type ThoughtView,
 } from './author-screens';
 
 export type ActivityAuthorPageProps = { childName?: string; sceneImages?: { scene1?: string; scene2?: string } };
@@ -268,7 +269,13 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     if (!fixing || !from || phase !== 'talk' || state.stage !== 'reply' || state.lastReply !== from.turn) return;
     generate();
   }, [fixing, phase, state.stage, state.lastReply, generate]);
-  const askAgain = () => { conversation.cancel(); setFromPlan(false); dispatch({ type: 'more' }); };
+  // 도와줘(QA 12-02). 대답 후보 카드를 띄운다. 고른 말은 아이 말 칸에 넣어 고쳐서 보낼 수 있게 한다.
+  const help = useAuthorHelp(storyId, {
+    topic: state.topic, question: state.question, notes: completed.map((turn) => turn.child), ...attribution,
+  });
+  const askAgain = () => { conversation.cancel(); help.close(); setFromPlan(false); dispatch({ type: 'more' }); };
+  const askHelp = () => { conversation.cancel(); help.show(); };
+  const pickHelp = (text: string) => { help.close(); conversation.type(); dispatch({ type: 'edit', text }); };
   const exportWork = () => { if (work.work) downloadActivityWork(work.work, owner); };
   const openGroup = (group: number) => { stop(); setView({ group, page: 0 }); setPhase('view'); };
   const nextPage = () => {
@@ -410,7 +417,9 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
         const sceneTotal = new Set(state.turns.flatMap((turn, index) => (turn.ignored ? [] : [sceneOfTurn(index, boundary)]))).size;
         return (
           <AuthorShell label={author.title} background={authorColor.pink100} backdrop={deskBackdrop} chip={fixing ? '고치는 중' : `장면 ${scene}`} {...shell}
-            overlay={notesOpen ? <NotesOverlay title={author.notesTitle} count={`장면 ${sceneTotal}개`} rows={noteRows} onClose={() => setNotesOpen(false)} /> : null}>
+            overlay={notesOpen ? <NotesOverlay title={author.notesTitle} count={`장면 ${sceneTotal}개`} rows={noteRows} onClose={() => setNotesOpen(false)} />
+              : help.open ? <HelpOverlay question={state.question} hints={help.hints} loading={help.loading} error={help.error}
+                onPick={pickHelp} onRetry={help.show} onOtherQuestion={askAgain} onClose={help.close} /> : null}>
             <WorkScreen
               status={fixing ? '● 고치는 중' : '● 이야기 쓰는 중'}
               sceneTag={`장면 ${scene}`}
@@ -422,20 +431,23 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
               error={state.error || undefined}
               noteCount={completed.length}
               bottom={bottom}
-              help={{ label: '도와줘! 다른 질문 듣기', disabled: busy || waitingQuestion || question.loading, onPress: askAgain }}
+              help={{ label: '도와줘! 이렇게 말해 볼까?', disabled: busy || waitingQuestion || question.loading, onPress: askHelp }}
               onOpenNotes={() => { stop(); setNotesOpen(true); }}
             />
           </AuthorShell>
         );
       }
       // 08 첫 번째 장면 완성.
-      case 'sceneDone':
+      case 'sceneDone': {
+        // 장면 1에서 아이가 마지막으로 한 말. 예전에는 아이 말과 상관없이 "장갑 깃발"이라고 했다(QA 12-02).
+        const idea = sceneIdea(state.turns, boundary, 1);
         return (
           <AuthorShell label={author.sceneDoneText} background={authorColor.pink100} backdrop={deskBackdrop} {...shell}
             footer={<KidCtaButton label={author.themeCta} onPress={() => { stop(); setPhase('theme'); }} />}>
-            <BuddyCard tag="장면 1 ✓" eyebrow="첫 번째 장면 완성!" text={author.sceneDoneText} />
+            <BuddyCard tag="장면 1 ✓" eyebrow={idea ? `첫 번째 장면 완성! · “${idea}”` : '첫 번째 장면 완성!'} text={author.sceneDoneText} />
           </AuthorShell>
         );
+      }
       // 20 어떤 모험을 떠나 볼까.
       case 'theme':
         return (

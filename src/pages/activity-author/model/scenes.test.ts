@@ -1,7 +1,7 @@
 // @ts-nocheck -- Node test runner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sceneGroups, scenePages, scenePicture, sceneTurnCount } from './scenes';
+import { sceneGroups, sceneIdea, scenePages, scenePicture, sceneTurnCount } from './scenes';
 
 const turn = (child, extra = {}) => ({ child, buddy: '좋아', topic: '', inputMode: 'VOICE', ignored: false, ...extra });
 
@@ -24,4 +24,12 @@ test('서버 컷은 확인한 턴 번호라 state.turns 번호와 장면으로 �
   // 컷이 없으면 쪽 순서가 확인한 턴 순서다. 장면 2를 시작하지 않았으면 모두 장면 1이다.
   assert.deepEqual(scenePages(pages.slice(0, 3), undefined, turns, null).map((page) => page.turn), [0, 2, 3]);
   assert.deepEqual(sceneGroups(scenePages(pages.slice(0, 3), undefined, turns, null)).length, 1);
+});
+
+test('장면 완성 화면에는 그 장면에서 아이가 마지막으로 한 말을 보여 준다', () => {
+  const turns = [turn('양말로  깃발을\n만들래'), turn('도와줘', { ignored: true }), turn('과자 섬')];
+  assert.equal(sceneIdea(turns, 2, 1), '양말로 깃발을 만들래');
+  assert.equal(sceneIdea(turns, 2, 2), '과자 섬');
+  assert.equal(sceneIdea([turn('가'.repeat(50))], null, 1, 10), `${'가'.repeat(10)}…`);
+  assert.equal(sceneIdea([], null, 1), '');
 });

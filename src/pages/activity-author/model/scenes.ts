@@ -26,6 +26,22 @@ export function scenePicture(turns: WorkshopTurn[], boundary: number | null, sce
   return {};
 }
 
+/**
+ * 그 장면에서 아이가 마지막으로 확인한 생각. 장면 1 완성 화면에 아이 말을 그대로 보여 주는 데 쓴다.
+ * 예전엔 책 문구("장갑 깃발을 단 배가 준비됐어!")만 떠서 아이가 말한 깃발 만드는 법이 안 보였다(QA 12-02).
+ * 너무 길면 max 글자에서 자르고 말줄임표를 붙인다.
+ */
+export function sceneIdea(turns: WorkshopTurn[], boundary: number | null, scene: SceneNo, max = 40): string {
+  for (let index = turns.length - 1; index >= 0; index -= 1) {
+    const turn = turns[index];
+    if (turn.ignored || sceneOfTurn(index, boundary) !== scene) continue;
+    const said = turn.child.replace(/\s+/g, ' ').trim();
+    if (!said) continue;
+    return said.length > max ? `${said.slice(0, max).trimEnd()}…` : said;
+  }
+  return '';
+}
+
 /** 그림책 한 쪽과 그 쪽이 나온 턴(state.turns 번호). 시작 컷처럼 턴이 없으면 turn은 null이다. */
 export type ScenePage = BookPage & { scene: SceneNo; turn: number | null };
 

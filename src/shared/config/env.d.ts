@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_QSTORY_API_URL?: string;
+  readonly VITE_QSTORY_GUEST_REPORT_LOCK?: string;
   readonly VITE_QSTORY_ANALYTICS_URL?: string;
   readonly VITE_QSTORY_VOICE_RESEARCH_URL?: string;
   /** 초대·결제 복귀 링크에 쓰는 공개 웹 주소. 네이티브 셸 빌드(.env.native)에서만 설정하고 웹은 비워 둔다. */

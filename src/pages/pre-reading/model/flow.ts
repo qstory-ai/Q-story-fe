@@ -28,7 +28,18 @@ export const initialPreReadingState: PreReadingState = {
 };
 const TICK_NEXT: Partial<Record<PreReadingStage, PreReadingStage>> = { ask: 'prompt', closing1: 'closing2', closing2: 'done' };
 const AUTO_ADVANCE_MS: Partial<Record<PreReadingStage, number>> = { ask: 4000, closing1: 3500, closing2: 3000 };
-export function autoAdvanceMs(stage: PreReadingStage): number | null { return AUTO_ADVANCE_MS[stage] ?? null; }
+/** 큐돌이가 마무리 줄을 소리 내 다 읽은 뒤 다음 장면까지 쉬는 시간. */
+export const AFTER_SPEECH_MS = 800;
+/**
+ * 장면이 저절로 넘어가기까지 기다릴 시간. null이면 넘어가지 않는다.
+ * 큐돌이가 말하는 중이면 기다리고, 다 읽었으면 짧게 쉬고 넘어간다. 음성이 없으면 글 읽을 시간만큼 기다린다.
+ */
+export function autoAdvanceMs(stage: PreReadingStage, voice: { speaking?: boolean; finished?: boolean } = {}): number | null {
+  const base = AUTO_ADVANCE_MS[stage] ?? null;
+  if (base === null || stage === 'ask') return base;
+  if (voice.speaking) return null;
+  return voice.finished ? AFTER_SPEECH_MS : base;
+}
 export function isChatStage(stage: PreReadingStage): boolean {
   return ['transcribing', 'heard', 'thinking', 'reply', 'error'].includes(stage);
 }

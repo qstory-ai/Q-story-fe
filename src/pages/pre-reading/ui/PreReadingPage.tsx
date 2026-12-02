@@ -14,7 +14,7 @@ import { useActivityQuestion } from '@/features/activity-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 
 import { autoAdvanceMs, chatMessages, initialPreReadingState, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
-import { useQuestionVoice } from '../model/use-question-voice';
+import { useGuideVoice, useQuestionVoice } from '../model/use-question-voice';
 import { usePreReadingConversation } from '../model/use-pre-reading-conversation';
 import { preReadingCopy, preReadingScript as script } from '../model/script';
 import { ChatWindow } from './chat-window';
@@ -101,12 +101,18 @@ function PreReadingActivity() {
   const content = useActivityContent(storyId);
   const copy = useMemo(() => preReadingCopy(content, { title: story?.title }), [content, story?.title]);
 
+  // 마무리 두 줄("동화 속에서는 어떤 이야기가 펼쳐질까?", "한 번 만나러 가보자!")도 큐돌이 목소리로 읽는다.
+  // 읽는 동안은 다음 장면으로 넘어가지 않고, 다 읽으면 짧게 쉬고 넘어간다. 다음으로를 누르면 읽기를 멈추고 바로 간다.
+  const closingLine = stage === 'closing1' ? copy.closing1 : stage === 'closing2' ? copy.closing2 : '';
+  const closingVoice = useGuideVoice({ storyId, speakerId: voice, text: closingLine.replace(/\s*\n\s*/g, ' '), active: !paused && !!closingLine });
+  const { speaking: closingSpeaking, finished: closingFinished } = closingVoice;
+
   useEffect(() => {
-    const wait = paused ? null : autoAdvanceMs(stage);
+    const wait = paused ? null : autoAdvanceMs(stage, { speaking: closingSpeaking, finished: closingFinished });
     if (wait === null) return;
     const timer = setTimeout(() => dispatch({ type: 'tick' }), wait);
     return () => clearTimeout(timer);
-  }, [stage, paused]);
+  }, [stage, paused, closingSpeaking, closingFinished]);
 
   // 활동이 끝나면 선택한 아이와 나눈 대화를 저장하고 실패 시 다시 시도할 수 있게 한다.
   // 상세에서 고른 아이는 주소의 childId로 실려 온다.

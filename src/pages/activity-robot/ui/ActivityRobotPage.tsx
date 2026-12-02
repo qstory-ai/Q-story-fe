@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
 import { useActivityExit } from '@/features/reading-flow';
-import { useChildren } from '@/entities/child';
+import { useChildPhoto, useChildren } from '@/entities/child';
 import { pickCopy } from '@/entities/story-activity';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useActivityQuestion } from '@/features/activity-question';
@@ -13,6 +13,7 @@ import { useGuideVoice } from '@/features/narrate-story';
 import { useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
+import { credentialPhotoOwner, lastCredentialPhoto } from '@/widgets/credential';
 
 import { activityPath, canSpeak, createRobotState, generatingRows, generatingStep, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
 import { COPY, robotCopy, robotCredential } from '../model/script';
@@ -75,6 +76,10 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const tutorStudentId = params.get('tutorStudentId') ?? undefined;
   const lessonId = params.get('lessonId') ?? undefined;
   const attribution = useMemo(() => ({ childId: parentChildId, tutorStudentId, lessonId }), [parentChildId, tutorStudentId, lessonId]);
+  // 자격증 사진. 아이 프로필 사진이 있으면 그것을, 없으면 앞 활동(기자)에서 찍은 사진을 쓴다(QA 12-02).
+  const profilePhoto = useChildPhoto(parentChildId ? child : null);
+  const credentialPhoto = profilePhoto.dataUrl
+    ?? lastCredentialPhoto(credentialPhotoOwner(auth.status === 'authenticated' ? auth.user.id : '', parentChildId, tutorStudentId));
   // 작품과 함께 자격증을 받는다. 이름 칸(owner)과 아이 정보를 같이 보내야 서재 자격증 모음에 그 아이 몫으로 남는다.
   const workExtra = useMemo(() => ({ ...attribution, owner: designer }), [attribution, designer]);
   useEffect(() => {
@@ -169,6 +174,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       {step === 'saved' && generatedWork ? <ScrollView contentContainerStyle={{ padding: 30, paddingTop: 130, gap: 20, backgroundColor: kidColor.ivory }}>
         {generatedWork.imageUrl ? <Image source={{ uri: generatedWork.imageUrl }} accessibilityLabel="저장한 로봇 그림" style={{ width: '100%', height: 300 }} resizeMode="contain" /> : null}
         <Text style={{ fontSize: 28, fontWeight: '800' }}>{generatedWork.title}</Text><Text style={{ fontSize: 20, lineHeight: 32 }}>{generatedWork.body}</Text>
+        {work.error ? <Text accessibilityLiveRegion="assertive" style={{ fontSize: 18, color: kidColor.neutral900 }}>{work.error}</Text> : null}
         <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(generatedWork.body)} /><KidChoiceButton label="결과 내려받기" icon={robotIcon('icon-bg-download')} tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label={exit.label} onPress={goLibrary} />
       </ScrollView> : null}
       {step === 'confirm' ? (
@@ -176,13 +182,16 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
           <ConfirmButtons onKeep={() => dispatch({ type: 'keep' })} onFix={() => dispatch({ type: 'fix' })} />
         </LabCardScreen>
       ) : null}
-      {step === 'certificate' ? <CertificateScreen credential={robotCredential(generatedWork?.credential, designer, copy.robotName)} onReceive={() => dispatch({ type: 'receive' })} /> : null}
+      {step === 'certificate' ? <CertificateScreen credential={robotCredential(generatedWork?.credential, designer, copy.robotName)} photo={credentialPhoto} photoLabel={`${designer} 사진`} onReceive={() => dispatch({ type: 'receive' })} /> : null}
       {step === 'done' ? <DoneScreen onLibrary={goLibrary} /> : null}
 
+      {/* 홈 버튼 하나만 둔다. 활동 중에는 바로 나가지 않고 이어하기/마치기 덮개를 띄운다. 예전엔 홈(바로 나감)과 일시정지(덮개)가 따로 있어 겹쳤다(QA 12-02). */}
       <KidTopBar
-        left={<KidCircleButton icon="home" label={exit.label} onPress={goLibrary} />}
+        left={<KidCircleButton icon="home" label={exit.label} onPress={() => {
+          if (['pick', 'intro', 'saved', 'done'].includes(step)) { goLibrary(); return; }
+          work.pause(); conversation.pause(); help.close();
+        }} />}
         center={step === 'review' ? <ReviewChip /> : undefined}
-        right={<KidCircleButton icon="pause" label="일시정지" onPress={() => { work.pause(); conversation.pause(); help.close(); }} />}
       />
 
       {paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={goLibrary} /> : null}

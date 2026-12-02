@@ -1,15 +1,16 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { CredentialContent } from '@/entities/credential';
 import { useActivityExit } from '@/features/reading-flow';
 import { KID_BUDDY_NAME, KidChoiceButton, KidCtaButton, KidIcon, kidColor, kidModalSurface, useKidScale } from '@/shared/ui';
-import { CredentialCard } from '@/widgets/credential';
+import { CredentialCard, CredentialPhoto } from '@/widgets/credential';
 
 import type { PickCopy } from '@/entities/story-activity';
 
 import type { GeneratingRow } from '../model/flow';
 import { COPY, pickActivities, type ActivityId } from '../model/script';
+import { sheetFit } from '../model/sheet-fit';
 import { CenteredPattern, CoverBackground, LabTag, PillButton } from './parts';
 import { useRobotCopy } from './robot-copy';
 import { hardShadow, kidType, robotAsset, robotColor, robotIcon } from './tokens';
@@ -253,6 +254,7 @@ export function GeneratingScreen({ rows }: { rows: GeneratingRow[] }) {
   );
 }
 
+
 /** 10 로봇 만듦. 책상 위에 로봇 그림 종이와 설계도 종이를 붙여 둔다. 그림과 이름은 서버가 만든 작품이다. */
 export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMessage, onGenerate, generating, onCheckImage, onDownload, readLabel }: {
   onRead?: () => void; onDone: () => void; answers: string[]; title?: string;
@@ -262,6 +264,8 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
   const copy = useRobotCopy();
   const { width, height } = useWindowDimensions();
   const compact = width < 900 || height < 600;
+  const [natural, setNatural] = useState(0);
+  const fit = sheetFit(natural, height - k(92) - k(90), compact);
   const name = title?.trim() || copy.robotName;
   const paperShadow = { shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 0, shadowOffset: { width: 0, height: k(8.8) } };
   const pictureAux = [
@@ -274,6 +278,10 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
     <View style={[styles.fill, { backgroundColor: robotColor.skyblue100 }]}>
       <CoverBackground image="bg-desk.png" />
       <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: compact ? 110 : k(92), paddingBottom: compact ? 32 : k(90), paddingHorizontal: compact ? 16 : 0 }}>
+        {/* 큰 화면은 글이 길어 설계도 종이가 늘어나도 한 화면에 다 보이게 통째로 줄인다(QA 12-02: 100%에서 아래가 잘려 50%로 봐야 했다). */}
+        <View style={fit < 1 ? { height: natural * fit } : undefined}>
+        <View onLayout={event => { if (!compact) setNatural(event.nativeEvent.layout.height); }}
+          style={[{ alignItems: 'center' }, fit < 1 ? { transform: [{ translateY: -natural * (1 - fit) / 2 }, { scale: fit }] } : null]}>
         <Text accessibilityRole="header" style={[styles.title, kidType(k, 56)]}>{copy.madeTitle}</Text>
         <View style={[styles.sheetBody, { marginTop: k(20), gap: compact ? 32 : k(134), flexDirection: compact ? 'column' : 'row', alignItems: compact ? 'center' : 'flex-start' }]}>
           {/* 로봇 그림 종이 */}
@@ -316,10 +324,12 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
             <Tape left={257} top={-22} rotate={-3} />
           </View>
         </View>
-        <View style={[styles.spacer, { minHeight: k(40) }]} />
+        <View style={{ height: k(40) }} />
         <View style={[styles.rowCenter, styles.wrap, { gap: k(48) }]}>
           {onRead ? <KidCtaButton label={readLabel ?? COPY.sheetRead} tone="orange" onPress={onRead} /> : null}
           <KidCtaButton label={COPY.sheetDone} disabled={generating} onPress={onDone} />
+        </View>
+        </View>
         </View>
         {compact && aux.length ? <View style={[styles.rowCenter, styles.wrap, { gap: 12, marginTop: 16 }]}>{aux}</View> : null}
       </ScrollView>
@@ -332,9 +342,11 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
 
 /**
  * 12 자격증. 카드는 공통 CredentialCard이고 글은 서버가 로봇을 만들며 발급한 카드(BE 110) 또는 기본 문구다.
- * 사진 자리는 시안처럼 비워 둔다(사람 아이콘).
+ * 사진 자리는 아이 프로필 사진이나 앞 활동에서 찍은 사진이 있으면 그것을, 없으면 사람 아이콘을 보여 준다.
  */
-export function CertificateScreen({ credential, onReceive }: { credential: CredentialContent; onReceive: () => void }) {
+export function CertificateScreen({ credential, photo, photoLabel = '', onReceive }: {
+  credential: CredentialContent; photo?: string | null; photoLabel?: string; onReceive: () => void;
+}) {
   const { k } = useKidScale();
   const { width, height } = useWindowDimensions();
   const compact = width < 900 || height < 600;
@@ -343,7 +355,7 @@ export function CertificateScreen({ credential, onReceive }: { credential: Crede
       <CenteredPattern image="bg-sunburst-yellow.svg" size={4968.56} />
       <TitledColumn title={credential.screenTitle} footer={<KidCtaButton label={credential.cta} onPress={onReceive} />}>
         <View style={{ marginTop: k(47), maxWidth: '100%' }}>
-          <CredentialCard content={credential} compact={compact} />
+          <CredentialCard content={credential} compact={compact} photo={photo ? <CredentialPhoto uri={photo} label={photoLabel} /> : null} />
         </View>
         {compact ? <Image source={{ uri: robotAsset('qdori-scholar.png') }} style={{ marginTop: 24, width: 128, height: 128 }} accessibilityLabel={KID_BUDDY_NAME} /> : null}
       </TitledColumn>

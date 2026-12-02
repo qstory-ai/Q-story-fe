@@ -14,6 +14,7 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
   const {
     runtimeState,
     isParentReport,
+    parentReportInPlayer,
     openParentReport,
     leaveStory,
     restartStory,
@@ -84,12 +85,19 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
           {afterReadingPath ? (
             <ActionButton variant="primary" label="독서 후 활동 하러 가기" onPress={() => navigate(afterReadingPath, { state: location.state })} />
           ) : null}
-          <ActionButton
-            variant={afterReadingPath ? 'secondaryFull' : 'primary'}
-            // 반 수업은 선생님이 보는 수업 기록 - 보호자 리포트는 연결된 보호자에게 따로 간다.
-            label={isClassLesson ? '오늘 수업 기록 보기' : '보호자 리포트 보기'}
-            onPress={openParentReport}
-          />
+          {parentReportInPlayer ? (
+            <ActionButton
+              variant={afterReadingPath ? 'secondaryFull' : 'primary'}
+              // 반 수업은 선생님이 보는 수업 기록 - 보호자 리포트는 연결된 보호자에게 따로 간다.
+              label={isClassLesson ? '오늘 수업 기록 보기' : '보호자 리포트 보기'}
+              onPress={openParentReport}
+            />
+          ) : completionSaveStatus === 'saved' ? (
+            // 로그인한 보호자 계정은 리포트를 아이 화면에서 열지 않는다. 보호자가 리포트 탭에서 본다(lib/report-placement).
+            <Text style={styles.completeReportNotice} accessibilityLiveRegion="polite">
+              {PARENT_REPORT_NOTICE}
+            </Text>
+          ) : null}
           <View style={styles.splitRow}>
             <ActionButton
               variant="secondary"
@@ -103,14 +111,15 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
             />
           </View>
         </>
-      ) : (
+      ) : parentReportInPlayer ? (
         <ParentReportPanel runtime={runtime} afterReadingPath={afterReadingPath} />
-      )}
+      ) : null}
     </View>
   );
 }
 
 const HELP_LABELS = new Set(['도와줘', '응, 도와줘']);
+const PARENT_REPORT_NOTICE = "보호자 리포트가 도착했어요. 보호자가 '리포트' 탭에서 볼 수 있어요.";
 
 function withReadingSession(search: string, sessionId: string) {
   const params = new URLSearchParams(search);

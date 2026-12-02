@@ -84,3 +84,20 @@ test('after-reading keeps kiosk completion/next-child flow, while pre-reading ex
     assert.deepEqual(activityExit(search, '/library'), { path: '/library', label: '서재로 가기' });
   }
 });
+
+test('anonymous trial ends after-reading at the in-player parent report', () => {
+  const trial = { storyId: 'SLEEP', anonymous: true };
+  assert.deepEqual(activityExit('?readingSessionId=session-1&scene=SLEEP-F02&from=landing', '/library', false, trial), {
+    path: '/stories/SLEEP/play?from=landing&resume=1&report=1',
+    label: '체험 마치기',
+  });
+  assert.equal(activityExit('', '/library', false, trial).path, '/stories/SLEEP/play?resume=1&report=1');
+  // the report URL skips pre-reading because it resumes the finished reading
+  assert.equal(needsPreReading(storyId, '?resume=1&report=1', null), false);
+  // pre-reading exit, members and kiosk keep their destinations
+  assert.deepEqual(activityExit('', '/library', true, trial), { path: '/library', label: '서재로 가기' });
+  assert.deepEqual(activityExit('', '/library', false, { storyId: 'SLEEP', anonymous: false }), { path: '/library', label: '서재로 가기' });
+  assert.deepEqual(activityExit('', '/library', false, { storyId: undefined, anonymous: true }), { path: '/library', label: '서재로 가기' });
+  assert.equal(activityExit(kioskSearch, '/tutor/library', false, trial).label, '체험 마치기');
+  assert.equal(activityExit(kioskSearch, '/tutor/library', false, trial).path, '/tutor/classes/class-1/kiosk/done/student-1');
+});

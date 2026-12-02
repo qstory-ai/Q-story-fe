@@ -187,6 +187,33 @@ export function ParentReportPanel({
             <ActionButton variant="secondaryFull" size="lg" label="홈으로" onPress={leaveStory} />
           </View>
         </View>
+        {/* 로그인하지 않은 체험은 리포트 끝에서 가입·로그인으로 이어 간다. 방금 읽은 기록은 가입 뒤 옮겨진다(SyncDemoCompletionOnAuth). */}
+        {!token && !isClassLesson ? (
+          <View style={[panel.actions, isWide && panel.actionsWide]}>
+            <View style={panel.action}>
+              <ActionButton
+                variant="secondaryFull"
+                size="lg"
+                label="회원가입하고 기록 이어 보기"
+                onPress={() => {
+                  trackReportAction('signup_click');
+                  navigate('/signup?role=parent&next=/reports');
+                }}
+              />
+            </View>
+            <View style={panel.action}>
+              <ActionButton
+                variant="secondaryFull"
+                size="lg"
+                label="로그인"
+                onPress={() => {
+                  trackReportAction('login_click');
+                  navigate('/login');
+                }}
+              />
+            </View>
+          </View>
+        ) : null}
       </ReportHeader>
       <SessionCodeNote code={sessionCode} />
     </View>

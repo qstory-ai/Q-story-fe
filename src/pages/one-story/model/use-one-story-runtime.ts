@@ -74,6 +74,7 @@ import {
   splitQuestionOutcomesAtScene,
 } from '../lib/runtime-view';
 import { resolveExit } from '../lib/exit-destination';
+import { entryAction, showsParentReportInPlayer, wantsReportOnEntry } from '../lib/report-placement';
 import { readingContextFor } from '../lib/reading-context';
 import { SCENE_END_PAUSE_MS, dialogueResumePlan, isSceneEndClip } from '../lib/scene-end-pause';
 import { inviteNeedsLiveNarration } from '../lib/question-invite-audio';
@@ -1573,7 +1574,8 @@ export function useOneStoryRuntime(
     [clearPlaybackView, clearSessionTracking, stopNarration, storyManifest, storyTimeline, trackPlaybackControl],
   );
 
-  const resumeStory = useCallback(async () => {
+  // openReport: 체험 뒤 독서 후 활동에서 돌아온 경우(report=1). 다 읽은 기록을 되살려 리포트를 바로 연다.
+  const restoreResumeCandidate = useCallback(async (openReport: boolean) => {
     if (!resumeCandidate) {
       return;
     }
@@ -1591,7 +1593,8 @@ export function useOneStoryRuntime(
         ? resumeCandidate.elapsedSeconds
         : null,
     );
-    setParentReportVisible(false);
+    const reopenReport = openReport && resumeCandidate.state.status === 'complete';
+    setParentReportVisible(reopenReport);
     setResumeCandidate(null);
     activeNarrationIdRef.current = null;
     // Q-39: 저장해 둔 회차를 이어 간다 - 대화 기록·완주 리포트가 한 회차로 남는다(옛 진행 기록은 새 회차).
@@ -1602,6 +1605,11 @@ export function useOneStoryRuntime(
     setLiveTurns([]);
     readFromSceneRef.current = resumeCandidate.readFromSceneId ?? null;
     readThroughSceneRef.current = resumeCandidate.readThroughSceneId ?? null;
+    // 리포트만 다시 여는 것은 새로 읽기 시작한 것이 아니다.
+    if (reopenReport) {
+      void trackStoryEvent('parent_report_opened');
+      return;
+    }
     void trackStoryEvent('story_started', {
       resume: true,
       entry_source: 'resume',
@@ -1609,6 +1617,8 @@ export function useOneStoryRuntime(
       play_session_id: resumeCandidate.sessionId ?? sessionIdRef.current,
     });
   }, [getTurnRecorder, playSetting, prepareMicrophoneForAutoListen, resumeCandidate, stopNarration, trackStoryEvent]);
+  const resumeStory = useCallback(() => restoreResumeCandidate(false), [restoreResumeCandidate]);
+  const openReportOnEntry = wantsReportOnEntry(location.search);
 
   // 홈에서 곧장 들어온 재생은 시작 화면·이어 듣기 질문을 건너뛴다(Q-36). 마운트 때 한 번만.
   const entryHandledRef = useRef(false);
@@ -1618,14 +1628,20 @@ export function useOneStoryRuntime(
     const timer = setTimeout(() => {
       entryHandledRef.current = true;
       // 장을 골라 들어왔으면 이어 들을지 묻지 않는다. 읽던 회차를 이어 받은 뒤 아래 effect가 고른 장으로 옮긴다.
-      if ((entry === 'resume' || startSceneId) && resumeCandidate) {
-        void resumeStory();
-      } else if (!resumeCandidate) {
+      const action = entryAction({
+        entry,
+        startSceneId,
+        candidate: !resumeCandidate ? 'none' : resumeCandidate.state.status === 'complete' ? 'complete' : 'in-progress',
+        openReport: openReportOnEntry,
+      });
+      if (action === 'resume' || action === 'resume-report') {
+        void restoreResumeCandidate(action === 'resume-report');
+      } else if (action === 'start') {
         startStory();
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [entry, resumeCandidate, resumeStory, startSceneId, startStory]);
+  }, [entry, openReportOnEntry, resumeCandidate, restoreResumeCandidate, startSceneId, startStory]);
 
   // 고른 장으로 옮기기 - 이야기가 idle을 벗어난 첫 순간에 한 번만.
   const pendingStartSceneRef = useRef<string | null>(startSceneId ?? null);
@@ -1761,10 +1777,17 @@ export function useOneStoryRuntime(
     await restartStory();
   }, [restartStory]);
 
+  // 로그인한 보호자 계정은 플레이어에서 리포트를 열지 않는다(lib/report-placement).
+  const parentReportInPlayer = showsParentReportInPlayer({
+    authState,
+    isClassLesson: Boolean(lessonId),
+    isKiosk: Boolean(kiosk),
+  });
   const openParentReport = useCallback(() => {
+    if (!parentReportInPlayer) return;
     setParentReportVisible(true);
     void trackStoryEvent('parent_report_opened');
-  }, [trackStoryEvent]);
+  }, [parentReportInPlayer, trackStoryEvent]);
 
   const closeParentReport = useCallback(() => {
     setParentReportVisible(false);
@@ -1794,7 +1817,7 @@ export function useOneStoryRuntime(
     plan !== null && ['DIRECT_ACTION', 'SCENE_REPLACE', 'DETOUR_REJOIN'].includes(plan.route);
   const isSafetyRedirect = plan?.route === 'GENTLE_REDIRECT';
   const isParentReport =
-    runtimeState.status === 'complete' && parentReportVisible;
+    runtimeState.status === 'complete' && parentReportVisible && parentReportInPlayer;
 
   const showPlaybackControls =
     isPlaybackDockState && !isParentReport && Boolean(currentClip || isBranchPlaybackState);
@@ -1826,6 +1849,8 @@ export function useOneStoryRuntime(
     // 현재 플레이어와 상단 바가 재생 컨트롤을 표시하는 공통 조건.
     showPlaybackControls,
     isParentReport,
+    // false면 완주 화면에 리포트 버튼 대신 "리포트 탭에서 볼 수 있어요" 안내를 띄운다.
+    parentReportInPlayer,
     storyPackage,
     // runtime 및 파생 view 상태
     runtimeState,

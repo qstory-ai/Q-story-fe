@@ -47,7 +47,28 @@ export function completedPreReadingNavigation(storyId: string, search: string, s
   };
 }
 
-export function activityExit(search: string, fallback: string, beforeReading = false) {
+/**
+ * 로그인하지 않은 체험이 독서 후 활동을 마치고 돌아갈 곳. 다 읽은 플레이어로 돌아가 보호자 리포트를 바로 연다.
+ * 리포트 끝에는 1분 후기와 가입·로그인 안내가 있다. 장 선택과 회차 id는 넘기지 않는다.
+ */
+export function trialReportPath(storyId: string, search: string): string {
+  const params = new URLSearchParams(search);
+  for (const key of ['readingSessionId', 'scene', 'resume', 'report']) params.delete(key);
+  params.set('resume', '1');
+  params.set('report', '1');
+  return `/stories/${encodeURIComponent(storyId)}/play?${params}`;
+}
+
+/**
+ * 활동 화면의 나가기. 체험 모드(kiosk)는 다음 아이 흐름으로 간다. 로그인하지 않은 체험은 독서 후 활동을 마치면
+ * 보호자 리포트로 간다(trial). 그 밖에는 서재(fallback)로 간다.
+ */
+export function activityExit(
+  search: string,
+  fallback: string,
+  beforeReading = false,
+  trial?: { storyId: string | undefined; anonymous: boolean },
+) {
   const params = new URLSearchParams(search);
   const classId = params.get('kiosk');
   const studentId = params.get('tutorStudentId');
@@ -56,6 +77,9 @@ export function activityExit(search: string, fallback: string, beforeReading = f
     return beforeReading
       ? { path: kiosk, label: '이름 고르기로' }
       : { path: `${kiosk}/done/${encodeURIComponent(studentId)}`, label: '체험 마치기' };
+  }
+  if (!beforeReading && trial?.anonymous && trial.storyId) {
+    return { path: trialReportPath(trial.storyId, search), label: '체험 마치기' };
   }
   return { path: fallback, label: '서재로 가기' };
 }

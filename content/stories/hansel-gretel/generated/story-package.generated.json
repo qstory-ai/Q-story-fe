@@ -42,7 +42,6 @@
       "HG-F10": "아버지가 잘못을 인정한다. 남매는 겪은 일을 전하고, 가족은 어려움을 함께 이야기하며 살아간다."
     },
     "thinkingFillers": [
-      "음, 잠깐만!",
       "아하, 그렇구나.",
       "어디 보자…",
       "음, 생각해 볼게!"
@@ -3319,26 +3318,19 @@
     {
       "slug": "dialogue-thinking-1",
       "category": "NARRATION",
-      "file": "audio/gretel-thinking-fccd46f13592.mp3",
-      "integrity": "sha256-ujd/VyxS1i8q8yV2eUylc0FRdQO7kTp+KRepVDZ6jBU=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/gretel-thinking-fccd46f13592.mp3"
-    },
-    {
-      "slug": "dialogue-thinking-2",
-      "category": "NARRATION",
       "file": "audio/gretel-thinking-f6bc76ed0345.mp3",
       "integrity": "sha256-l50uuoEAHJFI8uy4BN441KRIyvt1tbtSt1WQ4jscsiM=",
       "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/gretel-thinking-f6bc76ed0345.mp3"
     },
     {
-      "slug": "dialogue-thinking-3",
+      "slug": "dialogue-thinking-2",
       "category": "NARRATION",
       "file": "audio/gretel-thinking-91c910fe5c7e.mp3",
       "integrity": "sha256-Dzc+YTsu4Fb0NFe5INkJl3LigC83JJSVP3CcB2dI4zo=",
       "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/gretel-thinking-91c910fe5c7e.mp3"
     },
     {
-      "slug": "dialogue-thinking-4",
+      "slug": "dialogue-thinking-3",
       "category": "NARRATION",
       "file": "audio/gretel-thinking-ade5957cb3b2.mp3",
       "integrity": "sha256-zuBa43bYYJuq3RHfYsThNrLWUPlOvlbvhnIzo0ZhyB8=",
@@ -3932,5 +3924,5 @@
       }
     }
   },
-  "sourceDigest": "8981fa2566878ed955aa0a4877d728253609cf7b01184e981aef6ab3cec23dc9"
+  "sourceDigest": "29be6bad1f191148aad69332f89f55d200923b5b6d8ce1a11018ff99befbd7ac"
 }

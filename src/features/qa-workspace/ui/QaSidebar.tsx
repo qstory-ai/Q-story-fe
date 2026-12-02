@@ -1,3 +1,4 @@
+import { BookOpen, Bug, ChevronDown, Contact, LayoutGrid, LogOut, MonitorPlay, Settings, Users } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '@/entities/auth';
 import { useQaAccess } from '../model/access-context';
@@ -7,18 +8,21 @@ export function QaSidebar() {
   const { canManageAccounts } = useQaAccess();
   const linkClass = ({ isActive }: { isActive: boolean }) => `qa-nav-item${isActive ? ' qa-nav-active' : ''}`;
   return <aside className="qa-sidebar">
-    <NavLink className="qa-brand" to="/admin">Q STORY <span>ADMIN</span></NavLink>
-    <p className="qa-nav-label">워크스페이스</p>
-    <NavLink className={linkClass} to="/admin" end>화면 QA</NavLink>
-    <NavLink className={linkClass} to="/admin/issues">버그 제보 목록</NavLink>
-    {canManageAccounts && <NavLink className={linkClass} to="/admin/accounts">가입 승인 관리</NavLink>}
-    {state.status === 'authenticated' && state.user.role === 'STAFF' && <>
-      <NavLink className={linkClass} to="/staff">이야기 편집</NavLink>
-      <NavLink className={linkClass} to="/internal/replay">화면 녹화 다시 보기</NavLink>
-      <NavLink className={linkClass} to="/internal/guardian-contacts">체험 보호자 연락처</NavLink>
-      <NavLink className={linkClass} to="/internal/ui-kit">UI 컴포넌트</NavLink>
-    </>}
-    <div className="qa-account"><span>{state.status === 'authenticated' ? state.user.displayName : ''}</span>
-      <NavLink to="/mypage/account">내 계정·비밀번호</NavLink><button onClick={logout}>로그아웃</button></div>
+    <NavLink className="qa-brand" to="/admin"><span className="qa-brand-mark">Q</span><span className="qa-brand-name">Q STORY<small>QA WORKSPACE</small></span></NavLink>
+    <nav className="qa-main-nav" aria-label="관리자 메뉴">
+      <p className="qa-nav-label">워크스페이스</p>
+      <NavLink className={linkClass} to="/admin" end><LayoutGrid size={18} aria-hidden="true" />화면 QA</NavLink>
+      <NavLink className={linkClass} to="/admin/issues"><Bug size={18} aria-hidden="true" />버그 제보 목록</NavLink>
+      {canManageAccounts && <NavLink className={linkClass} to="/admin/accounts"><Users size={18} aria-hidden="true" />가입 승인 관리</NavLink>}
+    </nav>
+    {state.status === 'authenticated' && state.user.role === 'STAFF' && <details className="qa-staff-nav">
+      <summary>운영 도구 <ChevronDown size={14} aria-hidden="true" /></summary>
+      <NavLink className={linkClass} to="/staff"><BookOpen size={17} aria-hidden="true" />이야기 편집</NavLink>
+      <NavLink className={linkClass} to="/internal/replay"><MonitorPlay size={17} aria-hidden="true" />화면 녹화 다시 보기</NavLink>
+      <NavLink className={linkClass} to="/internal/guardian-contacts"><Contact size={17} aria-hidden="true" />체험 보호자 연락처</NavLink>
+      <NavLink className={linkClass} to="/internal/ui-kit"><LayoutGrid size={17} aria-hidden="true" />UI 컴포넌트</NavLink>
+    </details>}
+    <div className="qa-account"><span className="qa-user-name"><span className="qa-avatar" aria-hidden="true">{state.status === 'authenticated' ? state.user.displayName?.slice(0, 1) : 'Q'}</span>{state.status === 'authenticated' ? state.user.displayName : ''}</span>
+      <div className="qa-account-links"><NavLink to="/mypage/account"><Settings size={14} aria-hidden="true" />내 계정·비밀번호</NavLink><button className="qa-icon-button" title="로그아웃" aria-label="로그아웃" onClick={logout}><LogOut size={16} aria-hidden="true" /></button></div></div>
   </aside>;
 }

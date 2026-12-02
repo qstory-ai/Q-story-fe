@@ -110,6 +110,9 @@ export function CoverCard({ coverUrl, title }: { coverUrl: string | null; title:
   );
 }
 
+/** 안내 글과 큰 버튼 사이. 시안은 40인데 그러면 글이 책상 윗선에 걸려서(QA 12-02) 큐돌이 그림자 바로 아래까지 올린다. */
+const GUIDE_TO_CTA = 100;
+
 /** 01·10: 가운데 제목 · 큐돌이 · 아래 안내와 큰 버튼. */
 export function TitleScene({
   title,
@@ -137,7 +140,7 @@ export function TitleScene({
       <View style={[styles.poseSlot, { paddingTop: k(poseTop) }]}>
         <BuddyPose pose={pose} />
       </View>
-      <View style={[styles.cta, { gap: k(40) }]}>
+      <View style={[styles.cta, { gap: k(GUIDE_TO_CTA) }]}>
         {/* 책상 그림의 윗선은 화면 비율에 따라 오르내린다. 어느 화면에서도 선과 겹쳐 보이지 않게 글 뒤에 바탕을 깐다. */}
         <View style={[styles.guidePill, { paddingHorizontal: k(32), paddingVertical: k(12), borderRadius: k(40) }]}>
           <Text style={[styles.guide, { fontSize: k(28), lineHeight: k(36) }]}>{guide}</Text>

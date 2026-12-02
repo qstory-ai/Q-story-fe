@@ -76,9 +76,16 @@ import {
 import { resolveExit } from '../lib/exit-destination';
 import { entryAction, showsParentReportInPlayer, wantsReportOnEntry } from '../lib/report-placement';
 import { readingContextFor } from '../lib/reading-context';
-import { SCENE_END_PAUSE_MS, dialogueResumePlan, isSceneEndClip } from '../lib/scene-end-pause';
+import {
+  SCENE_END_PAUSE_MS,
+  dialogueResumePlan,
+  isSceneEndClip,
+  linePicturePauseMs,
+  waitUnlessAborted,
+} from '../lib/scene-end-pause';
 import { inviteNeedsLiveNarration } from '../lib/question-invite-audio';
 import {
+  INVITE_AUTO_CONTINUE_MS,
   isAwaitingInviteFor,
   questionSkipMetadata,
   type QuestionSkipReason,
@@ -323,6 +330,8 @@ export function useOneStoryRuntime(
   // 장면 끝 쉼 - 장면의 마지막 대사가 끝난 뒤 다음 장면으로 넘어가기 전 잠깐 멈춘다(아이가 물어볼 틈).
   // auto=false면 아이가 무언가를 눌러 자동 넘김을 멈춘 상태 - "이어 듣기"·"다음 장면"으로 넘어간다.
   const [sceneEndPause, setSceneEndPause] = useState<{ clipId: string; auto: boolean } | null>(null);
+  // 질문 초대 바로 앞 대사가 끝난 뒤 큐돌이만 밝게 두고 아이가 누르기를 기다리는 대사 id(QA 12-02).
+  const [inviteBeckonClipId, setInviteBeckonClipId] = useState<string | null>(null);
   const [questionOutcomes, setQuestionOutcomes] = useState<QuestionOutcome[]>(
     [],
   );
@@ -652,6 +661,27 @@ export function useOneStoryRuntime(
             setSceneEndPause({ clipId: currentClip.id, auto: true });
             return;
           }
+          // 다음이 질문 초대면 바로 넘기지 않는다. 화면을 어둡게 하고 큐돌이만 반짝이며 아이가 누르기를 기다린다
+          // (activeNarrationIdRef는 그대로 둬 같은 대사를 다시 틀지 않는다). 누르면 advanceFromInviteBeckon이 넘긴다.
+          if (isBeforeQuestionInvite) {
+            setInviteBeckonClipId(currentClip.id);
+            return;
+          }
+          // 같은 장면에서 그림이 바뀌는 줄이면 잠깐 쉬어 아이가 그림을 볼 틈을 준다(QA 12-02).
+          // 대화를 열면 controller가 끊겨 AbortError로 빠지고, 닫을 때 이 대사를 다시 틀어 준다.
+          const pauseMs = linePicturePauseMs(
+            storyManifest,
+            storyPackage.presentation.utteranceByClipId,
+            runtimeRef.current,
+            currentClip.id,
+          );
+          if (pauseMs > 0) {
+            return waitUnlessAborted(pauseMs, controller.signal).then(() => {
+              if (cancelled || runtimeRef.current.status !== 'playing-fixed') return;
+              activeNarrationIdRef.current = null;
+              commitEvent({ type: 'AUDIO_ENDED', clipId: currentClip.id });
+            });
+          }
           activeNarrationIdRef.current = null;
           commitEvent({ type: 'AUDIO_ENDED', clipId: currentClip.id });
         }
@@ -698,6 +728,7 @@ export function useOneStoryRuntime(
   }, [
     commitEvent,
     currentClip,
+    isBeforeQuestionInvite,
     questionInviteAnchor,
     narrationAttempt,
     runtimeState,
@@ -1222,12 +1253,36 @@ export function useOneStoryRuntime(
     return () => clearTimeout(timer);
   }, [advanceFromSceneEnd, sceneEndAutoAdvancing]);
 
+  // ── 질문 초대 직전 큐돌이 반짝임 ─────────────────────────────
+  // 장면 끝 쉼처럼 그 대사에 머무는 동안만 유효하다. 아이가 누르지 않으면 INVITE_AUTO_CONTINUE_MS 뒤에 저절로 넘어간다.
+  const inviteBeckonActive =
+    inviteBeckonClipId !== null && runtimeState.status === 'playing-fixed' && currentClip?.id === inviteBeckonClipId;
+  if (inviteBeckonClipId && !inviteBeckonActive) {
+    setInviteBeckonClipId(null);
+  }
+  /** 반짝이는 큐돌이를 눌렀다(또는 기다리다 시간이 지났다) - 질문 초대로 넘어간다. */
+  const advanceFromInviteBeckon = useCallback(() => {
+    setInviteBeckonClipId(null);
+    const state = runtimeRef.current;
+    const clip = getRuntimeClip(state, storyPackage);
+    if (state.status !== 'playing-fixed' || !clip || activeNarrationIdRef.current !== clip.id) return;
+    activeNarrationIdRef.current = null;
+    commitEvent({ type: 'AUDIO_ENDED', clipId: clip.id });
+  }, [commitEvent, storyPackage]);
+  const inviteBeckonWaiting = inviteBeckonActive && !homeMenuVisible && !chaptersOpen;
+  useEffect(() => {
+    if (!inviteBeckonWaiting) return;
+    const timer = setTimeout(advanceFromInviteBeckon, INVITE_AUTO_CONTINUE_MS);
+    return () => clearTimeout(timer);
+  }, [advanceFromInviteBeckon, inviteBeckonWaiting]);
+
   const replayCurrent = useCallback(async () => {
     if (!currentClip && !isBranchPlaybackState) {
       return;
     }
     trackPlaybackControl('replay');
     setSceneEndPause(null);
+    setInviteBeckonClipId(null);
     activeNarrationIdRef.current = null;
     await stopNarration();
     setNarrationAttempt((attempt) => attempt + 1);
@@ -1431,6 +1486,10 @@ export function useOneStoryRuntime(
   const toggleNarration = useCallback(async () => {
     setParentMessage(null);
     // 장면 끝 쉼: 자동으로 넘어가는 중이면 멈추고, 멈춰 있으면 다음 장면으로 넘어간다.
+    if (inviteBeckonActive) {
+      advanceFromInviteBeckon();
+      return;
+    }
     if (sceneEndActive) {
       trackPlaybackControl(sceneEndPause?.auto ? 'pause' : 'resume');
       if (sceneEndPause?.auto) holdSceneEnd();
@@ -1445,8 +1504,10 @@ export function useOneStoryRuntime(
       setParentMessage('현재 문장이 준비되면 다시 눌러 주세요.');
     }
   }, [
+    advanceFromInviteBeckon,
     advanceFromSceneEnd,
     holdSceneEnd,
+    inviteBeckonActive,
     narrationState.isPaused,
     pauseNarration,
     resumeNarration,
@@ -1840,6 +1901,9 @@ export function useOneStoryRuntime(
     sceneEndAutoAdvancing,
     holdSceneEnd,
     advanceFromSceneEnd,
+    // 질문 초대 직전 큐돌이 반짝임 - 대사가 끝난 뒤 큐돌이만 밝게 두고 누르면 질문으로 넘어간다.
+    inviteBeckonActive,
+    advanceFromInviteBeckon,
     // 레이아웃
     isWide,
     isShort,

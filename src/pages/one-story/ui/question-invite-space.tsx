@@ -17,7 +17,7 @@ export function inviteBuddyImage(prompt: string): string | undefined {
  * 이야기 속 질문 초대(피그마 「2차 수정안」 큐돌이 14~17, 1333:3693~3732).
  * 큐돌이가 질문을 말하는 동안은 넓은 카드만 뜨고(15), 다 말하면 아래에 마이크와 "눌러서 대답해줘!"가 뜬다(16).
  * 마이크를 누르면 대화(DialoguePanel)가 이어 받아 바로 듣기 시작한다(17). [이어보기]는 질문을 건너뛴다.
- * 낭독이 끝나면 화면이 어두워지고 큐돌이가 질문을 권한다. 반짝임은 바로 앞 대사의 큐돌이 버튼이 맡고 카드 속 큐돌이는 그대로 둔다. 아무것도 누르지 않으면
+ * 앞 대사가 끝나면 화면이 어두워지고 큐돌이 버튼만 반짝인다. 아이가 누르면 이 카드가 뜬다. 반짝임은 그 버튼이 맡고 카드 속 큐돌이는 그대로 둔다. 아무것도 누르지 않으면
  * useDialogue가 INVITE_AUTO_CONTINUE_MS 뒤에 다음 장면으로 넘긴다.
  */
 export function QuestionInviteSpace({ runtime, dialogue }: { runtime: OneStoryRuntime; dialogue: UseDialogue }) {
@@ -27,7 +27,7 @@ export function QuestionInviteSpace({ runtime, dialogue }: { runtime: OneStoryRu
   const showing = !dialogue.open && (isQuestionInvitePlayback || awaitingInvite);
   // 바로 앞 대사에서 큐돌이 버튼이 화면을 어둡게 덮어 두었는지(이전 렌더 값을 기억한다). 그랬으면 바탕을 다시 페이드하지 않는다.
   const [afterBeckon, setAfterBeckon] = useState(false);
-  const nextAfterBeckon = runtime.isBeforeQuestionInvite || (showing && afterBeckon);
+  const nextAfterBeckon = runtime.inviteBeckonActive || (showing && afterBeckon);
   if (nextAfterBeckon !== afterBeckon) setAfterBeckon(nextAfterBeckon);
   if (!showing) return null;
 

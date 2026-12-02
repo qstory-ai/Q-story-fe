@@ -47,3 +47,47 @@ export function dialogueResumePlan(input: {
   if (input.status === 'playing-fixed' || input.status === 'playing-response') return 'replay';
   return 'none';
 }
+
+/**
+ * 같은 장면 안에서 대사가 끝나고 그림이 바뀌는 줄로 넘어갈 때 쉬는 시간(QA 12-02).
+ * 쉼 없이 넘기면 토끼 속도에서 아이가 그림을 볼 틈이 없다. 그림이 그대로면 쉬지 않는다.
+ */
+export const LINE_PICTURE_PAUSE_MS = 1_200;
+
+export function linePicturePauseMs(
+  manifest: StoryManifest,
+  utteranceByClipId: Readonly<Record<string, { visualId?: string | null } | undefined>>,
+  state: StoryRuntimeState,
+  clipId: AudioClipId,
+): number {
+  if (state.status !== 'playing-fixed') return 0;
+  const next = transitionStoryRuntime(manifest, state, { type: 'AUDIO_ENDED', clipId });
+  if (!next.ok || next.state.status !== 'playing-fixed' || next.state.sceneId !== state.sceneId) return 0;
+  const nextState = next.state;
+  const nextGroup = manifest.audioGroups.find((group) => group.id === nextState.audioGroupId);
+  const nextClip = nextGroup?.clips[nextState.clipIndex];
+  if (!nextClip) return 0;
+  const currentVisual = utteranceByClipId[clipId]?.visualId ?? null;
+  const nextVisual = utteranceByClipId[nextClip.id]?.visualId ?? null;
+  return currentVisual && nextVisual && currentVisual !== nextVisual ? LINE_PICTURE_PAUSE_MS : 0;
+}
+
+/** ms만큼 기다린다. signal이 끊기면 AbortError로 바로 끝난다. */
+export function waitUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const abortError = () => Object.assign(new Error('aborted'), { name: 'AbortError' });
+    if (signal.aborted) {
+      reject(abortError());
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    function onAbort() {
+      clearTimeout(timer);
+      reject(abortError());
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}

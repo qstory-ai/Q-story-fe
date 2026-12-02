@@ -12,8 +12,8 @@ export const PRE_READING_COPY = {
   closing1: '동화 속에서는\n어떤 이야기가 펼쳐질까?',
   closing2: '한 번 만나러 가보자!',
   doneTitle: '책 읽기 전 활동 완료',
-  // 시안 10번 화면의 안내 글은 1번과 같다.
-  doneGuide: '표지를 보고 어떤 이야기가 펼쳐질지 상상해 볼까요?',
+  // 시안 10번은 1번과 같은 글이었는데, 끝난 화면에서 처음 안내가 다시 들려 어색하다는 QA(12-02)로 바꿨다.
+  doneGuide: '상상한 이야기가 맞는지 책에서 확인해 볼까요?',
 };
 
 export function preReadingCopy(content: ActivityContent | null | undefined, vars: { title?: string | null } = {}) {

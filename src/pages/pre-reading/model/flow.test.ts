@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  autoAdvanceMs, chatMessages, initialPreReadingState, MAX_PRE_READING_TURNS,
+  AFTER_SPEECH_MS, autoAdvanceMs, chatMessages, initialPreReadingState, MAX_PRE_READING_TURNS,
   preReadingHistory, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow,
 } from './flow';
 import { fitsStoryActivityPayload } from '@/entities/story-activity';
@@ -137,4 +137,14 @@ test('대화를 시작한 뒤 다시 말하기는 표지 장면으로 돌아가�
   const paused = run(['pause'], again);
   assert.equal(paused.stage, 'reply');
   assert.equal(showsChatWindow(paused), true);
+});
+
+test('마무리 줄은 큐돌이가 읽는 동안 기다리고, 다 읽으면 짧게 쉬고 넘어간다', () => {
+  for (const stage of ['closing1', 'closing2']) {
+    assert.equal(autoAdvanceMs(stage, { speaking: true }), null);
+    assert.equal(autoAdvanceMs(stage, { finished: true }), AFTER_SPEECH_MS);
+    assert.ok(autoAdvanceMs(stage) > AFTER_SPEECH_MS);
+  }
+  // 표지 질문 장면은 목소리와 상관없이 원래 시간대로 넘어간다.
+  assert.equal(autoAdvanceMs('ask', { speaking: true }), autoAdvanceMs('ask'));
 });

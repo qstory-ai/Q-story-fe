@@ -13,6 +13,9 @@ import { fetchReplyNarration } from '@/features/narrate-story';
 import { STT_STREAMING_ENABLED } from '@/shared/config';
 import { playResponseAudio, primeResponseAudio } from '@/shared/lib';
 
+/** 독후 활동 대화에서 말이 끝났다고 보는 무음 길이. 기본(1.5초)보다 길게 기다린다. */
+export const ACTIVITY_TRAILING_SILENCE_MS = 2_500;
+
 export type ActivityConversationAction =
   | { type: 'request-mic' | 'listening' | 'transcribing' | 'submit' | 'pause' | 'stop' | 'type' }
   | { type: 'failure' | 'transcribed'; text: string }
@@ -208,11 +211,23 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
   }, [cancel, dispatch]);
   const { reprompted } = useSpeechAutoStop(recorder, {
     enabled: state.stage === 'listening' && !state.paused,
+    // 독후 활동은 아이가 생각하며 말하다 잠깐 멈추는 일이 잦다. 1.5초 무음이면 끊던 것을 2.5초로 늘렸다(QA 12-02).
+    trailingSilenceMs: ACTIVITY_TRAILING_SILENCE_MS,
     onSpeechEnd: () => void finishMic(),
     onGiveUp: giveUp,
   });
   const pause = () => { cancel(); dispatch({ type: 'pause' }); };
   const stop = () => { cancel(); dispatch({ type: 'stop' }); };
   const type = () => { cancel(); dispatch({ type: 'type' }); };
-  return { startMic, finishMic, submit, pause, stop, type, cancel, partial, reprompted };
+  /**
+   * 화면이 대화를 끊을 때(이야기 노트 열기, 다른 단계로 넘어가기) 쓴다.
+   * 받아쓰기나 답을 기다리던 중이면 그 단계에서 빠져나오게 stop도 보낸다.
+   * 예전엔 요청만 끊고 단계는 그대로 둬서, 노트를 닫고 돌아오면 "답을 준비하고 있어"에서 멈춰 있었다(QA 12-02 공룡섬).
+   */
+  const interrupt = () => {
+    const waiting = busyRef.current;
+    cancel();
+    if (waiting) dispatch({ type: 'stop' });
+  };
+  return { startMic, finishMic, submit, pause, stop, type, cancel: interrupt, partial, reprompted };
 }

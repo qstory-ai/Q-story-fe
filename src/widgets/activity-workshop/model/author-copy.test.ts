@@ -61,3 +61,9 @@ test('themeCards 모양이 틀리면 고칠 수 있는 만큼만 쓰고 아니�
   assert.deepEqual(many.map((card) => card.title), ['섬 0', '섬 1', '섬 2', '섬 3', '섬 4', '섬 5']);
   assert.equal(parseThemeCards([{ title: '하나', note: 5 }])[0].note, '');
 });
+
+test('장면 1 첫 질문은 책 문구에 있을 때만 쓰고 이야기 변수를 채운다', () => {
+  assert.equal(authorCopy(null).sceneOneQuestion, '');
+  const sleep = authorCopy({ COMMON: { vars: { hero: '단이' } }, AUTHOR: { sceneOneQuestion: '{hero}의 배에 달 깃발을 네가 새로 만든다면\n무엇으로 만들고 싶어?' } });
+  assert.equal(sleep.sceneOneQuestion, '단이의 배에 달 깃발을 네가 새로 만든다면\n무엇으로 만들고 싶어?');
+});

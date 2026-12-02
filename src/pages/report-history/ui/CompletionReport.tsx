@@ -235,6 +235,7 @@ function ReadAgainButtons({ detail, onOpen }: { detail: StoryCompletionDetail; o
   if (choice.kind === 'pick') {
     return (
       <View style={styles.readAgain}>
+        {detail.sessionKind !== 'HOME' && <Text style={styles.headerHint}>수업에서 만난 이 동화는 집에서도 무료로 읽을 수 있어요.</Text>}
         <Text style={styles.headerHint}>누구와 다시 읽을까요? 고른 아이의 새 기록으로 첫 장면부터 시작해요.</Text>
         <View style={styles.readAgainChoices}>
           {choice.children.map((child) => (
@@ -248,6 +249,7 @@ function ReadAgainButtons({ detail, onOpen }: { detail: StoryCompletionDetail; o
   }
   return (
     <View style={styles.readAgain}>
+      {detail.sessionKind !== 'HOME' && <Text style={styles.headerHint}>수업에서 만난 이 동화는 집에서도 무료로 읽을 수 있어요.</Text>}
       <ActionButton
         label="아이랑 다시 읽기"
         onPress={() => onOpen(choice.kind === 'one' ? choice.childId : detail.childId)}

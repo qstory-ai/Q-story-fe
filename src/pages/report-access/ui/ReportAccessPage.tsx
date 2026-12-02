@@ -22,7 +22,7 @@ export function ReportAccessPage() {
     const next = encodeURIComponent(printedReportPath(linkToken));
     body = <View style={styles.card}>
       <Text style={styles.cardTitle}>우리 아이의 체험 이야기를 만나보세요</Text>
-      <Text style={styles.body}>가입하거나 로그인하면 아이가 나눈 대화와 활동 리포트를 확인할 수 있어요. 가입을 마치면 이 리포트로 돌아와요.</Text>
+      <Text style={styles.body}>가입하거나 로그인하면 아이가 나눈 대화와 활동 리포트를 확인할 수 있어요. 아이를 연결하면 수업에서 읽은 동화를 집에서도 무료로 함께 즐길 수 있어요.</Text>
       <ActionButton variant="gold" label="회원가입하고 리포트 확인하기" onPress={() => navigate(`/?flow=sign-up&role=parent&next=${next}`)} />
       <ActionButton variant="secondaryFull" label="이미 계정이 있어요 · 로그인하기" onPress={() => navigate(`/?flow=sign-in&next=${next}`)} />
     </View>;
@@ -115,7 +115,7 @@ function ConnectReport({ token, linkToken }: { token: string; linkToken: string 
       <TextField label="아이 이름 또는 별명" value={name} onChangeText={setName} maxLength={40} />
       <BirthYearChips value={birthYear} onChange={setBirthYear} />
     </>}
-    <Text style={styles.body}>연결한 기록은 이후에도 수업 리포트에서 볼 수 있어요.</Text>
+    <Text style={styles.body}>연결한 기록은 수업 리포트에 남아요. 이 동화는 별도 결제 없이 집에서도 아이와 함께 읽을 수 있어요.</Text>
     {error && <StatusBanner variant="warning" label={error} />}
     <ActionButton variant="gold" label={busy ? '연결하고 있어요…' : `${childName || '아이'}에게 연결하고 리포트 보기`}
       disabled={busy || !childName} loading={busy} onPress={() => { void connect(); }} />

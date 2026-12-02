@@ -84,3 +84,13 @@ test('말로 한 질문만 받아 적자마자 보낸다', () => {
   const replacing = run([...say('첫 질문'), { type: 'replace', index: 0 }]);
   assert.equal(shouldAutoSubmitTurn({ ...replacing, inputMode: 'VOICE' }), false);
 });
+
+test('saying stop in one scene does not lock the next scene', () => {
+  const ended = run([...say('별을 모았어'), { type: 'more' }, { type: 'type' }, { type: 'edit', text: '그만할래' }, { type: 'submit' },
+    { type: 'reply', text: '알겠어.', wantsToEnd: true }]);
+  assert.equal(ended.wantsToEnd, true);
+  const next = run([{ type: 'topic', topic: '장면 2' }], ended);
+  assert.equal(next.wantsToEnd, false);
+  assert.equal(run([{ type: 'type' }, { type: 'edit', text: '반짝이 새' }, { type: 'submit' }], next).stage, 'thinking');
+  assert.equal(run([{ type: 'more' }], ended).wantsToEnd, false);
+});

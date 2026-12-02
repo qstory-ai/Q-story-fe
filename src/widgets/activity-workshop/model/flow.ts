@@ -18,7 +18,8 @@ export function workshopReducer(state: WorkshopState, action: WorkshopAction): W
   if (state.paused && action.type !== 'resume') return state;
   switch (action.type) {
     case 'question': return state.stage === 'ask' ? { ...state, question: action.text } : state;
-    case 'topic': return { ...state, topic: action.topic, stage: 'ask', draft: '', error: '', replacing: null };
+    // 끝내고 싶다는 말은 그 장면 대화에만 쓴다. 다음 장면·다음 질문으로 넘어가면 다시 말하고 보낼 수 있어야 한다(QA 12-02 2장면 잠김).
+    case 'topic': return { ...state, topic: action.topic, stage: 'ask', draft: '', error: '', replacing: null, wantsToEnd: false };
     case 'request-mic': return { ...state, stage: 'requesting', draft: '', error: '', inputMode: 'VOICE' };
     case 'listening': return state.stage === 'requesting' ? { ...state, stage: 'listening' } : state;
     case 'transcribing': return state.stage === 'listening' ? { ...state, stage: 'transcribing' } : state;
@@ -39,7 +40,7 @@ export function workshopReducer(state: WorkshopState, action: WorkshopAction): W
     case 'failure': return { ...state, stage: 'error', error: action.text };
     case 'replace': return state.turns[action.index] ? { ...state, stage: 'heard', draft: state.turns[action.index].child,
       topic: state.turns[action.index].topic, question: state.turns[action.index].question ?? '', replacing: action.index, inputMode: 'TEXT', error: '' } : state;
-    case 'more': return { ...state, stage: 'ask', question: '', round: state.round + 1, draft: '', error: '', replacing: null };
+    case 'more': return { ...state, stage: 'ask', question: '', round: state.round + 1, draft: '', error: '', replacing: null, wantsToEnd: false };
     case 'pause': return { ...state, paused: true, stage: state.draft ? 'heard' : 'ask' };
     case 'resume': return { ...state, paused: false };
     case 'stop': return { ...state, stage: state.draft ? 'heard' : 'ask', error: '' };

@@ -7,12 +7,14 @@ import { completedPreReadingNavigation, useActivityExit } from '@/features/readi
 import { useChildren } from '@/entities/child';
 import { fetchStoryEntry, type StoryCatalogEntry } from '@/entities/story';
 import { useActivityContent } from '@/entities/story-activity';
-import { KidChoiceButton, KidCircleButton, KidScope, KidTopBar, kidColor, useKidScale } from '@/shared/ui';
+import { KidChoiceButton, KidCircleButton, KidMicButton, KidScope, KidTopBar, kidColor, useKidScale } from '@/shared/ui';
+import { primeResponseAudio } from '@/shared/lib';
 
 import { useActivityQuestion } from '@/features/activity-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 
-import { autoAdvanceMs, chatMessages, initialPreReadingState, isChatStage, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer } from '../model/flow';
+import { autoAdvanceMs, chatMessages, guideLine, guideLineKey, guideSpeakerFor, initialPreReadingState, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
+import { useGuideVoice } from '../model/use-question-voice';
 import { usePreReadingConversation } from '../model/use-pre-reading-conversation';
 import { preReadingCopy, preReadingScript as script } from '../model/script';
 import { ChatWindow } from './chat-window';
@@ -44,23 +46,35 @@ function PreReadingActivity() {
   const [loaded, setLoaded] = useState<StoryCatalogEntry | null>(null);
   const { stage, paused } = state;
   const question = state.question;
+  // 표지 질문을 읽어 줄 큐돌이 목소리. 서버가 질문과 함께 알려 준다(예전 서버는 없어서 글만 보인다).
+  const [voice, setVoice] = useState<string | null>(null);
   const generatedQuestion = useActivityQuestion({ storyId, activity: 'PRE_READING', topic: '', notes: [], slot: 'cover',
     participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, activityChild?.id, search].join(':'),
     enabled: auth.status !== 'loading' && !paused && ['ask', 'prompt'].includes(stage),
-    onQuestion: text => dispatch({ type: 'question', text }),
+    onQuestion: (text, speakerId) => {
+      dispatch({ type: 'question', text });
+      if (speakerId) setVoice(speakerId);
+    },
   });
   const opening = question || generatedQuestion.error || '표지를 살펴보며 이야깃거리를 찾고 있어…';
   // 첫 질문을 준비하는 동안(로딩 문구가 뜰 때)은 마이크를 누를 수 없다.
   const waitingQuestion = !question && !generatedQuestion.error;
   const params = new URLSearchParams(search);
   const conversation = usePreReadingConversation({
-    storyId, question, state, dispatch,
+    storyId, question, state, dispatch, voiceSpeakerId: voice,
     attribution: {
       childId: auth.status === 'authenticated' && auth.user.role === 'PARENT' ? activityChild?.id : undefined,
       lessonId: params.get('lessonId') ?? undefined,
       tutorStudentId: params.get('tutorStudentId') ?? undefined,
     },
   });
+
+  // 말로 한 대답은 받아 적은 그대로 바로 보낸다. 예전의 "이렇게 들었어, 맞으면 보내 줘" 확인 단계는 뺐다.
+  const { submit } = conversation;
+  const autoSubmit = shouldAutoSubmit(state);
+  useEffect(() => {
+    if (autoSubmit) void submit();
+  }, [autoSubmit, submit]);
 
   const authReady = auth.status !== 'loading';
   useEffect(() => {
@@ -84,12 +98,20 @@ function PreReadingActivity() {
   const content = useActivityContent(storyId);
   const copy = useMemo(() => preReadingCopy(content, { title: story?.title }), [content, story?.title]);
 
+  // 큐돌이가 화면의 안내 한 줄을 소리 내 읽는다. 시작 안내, 표지 질문, 마무리 두 줄, 완료 안내다.
+  // 장면이 바뀌거나 마이크를 켜거나 멈추면 읽기도 멈춘다. 마무리 장면은 읽는 동안 넘어가지 않고 다 읽으면 짧게 쉬고 넘어간다.
+  // 목소리는 질문과 함께 온 서버 값이 먼저고, 아직 없으면(시작 안내, 옛 서버) 이야기의 큐돌이 캐스트를 쓴다.
+  const guide = guideLine(stage, copy, question);
+  const { speaking: guideSpeaking, finished: guideFinished } = useGuideVoice({
+    storyId, speakerId: voice ?? guideSpeakerFor(storyId), text: guide, lineKey: guideLineKey(stage, guide), active: !paused && !!guide,
+  });
+
   useEffect(() => {
-    const wait = paused ? null : autoAdvanceMs(stage);
+    const wait = paused ? null : autoAdvanceMs(stage, { speaking: guideSpeaking, finished: guideFinished });
     if (wait === null) return;
     const timer = setTimeout(() => dispatch({ type: 'tick' }), wait);
     return () => clearTimeout(timer);
-  }, [stage, paused]);
+  }, [stage, paused, guideSpeaking, guideFinished]);
 
   // 활동이 끝나면 선택한 아이와 나눈 대화를 저장하고 실패 시 다시 시도할 수 있게 한다.
   // 상세에서 고른 아이는 주소의 childId로 실려 온다.
@@ -106,6 +128,8 @@ function PreReadingActivity() {
     const next = completedPreReadingNavigation(storyId, search, location.state);
     navigate(next.to, { state: next.state, replace: true });
   };
+  // 글로 쓰는 중이거나 보내기에 실패해서 아이가 직접 고쳐 보낼 수 있을 때만 입력칸을 보인다.
+  const editingDraft = (stage === 'heard' && state.inputMode === 'TEXT') || (stage === 'error' && Boolean(state.draft));
   const cover ={ coverUrl: story?.coverImageUrl ?? null, title: story?.title ?? null };
   const backdrop = stage === 'intro' ? 'start' : stage === 'done' ? 'done' : 'room';
 
@@ -124,7 +148,11 @@ function PreReadingActivity() {
             pose="reading"
             poseTop={27}
             ctaLabel={script.startLabel}
-            onCta={() => dispatch({ type: 'start' })}
+            onCta={() => {
+              // 이 누름으로 소리를 열어 둔다. 질문 음성은 몇 초 뒤 도착해서 그때는 사용자 동작이 아니다.
+              primeResponseAudio();
+              dispatch({ type: 'start' });
+            }}
           />
         ) : null}
 
@@ -134,13 +162,13 @@ function PreReadingActivity() {
         {stage === 'prompt' ? (
           <TalkScene line={opening} mic="idle" micHint={script.micHint} micDisabled={waitingQuestion} onMic={() => void conversation.startMic()} {...cover} />
         ) : null}
-        {stage === 'requesting' ? <TalkScene line="마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘." {...cover} /> : null}
-        {stage === 'listening' ? (
+        {stage === 'requesting' && !state.chatOpen ? <TalkScene line="마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘." {...cover} /> : null}
+        {stage === 'listening' && !state.chatOpen ? (
           <TalkScene line={conversation.partial || question || '네 말을 듣고 있어…'} mic="listening"
             micHint={conversation.reprompted ? '준비되면 편하게 이야기해 줘!' : script.listeningHint}
             onMic={() => void conversation.finishMic()} {...cover} />
         ) : null}
-        {isChatStage(stage) ? <TalkScene {...cover} /> : null}
+        {showsChatWindow(state) ? <TalkScene {...cover} /> : null}
 
         {stage === 'closing1' ? (
           <ClosingScene line={copy.closing1} pose="agree" nextLabel="다음으로" onNext={() => dispatch({ type: 'next' })} />
@@ -164,7 +192,7 @@ function PreReadingActivity() {
           left={<KidCircleButton icon="home" label={exit.label} onPress={goLibrary} />}
           right={<KidCircleButton icon="pause" label="잠깐 멈추기" onPress={conversation.pause} />}
         />
-        {['ask', 'prompt', 'requesting', 'listening'].includes(stage) ? (
+        {['ask', 'prompt', 'requesting', 'listening'].includes(stage) && !state.chatOpen ? (
           <View style={styles.alternatives}>
             {['ask', 'prompt'].includes(stage) ? <KidChoiceButton label={generatedQuestion.error ? '질문 다시 준비하기' : '다른 질문 보기'} disabled={generatedQuestion.loading} glyph="restart" tone="white" onPress={generatedQuestion.regenerate} /> : null}
             {stage === 'ask' || stage === 'prompt' ? <KidChoiceButton label="글로 쓰기" glyph="activity-reporter/icon-write" onPress={conversation.type} /> : null}
@@ -173,16 +201,25 @@ function PreReadingActivity() {
         ) : null}
       </View>
 
-      {isChatStage(stage) ? (
+      {showsChatWindow(state) ? (
         <ChatWindow
           subtitle={question || '하고 싶은 이야기를 들려줘!'}
-          messages={chatMessages(state)}
+          messages={stage === 'listening' && conversation.partial
+            ? [...chatMessages(state), { key: 'partial', role: 'me', text: conversation.partial, pending: true }]
+            : chatMessages(state)}
           footer={
             <View style={styles.chatActions}>
               {state.error ? <Text accessibilityLiveRegion="assertive" style={styles.error}>{state.error}</Text> : null}
-              {stage === 'heard' || (stage === 'error' && state.draft) ? (
+              {stage === 'requesting' ? <Text style={styles.hint}>마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘.</Text> : null}
+              {stage === 'listening' ? (
+                <View style={styles.listening}>
+                  <KidMicButton listening onPress={() => void conversation.finishMic()} />
+                  <Text style={styles.hint}>{conversation.reprompted ? '준비되면 편하게 이야기해 줘!' : script.listeningHint}</Text>
+                </View>
+              ) : null}
+              {editingDraft ? (
                 <View style={styles.draft}>
-                  <Text style={styles.hint}>{state.inputMode === 'VOICE' ? '이렇게 들었어. 맞으면 보내 줘! 틀린 말은 고칠 수 있어.' : '큐돌이에게 하고 싶은 말을 적어 줘.'}</Text>
+                  <Text style={styles.hint}>{state.inputMode === 'VOICE' ? '보내지 못했어. 고칠 말이 있으면 고쳐서 다시 보내 줘.' : '큐돌이에게 하고 싶은 말을 적어 줘.'}</Text>
                   <TextInput accessibilityLabel="큐돌이에게 보낼 말" value={state.draft}
                     onChangeText={text => dispatch({ type: 'edit', text })}
                     multiline maxLength={MAX_PRE_READING_TEXT} style={styles.input} />
@@ -190,10 +227,10 @@ function PreReadingActivity() {
               ) : null}
               {state.turns.length >= MAX_PRE_READING_TURNS ? <Text style={styles.hint}>이제 책 속 이야기를 만나러 가 볼까?</Text> : null}
               <View style={styles.buttons}>
-                {stage === 'heard' || (stage === 'error' && state.draft) ? (
+                {editingDraft ? (
                   <KidChoiceButton label={stage === 'error' ? '다시 보내기' : '보내기'} disabled={!state.draft.trim()} onPress={() => void conversation.submit()} />
                 ) : null}
-                {['heard', 'reply', 'error'].includes(stage) && !state.wantsToEnd && state.turns.length < MAX_PRE_READING_TURNS ? (
+                {(stage === 'reply' || stage === 'error' || (stage === 'heard' && state.inputMode === 'TEXT')) && !state.wantsToEnd && state.turns.length < MAX_PRE_READING_TURNS ? (
                   <>
                     <KidChoiceButton label={stage === 'reply' ? script.speakLabel : '다시 말하기'} icon="choice-speak" onPress={() => void conversation.startMic()} />
                     {stage !== 'heard' && !state.draft ? <KidChoiceButton label="글로 쓰기" glyph="activity-reporter/icon-write" onPress={conversation.type} /> : null}
@@ -226,6 +263,7 @@ const styles = StyleSheet.create({
   alternatives: { position: 'absolute', bottom: 16, left: 16, right: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
   chatActions: { width: '100%', gap: 12 },
   draft: { gap: 8 },
+  listening: { alignItems: 'center', gap: 8 },
   hint: { fontSize: 16, lineHeight: 24, fontWeight: '600', color: kidColor.neutral700, textAlign: 'center' },
   error: { fontSize: 16, lineHeight: 24, color: kidColor.neutral900, textAlign: 'center' },
   input: { minHeight: 60, maxHeight: 120, borderWidth: 2, borderColor: kidColor.purple300, borderRadius: 12, padding: 12, fontSize: 18, lineHeight: 26, color: kidColor.neutral900 },

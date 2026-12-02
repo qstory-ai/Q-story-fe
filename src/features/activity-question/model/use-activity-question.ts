@@ -10,7 +10,9 @@ function recentQuestions(key: string): string[] {
 }
 export function useActivityQuestion({ storyId, activity, topic, selection, notes, slot, participantKey, enabled, onQuestion, record }: {
   storyId?: string; activity: ActivityQuestionInput['activity']; topic: string; selection?: string; notes: string[];
-  slot: string; participantKey: string; enabled: boolean; onQuestion: (question: string) => void;
+  slot: string; participantKey: string; enabled: boolean;
+  /** speakerId는 서버가 알려 준 큐돌이 목소리다. 질문을 소리 내 읽을 때 쓴다. 비우는 호출은 null이다. */
+  onQuestion: (question: string, speakerId: string | null) => void;
   /** 넘기면 서버가 만든 질문을 이 세션의 대화 원장에 남긴다. */
   record?: ActivityRecordAttribution & { sessionId?: string };
 }) {
@@ -27,16 +29,16 @@ export function useActivityQuestion({ storyId, activity, topic, selection, notes
     const historyKey = `qstory.questions.v1:${participantKey}:${storyId}:${activity}`;
     const previousQuestions = recentQuestions(historyKey);
     const input = latest.current;
-    input.onQuestion('');
+    input.onQuestion('', null);
     setResult({ key, loading: true, error: '' });
     const timer = setTimeout(() => controller.abort(), 40_000);
     void generateActivityQuestion(storyId, { activity, topic: input.topic, selection: input.selection,
       notes: activityNoteContext(input.notes), previousQuestions, ...input.record }, controller.signal)
-      .then(question => {
+      .then(({ question, speakerId }) => {
         if (!active || controller.signal.aborted) return;
         completed.current = key;
         try { sessionStorage.setItem(historyKey, JSON.stringify([...previousQuestions, question].slice(-8))); } catch { /* optional history */ }
-        latest.current.onQuestion(question);
+        latest.current.onQuestion(question, speakerId);
         setResult({ key, loading: false, error: '' });
       }).catch(() => {
         if (active) {

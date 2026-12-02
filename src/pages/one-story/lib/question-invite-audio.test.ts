@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import { hanselGretelStoryPackage as storyPackage } from '@/test-fixtures/hansel-gretel/manifest';
 
-import { inviteNeedsLiveNarration, questionInviteClipId } from './question-invite-audio';
+import { inviteNeedsLiveNarration, inviteSpeech, questionInviteClipId } from './question-invite-audio';
 
 test('질문 초대 클립은 앵커 앞 묶음의 QUESTION_INVITE 대사다', () => {
   const anchors = storyPackage.manifest.questionAnchors;
@@ -29,4 +29,29 @@ test('고정 음성이 없는 초대만 실시간으로 만든다', () => {
   const withoutClip = { ...storyPackage, audioAssets: { ...storyPackage.audioAssets, [clipId]: undefined } };
   assert.equal(inviteNeedsLiveNarration(withoutClip, anchor), true);
   assert.equal(inviteNeedsLiveNarration(storyPackage, { afterAudioGroupId: 'missing' }), true);
+});
+
+test('초대 대사에 "너도"가 있고 이름이 있으면 이름을 넣어 실시간으로 만든다', () => {
+  const anchor = storyPackage.manifest.questionAnchors[0];
+  const clipId = questionInviteClipId(storyPackage, anchor);
+  const line = '너도 자야 하는데 더 놀고 싶었던 적 있어?';
+  const named = {
+    ...storyPackage,
+    manifest: {
+      ...storyPackage.manifest,
+      audioGroups: storyPackage.manifest.audioGroups.map((group) => ({
+        ...group,
+        clips: group.clips.map((clip) => (clip.id === clipId ? { ...clip, transcript: line } : clip)),
+      })),
+    },
+  };
+  assert.deepEqual(inviteSpeech(named, anchor, '민준'), { text: '민준이도 자야 하는데 더 놀고 싶었던 적 있어?', live: true });
+  // 이름이 없으면 녹음한 음성을 그대로 쓴다.
+  assert.deepEqual(inviteSpeech(named, anchor, ''), { text: line, live: false });
+});
+
+test('"너"가 없는 초대는 이름이 있어도 녹음한 음성을 쓴다', () => {
+  for (const anchor of storyPackage.manifest.questionAnchors) {
+    assert.equal(inviteSpeech(storyPackage, anchor, '민준').live, false, anchor.id);
+  }
 });

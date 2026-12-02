@@ -103,7 +103,7 @@ function RouteLoadingFallback() {
 function QaActivityRoute() {
   const { activity, storyId } = useParams();
   return <QaFrame key={`${storyId}:${activity}`}>
-    {activity === 'before' ? <PreReadingPage /> : activity === 'author' ? <ActivityAuthorPage />
+    {activity === 'before' ? <PreReadingPage /> : activity === 'after' ? <AfterReadingPage /> : activity === 'author' ? <ActivityAuthorPage />
       : activity === 'reporter' ? <ActivityReporterPage /> : activity === 'robot' ? <ActivityRobotPage /> : null}
   </QaFrame>;
 }

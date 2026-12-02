@@ -6,11 +6,13 @@ import { useActivityParticipant } from '@/features/activity-participant';
 import { useGuideVoice } from '@/features/narrate-story';
 import { useActivityExit, useGoHome } from '@/features/reading-flow';
 import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidBuddyJumpStyle, kidColor, useKidScale } from '@/shared/ui';
+import { qaPath, useQaSession } from '@/shared/qa';
 
 import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
 import { pickCopy, useActivityContent, useActivityGuideVoice } from '@/entities/story-activity';
 
-import { activityPath, activityToStart, afterReadingReducer, ctaLabel, initialAfterReadingState, visibleActivities } from '../model/flow';
+import { activityPath, activityToStart, afterReadingReducer, ctaLabel, visibleActivities } from '../model/flow';
+import { afterReadingQaState } from '../model/qa';
 import { activitiesFor, activityById, doneVoiceLine } from '../model/script';
 import { ActivityCard } from './activity-card';
 import { PauseOverlay } from './pause-overlay';
@@ -21,6 +23,7 @@ import { PauseOverlay } from './pause-overlay';
  * 이야기 정보는 이 이야기에 열린 활동을 알려고만 받는다. 못 받거나 서버가 정해 주지 않았으면 세 활동을 다 보여 준다.
  */
 export function AfterReadingPage() {
+  const qa = useQaSession();
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -30,7 +33,7 @@ export function AfterReadingPage() {
   const { width, height } = useWindowDimensions();
   const narrow = width < 700;
   const compact = narrow || height < 600;
-  const [state, dispatch] = useReducer(afterReadingReducer, initialAfterReadingState);
+  const [state, dispatch] = useReducer(afterReadingReducer, qa, afterReadingQaState);
 
   const goLibrary = () => navigate(exit.path);
   const picking = state.step === 'pick';
@@ -63,7 +66,7 @@ export function AfterReadingPage() {
       goLibrary();
       return;
     }
-    navigate(activityPath(storyId, target, location.search), { state: location.state });
+    navigate(qa ? qaPath(storyId, target) : activityPath(storyId, target, location.search), { state: location.state });
   };
 
   return (

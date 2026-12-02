@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { QA_ACTIVITIES, isAdminHost, qaHostAllowed, qaPath, qaSelection } from './catalog';
+import { QA_ACTIVITIES, isAdminHost, qaActivityEnabled, qaCheckpointEnabled, qaHostAllowed, qaPath, qaSelection } from './catalog';
 
 test('every QA checkpoint has a stable, unambiguous deep link', () => {
   const paths = QA_ACTIVITIES.flatMap(group => group.checkpoints.map(checkpoint => {
@@ -13,6 +13,19 @@ test('every QA checkpoint has a stable, unambiguous deep link', () => {
   assert.equal(qaSelection('author', 'unknown'), null);
   assert.equal(qaSelection('unknown', 'intro'), null);
   assert.equal(qaSelection('author', null)?.checkpoint.id, 'intro');
+  assert.equal(qaPath('HG', 'reporter'), '/admin/qa/HG/reporter?step=request');
+  assert.equal(qaPath('HG', 'after'), '/admin/qa/HG/after?step=done');
+});
+
+test('after-reading selection respects the activities available for the book', () => {
+  const enabled = ['PRE_READING', 'AUTHOR', 'REPORTER'];
+  assert.equal(qaActivityEnabled('before', enabled), true);
+  assert.equal(qaActivityEnabled('after', enabled), true);
+  assert.equal(qaActivityEnabled('robot', enabled), false);
+  assert.equal(qaActivityEnabled('after', ['PRE_READING']), false);
+  assert.equal(qaCheckpointEnabled(qaSelection('after', 'robot')!.checkpoint, enabled), false);
+  assert.equal(qaCheckpointEnabled(qaSelection('after', 'robot')!.checkpoint, [...enabled, 'ROBOT']), true);
+  assert.equal(qaCheckpointEnabled(qaSelection('after', 'pick')!.checkpoint, enabled), true);
 });
 
 test('QA is restricted to explicit development hosts', () => {

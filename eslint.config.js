@@ -45,6 +45,7 @@ const SAME_LAYER_ALLOWED = {
   'features/reconsent': ['features/terms-consent'],
   'features/lesson-form': ['features/tutor-class-picker'],
   'features/class-lesson-start': ['features/story-library'],
+  'features/record-question': ['features/narrate-story'], // 활동 대화 답 음성을 따로 스트리밍한다(deferAudio)
 };
 
 function slicesOf(layer) {

@@ -1,4 +1,4 @@
-import { activityCardPayload, activityNoteContext } from '@/entities/story-activity';
+import { activityCardPayload, activityGuideVoice, activityNoteContext } from '@/entities/story-activity';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { useChildren } from '@/entities/child';
 import { pickCopy } from '@/entities/story-activity';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useActivityQuestion } from '@/features/activity-question';
+import { useGuideVoice } from '@/features/narrate-story';
 import { useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
@@ -54,6 +55,8 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const { name: childName, isGroup } = useRobotChildName(location.search);
   const [state, dispatch] = useReducer(robotReducer, startAt, createRobotState);
   const { stage: step, paused } = state;
+  // 서버가 질문과 함께 알려 준 큐돌이 목소리. 받기 전에는 활동 정보의 안내자 화자로 읽는다.
+  const [questionVoice, setQuestionVoice] = useState<string | null>(null);
   const work = useActivityWork(storyId, 'ROBOT');
   const generatedNotes = useRef('');
   const answersKey = JSON.stringify(robotAnswers(state));
@@ -83,7 +86,16 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     notes: robotAnswers(state), slot: `${state.question}:${state.promptRound}`,
     participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, location.search].join(':'),
     enabled: step === 'ask' && !paused && !state.noteOpen && !state.adding,
-    onQuestion: text => dispatch({ type: 'question', text }),
+    onQuestion: (text, speakerId) => {
+      dispatch({ type: 'question', text });
+      if (speakerId) setQuestionVoice(speakerId);
+    },
+  });
+  // 큐돌이 질문을 큐돌이 목소리로 한 번 읽는다(더 보태기 안내 포함). 마이크를 켜거나 멈추면 함께 멈춘다.
+  useGuideVoice({
+    storyId, speakerId: questionVoice ?? activityGuideVoice(work.context), text: state.prompt,
+    lineKey: `${state.question}:${state.promptRound}:${state.adding ? 'more' : 'ask'}:${state.prompt}`,
+    active: step === 'ask' && !paused && !state.noteOpen && Boolean(state.prompt),
   });
   const conversation = useActivityConversation({
     storyId, activity: 'ROBOT', history: robotHistory(state),

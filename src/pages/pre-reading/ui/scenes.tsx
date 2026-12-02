@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { KID_BUDDY_NAME, KidCtaButton, KidMicButton, KidSpeechBubble, kidAsset, kidBuddyJumpStyle, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
@@ -138,7 +138,10 @@ export function TitleScene({
         <BuddyPose pose={pose} />
       </View>
       <View style={[styles.cta, { gap: k(40) }]}>
-        <Text style={[styles.guide, { fontSize: k(26), lineHeight: k(31.2) }]}>{guide}</Text>
+        {/* 책상 그림의 윗선은 화면 비율에 따라 오르내린다. 어느 화면에서도 선과 겹쳐 보이지 않게 글 뒤에 바탕을 깐다. */}
+        <View style={[styles.guidePill, { paddingHorizontal: k(32), paddingVertical: k(12), borderRadius: k(40) }]}>
+          <Text style={[styles.guide, { fontSize: k(28), lineHeight: k(36) }]}>{guide}</Text>
+        </View>
         <KidCtaButton label={ctaLabel} onPress={onCta} />
       </View>
     </View>
@@ -170,6 +173,14 @@ export function TalkScene({
   const { k } = useKidScale();
   const slot = k(248);
   const compact = useWindowDimensions().width < 900;
+  // 세로가 짧은 화면(노트북 브라우저 등)에서 긴 질문이 아래로 넘쳐 스크롤이 생기지 않게, 넘치는 만큼 위 여백을 줄인다.
+  // 위 여백은 시안 100까지만 줄이고(말풍선은 홈 버튼보다 오른쪽에서 시작해 겹치지 않는다), 그래도 넘치면 지금처럼 스크롤로 받는다.
+  const [viewHeight, setViewHeight] = useState(0);
+  const [leftHeight, setLeftHeight] = useState(0);
+  const [coverHeight, setCoverHeight] = useState(0);
+  const fullTop = k(190);
+  const bodyHeight = Math.max(leftHeight, coverHeight) + k(63);
+  const top = viewHeight && leftHeight ? Math.max(k(100), Math.min(fullTop, viewHeight - bodyHeight)) : fullTop;
   if (compact) return (
     <ScrollView style={fill} contentContainerStyle={{ paddingTop: 120, paddingHorizontal: 20, paddingBottom: 150, gap: 18, alignItems: 'center' }}>
       {title ? <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' }}>{title}</Text> : null}
@@ -187,8 +198,14 @@ export function TalkScene({
   );
   return (
     // 표지 자리(시안 1333:4524 y 190~940)에 맞춘다. 표지 아래 77을 빼면 아래 여백은 63이다.
-    <ScrollView style={fill} contentContainerStyle={[styles.talkScene, { paddingLeft: k(90), paddingRight: k(221), paddingTop: k(190), paddingBottom: k(63) }]}>
-      <View style={styles.talkLeft}>
+    <ScrollView
+      style={fill}
+      onLayout={event => setViewHeight(event.nativeEvent.layout.height)}
+      contentContainerStyle={[styles.talkScene, { paddingLeft: k(90), paddingRight: k(221), paddingTop: top, paddingBottom: k(63) }]}
+    >
+      {/* 긴 질문 말풍선이 표지에 붙지 않게 왼쪽 칸과 표지 사이를 띄운다. */}
+      {/* 왼쪽 칸과 표지는 바닥에 붙어 있어서 각자 높이가 곧 차지하는 높이다(여백과 무관). 질문이 짧아지면 여백도 다시 늘어난다. */}
+      <View style={[styles.talkLeft, { marginRight: k(64) }]} onLayout={event => setLeftHeight(event.nativeEvent.layout.height)}>
         {line ? (
           <View style={[styles.talkBubble, { marginLeft: k(110), marginBottom: k(-21) }]}>
             <SpeechBubble text={line} tail="left" />
@@ -207,7 +224,9 @@ export function TalkScene({
           </View>
         </View>
       </View>
-      <CoverCard coverUrl={coverUrl} title={title} />
+      <View onLayout={event => setCoverHeight(event.nativeEvent.layout.height)}>
+        <CoverCard coverUrl={coverUrl} title={title} />
+      </View>
     </ScrollView>
   );
 }
@@ -259,6 +278,7 @@ const styles = StyleSheet.create({
   poseSlot: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'flex-start' },
   cta: { alignItems: 'center', zIndex: 1 },
   guide: { fontWeight: '700', color: kidColor.neutral900, textAlign: 'center' },
+  guidePill: { backgroundColor: 'rgba(255, 255, 255, 0.85)' },
   talkScene: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   talkLeft: { flex: 1, minWidth: 0 },
   // 2차 수정안(1333:4517)은 말풍선이 글 길이만큼만 넓다. 긴 질문은 왼쪽 칸 너비에서 줄을 바꾼다.

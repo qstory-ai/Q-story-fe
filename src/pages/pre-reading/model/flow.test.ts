@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  autoAdvanceMs, chatMessages, initialPreReadingState, MAX_PRE_READING_TURNS,
-  preReadingHistory, preReadingPayload, preReadingReducer,
+  AFTER_SPEECH_MS, autoAdvanceMs, chatMessages, guideLine, guideLineKey, guideSpeakerFor, initialPreReadingState, MAX_PRE_READING_TURNS,
+  preReadingHistory, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow,
 } from './flow';
 import { fitsStoryActivityPayload } from '@/entities/story-activity';
 import { askLine } from './script';
@@ -111,4 +111,61 @@ test('generated cover questions stay with the actual turn and late responses can
 test('the first generated question is sent exactly once', () => {
   const state = run(['start', { type: 'question', text: '어떤 모험을 상상했어?' }]);
   assert.deepEqual(preReadingHistory(state, state.question), [{ role: 'CHARACTER', text: state.question }]);
+});
+
+test('말로 한 대답은 받아 적자마자 보낼 차례가 되고 글로 쓸 때는 아이가 보낸다', () => {
+  assert.equal(shouldAutoSubmit(heard()), true);
+  assert.equal(shouldAutoSubmit({ ...heard(), paused: true }), false);
+  const typing = run(['type', { type: 'edit', text: '로봇은 꿈을 꿀까?' }], run(['start']));
+  assert.equal(typing.inputMode, 'TEXT');
+  assert.equal(shouldAutoSubmit(typing), false);
+  // 보내기에 실패하면 error로 가서 다시 자동으로 보내지 않는다(아이가 고쳐 보내거나 다시 말한다).
+  const failed = run(['submit', { type: 'failure', text: '답을 준비하지 못했어.' }], heard());
+  assert.equal(failed.stage, 'error');
+  assert.equal(shouldAutoSubmit(failed), false);
+});
+
+test('대화를 시작한 뒤 다시 말하기는 표지 장면으로 돌아가지 않고 대화창 안에서 듣는다', () => {
+  const first = run(['start', 'request-mic', 'listening']);
+  assert.equal(showsChatWindow(first), false);
+  const again = run(['request-mic', 'listening'], replied());
+  assert.equal(again.stage, 'listening');
+  assert.equal(showsChatWindow(again), true);
+  assert.equal(run(['request-mic'], replied()).stage, 'requesting');
+  assert.equal(showsChatWindow(run(['request-mic'], replied())), true);
+  // 대화창에서 듣다가 멈추면 앞 답 화면으로 돌아간다.
+  const paused = run(['pause'], again);
+  assert.equal(paused.stage, 'reply');
+  assert.equal(showsChatWindow(paused), true);
+});
+
+test('마무리 줄은 큐돌이가 읽는 동안 기다리고, 다 읽으면 짧게 쉬고 넘어간다', () => {
+  for (const stage of ['closing1', 'closing2']) {
+    assert.equal(autoAdvanceMs(stage, { speaking: true }), null);
+    assert.equal(autoAdvanceMs(stage, { finished: true }), AFTER_SPEECH_MS);
+    assert.ok(autoAdvanceMs(stage) > AFTER_SPEECH_MS);
+  }
+  // 표지 질문 장면은 목소리와 상관없이 원래 시간대로 넘어간다.
+  assert.equal(autoAdvanceMs('ask', { speaking: true }), autoAdvanceMs('ask'));
+});
+
+test('큐돌이는 시작 안내, 표지 질문, 마무리 두 줄, 완료 안내를 읽고 대화 중에는 읽지 않는다', () => {
+  const copy = { introGuide: '표지를 보고 어떤 이야기가 펼쳐질지 상상해 볼까요?', closing1: '동화 속에서는\n어떤 이야기가 펼쳐질까?', closing2: '한 번 만나러 가보자!', doneGuide: '표지를 보고 어떤 이야기가 펼쳐질지 상상해 볼까요?' };
+  const question = '로봇 뒤로 달이 떠 있는데, 둘은 밤에 어디로 가고 있는 걸까?';
+  assert.equal(guideLine('intro', copy, question), copy.introGuide);
+  assert.equal(guideLine('ask', copy, question), question);
+  assert.equal(guideLine('prompt', copy, question), question);
+  assert.equal(guideLine('closing1', copy, question), '동화 속에서는 어떤 이야기가 펼쳐질까?');
+  assert.equal(guideLine('closing2', copy, question), copy.closing2);
+  assert.equal(guideLine('done', copy, question), copy.doneGuide);
+  for (const stage of ['listening', 'thinking', 'reply']) assert.equal(guideLine(stage, copy, question), '');
+  // 시작과 완료 안내는 글이 같아도 따로 읽고, 표지 질문은 ask와 prompt에서 한 번만 읽는다.
+  assert.notEqual(guideLineKey('intro', copy.introGuide), guideLineKey('done', copy.doneGuide));
+  assert.equal(guideLineKey('ask', question), guideLineKey('prompt', question));
+});
+
+test('서버 목소리가 오기 전에는 이야기의 큐돌이 캐스트로 읽는다', () => {
+  assert.equal(guideSpeakerFor('SLEEP'), 'SLEEP-SPK-GUIDE');
+  assert.equal(guideSpeakerFor('HG'), null);
+  assert.equal(guideSpeakerFor(undefined), null);
 });

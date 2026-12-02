@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { activityRequest, finishActivitySession, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityMailStatus, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
+import { activityGuideVoice, activityRequest, finishActivitySession, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityMailStatus, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
 import { sanitizeNarrationText } from '@/entities/narration';
 import { playResponseAudio, primeResponseAudio, type BufferedResponseAudio } from '@/shared/lib';
 
@@ -129,7 +129,7 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
     const timer = setTimeout(() => controller.abort(), 300_000);
     const fetchChunk = async (chunk: string) => {
       const reply = await activityRequest<{ audio?: BufferedResponseAudio }>('/v1/narrations', controller.signal,
-        { storyId, anchorId: '', speakerId: context.narratorId, text: chunk });
+        { storyId, anchorId: '', speakerId: activityGuideVoice(context) ?? context.narratorId, text: chunk });
       if (!reply.audio) throw new Error('목소리를 준비하지 못했어. 다시 눌러 줘.');
       return reply.audio;
     };

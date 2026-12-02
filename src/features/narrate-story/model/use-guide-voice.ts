@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { StoryId } from '@/entities/story-runtime';
-import { fetchReplyNarration } from '@/features/narrate-story';
+import { fetchReplyNarration } from './line-narration';
 import { playResponseAudio } from '@/shared/lib';
 
 /** 음성 받기가 멈춰도 화면이 붙잡히지 않게 기다리는 최대 시간. 지나면 말하기가 끝난 것으로 본다. */

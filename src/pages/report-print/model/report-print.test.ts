@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import type { ClassReportItem, StoryCompletionDetail } from '@/entities/story-completion';
 import type { PlayTurn } from '@/entities/play-session';
 
-import { formatPrintDate, parsePrintIds, printActivity, printDialogue, printSummary, todayLatestPerStudent } from './report-print';
+import { formatPrintDate, parsePrintIds, printActivity, printDialogue, printSummary, todayLatestPerStudent, printDateKey, latestPerStudent } from './report-print';
 
 function item(id: string, studentId: string | null, completedAt: string, name = '', kind: ClassReportItem['sessionKind'] = 'TUTOR'): ClassReportItem {
   return {
@@ -39,6 +39,21 @@ describe('todayLatestPerStudent', () => {
       item('whole', null, new Date(2026, 11, 1, 12).toISOString(), '', 'CLASS'),
     ];
     assert.deepEqual(todayLatestPerStudent(items, now), ['b1', 'a2']);
+  });
+});
+
+describe('UT print selection', () => {
+  it('keeps all 61 students even when another student has many sessions', () => {
+    const records = Array.from({ length: 61 }, (_, index) => item(String(index), 'student-' + index, '2026-12-02T01:00:00Z', '학생' + index));
+    records.push(item('latest', 'student-0', '2026-12-02T03:00:00Z', '학생0'));
+    records.push(item('group', null, '2026-12-02T04:00:00Z', '반', 'CLASS'));
+    const selected = latestPerStudent(records);
+    assert.equal(selected.length, 61);
+    assert.equal(selected.find((record) => record.tutorStudentId === 'student-0')?.id, 'latest');
+  });
+  it('uses Korean midnight rather than the operator computer timezone', () => {
+    assert.equal(printDateKey(new Date('2026-12-01T14:59:59Z')), '2026-12-01');
+    assert.equal(printDateKey(new Date('2026-12-01T15:00:00Z')), '2026-12-02');
   });
 });
 
@@ -134,9 +149,11 @@ describe('printActivity', () => {
   it('읽기 전과 읽은 뒤를 나누고 글과 답을 짧게 자른다', () => {
     const after = printActivity({ ...activity, activityType: 'REPORTER' });
     assert.equal(after.phase, 'AFTER');
-    assert.equal(after.excerpt.length, 140);
+    assert.equal(after.excerpt.length, 85);
     assert.ok(after.excerpt.endsWith('…'));
-    assert.deepEqual(after.pairs.map((pair) => pair.answer), ['a1', 'a2']);
+    assert.deepEqual(after.pairs.map((pair) => pair.answer), ['a1']);
+    assert.equal(activity.body.length, 200);
+    assert.equal(activity.pairs.length, 3);
     assert.equal(printActivity({ ...activity, activityType: 'PRE_READING' }).phase, 'BEFORE');
   });
 });

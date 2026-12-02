@@ -238,6 +238,34 @@ export function getStoryCompletion(
   return request(`/v1/story-completions/${id}`, { method: 'GET' }, token, options);
 }
 
+/** All individual records on the selected Korean event date; no recent-list cap. */
+export function listPrintableReports(token: string, classId: string, date: string, options?: RequestOptions): Promise<ClassReportItem[]> {
+  return request(`/v1/classes/${classId}/reports/print?date=${encodeURIComponent(date)}`, { method: 'GET' }, token, options);
+}
+
+export type PrintedReportPreview = {
+  completionId: string;
+  studentName: string;
+  storyId: string;
+  completedAt: string;
+  className: string | null;
+  linked: boolean;
+};
+
+export function issuePrintedReportLink(token: string, id: string, options?: RequestOptions): Promise<{ token: string; childName: string }> {
+  return request(`/v1/story-completions/${id}/parent-link`, { method: 'POST' }, token, options);
+}
+
+export function previewPrintedReport(token: string, linkToken: string, options?: RequestOptions): Promise<PrintedReportPreview> {
+  return request(`/v1/printed-reports/${encodeURIComponent(linkToken)}`, { method: 'GET' }, token, options);
+}
+
+export function claimPrintedReport(token: string, linkToken: string,
+  input: { childId: string } | { childName: string; childBirthYear: number },
+): Promise<PrintedReportPreview> {
+  return request(`/v1/printed-reports/${encodeURIComponent(linkToken)}/claim`, { method: 'POST', body: JSON.stringify(input) }, token);
+}
+
 /** 최근 N회의 전체 리포트를 outcomes와 함께 가져온다 - 목록 화면의 누적 트렌드 카드(buildRecentApproachTrend)용. */
 export function listRecentStoryCompletions(
   token: string,

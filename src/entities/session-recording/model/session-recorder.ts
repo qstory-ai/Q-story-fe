@@ -1,5 +1,6 @@
 import { authorizationHeader } from '@/shared/api';
 import { apiBaseUrl } from '@/shared/config';
+import { redactRecordingUrl } from './recording-url';
 
 import { byteLength, currentInteractionPlaySessionId, getBetaSessionId } from '@/entities/analytics';
 import {
@@ -65,7 +66,7 @@ function endpoint() {
 function onEmit(event: { timestamp: number }) {
   if (!stopRecord && !loading) return;
   try {
-    const json = JSON.stringify(event);
+    const json = JSON.stringify(redactRecordingUrl(event));
     buffer.push({ json, timestamp: event.timestamp });
     bufferChars += json.length + 1;
     if (bufferChars >= CHUNK_TRIGGER_CHARS) void flushRecording();

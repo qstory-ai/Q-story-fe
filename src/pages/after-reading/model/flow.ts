@@ -60,13 +60,14 @@ export function activityToStart(state: AfterReadingState, allowed: AllowedActivi
 export function ctaLabel(
   state: AfterReadingState,
   allowed: AllowedActivities = null,
-  copy: { doneCta: string; reporterCta: string } = COPY,
+  copy: { doneCta: string } = COPY,
 ): string {
   if (state.step === 'done') return copy.doneCta;
   const target = activityToStart(state, allowed);
   // 열린 활동이 없으면 버튼은 서재로 돌려보낸다.
   if (!target) return COPY.toLibrary;
-  return target === 'reporter' ? copy.reporterCta : COPY.startCta;
+  // 어떤 활동이든 '시작하기'로 맞춘다. 아무것도 안 골랐을 때만 '꼬마 기자단 시작하기'라 헷갈렸다(QA 12-02).
+  return COPY.startCta;
 }
 
 export function activityPath(storyId: string, id: ActivityId, search = ''): string {

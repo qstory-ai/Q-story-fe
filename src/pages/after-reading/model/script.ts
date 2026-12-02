@@ -1,4 +1,5 @@
 import { pickCopy, type PickCopy } from '@/entities/story-activity';
+import { hasKoreanBatchim } from '@/shared/lib';
 
 /**
  * 독서 후 이동 화면(피그마 「중-후 이동화면」 1196:7045)의 활동 표.
@@ -79,6 +80,18 @@ export const COPY = {
   resume: '이어 하기',
   toLibrary: '서재로',
 };
+
+/**
+ * 완료 화면에서 큐돌이가 읽어 주는 첫 인사(QA 12-02). 이름을 알면 "지민이가", "하나가"처럼 부른다.
+ * 모둠 수업이나 이름을 모르면 이름 없이 말한다.
+ */
+export function doneVoiceLine(childName: string | null | undefined): string {
+  const name = childName?.trim();
+  const tail = '오늘 책 읽기를 완료했구나! 그럼 재밌는 독후활동을 해볼까?';
+  if (!name) return tail;
+  const called = hasKoreanBatchim(name) ? `${name}이` : name;
+  return `${called}가 ${tail}`;
+}
 
 export function activityById(id: ActivityId, list: Activity[] = ACTIVITIES): Activity {
   return list.find((activity) => activity.id === id) ?? list[0];

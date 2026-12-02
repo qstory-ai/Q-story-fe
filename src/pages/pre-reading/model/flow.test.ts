@@ -150,7 +150,7 @@ test('마무리 줄은 큐돌이가 읽는 동안 기다리고, 다 읽으면 �
 });
 
 test('큐돌이는 시작 안내, 표지 질문, 마무리 두 줄, 완료 안내를 읽고 대화 중에는 읽지 않는다', () => {
-  const copy = { introGuide: '표지를 보고 어떤 이야기가 펼쳐질지 상상해 볼까요?', closing1: '동화 속에서는\n어떤 이야기가 펼쳐질까?', closing2: '한 번 만나러 가보자!', doneGuide: '표지를 보고 어떤 이야기가 펼쳐질지 상상해 볼까요?' };
+  const copy = { introGuide: '표지를 보고 어떤 이야기가 펼쳐질지 상상해 볼까요?', closing1: '동화 속에서는\n어떤 이야기가 펼쳐질까?', closing2: '한 번 만나러 가보자!', doneGuide: '상상한 이야기가 맞는지 책에서 확인해 볼까요?' };
   const question = '로봇 뒤로 달이 떠 있는데, 둘은 밤에 어디로 가고 있는 걸까?';
   assert.equal(guideLine('intro', copy, question), copy.introGuide);
   assert.equal(guideLine('ask', copy, question), question);

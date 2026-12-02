@@ -2,9 +2,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hanselGretelManifest } from '@/test-fixtures/hansel-gretel/manifest';
+import { hanselGretelManifest, hanselGretelStoryPackage as storyPackage } from '@/test-fixtures/hansel-gretel/manifest';
 
-import { SCENE_END_PROMPTS, dialogueResumePlan, isSceneEndClip, sceneEndPrompt } from './scene-end-pause';
+import {
+  LINE_PICTURE_PAUSE_MS,
+  SCENE_END_PROMPTS,
+  dialogueResumePlan,
+  isSceneEndClip,
+  linePicturePauseMs,
+  offersSceneEndPrompt,
+  sceneEndPrompt,
+} from './scene-end-pause';
 
 const manifest = hanselGretelManifest;
 const groupOf = (id) => manifest.audioGroups.find((group) => group.id === id);
@@ -63,9 +71,46 @@ test('장면 끝 그레텔 말은 장면마다 돌아가며 바뀐다', () => {
   assert.deepEqual([0, 1, 2, 3].map(sceneEndPrompt), [
     '여기까지 궁금한 거 있어?',
     '나한테 물어볼 거 있어?',
-    '말할 거 있어?',
+    '지금 하고 싶은 말이 있어?',
     '여기까지 궁금한 거 있어?',
   ]);
   assert.equal(sceneEndPrompt(-1), SCENE_END_PROMPTS[2]);
   assert.equal(sceneEndPrompt(Number.NaN), SCENE_END_PROMPTS[0]);
+});
+
+test('같은 장면에서 그림이 바뀌는 줄로 넘어갈 때만 잠깐 쉰다', async () => {
+  const { transitionStoryRuntime } = await import('@/entities/story-runtime');
+  const utterances = storyPackage.presentation.utteranceByClipId;
+  const clipOf = (state) => groupOf(state.audioGroupId).clips[state.clipIndex];
+  let changed = 0;
+  let same = 0;
+  for (const scene of manifest.scenes) {
+    let state = stateAt(scene, scene.audioGroupIds[0], 0);
+    for (;;) {
+      const clip = clipOf(state);
+      const next = transitionStoryRuntime(manifest, state, { type: 'AUDIO_ENDED', clipId: clip.id });
+      const pause = linePicturePauseMs(manifest, utterances, state, clip.id);
+      if (!next.ok || next.state.status !== 'playing-fixed' || next.state.sceneId !== scene.id) {
+        assert.equal(pause, 0);
+        break;
+      }
+      const a = utterances[clip.id]?.visualId;
+      const b = utterances[clipOf(next.state).id]?.visualId;
+      if (a && b && a !== b) {
+        assert.equal(pause, LINE_PICTURE_PAUSE_MS);
+        changed += 1;
+      } else {
+        assert.equal(pause, 0);
+        same += 1;
+      }
+      state = next.state;
+    }
+  }
+  assert.ok(changed > 0);
+  assert.ok(same > 0);
+});
+
+test('장면 끝 질문은 두 장면에 한 번만 묻는다', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(offersSceneEndPrompt), [false, true, false, true, false]);
+  assert.equal(offersSceneEndPrompt(Number.NaN), false);
 });

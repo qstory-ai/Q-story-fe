@@ -1,4 +1,4 @@
-import { envSwitch } from '@/shared/config';
+import { envFlag } from '@/shared/config';
 
 /**
  * 그레텔 "생각 중" 채움말 고르기와 그 스위치. 답 음성은 늘 스트리밍(답 문장이 오는 즉시 말풍선을 띄우고 같은 문장의 음성을
@@ -6,8 +6,12 @@ import { envSwitch } from '@/shared/config';
  * (be application.yml qstory.voice-streaming).
  */
 
-/** 아이가 말을 보낸 뒤 FILLER_DELAY_MS 안에 답 문장이 안 오면 미리 녹음한 채움말을 먼저 들려준다. VITE_QSTORY_DIALOGUE_THINKING_FILLER=false로 끈다. */
-export const DIALOGUE_THINKING_FILLER = envSwitch('VITE_QSTORY_DIALOGUE_THINKING_FILLER');
+/**
+ * 아이가 말을 보낸 뒤 FILLER_DELAY_MS 안에 답 문장이 안 오면 미리 녹음한 채움말을 먼저 들려준다.
+ * 기본은 꺼짐이다(QA 12-02). 채움말만 들리고 진짜 답은 글로만 보이는 일이 잦아, 채움말 없이 답을 바로 읽는다.
+ * VITE_QSTORY_DIALOGUE_THINKING_FILLER=true로 다시 켠다.
+ */
+export const DIALOGUE_THINKING_FILLER = envFlag('VITE_QSTORY_DIALOGUE_THINKING_FILLER');
 
 /** 이 안에 답 문장이 오면 채움말을 건너뛴다. */
 export const FILLER_DELAY_MS = 1_000;

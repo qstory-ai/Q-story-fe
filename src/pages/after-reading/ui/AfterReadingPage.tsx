@@ -2,14 +2,16 @@ import { useMemo, useReducer } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
+import { useActivityParticipant } from '@/features/activity-participant';
+import { useGuideVoice } from '@/features/narrate-story';
 import { useActivityExit } from '@/features/reading-flow';
 import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidBuddyJumpStyle, kidColor, useKidScale } from '@/shared/ui';
 
 import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
-import { pickCopy, useActivityContent } from '@/entities/story-activity';
+import { pickCopy, useActivityContent, useActivityGuideVoice } from '@/entities/story-activity';
 
 import { activityPath, activityToStart, afterReadingReducer, ctaLabel, initialAfterReadingState, visibleActivities } from '../model/flow';
-import { activitiesFor, activityById } from '../model/script';
+import { activitiesFor, activityById, doneVoiceLine } from '../model/script';
 import { ActivityCard } from './activity-card';
 import { PauseOverlay } from './pause-overlay';
 
@@ -40,6 +42,15 @@ export function AfterReadingPage() {
   const target = activityToStart(state, allowed);
   // 고른 뒤에 목록이 도착해 그 활동이 닫힌 것으로 드러나면 바탕색도 되돌린다.
   const selected = state.selected && (!allowed || allowed.includes(state.selected)) ? activityById(state.selected, allActivities) : null;
+
+  // 완료 화면에 들어오면 큐돌이가 한 번 인사한다(QA 12-02). 고르기 화면으로 넘어가거나 멈추면 같이 멈춘다.
+  const participant = useActivityParticipant(location.search);
+  const guideVoice = useActivityGuideVoice(storyId);
+  useGuideVoice({
+    storyId, speakerId: guideVoice, text: doneVoiceLine(participant.name),
+    lineKey: `after-reading-done:${storyId}`,
+    active: state.step === 'done' && !state.paused,
+  });
 
   const onCta = () => {
     if (!picking) {

@@ -34,8 +34,9 @@ type Props = {
   /** 활동 결과와 같은 세션으로 원장에 남기려면 useActivityWork의 sessionId를 넘긴다. */
   sessionId?: string;
   /**
-   * 큐돌이 답을 읽을 목소리(캐스트 speakerId). 넘기면 서버에 음성을 미루라고(deferAudio) 해서 답 글을 먼저 받고,
-   * 음성은 이 목소리로 따로 스트리밍한다. 모르면 예전처럼 서버가 음성까지 만든 뒤 한 번에 받는다.
+   * 큐돌이 답을 읽을 목소리(캐스트 speakerId). 서버에는 늘 음성을 미루라고(deferAudio) 해서 답 글을 먼저 받고,
+   * 음성은 따로 스트리밍한다. 이 값을 넘기면 이 목소리로, 안 넘기면 서버가 알려 준 목소리(기자는 인터뷰 상대,
+   * 나머지는 내레이터)로 읽는다. 예전엔 목소리를 모르면 서버가 음성까지 만든 뒤 한 번에 받아 한 턴이 10초씩 걸렸다.
    */
   voiceSpeakerId?: string | null;
 };
@@ -168,7 +169,7 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
         activity, robot, workshop, speakerId, storyId, sceneId, conversationId,
         transcript: state.draft.trim(), inputMode: state.inputMode, history,
         childId, tutorStudentId, lessonId,
-        ...(voiceSpeakerId ? { deferAudio: true } : {}),
+        deferAudio: true,
       }, controller.signal);
       if (controller.signal.aborted) return;
       if (reply.activity !== activity || reply.fallbackCode || !reply.responseText?.trim()) {
@@ -177,12 +178,13 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
       dispatch({ type: 'reply', text: reply.responseText, wantsToEnd: reply.dialogue.childWantsToEnd,
         asksForHelp: reply.dialogue.asksForHelp, redirected: reply.safetyMode === 'GENTLE_REDIRECT',
         ...(reply.dialogue.imageJobId ? { imageJobId: reply.dialogue.imageJobId } : {}) });
-      if (reply.audio || (reply.audioDeferred && voiceSpeakerId)) {
+      const voice = voiceSpeakerId || reply.deferredSpeakerId;
+      if (reply.audio || (reply.audioDeferred && voice)) {
         const audioController = new AbortController();
         audioRef.current = audioController;
         // 음성을 미뤘으면 답 글을 먼저 보여 주고 음성은 첫 조각부터 이어서 받는다(음성 합성이 기다림의 대부분이다).
         const audio = reply.audio ? Promise.resolve(reply.audio)
-          : fetchReplyNarration({ storyId: storyId as StoryId, speakerId: voiceSpeakerId ?? '', text: reply.responseText }, audioController.signal);
+          : fetchReplyNarration({ storyId: storyId as StoryId, speakerId: voice ?? '', text: reply.responseText }, audioController.signal);
         // 음성 재생 실패가 이미 받은 실제 답을 없애거나 다시 전송하게 만들지는 않는다.
         void audio.then(ready => ready && !audioController.signal.aborted ? playResponseAudio(ready, audioController.signal) : false)
           .catch(() => undefined);

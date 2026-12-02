@@ -33,3 +33,11 @@ test('로그인했지만 잠긴 이야기는 이용권 페이지로', () => {
 test('열린 유료 이야기는 상세로', () => {
   assert.equal(storyDestination(story('P1', true), authed('TUTOR', true)), '/stories/P1');
 });
+
+test('수업 동화는 미결제 보호자에게 열리고 다른 유료 동화는 잠긴다', () => {
+  const experience = { ...story('SLEEP', true), homeExperienceAvailable: true };
+  assert.equal(storyDestination(experience, authed('PARENT', false)), '/stories/SLEEP');
+  assert.equal(storyDestination(story('OTHER', true), authed('PARENT', false)), '/mypage/subscription');
+  assert.equal(storyDestination(experience, { status: 'anonymous' }), '/login?next=%2Fstories%2FSLEEP');
+  assert.equal(storyDestination(experience, authed('TUTOR', false)), '/mypage/subscription');
+});

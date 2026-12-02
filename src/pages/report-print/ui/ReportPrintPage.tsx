@@ -1,31 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import QRCode from 'qrcode';
 
 import { messageForError } from '@/shared/api';
+import { webOrigin } from '@/shared/config';
+import { listClassStudents, useAuth } from '@/entities/auth';
 import {
-  ensureClassStudentClaimCode,
-  fetchClass,
-  listClassStudents,
-  useAuth,
-  type ClassResponse,
-  type ClassStudentResponse,
-} from '@/entities/auth';
-import { getStoryCompletion, listClassReports, type StoryCompletionDetail } from '@/entities/story-completion';
+  getStoryCompletion, listPrintableReports, issuePrintedReportLink, printedReportPath,
+  type StoryCompletionDetail,
+} from '@/entities/story-completion';
 import { listStories } from '@/entities/story';
-import { getTutorStudent } from '@/entities/tutor';
-import { classClaimLink } from '@/features/invite-issue';
-import { loadReadingActivities, type ReadingActivity } from '@/widgets/session-report';
-
+import { loadReadingActivities } from '@/widgets/session-report';
 import {
-  formatPrintDate,
-  parsePrintIds,
-  printSummary,
-  todayLatestPerStudent,
-  printActivity,
-  type PrintActivity,
-  type PrintSummary,
+  formatPrintDate, parsePrintIds, printSummary, printActivity, printDateKey, latestPerStudent,
+  type PrintActivity, type PrintSummary,
 } from '../model/report-print';
 
 type Sheet = {
@@ -33,169 +22,149 @@ type Sheet = {
   storyTitle: string;
   childName: string;
   summary: PrintSummary;
-  /** 이 회차와 이어진 읽기 전 · 읽은 뒤 활동. 리포트 화면과 같은 규칙으로 이 아이(이 수업) 것만 고른다. */
   activities: PrintActivity[];
-  /** 보호자가 아직 없는 아이 - 가입하면 바로 이 아이에 이어지는 QR. */
   claim: { link: string; qr: string } | null;
 };
+type Failure = { id: string; name: string; message: string };
+type LoadState = { status: 'loading' } | { status: 'error'; message: string } |
+  { status: 'ready'; sheets: Sheet[]; failures: Failure[]; withoutRecords: string[] };
 
-type LoadState =
-  | { status: 'loading' }
-  | { status: 'ready'; sheets: Sheet[] }
-  | { status: 'error'; message: string };
-
-/**
- * 활동이 있으면 대화는 네 줄, 보인 생각은 첫 카드 하나만 둔다. 활동 칸이 들어갈 자리를 만들어 A4 한 장을 넘지 않게 한다.
- * 가장 긴 경우(보인 생각 두 개, 대화 여섯 줄, 활동 두 개, 가입 QR)를 헤드리스로 재 보니 한 장을 1mm 넘어서 줄였다.
- */
-const DIALOGUE_LINES_WITH_ACTIVITIES = 4;
-const HIGHLIGHTS_WITH_ACTIVITIES = 1;
 function fitSummary(summary: PrintSummary, hasActivities: boolean): PrintSummary {
-  if (!hasActivities) return summary;
-  return {
-    ...summary,
-    dialogue: summary.dialogue.slice(0, DIALOGUE_LINES_WITH_ACTIVITIES),
-    highlights: summary.highlights.slice(0, HIGHLIGHTS_WITH_ACTIVITIES),
-  };
+  return hasActivities ? { ...summary, dialogue: summary.dialogue.slice(0, 2), highlights: summary.highlights.slice(0, 1) } : summary;
 }
 
-type ClassContext = { classGroup: ClassResponse; students: ClassStudentResponse[] };
-
-/** 반 학생 하나가 아직 보호자 없이 남아 있는지. */
-function isUnlinked(student: ClassStudentResponse) {
-  return student.status !== 'CONFIRMED' && !student.parentDisplayName && !student.endedAt;
-}
-
-/**
- * 인쇄용 리포트 - 기록 하나를 A4 한 장으로 줄여 그리고 브라우저 인쇄창을 띄운다. 인쇄창에서 "PDF로 저장"을 고르면 PDF가 된다.
- * 선생님이 보호자 없는 아이 장을 뽑으면 가입 QR(반 초대 링크 + 연결 코드)이 붙는다. 태블릿 앱(WebView)은 인쇄창을 열 수
- * 없어 안내만 한다.
- */
+/** Explicit preview before printing: select the event date and students, and resolve missing QR codes. */
 export function ReportPrintPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [params] = useSearchParams();
   const { state } = useAuth();
   const token = state.status === 'authenticated' ? state.token : null;
   const role = state.status === 'authenticated' ? state.user.role : null;
-  const ids = searchParams.get('ids');
-  const classId = searchParams.get('classId');
-  const today = searchParams.get('today') === '1';
+  const ids = params.get('ids');
+  const classId = params.get('classId');
+  const bulk = Boolean(classId && !ids);
+  const [date, setDate] = useState(printDateKey);
   const native = Capacitor.isNativePlatform();
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
-  const printed = useRef(false);
+  const [attempt, setAttempt] = useState(0);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [printing, setPrinting] = useState(false);
 
   useEffect(() => {
     if (state.status === 'loading') return;
     if (!token || !role) {
-      navigate('/login', { replace: true });
+      navigate('/?flow=sign-in&next=' + encodeURIComponent('/print/reports?' + params.toString()), { replace: true });
       return;
     }
-    let cancelled = false;
     const controller = new AbortController();
+    const options = { signal: controller.signal };
     const isTeacher = role === 'TUTOR' || role === 'DIRECTOR';
-    const classes = new Map<string, Promise<ClassContext | null>>();
-    const classContext = (id: string) => {
-      let found = classes.get(id);
-      if (!found) {
-        found = Promise.all([fetchClass(token, id), listClassStudents(token, id)])
-          .then(([classGroup, students]) => ({ classGroup, students }))
-          .catch(() => null);
-        classes.set(id, found);
-      }
-      return found;
-    };
-
-    const buildSheet = async (detail: StoryCompletionDetail, titles: Map<string, string>): Promise<Sheet> => {
-      const activities: ReadingActivity[] = await loadReadingActivities(token, role, detail, controller.signal).catch(() => []);
-      const base = {
-        detail,
-        storyTitle: titles.get(detail.storyId) ?? '오늘 읽은 이야기',
-        summary: fitSummary(printSummary(detail), activities.length > 0),
-        // 한 아이 장에는 이름이 제목에 있으니 활동마다 다시 붙이지 않는다. 반 수업 장에서만 누가 했는지 적는다.
-        activities: activities.map((activity) =>
-          printActivity(detail.sessionKind === 'CLASS' ? activity : { ...activity, learnerName: undefined }),
-        ),
-      };
-      if (!isTeacher) {
-        const names = (detail.linkedChildren ?? []).map((child) => child.name);
-        return { ...base, childName: names.length > 0 ? names.join(', ') : '우리 아이', claim: null };
-      }
-      if (detail.sessionKind === 'CLASS' || !detail.tutorStudentId) {
-        return { ...base, childName: detail.className ? `${detail.className} 친구들` : '우리 반 친구들', claim: null };
-      }
-      const studentId = detail.tutorStudentId;
-      const ownerClassId =
-        classId ?? (role === 'TUTOR' ? ((await getTutorStudent(token, studentId).catch(() => null))?.classGroupId ?? null) : null);
-      const context = ownerClassId ? await classContext(ownerClassId) : null;
-      const student = context?.students.find((entry) => entry.id === studentId);
-      const childName = student?.name ?? '우리 아이';
-      const joinCode = context?.classGroup.joinCode;
-      if (!ownerClassId || !student || !joinCode || context?.classGroup.archivedAt || !isUnlinked(student)) {
-        return { ...base, childName, claim: null };
-      }
-      const code =
-        student.parentClaimCode ??
-        (await ensureClassStudentClaimCode(token, ownerClassId, studentId).catch(() => null))?.parentClaimCode ??
-        null;
-      if (!code) return { ...base, childName, claim: null };
-      const link = classClaimLink(joinCode, code);
-      const qr = await QRCode.toDataURL(link, { width: 360, margin: 1 }).catch(() => null);
-      return { ...base, childName, claim: qr ? { link, qr } : null };
-    };
-
-    (async () => {
-      const completionIds =
-        today && classId ? todayLatestPerStudent(await listClassReports(token, classId, 50)) : parsePrintIds(ids);
-      if (completionIds.length === 0) {
-        throw new Error(today ? '오늘 읽은 아이의 기록이 아직 없어요.' : '인쇄할 기록을 찾지 못했어요.');
-      }
-      const titles = new Map((await listStories().catch(() => [])).map((story) => [story.storyId, story.title]));
-      const details = await Promise.all(completionIds.map((id) => getStoryCompletion(token, id)));
+    void (async () => {
+      const items = bulk && classId ? latestPerStudent(await listPrintableReports(token, classId, date, options)) : [];
+      const roster = bulk && classId ? await listClassStudents(token, classId, undefined, options) : [];
+      const completionIds = bulk ? items.map((item) => item.id) : parsePrintIds(ids);
+      const recorded = new Set(items.map((item) => item.tutorStudentId));
+      const withoutRecords = roster.filter((student) => !student.endedAt && !student.graduatedAt && !recorded.has(student.id)).map((student) => student.name);
+      const titles = new Map((await listStories(options)).map((story) => [story.storyId, story.title]));
       const sheets: Sheet[] = [];
-      for (const detail of details) sheets.push(await buildSheet(detail, titles));
-      if (!cancelled) setLoad({ status: 'ready', sheets });
-    })().catch((error: unknown) => {
-      if (!cancelled) setLoad({ status: 'error', message: messageForError(error, '인쇄할 리포트를 불러오지 못했어요.') });
+      const failures: Failure[] = [];
+      // Prepare a few sheets together without flooding the API during a large UT.
+      for (let offset = 0; offset < completionIds.length; offset += 4) {
+        const batch = await Promise.all(completionIds.slice(offset, offset + 4).map(async (id): Promise<Sheet | null> => {
+          if (controller.signal.aborted) return null;
+          let name = items.find((item) => item.id === id)?.studentNames.join(', ') || '선택한 리포트';
+          try {
+            const detail = await getStoryCompletion(token, id, options);
+            // An activity or QR failure must be visible before a report is handed out.
+            const activities = await loadReadingActivities(token, role, detail, controller.signal);
+            let claim: Sheet['claim'] = null;
+            if (isTeacher && detail.sessionKind === 'TUTOR' && detail.tutorStudentId) {
+              const issued = await issuePrintedReportLink(token, id, options);
+              name = issued.childName;
+              const link = webOrigin() + printedReportPath(issued.token);
+              claim = { link, qr: await QRCode.toDataURL(link, { width: 360, margin: 4, errorCorrectionLevel: 'M' }) };
+            } else {
+              name = (detail.linkedChildren ?? []).map((child) => child.name).join(', ') || detail.className || '우리 아이';
+            }
+            return { detail, childName: name, storyTitle: titles.get(detail.storyId) ?? '오늘 읽은 이야기',
+              summary: fitSummary(printSummary(detail), activities.length > 0), claim,
+              activities: activities.map((activity) => printActivity(detail.sessionKind === 'CLASS' ? activity : { ...activity, learnerName: undefined }, activities.length > 2)),
+            };
+          } catch (failure: unknown) {
+            if (controller.signal.aborted) return null;
+            failures.push({ id, name, message: messageForError(failure, '리포트 또는 QR을 준비하지 못했어요.') });
+            return null;
+          }
+        }));
+        if (controller.signal.aborted) return;
+        sheets.push(...batch.filter((sheet): sheet is Sheet => sheet !== null));
+      }
+      if (!controller.signal.aborted) {
+        setSelected(sheets.map((sheet) => sheet.detail.id));
+        setLoad({ status: 'ready', sheets, failures, withoutRecords });
+      }
+    })().catch((failure: unknown) => {
+      if (!controller.signal.aborted) setLoad({ status: 'error', message: messageForError(failure, '인쇄할 리포트를 불러오지 못했어요.') });
     });
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [state.status, token, role, ids, classId, today, navigate]);
+    return () => controller.abort();
+  }, [state.status, token, role, ids, classId, bulk, date, attempt, navigate, params]);
 
-  // 다 그린 뒤 인쇄창을 한 번 연다. 그림(QR)이 자리 잡을 틈을 조금 둔다.
-  useEffect(() => {
-    if (load.status !== 'ready' || native || printed.current) return;
-    printed.current = true;
-    const timer = window.setTimeout(() => window.print(), 400);
-    return () => window.clearTimeout(timer);
-  }, [load.status, native]);
-
-  const close = () => (window.history.length > 1 ? navigate(-1) : navigate('/', { replace: true }));
-
+  const canPrint = load.status === 'ready' && load.failures.length === 0 && selected.length > 0;
+  const retry = () => { setLoad({ status: 'loading' }); setAttempt((value) => value + 1); };
+  const toggle = (id: string) => setSelected((values) => values.includes(id) ? values.filter((value) => value !== id) : [...values, id]);
+  async function print() {
+    if (!canPrint || printing) return;
+    setPrinting(true);
+    try {
+      await document.fonts.ready;
+      await Promise.all(Array.from(document.querySelectorAll<HTMLImageElement>('.rp-sheet img')).map((img) => img.decode()));
+      window.print();
+    } catch {
+      setLoad({ status: 'error', message: '인쇄용 이미지를 준비하지 못했어요. 다시 준비해 주세요.' });
+    } finally { setPrinting(false); }
+  }
   return (
-    <div className="rp-root">
+    <div className={'rp-root' + (canPrint ? '' : ' rp-blocked')}>
       <style>{PRINT_CSS}</style>
       <div className="rp-toolbar">
-        <button type="button" className="rp-button rp-ghost" onClick={close}>
+        <button type="button" className="rp-button rp-ghost" onClick={() => window.history.length > 1 ? navigate(-1) : navigate('/')}>
           돌아가기
         </button>
+        {bulk && <label className="rp-date">체험 날짜 (한국 시간)
+          <input type="date" value={date} max={printDateKey()} onChange={(event) => {
+            if (event.target.value) { setLoad({ status: 'loading' }); setDate(event.target.value); }
+          }} />
+        </label>}
         <div className="rp-toolbar-text">
-          {native
-            ? '앱에서는 인쇄창을 열 수 없어요. 컴퓨터나 휴대폰 브라우저에서 Q-Story에 로그인해 같은 리포트를 열어 주세요.'
-            : load.status === 'ready'
-              ? `${load.sheets.length}장이에요. 인쇄창에서 프린터를 고르거나 "PDF로 저장"을 고르세요.`
-              : ''}
+          {native ? '앱에서는 인쇄창을 열 수 없어요. 웹 브라우저에서 이 리포트를 열어 주세요.' : '이름과 QR 준비 상태를 확인한 뒤 인쇄해 주세요.'}
         </div>
-        {!native && load.status === 'ready' ? (
-          <button type="button" className="rp-button" onClick={() => window.print()}>
-            인쇄 · PDF로 저장
-          </button>
-        ) : null}
+        {!native && <button type="button" className="rp-button" disabled={!canPrint || printing} onClick={() => { void print(); }}>
+          {printing ? '인쇄 준비 중…' : '선택한 ' + selected.length + '장 인쇄 · PDF 저장'}
+        </button>}
       </div>
-      {load.status === 'loading' ? <p className="rp-state">리포트를 모으는 중이에요…</p> : null}
-      {load.status === 'error' ? <p className="rp-state">{load.message}</p> : null}
-      {load.status === 'ready' ? load.sheets.map((sheet) => <PrintSheet key={sheet.detail.id} sheet={sheet} />) : null}
+      {load.status === 'loading' && <p className="rp-state" role="status">리포트와 개인 QR을 준비하고 있어요…</p>}
+      {load.status === 'error' && <div className="rp-state" role="alert"><p>{load.message}</p><button className="rp-button" onClick={retry}>다시 준비하기</button></div>}
+      {load.status === 'ready' && <>
+        <section className="rp-checklist" aria-label="인쇄할 학생 확인">
+          <h1>인쇄할 리포트 확인</h1>
+          <p>{bulk ? '학생마다 선택한 날짜의 가장 최근 회차를 준비했어요. ' : ''}준비 {load.sheets.length}장 · 선택 {selected.length}장 · 실패 {load.failures.length}장</p>
+          {load.sheets.length > 0 && <button className="rp-button rp-ghost" onClick={() => setSelected(selected.length === load.sheets.length ? [] : load.sheets.map((sheet) => sheet.detail.id))}>
+            {selected.length === load.sheets.length ? '전체 선택 해제' : '전체 선택'}
+          </button>}
+          {load.sheets.map((sheet) => <label key={sheet.detail.id} className="rp-choice">
+            <input type="checkbox" checked={selected.includes(sheet.detail.id)} onChange={() => toggle(sheet.detail.id)} />
+            <span>{sheet.childName} · {sheet.storyTitle} · {formatPrintDate(sheet.detail.completedAt)}{sheet.claim ? ' · QR 준비 완료' : ''}</span>
+          </label>)}
+          {load.failures.length > 0 && <div role="alert">
+            <p>아래 리포트를 준비하지 못했어요. 누락 없이 배부할 수 있도록 다시 준비한 뒤 인쇄해 주세요.</p>
+            <ul>{load.failures.map((failure) => <li key={failure.id}>{failure.name}: {failure.message}</li>)}</ul>
+            <button className="rp-button" onClick={retry}>실패한 리포트 다시 준비하기</button>
+          </div>}
+          {load.withoutRecords.length > 0 && <p className="rp-muted">이 날짜에 개별 기록이 없는 학생 (미참여 포함): {load.withoutRecords.join(', ')}</p>}
+          {load.sheets.length === 0 && load.failures.length === 0 && <p>선택한 날짜에 인쇄할 개별 체험 기록이 없어요. 날짜와 학생의 체험 완료 상태를 확인해 주세요.</p>}
+        </section>
+        {load.sheets.filter((sheet) => selected.includes(sheet.detail.id)).map((sheet) => <PrintSheet key={sheet.detail.id} sheet={sheet} />)}
+      </>}
     </div>
   );
 }
@@ -286,11 +255,11 @@ function PrintSheet({ sheet }: { sheet: Sheet }) {
       ) : null}
 
       {sheet.claim ? (
-        <section className="rp-claim">
-          <img src={sheet.claim.qr} alt={`${sheet.childName} 보호자 가입 QR 코드`} className="rp-qr" />
+        <section className="rp-claim rr-block">
+          <img src={sheet.claim.qr} alt={`${sheet.childName}의 이 회차 리포트 QR 코드`} className="rp-qr" />
           <div>
-            <p className="rp-strong">보호자님, 휴대폰 카메라로 찍어 가입해 주세요</p>
-            <p>가입하면 {sheet.childName}의 오늘 리포트와 대화 전체를 볼 수 있어요. 집에서 같은 이야기를 이어 읽을 수도 있어요.</p>
+            <p className="rp-strong">우리 아이의 체험 이야기를 더 자세히 만나보세요</p>
+            <p>QR을 찍고 가입하거나 로그인하면 {sheet.childName}의 이 회차 대화와 활동 리포트를 확인할 수 있어요. 연결 후에도 같은 QR로 다시 볼 수 있어요.</p>
             <p className="rp-link">{sheet.claim.link}</p>
           </div>
         </section>
@@ -330,6 +299,14 @@ const PRINT_CSS = `
 .rp-button { border: 0; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 700; cursor: pointer;
   background: #2f5d50; color: #fff; }
 .rp-ghost { background: transparent; color: #2f5d50; border: 1px solid #2f5d50; }
+.rp-button:disabled { opacity: .5; cursor: not-allowed; }
+.rp-checklist { max-width: 210mm; margin: 0 auto 20px; padding: 20px; box-sizing: border-box; background: white; border-radius: 12px; }
+.rp-checklist h1 { margin: 0; font-size: 20px; }
+.rp-checklist p, .rp-checklist li { line-height: 1.6; }
+.rp-choice { display: flex; align-items: center; gap: 10px; padding: 12px 0; cursor: pointer; }
+.rp-choice input { width: 20px; height: 20px; flex: none; }
+.rp-date { display: grid; gap: 4px; font-size: 13px; }
+.rp-date input { font: inherit; padding: 8px; border: 1px solid #777; border-radius: 6px; }
 .rp-state { max-width: 210mm; margin: 40px auto; text-align: center; font-size: 16px; }
 .rp-sheet { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto 16px; background: #fff; box-sizing: border-box;
   padding: 14mm 14mm; box-shadow: 0 2px 10px rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 3mm; }
@@ -361,8 +338,12 @@ const PRINT_CSS = `
   body * { visibility: hidden; }
   .rp-root, .rp-root * { visibility: visible; }
   .rp-root { position: absolute; left: 0; top: 0; width: 100%; padding: 0; background: none; min-height: 0; }
-  .rp-toolbar, .rp-state { display: none; }
-  .rp-sheet { width: auto; min-height: 270mm; margin: 0; padding: 0; box-shadow: none; break-after: page; }
+  .rp-toolbar, .rp-state, .rp-checklist, .rp-blocked .rp-sheet { display: none; }
+  .rp-sheet { width: auto; min-height: 270mm; margin: 0; padding: 0; gap: 2mm; box-shadow: none; break-after: page; }
+  .rp-section h2 { margin-bottom: 1mm; }
+  .rp-section p { margin-bottom: .5mm; }
+  .rp-activity { margin-bottom: 1mm; }
+  .rp-line { padding-block: .7mm; }
   .rp-sheet:last-child { break-after: auto; }
 }
 `;

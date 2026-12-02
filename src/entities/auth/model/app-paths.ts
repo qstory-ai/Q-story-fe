@@ -33,8 +33,8 @@ export function reportDetailPath(completionId: string): string {
 }
 
 /**
- * 인쇄용 리포트(A4 한 장씩). ids를 주면 그 기록들을, today면 반의 오늘 기록을 아이마다 하나씩 모은다.
- * classId가 있으면 보호자가 없는 아이 장에 가입 QR을 붙인다.
+ * 인쇄용 리포트(A4 한 장씩). ids를 주면 그 기록들을, classId만 있으면 체험 날짜와 학생을 고른다.
+ * 개별 수업 리포트에는 가입·로그인 후 해당 회차로 돌아오는 개인 QR을 붙인다.
  */
 export function reportPrintPath(input: { ids?: readonly string[]; classId?: string | null; today?: boolean }): string {
   const params = new URLSearchParams();

@@ -4,6 +4,21 @@ import type { ReadingActivity } from '@/widgets/session-report';
 
 /** 인쇄 한 장에 넣는 대화 줄 수. A4 한 장을 넘지 않게 짧게 둔다. */
 export const PRINT_DIALOGUE_LINES = 6;
+
+/** UT dates use Korea time, including when an operator's browser is in another timezone. */
+export function printDateKey(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+}
+
+export function latestPerStudent(items: readonly ClassReportItem[]): ClassReportItem[] {
+  const latest = new Map<string, ClassReportItem>();
+  for (const item of items) {
+    if (!item.tutorStudentId || item.sessionKind !== 'TUTOR') continue;
+    const previous = latest.get(item.tutorStudentId);
+    if (!previous || previous.completedAt < item.completedAt) latest.set(item.tutorStudentId, item);
+  }
+  return [...latest.values()].sort((a, b) => (a.studentNames[0] ?? '').localeCompare(b.studentNames[0] ?? '', 'ko'));
+}
 const PRINT_HIGHLIGHTS = 2;
 const PRINT_TOPICS = 4;
 
@@ -60,10 +75,10 @@ export function printDialogue(turns: readonly PlayTurn[] | null | undefined, max
   for (let i = 0; i < ordered.length && lines.length < max; i++) {
     const turn = ordered[i];
     if (turn.role !== 'CHILD') continue;
-    lines.push({ who: 'CHILD', text: (turn.text ?? '').trim() });
+    lines.push({ who: 'CHILD', text: clip(turn.text ?? '', 120) });
     const reply = ordered[i + 1];
     if (reply && reply.role === 'CHARACTER' && lines.length < max) {
-      lines.push({ who: 'CHARACTER', text: (reply.text ?? '').trim() });
+      lines.push({ who: 'CHARACTER', text: clip(reply.text ?? '', 120) });
     }
   }
   return lines;
@@ -92,18 +107,19 @@ export function printSummary(detail: StoryCompletionDetail): PrintSummary {
       ? (analysis?.personal?.tonightQuestion?.text ?? cards[0]?.openingLine ?? analysis?.commonScenes?.[0]?.openingLine)
       : null) ?? null;
   return {
-    todayLine: (ready ? analysis?.personal?.todayLine : null) ?? null,
+    todayLine: ready && analysis?.personal?.todayLine ? clip(analysis.personal.todayLine, 90) : null,
     questionLine,
-    topics: (summary?.topics ?? []).slice(0, PRINT_TOPICS),
-    highlights: highlights.filter((item) => item.body.trim().length > 0),
+    topics: (summary?.topics ?? []).slice(0, PRINT_TOPICS).map((topic) => clip(topic, 20)),
+    highlights: highlights.filter((item) => item.body.trim().length > 0)
+      .map((item) => ({ title: clip(item.title, 36), body: clip(item.body, 120) })),
     dialogue: printDialogue(detail.turnsAvailable === false ? null : detail.turns),
-    homeQuestion,
-    teacherNote: detail.teacherNote?.forParents?.trim() || null,
+    homeQuestion: homeQuestion ? clip(homeQuestion, 80) : null,
+    teacherNote: detail.teacherNote?.forParents?.trim() ? clip(detail.teacherNote.forParents, 100) : null,
     analysisPending: Boolean(detail.turns) && (!analysis || analysis.status === 'PENDING'),
   };
 }
 
-const PRINT_DATE_FORMAT = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' });
+const PRINT_DATE_FORMAT = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' });
 
 /** "2026년 12월 1일 (화)". */
 export function formatPrintDate(iso: string): string {
@@ -121,8 +137,8 @@ export function parsePrintIds(raw: string | null): string[] {
 }
 
 /** 활동 하나에서 인쇄할 답 줄 수와 글 길이. A4 한 장에 다른 칸과 함께 들어가게 짧게 자른다. */
-const PRINT_ACTIVITY_PAIRS = 2;
-const PRINT_ACTIVITY_CHARS = 140;
+const PRINT_ACTIVITY_PAIRS = 1;
+const PRINT_ACTIVITY_CHARS = 85;
 
 export type PrintActivity = {
   id: string;
@@ -142,14 +158,15 @@ function clip(text: string, max: number): string {
 }
 
 /** 리포트 화면의 활동 카드를 인쇄용으로 줄인다. 아이가 한 말과 만든 글은 고치지 않고 길이만 자른다. */
-export function printActivity(activity: ReadingActivity): PrintActivity {
+export function printActivity(activity: ReadingActivity, compact = false): PrintActivity {
+  const compactAfter = compact && activity.activityType !== 'PRE_READING';
   return {
     id: activity.id,
     phase: activity.activityType === 'PRE_READING' ? 'BEFORE' : 'AFTER',
     label: activity.label,
-    title: activity.title,
-    excerpt: clip(activity.body, PRINT_ACTIVITY_CHARS),
-    pairs: activity.pairs.slice(0, PRINT_ACTIVITY_PAIRS).map((pair) => ({ question: pair.question, answer: clip(pair.answer, 80) })),
+    title: clip(activity.title, 36),
+    excerpt: compactAfter ? clip(activity.body || activity.pairs.map((pair) => pair.answer).join(' '), 70) : clip(activity.body, PRINT_ACTIVITY_CHARS),
+    pairs: compactAfter ? [] : activity.pairs.slice(0, PRINT_ACTIVITY_PAIRS).map((pair) => ({ question: clip(pair.question, 56), answer: clip(pair.answer, 70) })),
     answeredBy: activity.answeredBy,
     learnerName: activity.learnerName,
   };

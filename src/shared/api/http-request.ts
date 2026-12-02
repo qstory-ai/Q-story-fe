@@ -14,6 +14,7 @@ export type RequestOptions = {
   baseUrl?: string;
   fetchImpl?: typeof fetch;
   token?: string | null;
+  signal?: AbortSignal;
   /** 성공 응답 본문을 JSON으로 파싱할지 - 항상 빈 본문만 오는 submit형 엔드포인트는 false로 넘긴다. 기본값 true. */
   parseResponse?: boolean;
 };
@@ -28,7 +29,7 @@ export async function requestJson<T, E extends Error>(
   ErrorCtor: ApiErrorConstructor<E>,
   path: string,
   init: RequestInit,
-  { baseUrl, fetchImpl = fetch, token, parseResponse = true }: RequestOptions = {},
+  { baseUrl, fetchImpl = fetch, token, signal, parseResponse = true }: RequestOptions = {},
 ): Promise<T> {
   if (!baseUrl) {
     throw new ErrorCtor('VITE_QSTORY_API_URL is not configured.');
@@ -40,7 +41,7 @@ export async function requestJson<T, E extends Error>(
   if (!isFormData && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const response = await fetchImpl.call(globalThis, `${baseUrl}${path}`, { ...init, headers });
+  const response = await fetchImpl.call(globalThis, `${baseUrl}${path}`, { ...init, headers, signal: signal ?? init.signal });
   if (!response.ok) {
     let code: string | undefined;
     let safeDetail: string | undefined;

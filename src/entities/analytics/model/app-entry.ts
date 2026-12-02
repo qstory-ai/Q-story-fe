@@ -19,7 +19,7 @@ export function deriveAppEntry(href: string): { entry: AppEntry; path: string; h
   if (url.searchParams.get('from') === 'notification') entry = 'notification';
   else if (path === '/join' || (hasClassCode && url.searchParams.get('flow') !== null)) entry = 'class_link';
   else if (path.startsWith('/org-invite') || path.startsWith('/tutor-invite')) entry = 'invite_link';
-  else if (path.startsWith('/reports')) entry = 'report_link';
+  else if (path.startsWith('/reports') || path === '/report-access') entry = 'report_link';
   else if (path === '/tutorial') entry = 'tutorial';
   return { entry, path, hasClassCode };
 }

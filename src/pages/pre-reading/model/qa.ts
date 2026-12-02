@@ -3,7 +3,7 @@ import { initialPreReadingState, type PreReadingState, type PreReadingStage } fr
 
 export function preReadingQaState(qa: QaSession | null): PreReadingState {
   if (qa?.activity !== 'before') return initialPreReadingState;
-  const replied = ['reply', 'closing1', 'done'].includes(qa.step);
+  const replied = ['reply', 'closing1', 'closing2', 'done'].includes(qa.step);
   const question = '표지를 보니 어떤 이야기가 펼쳐질 것 같아?';
   return { ...initialPreReadingState, stage: qa.step as PreReadingStage, inputMode: 'TEXT',
     question: ['intro', 'prompt'].includes(qa.step) ? '' : question,

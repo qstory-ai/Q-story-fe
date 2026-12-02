@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   autoAdvanceMs, chatMessages, initialPreReadingState, MAX_PRE_READING_TURNS,
-  preReadingHistory, preReadingPayload, preReadingReducer,
+  preReadingHistory, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow,
 } from './flow';
 import { fitsStoryActivityPayload } from '@/entities/story-activity';
 import { askLine } from './script';
@@ -111,4 +111,30 @@ test('generated cover questions stay with the actual turn and late responses can
 test('the first generated question is sent exactly once', () => {
   const state = run(['start', { type: 'question', text: '어떤 모험을 상상했어?' }]);
   assert.deepEqual(preReadingHistory(state, state.question), [{ role: 'CHARACTER', text: state.question }]);
+});
+
+test('말로 한 대답은 받아 적자마자 보낼 차례가 되고 글로 쓸 때는 아이가 보낸다', () => {
+  assert.equal(shouldAutoSubmit(heard()), true);
+  assert.equal(shouldAutoSubmit({ ...heard(), paused: true }), false);
+  const typing = run(['type', { type: 'edit', text: '로봇은 꿈을 꿀까?' }], run(['start']));
+  assert.equal(typing.inputMode, 'TEXT');
+  assert.equal(shouldAutoSubmit(typing), false);
+  // 보내기에 실패하면 error로 가서 다시 자동으로 보내지 않는다(아이가 고쳐 보내거나 다시 말한다).
+  const failed = run(['submit', { type: 'failure', text: '답을 준비하지 못했어.' }], heard());
+  assert.equal(failed.stage, 'error');
+  assert.equal(shouldAutoSubmit(failed), false);
+});
+
+test('대화를 시작한 뒤 다시 말하기는 표지 장면으로 돌아가지 않고 대화창 안에서 듣는다', () => {
+  const first = run(['start', 'request-mic', 'listening']);
+  assert.equal(showsChatWindow(first), false);
+  const again = run(['request-mic', 'listening'], replied());
+  assert.equal(again.stage, 'listening');
+  assert.equal(showsChatWindow(again), true);
+  assert.equal(run(['request-mic'], replied()).stage, 'requesting');
+  assert.equal(showsChatWindow(run(['request-mic'], replied())), true);
+  // 대화창에서 듣다가 멈추면 앞 답 화면으로 돌아간다.
+  const paused = run(['pause'], again);
+  assert.equal(paused.stage, 'reply');
+  assert.equal(showsChatWindow(paused), true);
 });

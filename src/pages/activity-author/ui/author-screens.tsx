@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { KID_BUDDY_NAME, KidHintButton, KidMicButton, KidSpeechBubble, KidTag, kidColor, useKidScale } from '@/shared/ui';
 
-import { BuddyHelper, PillButton, SmallTag, aText, authorAsset, authorColor, fill } from './author-parts';
+import { BuddyFigure, BuddyHelper, PillButton, SmallTag, aText, authorAsset, authorColor, fill } from './author-parts';
 
 /**
  * 큐돌이가 말을 거는 카드(02 · 06-1 · 06-2 · 08). 방 그림 위 1102 너비 카드다.
@@ -341,7 +341,31 @@ export function SceneView({
   );
 }
 
-/** 큐돌이 큰 그림과 아래 글(24 · 28). 그림 위치는 시안 값이다. */
+/** 완성 화면은 실제 남은 높이에 맞춰 그림을 줄이고, 안내와 버튼은 문서 흐름 안에 둔다. */
+export function CompletionScreen({ title, caption, actions }: { title: string; caption: string; actions: ReactNode }) {
+  const { k } = useKidScale();
+  const [figureSize, setFigureSize] = useState(0);
+  return (
+    <ScrollView style={styles.completionScroll} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: k(92), paddingBottom: k(90), paddingHorizontal: Math.max(24, k(48)), gap: k(24) }}>
+      <Text accessibilityRole="header" style={[aText(k, 56, '800'), styles.centerText, { paddingHorizontal: k(130), flexShrink: 0 }]}>{title}</Text>
+      <View
+        pointerEvents="none"
+        style={[styles.center, { flex: 1, width: '100%', minHeight: k(240), maxHeight: k(600) }]}
+        onLayout={({ nativeEvent: { layout } }) => setFigureSize(Math.min(layout.width, layout.height))}
+      >
+        {figureSize > 0 ? (
+          <View style={[styles.figureFrame, { transform: [{ scale: figureSize / k(640) }] }]}>
+            <BuddyFigure art="qdori-celebrate.png" size={640} shadowCenterY={515} />
+          </View>
+        ) : null}
+      </View>
+      <Text accessibilityLiveRegion="polite" style={[aText(k, 26, '700'), styles.centerText, { maxWidth: k(1400), flexShrink: 0 }]}>{caption}</Text>
+      <View style={[styles.row, styles.wrap, { justifyContent: 'center', gap: k(24), flexShrink: 0, paddingTop: k(24), paddingBottom: k(10) }]}>{actions}</View>
+    </ScrollView>
+  );
+}
+
+/** 큐돌이 큰 그림과 아래 글(24). 그림 위치는 시안 값이다. */
 export function FigureBlock({ figure, top, caption, captionTop, children }: {
   figure: ReactNode; top: number; caption?: string; captionTop: number; children?: ReactNode;
 }) {
@@ -360,6 +384,8 @@ export function FigureBlock({ figure, top, caption, captionTop, children }: {
 const shadow = (k: (value: number) => number) => ({ boxShadow: `0px ${k(10)}px 0px ${kidColor.hardShadow}` }) as never;
 
 const styles = StyleSheet.create({
+  completionScroll: { flex: 1 },
+  figureFrame: { position: 'absolute' },
   cardScreen: { alignItems: 'center' },
   card: { width: '100%', alignItems: 'center', backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
   cardBody: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },

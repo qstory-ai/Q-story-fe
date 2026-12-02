@@ -143,7 +143,8 @@ export type PressCardScript = CredentialContent;
  * 독서 후 04/5(발급 전 회색 → 발급 뒤 보라). 인터뷰를 마친 뒤에 발급한다.
  * 인물을 직접 만나 취재해 본 아이에게 주는 증표라 취재한 인물 이름을 함께 적는다.
  */
-export function passScript(owner: string, title: string, guest: string): PressCardScript {
+export function passScript(owner: string, title: string, guest: string, child = ''): PressCardScript {
+  const kid = child.trim();
   return {
     screenTitle: '꼬마 기자증이 나왔어!',
     cardTitle: '꼬마 기자증',
@@ -157,14 +158,18 @@ export function passScript(owner: string, title: string, guest: string): PressCa
       { label: '취재 사건', value: `「${title}」 ${guest} 인터뷰` },
       { label: '발급', value: '큐스토리 신문사' },
     ],
-    guide: `${withJosa(guest, '을', '를')} 멋지게 인터뷰했어! 이제 진짜 꼬마 기자야.`,
+    // 아이 이름을 알면 불러 준다(QA 12-02). 이름이 없으면 예전 문구 그대로다.
+    guide: `${withJosa(guest, '을', '를')} 멋지게 인터뷰했어! 이제 ${kid ? `${withJosa(kid, '이는', '는')} ` : ''}진짜 꼬마 기자야.`,
     cta: '기사 쓰러 가기',
   };
 }
 
-/** 기자증. activity-context 템플릿이 있으면 그 글로 채우고, 없으면 기본 문구다. */
-export function passCard(template: CredentialContent | null, owner: string, title: string, guest: string): PressCardScript {
-  return template ? renderCredential(template, { owner, title, guest }) : passScript(owner, title, guest);
+/**
+ * 기자증. activity-context 템플릿이 있으면 그 글로 채우고, 없으면 기본 문구다.
+ * child는 아이의 실제 이름이다(모르면 빈 값). 템플릿의 {child:이는/는}이 비면 그 자리는 빠진다.
+ */
+export function passCard(template: CredentialContent | null, owner: string, title: string, guest: string, child = ''): PressCardScript {
+  return template ? renderCredential(template, { owner, title, guest, child }) : passScript(owner, title, guest, child);
 }
 
 /**

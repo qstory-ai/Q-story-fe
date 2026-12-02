@@ -136,3 +136,16 @@ export function savedPaper(work: ActivityWork): ReporterPaper | null {
   if (!paper || !Array.isArray(paper.interviews) || typeof paper.guestName !== 'string') return null;
   return paper;
 }
+
+/**
+ * 말로 한 인터뷰 질문을 질문답게 다듬는다(QA 12-02).
+ * 받아쓰기가 말끝마다 붙인 마침표는 빼고, 끝에 물음표나 느낌표가 없으면 물음표를 붙인다.
+ * 아이가 직접 쓴 글은 건드리지 않는다(받아 적은 말에만 쓴다).
+ */
+export function asInterviewQuestion(transcript: string): string {
+  const text = transcript.replace(/\s+/g, ' ').trim()
+    .replace(/[.。]+(?=\s)/g, '')
+    .replace(/[\s.。,~…]+$/, '');
+  if (!text) return '';
+  return /[?!？！]$/.test(text) ? text : `${text}?`;
+}

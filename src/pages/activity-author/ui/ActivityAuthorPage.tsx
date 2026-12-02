@@ -148,10 +148,14 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   });
   const prompt = state.question || question.error || '네 생각과 이어지는 이야깃거리를 찾고 있어…';
   // 큐돌이가 만든 질문(계획 질문 포함)을 큐돌이 목소리로 한 번 읽는다. 마이크를 켜거나 멈추면 함께 멈춘다.
+  // 06-1 책 읽을 때 한 생각 · 06-2 다시 말하기 화면의 큐돌이 말도 읽는다(QA 12-02, 이 화면만 소리가 없었다).
+  const planLine = phase !== 'plan' || plan.status === 'loading' ? ''
+    : !plan.value ? '이야기의 마지막 뒤에서 이어 가 보자!' : retell ? author.retellQuestion : plan.value.recap;
+  const spoken = phase === 'plan' ? planLine : phase === 'talk' && state.stage === 'ask' ? state.question : '';
   useGuideVoice({
-    storyId, speakerId: questionVoice ?? activityGuideVoice(context), text: state.question,
-    lineKey: `${selection}:${state.round}:${state.question}`,
-    active: phase === 'talk' && state.stage === 'ask' && !state.paused && Boolean(state.question),
+    storyId, speakerId: questionVoice ?? activityGuideVoice(context), text: spoken.replaceAll('\n', ' '),
+    lineKey: phase === 'plan' ? `plan:${retell}:${planLine}` : `${selection}:${state.round}:${state.question}`,
+    active: Boolean(spoken) && !state.paused && state.stage !== 'listening' && state.stage !== 'requesting',
   });
   // 질문을 준비하는 동안은 말하기 · 글쓰기 버튼을 누를 수 없다.
   const waitingQuestion = state.stage === 'ask' && !state.question && !question.error;

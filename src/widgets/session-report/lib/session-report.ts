@@ -368,3 +368,15 @@ export function askedQuestionGroups(
     items: groups.get(category) ?? [],
   }));
 }
+
+/** 가입하지 않은 체험 리포트에서 미리 보여 줄 장면 대화 수. 나머지는 가입하면 볼 수 있다고 안내한다. */
+export const GUEST_PREVIEW_EXCHANGES = 1;
+
+/**
+ * 대화 전체 칸에 그릴 장면. 잠금(가입 전 체험)이면 앞 장면 몇 개만 미리 보여 주고 남은 수를 돌려준다.
+ */
+export function previewExchanges<T>(exchanges: readonly T[], locked: boolean): { visible: T[]; hiddenCount: number } {
+  if (!locked) return { visible: [...exchanges], hiddenCount: 0 };
+  const visible = exchanges.slice(0, GUEST_PREVIEW_EXCHANGES);
+  return { visible, hiddenCount: exchanges.length - visible.length };
+}

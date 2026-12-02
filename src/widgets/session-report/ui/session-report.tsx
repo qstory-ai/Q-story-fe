@@ -17,6 +17,7 @@ import {
   groupExchanges,
   hasChildLines,
   inputTags,
+  previewExchanges,
   readRangeLabel,
   sceneDialogue,
   sceneNumberOf,
@@ -193,7 +194,10 @@ export function SessionReport({
   }
 
   const exchanges = groupExchanges(storyPackage, data.turns);
-  const openExchange = exchanges.find((exchange) => exchange.sceneId === openSceneId) ?? null;
+  // 가입 전 체험(lockedAnalysisSlot)은 상세 내용을 미리보기만 하고 나머지는 가입하면 볼 수 있다고 알린다.
+  const locked = Boolean(lockedAnalysisSlot);
+  const { visible: shownExchanges, hiddenCount: hiddenExchanges } = previewExchanges(exchanges, locked);
+  const openExchange = shownExchanges.find((exchange) => exchange.sceneId === openSceneId) ?? null;
   const spoke = hasChildLines(data.turns);
   const talkLine = childTalkLine(data.turns, data.durationSeconds);
   // 보고서 개편 v1 - 분석이 끝났고 새 필드가 있을 때만. 옛 분석·데모 잠금이면 아래 칸들은 그리지 않는다.
@@ -245,7 +249,7 @@ export function SessionReport({
       ) : null}
 
       <Section title="이번에 드러난 관심과 생각">
-        {lockedAnalysisSlot && spoke ? (
+        {lockedAnalysisSlot ? (
           lockedAnalysisSlot
         ) : !spoke ? (
           <Text style={sr.empty}>아이가 남긴 말이 없어 이번에는 관심을 추측하지 않았어요.</Text>
@@ -305,7 +309,7 @@ export function SessionReport({
                   <Text style={sr.strong}>{change.meaning}</Text>
                   {change.viaSuggestion && <Tag label="예시 보고 고름" />}
                 </View>
-                {change.summary ? <Text style={sr.body}>{change.summary}</Text> : null}
+                {change.summary && !locked ? <Text style={sr.body}>{change.summary}</Text> : null}
                 <Text style={sr.muted}>
                   {change.viaSuggestion
                     ? `큐돌이의 도움 예시 "${change.suggestionLabel ?? change.meaning}"를 보고 고른 방법이에요. 아이 스스로 낸 생각과 구분해 표시해요.`
@@ -322,7 +326,7 @@ export function SessionReport({
           <Text style={sr.empty}>이번 회차에는 아이가 남긴 말이 없어요.</Text>
         ) : (
           <View style={[sr.sceneGrid, isWide && sr.sceneGridWide]}>
-            {exchanges.map((exchange) => (
+            {shownExchanges.map((exchange) => (
               <SceneTalkCard
                 key={exchange.sceneId}
                 storyPackage={storyPackage}
@@ -336,6 +340,9 @@ export function SessionReport({
             ))}
           </View>
         )}
+        {hiddenExchanges > 0 ? (
+          <Text style={sr.empty}>{`나머지 ${hiddenExchanges}개 장면의 대화는 가입하면 모두 볼 수 있어요.`}</Text>
+        ) : null}
         {openExchange ? (
           <SceneDialogueSheet storyPackage={storyPackage} exchange={openExchange} onClose={closeSheet} />
         ) : null}

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  AFTER_SPEECH_MS, autoAdvanceMs, chatMessages, guideLine, guideSpeakerFor, initialPreReadingState, MAX_PRE_READING_TURNS,
+  AFTER_SPEECH_MS, autoAdvanceMs, chatMessages, guideLine, guideLineKey, guideSpeakerFor, initialPreReadingState, MAX_PRE_READING_TURNS,
   preReadingHistory, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow,
 } from './flow';
 import { fitsStoryActivityPayload } from '@/entities/story-activity';
@@ -149,15 +149,19 @@ test('마무리 줄은 큐돌이가 읽는 동안 기다리고, 다 읽으면 �
   assert.equal(autoAdvanceMs('ask', { speaking: true }), autoAdvanceMs('ask'));
 });
 
-test('큐돌이는 시작 안내, 표지 질문, 마무리 두 줄을 읽고 대화 중에는 읽지 않는다', () => {
-  const copy = { introGuide: '표지를 보고 어떤 이야기가 펼쳐질지 상상해 볼까요?', closing1: '동화 속에서는\n어떤 이야기가 펼쳐질까?', closing2: '한 번 만나러 가보자!' };
+test('큐돌이는 시작 안내, 표지 질문, 마무리 두 줄, 완료 안내를 읽고 대화 중에는 읽지 않는다', () => {
+  const copy = { introGuide: '표지를 보고 어떤 이야기가 펼쳐질지 상상해 볼까요?', closing1: '동화 속에서는\n어떤 이야기가 펼쳐질까?', closing2: '한 번 만나러 가보자!', doneGuide: '표지를 보고 어떤 이야기가 펼쳐질지 상상해 볼까요?' };
   const question = '로봇 뒤로 달이 떠 있는데, 둘은 밤에 어디로 가고 있는 걸까?';
   assert.equal(guideLine('intro', copy, question), copy.introGuide);
   assert.equal(guideLine('ask', copy, question), question);
   assert.equal(guideLine('prompt', copy, question), question);
   assert.equal(guideLine('closing1', copy, question), '동화 속에서는 어떤 이야기가 펼쳐질까?');
   assert.equal(guideLine('closing2', copy, question), copy.closing2);
-  for (const stage of ['listening', 'thinking', 'reply', 'done']) assert.equal(guideLine(stage, copy, question), '');
+  assert.equal(guideLine('done', copy, question), copy.doneGuide);
+  for (const stage of ['listening', 'thinking', 'reply']) assert.equal(guideLine(stage, copy, question), '');
+  // 시작과 완료 안내는 글이 같아도 따로 읽고, 표지 질문은 ask와 prompt에서 한 번만 읽는다.
+  assert.notEqual(guideLineKey('intro', copy.introGuide), guideLineKey('done', copy.doneGuide));
+  assert.equal(guideLineKey('ask', question), guideLineKey('prompt', question));
 });
 
 test('서버 목소리가 오기 전에는 이야기의 큐돌이 캐스트로 읽는다', () => {

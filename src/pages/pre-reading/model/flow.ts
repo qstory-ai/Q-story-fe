@@ -145,10 +145,19 @@ export function guideSpeakerFor(storyId: string | undefined): string | null {
 }
 
 /** 장면마다 큐돌이가 읽을 한 줄. 줄바꿈은 띄어쓰기로 바꾼다. 읽을 줄이 없는 장면은 빈 글이다. */
-export function guideLine(stage: PreReadingStage, copy: { introGuide: string; closing1: string; closing2: string }, question: string): string {
+export function guideLine(stage: PreReadingStage, copy: { introGuide: string; closing1: string; closing2: string; doneGuide: string }, question: string): string {
   const line = stage === 'intro' ? copy.introGuide
     : stage === 'ask' || stage === 'prompt' ? question
       : stage === 'closing1' ? copy.closing1
-        : stage === 'closing2' ? copy.closing2 : '';
+        : stage === 'closing2' ? copy.closing2
+          : stage === 'done' ? copy.doneGuide : '';
   return line.replace(/\s*\n\s*/g, ' ').trim();
+}
+
+/**
+ * 한 번만 읽을 단위. 표지 질문은 ask와 prompt에 걸쳐 한 번만 읽는다.
+ * 나머지는 장면마다 따로라서 시작 화면과 완료 화면의 안내 글이 같아도 완료 화면에서 다시 읽는다.
+ */
+export function guideLineKey(stage: PreReadingStage, line: string): string {
+  return `${stage === 'ask' || stage === 'prompt' ? 'question' : stage}:${line}`;
 }

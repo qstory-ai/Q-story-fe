@@ -13,7 +13,7 @@ import { primeResponseAudio } from '@/shared/lib';
 import { useActivityQuestion } from '@/features/activity-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 
-import { autoAdvanceMs, chatMessages, guideLine, guideSpeakerFor, initialPreReadingState, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
+import { autoAdvanceMs, chatMessages, guideLine, guideLineKey, guideSpeakerFor, initialPreReadingState, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
 import { useGuideVoice } from '../model/use-question-voice';
 import { usePreReadingConversation } from '../model/use-pre-reading-conversation';
 import { preReadingCopy, preReadingScript as script } from '../model/script';
@@ -98,12 +98,12 @@ function PreReadingActivity() {
   const content = useActivityContent(storyId);
   const copy = useMemo(() => preReadingCopy(content, { title: story?.title }), [content, story?.title]);
 
-  // 큐돌이가 화면의 안내 한 줄을 소리 내 읽는다. 시작 안내, 표지 질문, 마무리 두 줄이다.
+  // 큐돌이가 화면의 안내 한 줄을 소리 내 읽는다. 시작 안내, 표지 질문, 마무리 두 줄, 완료 안내다.
   // 장면이 바뀌거나 마이크를 켜거나 멈추면 읽기도 멈춘다. 마무리 장면은 읽는 동안 넘어가지 않고 다 읽으면 짧게 쉬고 넘어간다.
   // 목소리는 질문과 함께 온 서버 값이 먼저고, 아직 없으면(시작 안내, 옛 서버) 이야기의 큐돌이 캐스트를 쓴다.
   const guide = guideLine(stage, copy, question);
   const { speaking: guideSpeaking, finished: guideFinished } = useGuideVoice({
-    storyId, speakerId: voice ?? guideSpeakerFor(storyId), text: guide, active: !paused && !!guide,
+    storyId, speakerId: voice ?? guideSpeakerFor(storyId), text: guide, lineKey: guideLineKey(stage, guide), active: !paused && !!guide,
   });
 
   useEffect(() => {

@@ -211,16 +211,18 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     setFromPlan(true);
     setScene(1);
     dispatch({ type: 'topic', topic: author.topic(value.sceneId === 'ENDING' ? author.endingLabel : value.sceneTitle, '이어지는 이야기') });
-    dispatch({ type: 'question', text: again ? author.retellQuestion : value.question });
+    dispatch({ type: 'question', text: again ? author.retellQuestion : value.fromReading ? value.question : author.sceneOneQuestion || value.question });
     setPhase('talk');
   };
   // 시작 계획을 못 받았으면 이야기의 마지막 뒤에서 질문을 새로 받아 시작한다.
   const startEnding = () => {
     stop();
     setSelection('ENDING');
-    setFromPlan(false);
+    // 책이 장면 1 첫 질문을 정해 두었으면 AI 질문 대신 그 질문으로 시작한다.
+    setFromPlan(Boolean(author.sceneOneQuestion));
     setScene(1);
     dispatch({ type: 'topic', topic: author.topic(author.endingLabel, '이어지는 이야기') });
+    if (author.sceneOneQuestion) dispatch({ type: 'question', text: author.sceneOneQuestion });
     setPhase('talk');
   };
   const startSceneTwo = (value: string) => {

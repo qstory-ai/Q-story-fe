@@ -101,3 +101,13 @@ test('시도 장면 시작 답은 막힌 줄에서 보여 줄 배경 그림을 �
   assert.equal((await tryFail({ scene, maxTurns: 3 })).dialogue.attempt?.backdropAssetId, null);
   assert.equal((await tryFail({ scene, maxTurns: 3, backdropAssetId: 7 })).dialogue.attempt?.backdropAssetId, null);
 });
+
+test('음성을 미룬 답은 서버가 알려 준 목소리를 넘기고, 음성을 같이 받았으면 넘기지 않는다', async () => {
+  const deferred = await readCompanionReply(new Response(JSON.stringify({ ...result, speakerId: ' HG-SPK-GRETEL ' })));
+  assert.equal(deferred.audioDeferred, true);
+  assert.equal(deferred.deferredSpeakerId, 'HG-SPK-GRETEL');
+  // 예전 서버(목소리 없음)나 음성을 같이 보낸 답에는 없다.
+  assert.equal((await readCompanionReply(new Response(JSON.stringify(result)))).deferredSpeakerId, undefined);
+  const withAudio = { ...result, speakerId: 'HG-SPK-GRETEL', audio: { mimeType: 'audio/wav', dataBase64: 'AAAA' } };
+  assert.equal((await readCompanionReply(new Response(JSON.stringify(withAudio)))).deferredSpeakerId, undefined);
+});

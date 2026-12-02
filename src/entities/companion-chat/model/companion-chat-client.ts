@@ -65,6 +65,8 @@ export type CompanionChatReply = {
   audio: BufferedResponseAudio | null;
   /** deferAudio로 보냈더니 서버가 음성 없이 글만 먼저 돌려줬다 - 음성은 따로 받는다(fetchLineNarration). */
   audioDeferred: boolean;
+  /** 음성을 미뤘을 때 서버가 읽었을 목소리(캐스트 speakerId). 이 목소리로 음성을 따로 받는다. 예전 서버면 없다. */
+  deferredSpeakerId?: string;
   dialogue: CompanionDialogueSignal;
   /**
    * 서버가 LLM 실패 대신 돌려준 준비된 한 줄이면 그 실패 코드(예: SPEECH_PIPELINE_FAILED). 보통 답처럼 보여 주되
@@ -250,6 +252,7 @@ type CompanionChatBody = FailureEnvelope & {
   safety: { mode: CompanionChatSafetyMode };
   audio?: { mimeType: string; dataBase64: string };
   audioDeferred?: boolean;
+  speakerId?: string;
   dialogue?: Partial<CompanionDialogueSignal>;
   /** LLM 실패를 준비된 한 줄로 대신했을 때 - 어떤 실패였는지. */
   fallback?: { code?: string; stage?: string };
@@ -360,6 +363,8 @@ export async function readCompanionReply(
     audio: body.audio ? { mimeType: body.audio.mimeType, dataBase64: body.audio.dataBase64 } : null,
     // 예전 서버는 deferAudio를 모르고 음성을 같이 보낸다 - 그때는 false라 그 음성을 그대로 쓴다.
     audioDeferred: body.audioDeferred === true && !body.audio,
+    ...(body.audioDeferred === true && !body.audio && typeof body.speakerId === 'string' && body.speakerId.trim()
+      ? { deferredSpeakerId: body.speakerId.trim() } : {}),
     dialogue: {
       replyKind: body.dialogue?.replyKind ?? (body.safety.mode === 'GENTLE_REDIRECT' ? 'REDIRECT' : 'ANSWER'),
       childWantsToEnd: body.dialogue?.childWantsToEnd ?? false,

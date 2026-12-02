@@ -84,7 +84,8 @@ import {
   linePicturePauseMs,
   waitUnlessAborted,
 } from '../lib/scene-end-pause';
-import { inviteNeedsLiveNarration } from '../lib/question-invite-audio';
+import { inviteSpeech } from '../lib/question-invite-audio';
+import { nameInvitePrompt } from '../lib/invite-name';
 import {
   INVITE_AUTO_CONTINUE_MS,
   isAwaitingInviteFor,
@@ -622,8 +623,9 @@ export function useOneStoryRuntime(
     let cancelled = false;
     let recoveryTimer: ReturnType<typeof setTimeout> | null = null;
     const playCurrentClip = async () => {
-      // 질문 초대는 미리 녹음한 음성이 있으면 그걸 튼다(question-invite-audio.ts) - 없을 때만 실시간으로 만든다.
-      if (questionInviteAnchor && inviteNeedsLiveNarration(storyPackage, questionInviteAnchor)) {
+      // 질문 초대는 미리 녹음한 음성이 있으면 그걸 튼다(question-invite-audio.ts). 녹음이 없거나 아이 이름이 들어가
+      // 녹음과 말이 달라졌으면 실시간으로 만든다. 늦거나 실패하면 녹음한 음성(없으면 기기 TTS)으로 넘어간다.
+      if (questionInviteAnchor && inviteSpeech(storyPackage, questionInviteAnchor, childName).live) {
         const remoteAudio = await audioReadyWithin(
           getQuestionNarration({
             storyId: storyManifest.storyId,
@@ -735,6 +737,7 @@ export function useOneStoryRuntime(
     commitEvent,
     currentClip,
     isBeforeQuestionInvite,
+    childName,
     questionInviteAnchor,
     narrationAttempt,
     runtimeState,
@@ -908,11 +911,12 @@ export function useOneStoryRuntime(
     completionSaveRef.current = null;
     setCompletionSaveStatus('idle');
     storyManifest.questionAnchors.forEach((anchor) => {
-      if (!inviteNeedsLiveNarration(storyPackage, anchor)) return;
+      const speech = inviteSpeech(storyPackage, anchor, normalizedName);
+      if (!speech.live) return;
       void preloadQuestionNarration({
         storyId: storyManifest.storyId,
         anchor,
-        text: personalizeStoryText(anchor.prompt, normalizedName),
+        text: speech.text,
       });
     });
     if (commitEvent({ type: 'START' })) {
@@ -1653,6 +1657,11 @@ export function useOneStoryRuntime(
     setRuntimeState(resumeCandidate.state);
     setChildName(resumeCandidate.childName);
     setChildNameInput(resumeCandidate.childName);
+    // 이어 읽을 때도 이름 넣은 질문 초대 음성을 미리 만들어 둔다(startStory와 같다).
+    storyManifest.questionAnchors.forEach((anchor) => {
+      const speech = inviteSpeech(storyPackage, anchor, resumeCandidate.childName);
+      if (speech.live) void preloadQuestionNarration({ storyId: storyManifest.storyId, anchor, text: speech.text });
+    });
     setQuestionOutcomes(resumeCandidate.questionOutcomes);
     storyStartedAtRef.current =
       Date.now() - resumeCandidate.elapsedSeconds * 1000;
@@ -1684,7 +1693,7 @@ export function useOneStoryRuntime(
       play_setting: playSetting,
       play_session_id: resumeCandidate.sessionId ?? sessionIdRef.current,
     });
-  }, [getTurnRecorder, playSetting, prepareMicrophoneForAutoListen, resumeCandidate, stopNarration, trackStoryEvent]);
+  }, [getTurnRecorder, playSetting, prepareMicrophoneForAutoListen, resumeCandidate, stopNarration, storyManifest, storyPackage, trackStoryEvent]);
   const resumeStory = useCallback(() => restoreResumeCandidate(false), [restoreResumeCandidate]);
   const openReportOnEntry = wantsReportOnEntry(location.search);
 
@@ -1872,7 +1881,7 @@ export function useOneStoryRuntime(
   }, []);
 
   const activeQuestionPrompt = activeQuestionAnchor
-    ? personalizeStoryText(activeQuestionAnchor.prompt, childName)
+    ? nameInvitePrompt(personalizeStoryText(activeQuestionAnchor.prompt, childName), childName)
     : '';
   const activeQuestionOrdinal = activeQuestionAnchor
     ? storyManifest.questionAnchors.findIndex(

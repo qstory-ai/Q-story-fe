@@ -132,29 +132,35 @@ export function TitleScene({
   const viewport = useWindowDimensions();
   const [scene, setScene] = useState({ width: viewport.width, height: viewport.height });
   const [poseArea, setPoseArea] = useState({ width: 0, height: 0 });
+  const portrait = scene.height > scene.width;
+  const narrow = scene.width < 360;
   // Text and the action keep their space. The illustration fits what is left, including its jump.
   const poseSize = Math.max(0, Math.min(k(POSE[pose].size), poseArea.width / 1.08, poseArea.height / (pose === 'cheer' ? 1.22 : 1)));
+  const guidePill = (
+    <View style={[styles.guidePill, { paddingHorizontal: k(32), paddingVertical: k(12), borderRadius: k(40), flexShrink: 0 }]}>
+      <Text style={[styles.guide, { fontSize: Math.max(16, k(28)), lineHeight: Math.max(24, k(36)) }]}>{guide}</Text>
+    </View>
+  );
   return (
     <View onLayout={event => setScene(event.nativeEvent.layout)} style={[styles.titleScene, {
-      paddingTop: Math.min(k(100), scene.height * 0.09),
+      paddingTop: narrow ? Math.max(96, k(180)) : Math.min(k(100), scene.height * 0.09),
       paddingBottom: Math.min(k(90), scene.height * 0.08),
       paddingHorizontal: 16,
     }]}>
       <Text accessibilityRole="header" style={[styles.title, { fontSize: Math.max(20, k(56)), lineHeight: Math.max(28, k(67.2)), paddingHorizontal: Math.min(k(180), scene.width * 0.12) }]}>
         {title}
       </Text>
-      <View style={[styles.poseSlot, { paddingTop: Math.min(k(poseTop), scene.height * 0.04), paddingBottom: Math.min(k(16), scene.height * 0.02) }]}>
+      <View style={[styles.poseSlot, { paddingTop: Math.min(k(poseTop), scene.height * 0.04), paddingBottom: Math.min(k(16), scene.height * 0.02) }, portrait && { maxHeight: scene.height * (narrow ? 0.5 : 0.56) }]}>
         <View style={styles.poseFit} onLayout={event => setPoseArea(event.nativeEvent.layout)}>
           <View style={{ marginTop: pose === 'cheer' ? poseSize * 0.18 : 0 }}>
             <BuddyPose pose={pose} fittedSize={poseSize} />
           </View>
         </View>
+        {/* 세로 화면에서는 안내도 큐돌이와 함께 놓아 책상 위쪽에 남긴다. */}
+        {portrait ? guidePill : null}
       </View>
-      <View style={[styles.cta, { gap: Math.min(k(40), scene.height * 0.04) }]}>
-        {/* 책상 그림의 윗선은 화면 비율에 따라 오르내린다. 어느 화면에서도 선과 겹쳐 보이지 않게 글 뒤에 바탕을 깐다. */}
-        <View style={[styles.guidePill, { paddingHorizontal: k(32), paddingVertical: k(12), borderRadius: k(40) }]}>
-          <Text style={[styles.guide, { fontSize: Math.max(16, k(28)), lineHeight: Math.max(24, k(36)) }]}>{guide}</Text>
-        </View>
+      <View style={[styles.cta, { gap: Math.min(k(40), scene.height * 0.04) }, portrait && { marginTop: 'auto' }]}>
+        {portrait ? null : guidePill}
         <KidCtaButton label={ctaLabel} onPress={onCta} />
       </View>
     </View>

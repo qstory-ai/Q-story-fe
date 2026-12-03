@@ -1,0 +1,90 @@
+// @ts-nocheck -- Node test runner types are excluded from the application bundle.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { loadTrials, openTrial, TrialStore, resumableTrialValue } from './trial-store';
+
+function fixture(send = async () => ({ saved: true })) {
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const local = { id: 'reading', storyId: 'SLEEP', betaSessionId: 'beta', token: 'a'.repeat(64), pending: [], parts: {
+    ROBOT: { id: 'robot', activity: 'ROBOT', revision: 0, snapshot: {} },
+  } };
+  return { store: new TrialStore(local, storage, send), storage, local };
+}
+test('checkpoint failure survives reload and retries the exact session and result', async () => {
+  const { store, storage } = fixture(async () => { throw Error('offline'); });
+  store.patch('ROBOT', { state: { step: 'done', answer: 'my robot' }, result: { title: 'robot' }, completed: true });
+  await assert.rejects(store.flush());
+  assert.equal(store.getStatus(), 'error');
+  const [local] = loadTrials(storage);
+  assert.deepEqual(local.pending, ['ROBOT']);
+  const sent=[];
+  const resumed = new TrialStore(local, storage, async (path, body) => { sent.push({ path, body }); return {}; });
+  assert.equal(resumed.read('ROBOT', 'state', null).answer, 'my robot');
+  assert.equal(resumed.sessionId('ROBOT'), 'robot');
+  await resumed.flush();
+  assert.equal(sent[0].path, 'reading/checkpoint');
+  assert.equal(sent[0].body.snapshot.completed, true);
+  assert.equal(loadTrials(storage)[0].pending.length, 0);
+});
+test('a newer edit during an upload is also sent and is never acknowledged early', async () => {
+  let release;
+  const first = new Promise(resolve => { release = resolve; });
+  const sent=[];
+  const { store, local }=fixture(async (path, body) => { sent.push(body); if (sent.length === 1) await first; return {}; });
+  store.patch('ROBOT', { answer: 'first' });
+  const saving=store.flush();
+  store.patch('ROBOT', { answer: 'second' });
+  release(); await saving;
+  assert.deepEqual(sent.map(row => row.snapshot.answer), ['first','second']);
+  assert.ok(sent[1].revision > sent[0].revision);
+  assert.deepEqual(local.pending, []);
+});
+test('open preserves unsent local progress and restores server reading revision', async () => {
+  const { store, local }=fixture(async path => path.endsWith('/checkpoint') ? {} : {
+    id: 'reading', reading: { state: { status: 'reading' } }, readingRevision: 500,
+    activities: [{ id:'robot', activity:'ROBOT', revision:1, snapshot:{ answer:'old' } }], turns:[], results:[],
+  });
+  store.patch('ROBOT', { answer:'new' });
+  await store.open(); await store.flush();
+  assert.equal(store.read('ROBOT','answer',''), 'new');
+  assert.equal(local.parts.READING.revision,500);
+  store.patch('READING', { turns: [{ seq: 1, text:'hello' }] }); await store.flush();
+  assert.equal(store.read('READING','state',null).status,'reading');
+});
+test('reload releases microphone state and excludes inline photos while retaining answers', () => {
+  assert.deepEqual(resumableTrialValue({ paused:true, stage:'listening', draft:'answer', photo:'data:image/jpeg;base64,test', imageUrl:'https://example.test/image.png' }),
+    { paused:false, stage:'heard', draft:'answer', photo:null, imageUrl:'https://example.test/image.png' });
+  assert.equal(resumableTrialValue({ stage:'thinking', draft:'' }).stage,'ask');
+});
+
+test('a route remount shares pending uploads instead of overwriting the next activity', async () => {
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const originalFetch = globalThis.fetch;
+  const { storage } = fixture();
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+  let release;
+  const held = new Promise(resolve => { release=resolve; });
+  let uploads=0;
+  globalThis.fetch = async url => {
+    if(String(url).endsWith('/checkpoint')) { if (++uploads===1) await held; return Response.json({saved:true}); }
+    const id=String(url).split('/').at(-1);
+    return Response.json({id,reading:{},readingRevision:0,turns:[],results:[],activities:[{id:'robot',activity:'ROBOT',revision:0,snapshot:{}}]});
+  };
+  try {
+    const first = await openTrial('route-race', 'beta');
+    first.patch('ROBOT',{answer:'first'});
+    const saving=first.flush();
+    const next=await openTrial('route-race','beta');
+    assert.equal(first,next);
+    next.patch('ROBOT',{answer:'second'});
+    release(); await saving;
+    assert.equal(loadTrials(storage)[0].parts.ROBOT.snapshot.answer,'second');
+    assert.deepEqual(loadTrials(storage)[0].pending,[]);
+  } finally {
+    release(); globalThis.fetch=originalFetch;
+    if(originalStorage) Object.defineProperty(globalThis,'localStorage',originalStorage);
+    else delete globalThis.localStorage;
+  }
+});
+

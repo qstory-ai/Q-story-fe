@@ -1,3 +1,4 @@
+import { trialActivitiesForCompletion } from '@/entities/trial-session';
 import { useEffect, useState } from 'react';
 
 import {
@@ -52,6 +53,10 @@ export function useReadingActivities(token: string, role: string | null, detail:
 /** 인쇄도 같은 조회를 쓴다. 필수 활동 조회 실패는 전파해 누락된 인쇄물을 만들지 않는다. */
 export async function loadReadingActivities(token: string, role: string | null, detail: StoryCompletionDetail, signal: AbortSignal): Promise<ReadingActivity[]> {
   if (role !== 'TUTOR' && role !== 'PARENT') return [];
+  if (role === 'PARENT') {
+    const trialResults = await trialActivitiesForCompletion(detail.id, token);
+    if (trialResults.length) return trialResults.flatMap(source => toReadingActivity(source) ?? []);
+  }
   const sources = await loadSources(token, role, detail, signal);
   const scope = { readingSessionRef: detail.readingSessionRef, sessionId: detail.sessionId, completedAt: detail.completedAt, durationSeconds: detail.durationSeconds, lessonId: detail.lessonId, tutorStudentId: detail.tutorStudentId };
   const selected = selectReadingActivities(sources, scope);

@@ -133,6 +133,8 @@ const DYNAMIC_ROUTES = [
   // 활동 세션(백엔드 db/schema/109). 마치기는 꼬마 기자단 기사 PDF를 보호자 메일로 보낸다. 목록 · 상세는 활동별 대화 열람용.
   { method: 'POST', pattern: new RegExp(`^v1/activity-sessions/${UUID_SEGMENT}/finish$`) },
   { method: 'GET', pattern: /^v1\/activity-sessions$/ },
+  { method: 'POST', pattern: new RegExp(`^v1/trial-sessions/${UUID_SEGMENT}(?:/checkpoint|/claim)?$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/trial-sessions/for-completion/${UUID_SEGMENT}$`) },
   { method: 'GET', pattern: new RegExp(`^v1/activity-sessions/${UUID_SEGMENT}$`) },
   { method: 'GET', pattern: /^v1\/tutor\/story-activities$/ },
   { method: 'POST', pattern: /^v1\/tutor\/story-activities$/ },
@@ -259,7 +261,7 @@ export function isAllowedRoute(method, upstreamPath) {
 
 // 리소스 컨텍스트(storyId/sceneId/anchorId/questionRound)는 모든 라우트가 JSON body로 받으므로
 // 전달할 커스텀 헤더가 없다.
-const FORWARDED_HEADERS = ['content-type', 'authorization'];
+const FORWARDED_HEADERS = ['content-type', 'authorization', 'x-qstory-trial-token'];
 const MAX_RAW_AUDIO_BYTES = Math.floor(2.5 * 1024 * 1024);
 // Base64 JSON audio upload inflates the raw bytes by ~4/3.
 const MAX_TRANSCRIPTION_BODY_BYTES = Math.ceil(MAX_RAW_AUDIO_BYTES / 3) * 4 + 4_096;
@@ -287,6 +289,7 @@ const AUTH_PATH_PREFIXES = ['v1/auth/', 'v1/organizations', 'v1/organization-joi
 function maxBodyBytesFor(upstreamPath) {
   if (upstreamPath === 'v1/voice-research') return MAX_VOICE_RESEARCH_BODY_BYTES;
   if (upstreamPath === 'v1/beta-events') return MAX_BETA_EVENT_BODY_BYTES;
+  if (/^v1\/trial-sessions\/[^/]+\/checkpoint$/.test(upstreamPath)) return 132 * 1024;
   if (upstreamPath === 'v1/interactions') return MAX_INTERACTIONS_BODY_BYTES;
   if (upstreamPath === 'v1/session-recordings/chunks') return MAX_RECORDING_CHUNK_BODY_BYTES;
   if (upstreamPath.startsWith('v1/me/voice-research-consent')) return MAX_AUTH_BODY_BYTES;

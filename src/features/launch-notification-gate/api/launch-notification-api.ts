@@ -4,6 +4,8 @@ import { requestJson, type PublicRequestOptions } from '@/shared/api';
 export type ChildGender = 'BOY' | 'GIRL' | 'UNSPECIFIED';
 
 export type LaunchNotificationSubmission = {
+  trialId?: string;
+  trialToken?: string;
   parentName: string;
   /** 연락 의사와 무관하게 선택 입력이다. */
   email?: string;

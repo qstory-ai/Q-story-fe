@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
+import { useTrialSession } from '@/entities/trial-session';
 import { useChildren } from '@/entities/child';
 import { createStoryActivity, createTutorStoryActivity, fitsStoryActivityPayload, type StoryActivityPayload, type StoryActivityType } from '@/entities/story-activity';
 
@@ -20,6 +21,7 @@ export function useSaveStoryActivity(
   requestedChildId?: string | null,
 ) {
   const { state } = useAuth();
+  const trial = useTrialSession();
   const { search } = useLocation();
   const params = new URLSearchParams(search);
   const lessonId = params.get('lessonId') ?? undefined;
@@ -42,7 +44,7 @@ export function useSaveStoryActivity(
 
   const send = useCallback(
     (payload: StoryActivityPayload) => {
-      if (!token || (!childId && !isTutor) || !storyId || attempts.current.get(scope)?.pending) return;
+      if ((!trial && (!token || (!childId && !isTutor))) || !storyId || attempts.current.get(scope)?.pending) return;
       const update = (status: 'saving' | 'saved' | 'error') => setResults((previous) => ({
         ...previous, [scope]: { status, showError: status === 'error' || (status === 'saving' && Boolean(previous[scope]?.showError)) },
       }));
@@ -55,13 +57,14 @@ export function useSaveStoryActivity(
       }
       update('saving');
       attempt.pending = true;
-      void (isTutor ? createTutorStoryActivity(token, { storyId, activityType, payload, lessonId, tutorStudentId })
-        : createStoryActivity(token, childId!, { storyId, activityType, payload })).then(
+      if (trial) trial.patch(activityType, { result: payload, completed: true });
+      void (trial ? trial.flush() : isTutor ? createTutorStoryActivity(token!, { storyId, activityType, payload, lessonId, tutorStudentId })
+        : createStoryActivity(token!, childId!, { storyId, activityType, payload })).then(
         () => { attempt.pending = false; update('saved'); },
         () => { attempt.pending = false; update('error'); },
       );
     },
-    [token, childId, isTutor, lessonId, tutorStudentId, readingSessionId, storyId, activityType, scope, setResults],
+    [trial, token, childId, isTutor, lessonId, tutorStudentId, readingSessionId, storyId, activityType, scope, setResults],
   );
   const save = useCallback((payload: StoryActivityPayload) => {
     if (!attempts.current.has(scope)) send(payload);

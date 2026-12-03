@@ -1,3 +1,4 @@
+import { useTrialSession, useTrialCheckpoint } from '@/entities/trial-session';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { activityGuideVoice, activityRequest, finishActivitySession, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityMailStatus, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
@@ -41,22 +42,25 @@ export function narrationChunks(text: string): string[] {
 export function useActivityWork(storyId: string | undefined, activity: WorkActivity, initialWork: ActivityWork | null = null) {
   const { search } = useLocation();
   const readingSessionId = new URLSearchParams(search).get('readingSessionId');
+  const trial = useTrialSession();
+  const restoredWork = trial?.read<ActivityWork | null>(activity, 'work', initialWork) ?? initialWork;
   const [context, setContext] = useState<ActivityContext | null>(null);
   const [contextError, setContextError] = useState('');
   const [reload, setReload] = useState(0);
-  const [work, setWork] = useState<ActivityWork | null>(initialWork);
-  const [status, setStatus] = useState<'idle' | 'generating' | 'ready' | 'error'>(initialWork ? 'ready' : 'idle');
+  const [work, setWork] = useState<ActivityWork | null>(restoredWork);
+  const [status, setStatus] = useState<'idle' | 'generating' | 'ready' | 'error'>(restoredWork ? 'ready' : 'idle');
   const [error, setError] = useState('');
   const [imageStatus, setImageStatus] = useState('');
   // 그림 작업의 실제 단계와 진행률(BE 119). 예전 서버는 stage를 주지 않아 null로 남는다.
   const [imageProgress, setImageProgress] = useState<ImageProgress | null>(null);
   const [imageWaiting, setImageWaiting] = useState(false);
   const [reading, setReading] = useState(false);
-  const [sessionId] = useState(() => crypto.randomUUID());
+  const [sessionId] = useState(() => trial?.sessionId(activity) ?? crypto.randomUUID());
   const request = useRef<AbortController | null>(null);
   const audio = useRef<AbortController | null>(null);
   const poll = useRef<AbortController | null>(null);
   const finished = useRef(false);
+  useTrialCheckpoint(activity, { work });
   const [mail, setMail] = useState<ActivityMailStatus | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -107,6 +111,12 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
       if (poll.current === controller || poll.current === null) setImageWaiting(false);
     }
   }, []);
+  useEffect(() => {
+    if (!restoredWork?.imageJobId || restoredWork.imageUrl) return;
+    const jobId = restoredWork.imageJobId;
+    const timer = setTimeout(() => { void loadImage(jobId); }, 0);
+    return () => clearTimeout(timer);
+  }, [restoredWork?.imageJobId, restoredWork?.imageUrl, loadImage]);
   const generate = useCallback(async (notes: string[], extra?: ActivityWorkExtra) => {
     if (!storyId || request.current) return;
     cancel(); const controller = new AbortController(); request.current = controller;

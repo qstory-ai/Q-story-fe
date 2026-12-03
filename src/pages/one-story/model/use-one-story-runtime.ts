@@ -50,7 +50,7 @@ import {
   saveNarrationSpeed,
 } from '@/features/narrate-story';
 import { primeRecorderAudio, useAudioRecorderAdapter } from '@/features/record-question';
-import { storyChaptersPath, type ChapterNavigation } from '@/features/story-library';
+import { chapterReturnNavigation, storyChaptersPath, type ChapterNavigation } from '@/features/story-library';
 
 import {
   FIXED_AUDIO_FAILURE_RECOVERY_MS,
@@ -1696,6 +1696,12 @@ export function useOneStoryRuntime(
   }, [getTurnRecorder, playSetting, prepareMicrophoneForAutoListen, resumeCandidate, stopNarration, storyManifest, storyPackage, trackStoryEvent]);
   const resumeStory = useCallback(() => restoreResumeCandidate(false), [restoreResumeCandidate]);
   const openReportOnEntry = wantsReportOnEntry(location.search);
+  const plannedEntry = entryAction({
+    entry,
+    startSceneId,
+    candidate: !resumeCandidate ? 'none' : resumeCandidate.state.status === 'complete' ? 'complete' : 'in-progress',
+    openReport: openReportOnEntry,
+  });
 
   // 홈에서 곧장 들어온 재생은 시작 화면·이어 듣기 질문을 건너뛴다(Q-36). 마운트 때 한 번만.
   const entryHandledRef = useRef(false);
@@ -1705,12 +1711,7 @@ export function useOneStoryRuntime(
     const timer = setTimeout(() => {
       entryHandledRef.current = true;
       // 장을 골라 들어왔으면 이어 들을지 묻지 않는다. 읽던 회차를 이어 받은 뒤 아래 effect가 고른 장으로 옮긴다.
-      const action = entryAction({
-        entry,
-        startSceneId,
-        candidate: !resumeCandidate ? 'none' : resumeCandidate.state.status === 'complete' ? 'complete' : 'in-progress',
-        openReport: openReportOnEntry,
-      });
+      const action = plannedEntry;
       if (action === 'resume' || action === 'resume-report') {
         void restoreResumeCandidate(action === 'resume-report');
       } else if (action === 'start') {
@@ -1718,7 +1719,7 @@ export function useOneStoryRuntime(
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [entry, openReportOnEntry, resumeCandidate, restoreResumeCandidate, startSceneId, startStory]);
+  }, [entry, plannedEntry, restoreResumeCandidate, startStory]);
 
   // 고른 장으로 옮기기 - 이야기가 idle을 벗어난 첫 순간에 한 번만.
   const pendingStartSceneRef = useRef<string | null>(startSceneId ?? null);
@@ -1793,6 +1794,10 @@ export function useOneStoryRuntime(
       ])),
     };
     await stopNarration();
+    // 브라우저 뒤로 가기는 상세의 continueFromChapters를 거치지 않는다.
+    // 돌아갈 history 항목에 같은 회차의 resume=1을 남기고 예전 scene 지정은 지운다.
+    const back = chapterReturnNavigation(chapterNavigation);
+    navigate(back.to, { replace: true, state: back.state });
     navigate(storyChaptersPath(storyPackage.storyId, location.search), { state: { chapterNavigation } });
   }, [location, navigate, persistCurrentProgress, questionOutcomes, sessionId, stopNarration, storyManifest, storyPackage.storyId]);
 
@@ -1979,6 +1984,8 @@ export function useOneStoryRuntime(
     // 챕터 사이드바가 "되감으면 사라질 질문 기록이 있는지"를 세는 데 쓴다(확인 모달 게이팅).
     questionOutcomes,
     resumeCandidate,
+    // 자동으로 이어갈 때는 첫 렌더에서도 확인 모달을 띄우지 않는다(닫힘 애니메이션 잔상 방지).
+    resumePromptVisible: runtimeState.status === 'idle' && Boolean(resumeCandidate) && plannedEntry === 'none',
     homeMenuVisible,
     chaptersOpen,
     setChaptersOpen,

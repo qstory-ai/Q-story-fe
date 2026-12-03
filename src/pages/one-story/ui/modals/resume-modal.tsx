@@ -4,18 +4,16 @@ import type { OneStoryRuntime } from '../../model';
 
 export function ResumeModal({ runtime }: { runtime: OneStoryRuntime }) {
   const {
-    runtimeState,
+    resumePromptVisible,
     resumeCandidate,
     resumeStory,
     dismissResumeAndRestart,
     getSceneIndex,
   } = runtime;
 
-  const visible = runtimeState.status === 'idle' && Boolean(resumeCandidate);
-
   return (
     <Modal
-      visible={visible}
+      visible={resumePromptVisible}
       eyebrow="저장된 이야기"
       title={
         resumeCandidate

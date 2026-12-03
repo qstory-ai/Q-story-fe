@@ -53,7 +53,8 @@ export class TurnRecorder {
     this.nextSeqValue = 1;
     this.context = context;
     this.enabled = enabled;
-    this.historyValue = [...this.options.initialTurns];
+    // 체험 기록이 없으면 호출부가 initialTurns: undefined를 넘긴다. 펼치기가 기본값 []을 덮어쓰므로 여기서 다시 막는다.
+    this.historyValue = [...(this.options.initialTurns ?? [])];
     this.nextSeqValue = Math.max(0, ...this.historyValue.map(turn => turn.seq)) + 1;
   }
 

@@ -17,10 +17,9 @@ export type CompletionSurveySubmission = {
   /** 선택 입력. */
   oneLineReview?: string;
   reviewUsageConsent: string;
-  wantsNextStories: string;
-  /** 선택 입력 - 이메일 또는 휴대전화 번호, 자유 텍스트. */
-  contact?: string;
-  contactConsent: string;
+  interviewParticipation: 'YES' | 'NO' | 'SKIPPED';
+  interviewPhone?: string;
+  interviewContactConsent: boolean;
   /** 화면이 그린 서버 문항 버전. 기본 문항으로 그렸으면 보내지 않는다. */
   formVersion?: number;
 };
@@ -52,7 +51,7 @@ export function submitCompletionSurvey(
 export async function fetchCompletionSurveyForm(options?: PublicRequestOptions): Promise<unknown> {
   const body = await requestJson<unknown, CompletionSurveyApiError>(
     CompletionSurveyApiError,
-    '/v1/completion-surveys/form',
+    '/v1/completion-surveys/form?schema=PHONE_INTERVIEW_V1',
     { method: 'GET' },
     { baseUrl: apiBaseUrl, ...options },
   );

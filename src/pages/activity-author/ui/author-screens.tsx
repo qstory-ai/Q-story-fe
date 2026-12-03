@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { KID_BUDDY_NAME, KidHintButton, KidMicButton, KidSpeechBubble, KidTag, kidColor, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidHintButton, KidMicButton, KidSpeechBubble, KidTag, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 import { BuddyFigure, BuddyHelper, PillButton, SmallTag, aText, authorAsset, authorColor, fill } from './author-parts';
 
@@ -26,7 +26,7 @@ export function BuddyCard({
       <View style={[styles.card, { maxWidth: k(1102), borderRadius: k(48), borderWidth: border(6), paddingHorizontal: k(56), paddingVertical: k(44), gap: k(12) }, shadow(k)]}>
         {eyebrow ? <Text style={[aText(k, 26, '700', kidColor.purple500), styles.centerText]}>{eyebrow}</Text> : null}
         <View style={[styles.cardBody, { gap: k(32) }]}>
-          <Image source={{ uri: authorAsset('qdori-author.png') }} style={{ width: k(240), height: k(240) }} resizeMode="cover" accessibilityLabel={KID_BUDDY_NAME} />
+          <Image source={{ uri: kidAsset('pre-reading/qdori-guide.png') }} style={{ width: k(200), height: k(200) }} resizeMode="contain" accessibilityLabel={KID_BUDDY_NAME} />
           <Text accessibilityLiveRegion="polite" style={[aText(k, textSize, '800'), styles.flexText]}>{text}</Text>
         </View>
         {tag ? <View style={{ position: 'absolute', left: k(38), top: k(-46) }}><KidTag label={tag} /></View> : null}

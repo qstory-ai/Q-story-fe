@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
+import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { WorkshopState } from '@/widgets/activity-workshop';
 import {
@@ -11,6 +11,7 @@ import {
   kidAsset,
   kidColor,
   useKidScale,
+  useKidViewport,
   KidSpeechBubble,
   type SpeechBubbleTail,
 } from '@/shared/ui';
@@ -221,7 +222,7 @@ function Bubbles({ workshop, guestName, reporter, partial, onEdit }: {
 }
 
 /** 왼쪽 인터뷰 화면 칸(476×514). 피그마 인물 그림, 상반신 그림, 책 표지 순서로 쓴다. */
-function GuestScreen({ guestName, art, portrait, coverUrl }: { guestName: string; art: string | null; portrait: GuestPortrait | null; coverUrl: string | null }) {
+function GuestScreen({ guestName, art, portrait, coverUrl, compact = false }: { guestName: string; art: string | null; portrait: GuestPortrait | null; coverUrl: string | null; compact?: boolean }) {
   const { interviewScript } = useReporterScripts();
   const { k, border } = useKidScale();
   const tag = {
@@ -233,14 +234,14 @@ function GuestScreen({ guestName, art, portrait, coverUrl }: { guestName: string
     paddingVertical: k(8) - border(3),
   };
   return (
-    <View style={{ width: k(476), height: k(514) }}>
+    <View style={{ width: k(compact ? 190 : 476), height: k(compact ? 205 : 514) }}>
       <View style={[styles.screen, { borderWidth: border(3), borderRadius: k(41.14) }]}>
-        <CoverArt uri={portrait ? kidAsset(portrait.screen) : art ? kidAsset(art) : coverUrl} width={476} height={514} radius={0} label={guestName} />
+        <CoverArt uri={portrait ? kidAsset(portrait.screen) : art ? kidAsset(art) : coverUrl} width={compact ? 190 : 476} height={compact ? 205 : 514} radius={0} label={guestName} />
       </View>
-      <View style={[styles.row, tag, { position: 'absolute', left: k(24), top: k(24), gap: k(8) }]}>
+      {!compact ? <View style={[styles.row, tag, { position: 'absolute', left: k(24), top: k(24), gap: k(8) }]}>
         <View style={{ width: k(12), height: k(12), borderRadius: k(6), backgroundColor: kidColor.white }} />
         <Text style={kidText(k, 24, '800', kidColor.white)}>{interviewScript.liveTag}</Text>
-      </View>
+      </View> : null}
       <View style={[styles.nameSlot, { bottom: -k(35) }]} pointerEvents="none">
         <View style={tag}>
           <Text style={kidText(k, 32, '800', kidColor.white)}>{guestName}</Text>
@@ -286,6 +287,9 @@ export function InterviewStage(props: InterviewStageProps) {
   const { finishScript, hintScript, interviewScript, noteScript } = useReporterScripts();
   const { guestName, guestArt, guestPortrait, coverUrl, reporter, angle, workshop, partial, notes, overlay, hint, onHome, onPause } = props;
   const { k, border } = useKidScale();
+  const { width } = useKidViewport();
+  const narrow = width < 720;
+  const content = useRef<ComponentRef<typeof ScrollView>>(null);
   const { stage, turns, draft } = workshop;
   const listening = stage === 'listening' || stage === 'requesting';
   const editing = stage === 'heard' || stage === 'error';
@@ -301,13 +305,14 @@ export function InterviewStage(props: InterviewStageProps) {
 
   const overlayNode =
     overlay === 'hint' ? (
-      <DimOverlay onClose={props.onCloseOverlay} closeLabel="힌트 닫기">
+      <DimOverlay>
         <BuddyCardLayer top={336}>
           <BuddyCard eyebrow={hintScript.eyebrow} text={hint.error || (hint.loading ? hintScript.loading : hintScript.text)}>
             {hint.hints.map((text) => (
               <KidHintButton key={text} label={text} onPress={() => props.onPickHint(text)} />
             ))}
             {hint.error ? <ReporterChoiceButton label={hintScript.retry.label} icon={hintScript.retry.icon} tone="white" onPress={props.onRetryHint} /> : null}
+            <KidHintButton label="힌트 닫기" onPress={props.onCloseOverlay} />
           </BuddyCard>
         </BuddyCardLayer>
       </DimOverlay>
@@ -355,22 +360,25 @@ export function InterviewStage(props: InterviewStageProps) {
       onHome={onHome}
       onPause={onPause}
     >
-      <View style={[styles.content, { paddingTop: k(angle ? 90 : 210) }]} pointerEvents="box-none">
+      <ScrollView ref={content} style={[styles.content, { top: narrow ? 98 : 0, bottom: narrow ? 210 : k(280) }]}
+        contentContainerStyle={{ paddingTop: narrow ? 0 : k(angle ? 90 : 210), paddingBottom: 20 }}
+        onContentSizeChange={() => { if (narrow && editing) content.current?.scrollToEnd({ animated: false }); }}
+        keyboardShouldPersistTaps="handled">
         {angle ? (
-          <View style={{ minHeight: k(120), paddingBottom: k(24), paddingLeft: Math.max(k(220), k(90) + 68), paddingRight: k(130) }}>
+          <View style={{ minHeight: k(120), paddingBottom: k(24), paddingLeft: narrow ? 16 : Math.max(k(220), k(90) + 68), paddingRight: narrow ? 16 : k(130) }}>
             <View style={[styles.direction, { borderWidth: border(3), borderRadius: k(24), paddingHorizontal: k(24), paddingVertical: k(12), gap: k(16) }]}>
               <Text style={kidText(k, 26, '800', reporterColor.green600)}>취재 방향</Text>
               <Text style={[kidText(k, 30, '800'), styles.directionText]}>{angle}</Text>
             </View>
           </View>
         ) : null}
-        <View style={[styles.stage, { paddingLeft: k(90), paddingRight: k(130), gap: k(64) }]}>
-          <GuestScreen guestName={guestName} art={guestArt} portrait={guestPortrait} coverUrl={coverUrl} />
-          <View style={[styles.talk, { gap: k(20) }]}>
+        <View style={[styles.stage, { paddingLeft: narrow ? 16 : k(90), paddingRight: narrow ? 16 : k(130), gap: k(64) }, narrow && { flexDirection: 'column' }]}>
+          <GuestScreen guestName={guestName} art={guestArt} portrait={guestPortrait} coverUrl={coverUrl} compact={narrow} />
+          <View style={[styles.talk, { gap: k(20) }, narrow && { alignSelf: 'stretch', flex: undefined }]}>
             <Bubbles workshop={workshop} guestName={guestName} reporter={reporter} partial={partial} onEdit={props.onEdit} />
           </View>
         </View>
-      </View>
+      </ScrollView>
 
       {noteAdded ? (
         // 답 말풍선에서 취재 노트로 이어지는 점선(독서 후 11).
@@ -379,7 +387,7 @@ export function InterviewStage(props: InterviewStageProps) {
         </View>
       ) : null}
 
-      <View style={{ position: 'absolute', left: k(90), bottom: k(90) }}>
+      <View style={{ position: 'absolute', left: narrow ? 16 : k(90), bottom: narrow ? 16 : k(90) }}>
         <ReporterChoiceButton
           label={interviewScript.noteButton}
           accessibilityLabel={`${interviewScript.noteButton} ${count}${noteScript.countSuffix}`}
@@ -395,11 +403,11 @@ export function InterviewStage(props: InterviewStageProps) {
         ) : null}
       </View>
 
-      <View style={[styles.centerSlot, { bottom: k(listening ? (compactMic ? 60 : 107) : 90), gap: k(24) }]} pointerEvents="box-none">
+      <View style={[styles.centerSlot, { bottom: narrow ? 100 : k(listening ? (compactMic ? 60 : 107) : 90), gap: k(24), paddingHorizontal: narrow ? 16 : 0 }]} pointerEvents="box-none">
         {center}
       </View>
 
-      <View style={[styles.buddySlot, { right: k(90), bottom: k(90), width: k(168), height: k(198) }]}>
+      <View style={[styles.buddySlot, { right: narrow ? 16 : k(90), bottom: narrow ? 16 : k(90), width: k(168), height: k(198) }]}>
         <KidBuddyButton label={`${KID_BUDDY_NAME}. ${interviewScript.helpTag}`} disabled={waiting} onPress={props.onOpenHint} />
         <View style={styles.helpTag} pointerEvents="none">
           <KidTag label={interviewScript.helpTag} />

@@ -38,13 +38,13 @@ export type ReporterPaper = {
 /** id는 서버 activity_work 행. */
 /** credential은 이 작품으로 받은 자격증. 예전 서버나 발급 실패면 없다. */
 /** panels는 동화작가 그림책 컷. turn이 null이면 이어 간 원작 장면, 숫자면 아이가 확인한 생각 번호(0부터). 예전 서버는 없다. */
-export type AuthorPanel = { turn: number | null; text: string };
+export type AuthorPanel = { turn: number | null; text: string; imageUrl?: string };
 export type ActivityWork = { id?: string; title: string; body: string; imageJobId: string | null; imageUrl?: string; paper?: ReporterPaper; credential?: IssuedCredential;
   panels?: AuthorPanel[] };
 /** 원장에 남길 때 함께 보내는 선택 값. */
 export type ActivityRecordAttribution = { childId?: string; tutorStudentId?: string; lessonId?: string };
 /** owner는 자격증 이름 칸(예: 아름 기자). 40자 이내. */
-export type ActivityWorkExtra = ActivityRecordAttribution & { selection?: string; thought?: string; owner?: string };
+export type ActivityWorkExtra = ActivityRecordAttribution & { selection?: string; thought?: string; owner?: string; readingSessionId?: string };
 
 export async function activityRequest<T>(path: string, signal: AbortSignal, input?: unknown): Promise<T> {
   const response = await fetch(`${apiBaseUrl}${path}`, {
@@ -120,9 +120,9 @@ export async function generateActivityQuestion(storyId: string, input: ActivityQ
 }
 
 /** 꼬마 기자단 힌트. 서버가 이 세션에서 이미 한 질문을 원장에서 읽고 겹치지 않는 예시 질문을 AI로 만든다. */
-export async function generateReporterHints(storyId: string, selection: string, sessionId: string, signal: AbortSignal): Promise<string[]> {
+export async function generateReporterHints(storyId: string, selection: string, sessionId: string, signal: AbortSignal, angle?: string): Promise<string[]> {
   const result = await activityRequest<{ hints: unknown; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/activity-hints`, signal,
-    { activity: 'REPORTER', selection, sessionId });
+    { activity: 'REPORTER', selection, sessionId, angle: angle?.trim().slice(0, 240) });
   const hints = Array.isArray(result.hints) ? result.hints.filter((hint): hint is string => typeof hint === 'string' && Boolean(hint.trim())) : [];
   if (!hints.length) throw new Error('힌트를 준비하지 못했어. 궁금한 걸 그대로 물어봐도 좋아.');
   return hints.slice(0, 2).map(hint => hint.trim());
@@ -178,16 +178,18 @@ export function parseReporterSummary(result: { summary?: unknown; summarized?: u
 
 /** 활동 세션 원장 한 줄(GET /v1/activity-sessions). 부모 계정이면 연결된 학생이 선생님과 한 세션도 들어 있다. */
 export type ActivitySessionSummary = {
+  readingSessionRef?: string | null;
   id: string; storyId: string; activity: string; childId?: string | null; tutorStudentId?: string | null; lessonId?: string | null;
   status: string; startedAt: string; finishedAt?: string | null;
 };
 /** 한 세션의 턴과 결과(GET /v1/activity-sessions/{id}). 꼬마 기자단 layout은 ReporterPaper와 같은 칸을 쓴다. */
 export type ActivitySessionDetail = ActivitySessionSummary & {
+  images?: { id: string; createdAt: string; status: 'QUEUED' | 'GENERATING' | 'READY' | 'FAILED'; imageUrl?: string | null }[];
   thought?: string | null;
   turns?: { question?: string | null; child?: string | null }[];
   works?: { id: string; createdAt: string; title?: string | null; body?: string | null; layout?: Record<string, unknown> | null; mail?: ActivityMailStatus }[];
 };
-export async function listActivitySessions(signal: AbortSignal, filter: { activity?: WorkActivity; childId?: string; tutorStudentId?: string } = {}) {
+export async function listActivitySessions(signal: AbortSignal, filter: { activity?: WorkActivity; childId?: string; tutorStudentId?: string; readingSessionRef?: string } = {}) {
   const query = new URLSearchParams(Object.entries(filter).filter((entry): entry is [string, string] => Boolean(entry[1])));
   const result = await activityRequest<{ sessions?: ActivitySessionSummary[] }>(`/v1/activity-sessions${query.size ? `?${query}` : ''}`, signal);
   return Array.isArray(result.sessions) ? result.sessions : [];

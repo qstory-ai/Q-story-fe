@@ -35,10 +35,10 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
   const talkScroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // 새 말풍선이 붙으면 맨 아래(가장 최근 말)로 내린다.
   const followLatest = useCallback(() => talkScroll.current?.scrollToEnd({ animated: true }), []);
-  const showDraft = step === 'heard' || (step === 'error' && Boolean(state.draft));
+  const showDraft = (step === 'heard' && !conversation.autoSubmitting) || (step === 'error' && Boolean(state.draft));
   const noteCount = robotAnswers(state).filter(Boolean).length;
   // 질문을 준비하거나 말을 받아 적고 읽는 동안(로딩 문구가 뜰 때)은 버튼을 누를 수 없다.
-  const waiting = (step === 'ask' && !state.prompt && !question.error) || ['requesting', 'transcribing', 'thinking'].includes(step);
+  const waiting = conversation.autoSubmitting || (step === 'ask' && !state.prompt && !question.error) || ['requesting', 'transcribing', 'thinking'].includes(step);
   const openNote = () => { conversation.cancel(); help.close(); dispatch({ type: 'openNote' }); };
   // 도와줘 큐돌이는 큐돌이 말이 나와 있고 아이가 말할 차례일 때 쓴다. 듣거나 받아 적는 동안은 쉰다.
   const helpReady = !waiting && !listening && (['ask', 'heard', 'reply', 'error'].includes(step) ? canInput : review);
@@ -55,7 +55,7 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
   // 아래 줄 버튼. 05 시안 순서대로 더 말할래, 다음 질문이다.
   const main = [
     showDraft ? <KidChoiceButton key="send" label={step === 'error' ? '다시 보내기' : '보내기'} icon={robotIcon('icon-bg-send')} disabled={!state.draft.trim()} onPress={() => void conversation.submit()} /> : null,
-    ['heard', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton key="mic" label={step === 'reply' ? COPY.speakMore : '다시 말하기'} icon={robotIcon('icon-bg-mic')} onPress={() => void conversation.startMic()} /> : null,
+    !waiting && ['heard', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton key="mic" label={step === 'reply' ? COPY.speakMore : '다시 말하기'} icon={robotIcon('icon-bg-mic')} onPress={() => void conversation.startMic()} /> : null,
     step === 'reply' ? <KidChoiceButton key="next" label={isNoteComplete(state) || state.wantsToEnd || (!canInput && !robotAnswers(state)[state.question]) ? '설계 노트 보기' : COPY.nextQuestion} icon={robotIcon('icon-bg-check')} tone="orange" onPress={next} /> : null,
   ].filter(Boolean);
   // 시안에 없는 보조 버튼(말풍선 아래).
@@ -99,11 +99,11 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
         {listening && conversation.partial ? <ThoughtBubble text={conversation.partial} /> : null}
         {listening && conversation.reprompted ? <Text style={styles.hint}>준비되면 편하게 이야기해 줘!</Text> : null}
         {step === 'transcribing' ? <BuddyBubble text="네 말을 받아 적고 있어…" /> : null}
-        {step === 'thinking' ? <><ThoughtBubble text={state.draft} /><BuddyBubble text="네 생각을 읽고 있어…" /></> : null}
+        {step === 'thinking' || conversation.autoSubmitting ? <><ThoughtBubble text={state.draft} /><BuddyBubble text="네 생각을 읽고 있어…" /></> : null}
         {step === 'reply' && last ? <><PastAnswerBubble text={last.child} /><BuddyBubble text={last.buddy} /></> : null}
         {state.error ? <Text accessibilityLiveRegion="assertive" style={{ color: kidColor.neutral900, fontSize: Math.max(16, k(28)), backgroundColor: kidColor.white, padding: 12 }}>{state.error}</Text> : null}
         {showDraft ? (
-          <DraftBubble guide={state.inputMode === 'VOICE' ? '이렇게 들었어. 맞으면 보내 줘! 틀린 말은 고칠 수 있어.' : '네 로봇에 대한 생각을 적어 줘.'}
+          <DraftBubble guide={state.inputMode === 'VOICE' ? '보내지 못한 말이야. 고치거나 다시 보내 줘.' : '네 로봇에 대한 생각을 적어 줘.'}
             value={state.draft} maxLength={MAX_ROBOT_TEXT} onChange={text => dispatch({ type: 'edit', text })} />
         ) : null}
         {/* 시안에 없는 보조 버튼은 말풍선 아래 오른쪽에 둔다. 아래 줄은 시안처럼 마이크나 두 버튼만 남긴다. */}

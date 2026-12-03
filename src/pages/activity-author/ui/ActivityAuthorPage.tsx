@@ -1,6 +1,6 @@
 import { useTrialSession, useTrialCheckpoint } from '@/entities/trial-session';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { getBetaSessionId } from '@/entities/analytics';
@@ -26,8 +26,9 @@ import { KidCtaButton, KidTag, kidColor, useKidScale } from '@/shared/ui';
 
 import { sceneGroups, sceneIdea, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, type SceneNo } from '../model/scenes';
 import { useAuthorHelp } from '../model/use-author-help';
+import { SceneMap } from './scene-map';
 import {
-  AuthorShell, BuddyFigure, CardIcon, CardThumb, PatternBackdrop, PauseOverlay, PhotoBackdrop, PillButton, PinkCard, aText, authorArt, authorAsset, authorColor,
+  AuthorShell, BuddyFigure, CardIcon, PatternBackdrop, PauseOverlay, PhotoBackdrop, PillButton, PinkCard, authorArt, authorAsset, authorColor,
 } from './author-parts';
 import {
   BuddyCard, CardRow, CompletionScreen, FigureBlock, HelpOverlay, MicBlock, NotesOverlay, OverviewCards, PillRow, SceneView, StepPills, WorkScreen, type ThoughtView,
@@ -126,7 +127,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const canSpeak = !state.wantsToEnd || state.replacing !== null;
   useTurnImages(state.turns, dispatch);
   const conversation = useActivityConversation({
-    storyId, activity: 'AUTHOR', state, dispatch, canSpeak, sessionId: work.sessionId,
+    storyId, activity: 'AUTHOR', state, dispatch, canSpeak, sessionId: work.sessionId, autoSubmitVoice: phase === 'talk' && !notesOpen,
     voiceSpeakerId: activityGuideVoice(work.context),
     workshop: { topic: state.topic, notes: confirmedTurns(state).slice(-8).map((turn) => turn.child), sceneId: selection },
     history: workshopHistory(state),
@@ -136,7 +137,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const { save: saveActivity } = save;
   const completed = confirmedTurns(state);
   const last = state.replacing === null ? state.turns[state.lastReply] : state.turns[state.replacing];
-  const busy = ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage);
+  const busy = conversation.autoSubmitting || ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage);
   const goLibrary = () => { conversation.cancel(); work.cancel(); navigate(exit.path); };
   /** 홈 덮개의 나가기. 비로그인 체험은 홈페이지로, 그 밖에는 goLibrary와 같은 곳으로 간다. */
   const leaveHome = () => { conversation.cancel(); work.cancel(); goHome(); };
@@ -177,11 +178,11 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   useEffect(() => {
     if (finished && !savedView && work.work) {
       saveActivity(activityCardPayload({
-        version: 2, scripted: false, owner, selection, theme, notes: completed, work: work.work,
+        version: 2, scripted: false, owner, selection, theme, notes: completed, work: work.work, sessionId: work.sessionId,
         pages: savedBookPages(authorBookPages(work.work.panels, completed, sceneImage)),
       }));
     }
-  }, [finished, savedView, owner, selection, theme, completed, work.work, saveActivity, sceneImage]);
+  }, [finished, savedView, owner, selection, theme, completed, work.work, work.sessionId, saveActivity, sceneImage]);
   const { finish } = work;
   const hasWork = Boolean(work.work);
   useEffect(() => {
@@ -299,16 +300,16 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const askAgain = () => { conversation.cancel(); help.close(); setFromPlan(false); dispatch({ type: 'more' }); };
   const askHelp = () => { conversation.cancel(); help.show(); };
   const pickHelp = (text: string) => { help.close(); conversation.type(); dispatch({ type: 'edit', text }); };
-  const exportWork = () => { if (work.work) downloadActivityWork(work.work, owner); };
+  const exportWork = () => { if (work.work) downloadActivityWork({ ...work.work,
+    panels: bookPages.map(page => ({ turn: null, text: page.text, imageUrl: page.imageUrl })),
+  }, owner); };
   const openGroup = (group: number) => { stop(); setView({ group, page: 0 }); setPhase('view'); };
   const nextPage = () => {
     stop();
     const current = groups[view.group];
     if (current && viewPage + 1 < current.pages.length) { setView({ group: view.group, page: viewPage + 1 }); return; }
     setViewed((list) => (list.includes(view.group) ? list : [...list, view.group]));
-    if (view.group + 1 < groups.length) { setView({ group: view.group + 1, page: 0 }); return; }
-    if (savedView) setPhase('scenes');
-    else setPhase('done');
+    setPhase('scenes');
   };
 
   const shell = {
@@ -409,7 +410,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           buddySmall = state.stage === 'listening';
           thought = state.stage === 'listening' ? { label: thoughtLabel, text: conversation.partial || (conversation.reprompted ? NO_SPEECH_REPROMPT_COPY : '…') } : undefined;
           bottom = <MicBlock listening={state.stage === 'listening'} disabled={state.stage === 'requesting'} onPress={() => void conversation.finishMic()} />;
-        } else if (state.stage === 'transcribing' || state.stage === 'thinking') {
+        } else if (state.stage === 'transcribing' || state.stage === 'thinking' || conversation.autoSubmitting) {
           buddy = state.stage === 'transcribing' ? '네 말을 받아 적고 있어…' : '네 말을 읽고 답을 준비하고 있어…';
           buddySmall = true;
           thought = state.draft ? { label: thoughtLabel, text: state.draft } : undefined;
@@ -522,27 +523,18 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       // 25 새 장면이 생겼어.
       case 'scenes': {
         const highlight = groups.findIndex((_, index) => !viewed.includes(index));
-        const pick = highlight < 0 ? 0 : highlight;
+        const pick = Math.min(view.group, Math.max(0, groups.length - 1));
+        const fixTurn = groups[pick]?.pages.find(page => page.turn !== null)?.turn;
         return (
-          <AuthorShell label={author.scenesTitle} background={authorColor.pink100} title={author.scenesTitle} subtitle={author.scenesText} {...shell}
-            footer={(
-              <View style={{ alignItems: 'center', gap: k(24) }}>
-                {groups.length ? <KidCtaButton label="새 장면 보러 가기" onPress={() => openGroup(pick)} /> : null}
-                {highlight < 0 && groups.length ? <PillButton label={savedView ? exit.label : '다 봤어!'} glyph="glyph-check.svg" tone="orange" onPress={() => { stop(); if (savedView) goLibrary(); else setPhase('done'); }} /> : null}
-              </View>
-            )}>
-            <CardRow top={326}>
-              {groups.length ? groups.map((group, index) => {
-                const first = group.pages.find((page) => page.imageUrl || page.drawing) ?? group.pages[0];
-                return (
-                  <PinkCard key={group.scene} kind="thumb" selected={index === pick}
-                    title={group.scene === 1 ? author.sceneOneTitle : savedView ? author.sceneTwoTitle : theme}
-                    text={first?.text ?? ''}
-                    media={<CardThumb uri={first?.imageUrl ?? (first?.drawing ? sceneImage : null)} drawing={first?.drawing} />}
-                    onPress={() => openGroup(index)} />
-                );
-              }) : <Text style={aText(k, 30, '700')}>{work.work?.body || '아직 장면이 없어.'}</Text>}
-            </CardRow>
+          <AuthorShell label={author.scenesTitle} background={authorColor.pink100} {...shell}>
+            <View style={{ position: 'absolute', top: Math.max(90, k(180)), bottom: 0, left: 0, right: 0 }}>
+              <SceneMap groups={groups} selected={pick} viewed={viewed}
+                titles={groups.map(group => group.scene === 1 ? author.sceneOneTitle : savedView ? author.sceneTwoTitle : theme)}
+                onSelect={group => { stop(); setView({ group, page: 0 }); }} onOpen={() => openGroup(pick)}
+                onEdit={!savedView && fixTurn != null ? () => editTurn(fixTurn, true) : undefined}
+                doneLabel={savedView ? exit.label : '다 봤어!'}
+                onDone={highlight < 0 && groups.length ? () => { stop(); if (savedView) goLibrary(); else setPhase('done'); } : undefined} />
+            </View>
           </AuthorShell>
         );
       }
@@ -562,6 +554,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
               onRead={() => void work.read(page?.text ?? '')}
               actions={(
                 <>
+                  <PillButton label="장면 지도" glyph="glyph-note.svg" width={250} onPress={() => { stop(); setPhase('scenes'); }} />
                   <PillButton label="마음에 들어!" glyph="glyph-check.svg" width={292} onPress={nextPage} />
                   {canFix ? <PillButton label="고칠래" glyph="glyph-mic.svg" tone="orange" width={292} onPress={() => editTurn(fixTurn as number, true)} /> : null}
                 </>

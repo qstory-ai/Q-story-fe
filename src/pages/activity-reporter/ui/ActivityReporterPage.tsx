@@ -11,11 +11,11 @@ import { useChildren } from '@/entities/child';
 import { credentialTemplate } from '@/entities/credential';
 import { activityGuideVoice, generateReporterHints, getReporterAngles, summarizeReporterText } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
-import { SavedActivities, useActivityWork } from '@/features/activity-work';
+import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useGuideVoice } from '@/features/narrate-story';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation, type ActivityConversationAction } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
-import { confirmedTurns, initialWorkshopState, shouldAutoSubmitTurn, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
+import { confirmedTurns, initialWorkshopState, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
 import { CredentialPhoto, CredentialPhotoStatus, useCredentialPhoto } from '@/widgets/credential';
 import { KID_BUDDY_NAME, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
@@ -35,6 +35,7 @@ import { ReporterScriptsContext } from './reporter-scripts';
 import { PhotoBackdrop, ReporterChoiceButton, ReporterShell, kidText } from './reporter-parts';
 import { AngleScreen, IntervieweeScreen } from './select-screens';
 import { ThoughtScreen } from './thought-screen';
+import { paperNarration } from '../model/paper-narration';
 
 /**
  * 독후활동 「꼬마 기자단」(피그마 수정안 1184:2986).
@@ -164,15 +165,8 @@ function ReporterActivity() {
     history: workshopHistory(workshop),
     state: workshop, dispatch: dispatchConversation,
     canSpeak: state.screen === 'thought' || workshop.turns.length < 8,
-    attribution, sessionId,
+    attribution, sessionId, autoSubmitVoice: interviewing && !state.overlay,
   });
-
-  // 인터뷰 질문은 말하면 바로 보낸다(QA 12-02). 생각 되짚기 화면은 받아 적은 말을 큐돌이가 다시 정리하므로 그대로 둔다.
-  const autoSubmit = state.screen === 'interview' && shouldAutoSubmitTurn(workshop);
-  const { submit: submitQuestion } = conversation;
-  useEffect(() => {
-    if (autoSubmit) void submitQuestion();
-  }, [autoSubmit, submitQuestion]);
 
   const save = useSaveStoryActivity(storyId, 'REPORTER', requestedChildId);
   const { save: saveActivity } = save;
@@ -220,13 +214,13 @@ function ReporterActivity() {
     hintRequest.current = controller;
     setHint({ loading: true, hints: [], error: '' });
     const timer = setTimeout(() => controller.abort(), 20_000);
-    generateReporterHints(storyId, state.guest, sessionId, controller.signal)
+    generateReporterHints(storyId, state.guest, sessionId, controller.signal, state.angle)
       .then(hints => { if (hintRequest.current === controller) setHint({ loading: false, hints, error: '' }); })
       .catch((failure: unknown) => {
         if (hintRequest.current === controller) setHint({ loading: false, hints: [], error: failure instanceof Error && !controller.signal.aborted ? failure.message : '힌트를 준비하지 못했어. 다시 받아 볼까?' });
       })
       .finally(() => clearTimeout(timer));
-  }, [storyId, state.guest, sessionId]);
+  }, [storyId, state.guest, state.angle, sessionId]);
   useEffect(() => () => hintRequest.current?.abort(), []);
 
   // 취재 방향(QA 12-02). 인물 고르기에서 다음을 누를 때 서버에 세 방향을 요청한다.
@@ -332,7 +326,8 @@ function ReporterActivity() {
   } else if (state.screen === 'interview') {
     screen = (
       <InterviewStage
-        guestName={guestName} guestArt={guestArt(state.guest)} guestPortrait={guestPortrait(state.guest)} coverUrl={coverUrl} reporter={reporter} angle={state.angle} workshop={workshop} partial={heard}
+        guestName={guestName} guestArt={guestArt(state.guest)} guestPortrait={guestPortrait(state.guest)} coverUrl={coverUrl} reporter={reporter} angle={state.angle}
+        workshop={conversation.autoSubmitting ? { ...workshop, stage: 'thinking' } : workshop} partial={heard}
         notes={notes} overlay={state.overlay} hint={hint}
         onMic={mic} onSubmit={() => void conversation.submit()} onType={conversation.type} onEdit={editDraft}
         onAskMore={() => {
@@ -362,10 +357,13 @@ function ReporterActivity() {
       onRetry={startWriting} onBack={() => dispatch({ type: 'backToInterview' })} {...chrome} />;
   } else if (state.screen === 'paper' && work.work?.paper) {
     const paper = work.work.paper;
-    screen = <NewspaperScreen paper={paper} title={work.work.title} body={work.work.body} bookTitle={title} coverUrl={coverUrl}
+    screen = <NewspaperScreen paper={paper} title={work.work.title} body={work.work.body} bookTitle={title} coverUrl={work.work.imageUrl ?? null}
+      imageNotice={work.imageStatus || (!work.work.imageUrl ? '이 신문에는 아직 그림이 없어. 기사와 인터뷰를 먼저 읽어 봐!' : '')}
+      onRetryImage={work.work.imageJobId && !work.work.imageUrl && !work.imageWaiting ? work.retryImage : undefined}
       owner={name} date={new Date()} reading={work.reading} notice={work.status === 'ready' ? work.error : ''}
       nextLabel={state.savedView ? exit.label : paperScript.next}
-      onRead={() => void work.read(`${work.work?.title}. ${work.work?.body}`)}
+      onRead={() => void work.read(paperNarration(work.work?.title ?? '', work.work?.body ?? '', paper))}
+      onDownload={() => { if (work.work) downloadActivityWork(work.work, name); }}
       onNext={() => { if (work.reading) void work.read(''); if (state.savedView) goLibrary(); else dispatch({ type: 'next' }); }} {...chrome} />;
   } else if (state.screen === 'license' && license) {
     screen = <PressCardScreen script={license} look="license"

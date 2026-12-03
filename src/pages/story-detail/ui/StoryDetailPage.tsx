@@ -12,7 +12,7 @@ import { useChildren } from '@/entities/child';
 import { chapterPosition, readingProgressFor, useChildReadingProgress } from '@/entities/reading-progress';
 import { ChildPickerModal } from '@/features/child-selector';
 import { ClassLessonStartModal } from '@/features/class-lesson-start';
-import { chapterNavigationFor, chapterPlaybackPath, storyPlayPath } from '@/features/story-library';
+import { chapterNavigationFor, chapterReturnNavigation, storyPlayPath } from '@/features/story-library';
 
 import { canPickChapter, chapterRows, keywordChips, pickedSceneId, splitColumns, startPath, type ChapterRow } from '../model/chapter-status';
 
@@ -69,12 +69,8 @@ export function StoryDetailPage() {
   const [rewindSceneId, setRewindSceneId] = useState<string | null>(null);
   const continueFromChapters = useCallback((sceneId: string | null) => {
     if (!chapterNavigation) return;
-    navigate(chapterPlaybackPath(chapterNavigation, sceneId), {
-      state: {
-        ...(chapterNavigation.playerState as Record<string, unknown> | null),
-        chapterReturnSessionId: chapterNavigation.sessionId,
-      },
-    });
+    const target = chapterReturnNavigation(chapterNavigation, sceneId);
+    navigate(target.to, { replace: true, state: target.state });
   }, [chapterNavigation, navigate]);
 
   const isAuthenticated = state.status === 'authenticated';
@@ -207,7 +203,7 @@ export function StoryDetailPage() {
           accessibilityRole="button"
           accessibilityLabel="뒤로 가기"
           hitSlop={12}
-          onPress={goBack}
+          onPress={() => { primeResponseAudio(); goBack(); }}
           style={({ pressed }) => [{ position: 'absolute', left: k(92.4), top: k(93.24) }, pressed && styles.pressed]}
         >
           <Image source={{ uri: kidAsset('library/back.svg') }} style={{ width: k(57.77), height: k(49.95) }} resizeMode="contain" />

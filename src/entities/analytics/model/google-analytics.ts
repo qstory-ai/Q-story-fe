@@ -2,6 +2,7 @@ import { readEnv } from '@/shared/config';
 
 import type { BetaEventName, BetaMetadataInput } from './beta-events';
 import { UUID_PATTERN } from './endpoint-utils';
+import { isInternalAnalyticsAccount, trafficTypeForHost, withInternalAccount } from './traffic-type';
 
 /**
  * Google Analytics 4 (gtag.js) - 랜딩(qstory.ai.kr)·웹앱(demo.qstory.ai.kr)·태블릿 앱(Capacitor WebView)이
@@ -433,9 +434,8 @@ function browserOptedOut(): boolean {
 }
 
 function trafficType(hostname: string, debug: boolean): string {
-  if (debug || isLocalHost(hostname)) return 'dev';
-  if (hostname.endsWith('.vercel.app')) return 'qa';
-  return 'beta';
+  if (debug) return 'dev';
+  return withInternalAccount(trafficTypeForHost(hostname));
 }
 
 const state = {
@@ -575,7 +575,7 @@ function clearGaIdentifiers() {
 
 function sendPageView() {
   const w = gaWindow();
-  if (!w || !state.currentPath) return;
+  if (!w || !state.currentPath || isInternalAnalyticsAccount()) return;
   const path = gaPagePath(state.currentPath);
   if (state.sentPath === path) return;
   state.sentPath = path;
@@ -618,7 +618,7 @@ export function trackGaPageView(pathname: string) {
 }
 
 export function trackGaEvent(eventName: GaEventName, metadata: BetaMetadataInput = {}) {
-  if (!state.wanted || !state.loaded) return;
+  if (!state.wanted || !state.loaded || isInternalAnalyticsAccount()) return;
   gtag('event', eventName, { ...shapeGaParams(eventName, metadata), ...commonParams() });
 }
 

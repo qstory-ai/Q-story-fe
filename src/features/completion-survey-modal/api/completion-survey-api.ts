@@ -22,6 +22,8 @@ export type CompletionSurveySubmission = {
   interviewContactConsent: boolean;
   /** 화면이 그린 서버 문항 버전. 기본 문항으로 그렸으면 보내지 않는다. */
   formVersion?: number;
+  /** 접속 구분(beta/qa/dev). QA 주소나 QA·STAFF 계정의 후기는 통계에서 뺀다. */
+  trafficType?: 'beta' | 'qa' | 'dev';
 };
 
 /** auth-api.ts의 AuthApiError와 동일한 이유로, 백엔드 safeDetail을 폼 에러 메시지로 그대로 노출한다. */

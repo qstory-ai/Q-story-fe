@@ -52,15 +52,16 @@ const POSE: Record<Pose, { file: string; size: number; shadow: string; shadowLef
   cheer: { file: 'qdori-cheer.png', size: 640.29, shadow: 'shadow.svg', shadowLeft: 167.2, shadowTop: 397.9 },
 };
 
-export function BuddyPose({ pose }: { pose: Pose }) {
+export function BuddyPose({ pose, fittedSize }: { pose: Pose; fittedSize?: number }) {
   const { k } = useKidScale();
   const spec = POSE[pose];
-  const size = k(spec.size);
+  const size = fittedSize ?? k(spec.size);
+  const scaled = (value: number) => value * size / spec.size;
   return (
     <View style={{ width: size, height: size, flexShrink: 0 }} pointerEvents="none">
       <Image
         source={{ uri: asset(spec.shadow) }}
-        style={{ position: 'absolute', left: k(spec.shadowLeft), top: k(spec.shadowTop), width: k(287.656), height: k(158.092) }}
+        style={{ position: 'absolute', left: scaled(spec.shadowLeft), top: scaled(spec.shadowTop), width: scaled(287.656), height: scaled(158.092) }}
       />
       <Image source={{ uri: asset(spec.file) }} style={[{ width: size, height: size }, pose === 'cheer' && kidBuddyJumpStyle]} resizeMode="cover" accessibilityLabel={KID_BUDDY_NAME} />
     </View>
@@ -110,9 +111,6 @@ export function CoverCard({ coverUrl, title }: { coverUrl: string | null; title:
   );
 }
 
-/** 안내 글과 큰 버튼 사이. 시안은 40인데 그러면 글이 책상 윗선에 걸려서(QA 12-02) 큐돌이 그림자 바로 아래까지 올린다. */
-const GUIDE_TO_CTA = 100;
-
 /** 01·10: 가운데 제목 · 큐돌이 · 아래 안내와 큰 버튼. */
 export function TitleScene({
   title,
@@ -131,19 +129,31 @@ export function TitleScene({
   onCta: () => void;
 }) {
   const { k } = useKidScale();
+  const viewport = useWindowDimensions();
+  const [scene, setScene] = useState({ width: viewport.width, height: viewport.height });
+  const [poseArea, setPoseArea] = useState({ width: 0, height: 0 });
+  // Text and the action keep their space. The illustration fits what is left, including its jump.
+  const poseSize = Math.max(0, Math.min(k(POSE[pose].size), poseArea.width / 1.08, poseArea.height / (pose === 'cheer' ? 1.22 : 1)));
   return (
-    <View style={[styles.titleScene, { paddingTop: k(100), paddingBottom: k(90) }]}>
-      <Text accessibilityRole="header" style={[styles.title, { fontSize: k(56), lineHeight: k(67.2), paddingHorizontal: k(200) }]}>
+    <View onLayout={event => setScene(event.nativeEvent.layout)} style={[styles.titleScene, {
+      paddingTop: Math.min(k(100), scene.height * 0.09),
+      paddingBottom: Math.min(k(90), scene.height * 0.08),
+      paddingHorizontal: 16,
+    }]}>
+      <Text accessibilityRole="header" style={[styles.title, { fontSize: Math.max(20, k(56)), lineHeight: Math.max(28, k(67.2)), paddingHorizontal: Math.min(k(180), scene.width * 0.12) }]}>
         {title}
       </Text>
-      {/* 큐돌이 그림은 아래 여백이 투명해서 시안에서도 안내 글 자리까지 내려온다. */}
-      <View style={[styles.poseSlot, { paddingTop: k(poseTop) }]}>
-        <BuddyPose pose={pose} />
+      <View style={[styles.poseSlot, { paddingTop: Math.min(k(poseTop), scene.height * 0.04), paddingBottom: Math.min(k(16), scene.height * 0.02) }]}>
+        <View style={styles.poseFit} onLayout={event => setPoseArea(event.nativeEvent.layout)}>
+          <View style={{ marginTop: pose === 'cheer' ? poseSize * 0.18 : 0 }}>
+            <BuddyPose pose={pose} fittedSize={poseSize} />
+          </View>
+        </View>
       </View>
-      <View style={[styles.cta, { gap: k(GUIDE_TO_CTA) }]}>
+      <View style={[styles.cta, { gap: Math.min(k(40), scene.height * 0.04) }]}>
         {/* 책상 그림의 윗선은 화면 비율에 따라 오르내린다. 어느 화면에서도 선과 겹쳐 보이지 않게 글 뒤에 바탕을 깐다. */}
         <View style={[styles.guidePill, { paddingHorizontal: k(32), paddingVertical: k(12), borderRadius: k(40) }]}>
-          <Text style={[styles.guide, { fontSize: k(28), lineHeight: k(36) }]}>{guide}</Text>
+          <Text style={[styles.guide, { fontSize: Math.max(16, k(28)), lineHeight: Math.max(24, k(36)) }]}>{guide}</Text>
         </View>
         <KidCtaButton label={ctaLabel} onPress={onCta} />
       </View>
@@ -275,13 +285,13 @@ const styles = StyleSheet.create({
   textCenter: { textAlign: 'center' },
   cover: { overflow: 'hidden', flexShrink: 0 },
   coverTitle: { position: 'absolute', fontWeight: '800', color: kidColor.white, textAlign: 'center' },
-  titleScene: { flex: 1, alignItems: 'center' },
-  title: { fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' },
-  // 남는 높이만 차지하고 그림은 넘치게 둔다(줄어들면 아래 버튼이 밀린다).
-  poseSlot: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'flex-start' },
-  cta: { alignItems: 'center', zIndex: 1 },
+  titleScene: { flex: 1, minHeight: 0, alignItems: 'center' },
+  title: { flexShrink: 0, fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' },
+  poseSlot: { flex: 1, minHeight: 0, width: '100%', alignItems: 'center' },
+  poseFit: { flex: 1, minHeight: 0, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  cta: { flexShrink: 0, maxWidth: '100%', alignItems: 'center', zIndex: 1 },
   guide: { fontWeight: '700', color: kidColor.neutral900, textAlign: 'center' },
-  guidePill: { backgroundColor: 'rgba(255, 255, 255, 0.85)' },
+  guidePill: { maxWidth: '100%', backgroundColor: 'rgba(255, 255, 255, 0.85)' },
   talkScene: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   talkLeft: { flex: 1, minWidth: 0 },
   // 2차 수정안(1333:4517)은 말풍선이 글 길이만큼만 넓다. 긴 질문은 왼쪽 칸 너비에서 줄을 바꾼다.

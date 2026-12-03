@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
@@ -33,7 +33,11 @@ export function PreReadingPage() {
   const { search } = useLocation();
   const { state: auth } = useAuth(); const { selectedChild } = useChildren();
   const qa = useQaSession();
-  const activity = <PreReadingActivity key={[storyId, search, auth.status === 'authenticated' ? auth.user.id : auth.status, selectedChild?.id].join(':')} />;
+  const { height } = useWindowDimensions();
+  // The public route needs a definite height. In QA the toolbar already bounds the available area.
+  const activity = <View style={[styles.viewport, !qa && { height, maxHeight: height }]}>
+    <PreReadingActivity key={[storyId, search, auth.status === 'authenticated' ? auth.user.id : auth.status, selectedChild?.id].join(':')} />
+  </View>;
   if (!needsTrialGate(auth.status, Boolean(qa))) return activity;
   return <TrialGate storyId={storyId}>{activity}</TrialGate>;
 }
@@ -287,8 +291,9 @@ function PreReadingActivity() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: kidColor.ivory, overflow: 'hidden' },
-  stage: { flex: 1, width: '100%', alignSelf: 'center' },
+  viewport: { flex: 1, minHeight: 0, overflow: 'hidden' },
+  root: { flex: 1, minHeight: 0, backgroundColor: kidColor.ivory, overflow: 'hidden' },
+  stage: { flex: 1, minHeight: 0, width: '100%', alignSelf: 'center' },
   alternatives: { position: 'absolute', bottom: 16, left: 16, right: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
   chatActions: { width: '100%', gap: 12 },
   draft: { gap: 8 },

@@ -26,6 +26,7 @@ export function useSaveStoryActivity(
   const params = new URLSearchParams(search);
   const lessonId = params.get('lessonId') ?? undefined;
   const tutorStudentId = params.get('tutorStudentId') ?? undefined;
+  const readingSessionId = params.get('readingSessionId') ?? undefined;
   const isTutor = state.status === 'authenticated' && state.user.role === 'TUTOR';
   const { children, selectedChild } = useChildren();
   const attempts = useRef(new Map<string, { payload: StoryActivityPayload; pending: boolean }>());
@@ -39,7 +40,7 @@ export function useSaveStoryActivity(
     selectedChildId: selectedChild?.id,
     requestedChildId,
   });
-  const scope = JSON.stringify([state.status === 'authenticated' ? state.user.id : null, childId, lessonId, tutorStudentId, storyId, activityType]);
+  const scope = JSON.stringify([state.status === 'authenticated' ? state.user.id : null, childId, lessonId, tutorStudentId, storyId, activityType, readingSessionId]);
 
   const send = useCallback(
     (payload: StoryActivityPayload) => {
@@ -47,6 +48,7 @@ export function useSaveStoryActivity(
       const update = (status: 'saving' | 'saved' | 'error') => setResults((previous) => ({
         ...previous, [scope]: { status, showError: status === 'error' || (status === 'saving' && Boolean(previous[scope]?.showError)) },
       }));
+      payload = { ...payload, ...(readingSessionId ? { readingSessionId } : {}) };
       const attempt = { payload, pending: false };
       attempts.current.set(scope, attempt);
       if (!fitsStoryActivityPayload(payload)) {
@@ -62,7 +64,7 @@ export function useSaveStoryActivity(
         () => { attempt.pending = false; update('error'); },
       );
     },
-    [trial, token, childId, isTutor, lessonId, tutorStudentId, storyId, activityType, scope, setResults],
+    [trial, token, childId, isTutor, lessonId, tutorStudentId, readingSessionId, storyId, activityType, scope, setResults],
   );
   const save = useCallback((payload: StoryActivityPayload) => {
     if (!attempts.current.has(scope)) send(payload);

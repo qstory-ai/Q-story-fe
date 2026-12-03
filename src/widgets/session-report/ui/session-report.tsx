@@ -31,6 +31,7 @@ import {
 import type { SessionReportAction } from '../lib/report-tracking';
 import { formatReportDuration } from '../lib/format-report-duration';
 import { styles } from './styles';
+import { AttemptPictures } from './attempt-pictures';
 
 export type { SessionReportAction };
 
@@ -155,6 +156,7 @@ export function SessionReport({
             />
           )}
         </Section>
+        <AttemptPictures turns={data.turns} storyPackage={storyPackage} />
         <Section title="교사 메모">{teacherNoteSlot ?? <TeacherNoteView note={data.teacherNote} showInternal />}</Section>
         <Section title="다음 행동">
           <Text style={sr.body}>
@@ -335,6 +337,7 @@ export function SessionReport({
         </Section>
       )}
 
+      <AttemptPictures turns={data.turns} storyPackage={storyPackage} />
       <Section title="대화 전체" description="아이가 한 말과 큐돌이의 답을 그대로 담았어요. 장면을 누르면 그 장면에서 나눈 대화 전체를 크게 볼 수 있어요. 말로 한 것은 앱이 받아 적은 문장이에요.">
         {exchanges.length === 0 ? (
           <Text style={sr.empty}>{data.turnsAvailable === false ? '대화 원문은 보관되어 있지 않아요. 저장된 질문과 선택 요약을 확인해 주세요.' : '이번 회차에는 아이가 남긴 말이 없어요.'}</Text>

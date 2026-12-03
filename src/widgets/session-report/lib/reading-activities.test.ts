@@ -58,6 +58,17 @@ describe('toReadingActivity', () => {
 });
 
 describe('selectReadingActivities', () => {
+  it('explicit reading association wins over time windows and excludes a different reread', () => {
+    const original = reporter('2026-12-01T10:40:00.000Z');
+    const same = { ...original, payload: { ...original.payload, readingSessionRef: 'reading-a' } };
+    const other = { ...original, id: 'other', createdAt: '2026-12-01T10:50:00.000Z', payload: { ...original.payload, readingSessionRef: 'reading-b' } };
+    const legacy = { ...original, id: 'legacy', createdAt: '2026-12-01T11:00:00.000Z' };
+    assert.deepEqual(selectReadingActivities([legacy, other, same], { ...scope, readingSessionRef: 'reading-a' }).map(row => row.id), [same.id]);
+  });
+  it('a different lesson cannot match just because it has the same student', () => {
+    const other = reporter('2026-12-01T10:40:00.000Z', 'other class', { tutorStudentId: 'me', lessonId: 'other' });
+    assert.deepEqual(selectReadingActivities([other], { ...scope, tutorStudentId: 'me', lessonId: 'lesson' }), []);
+  });
   it('읽기 전은 읽기 전에, 읽은 뒤는 읽은 뒤에 한 것만 고르고 활동마다 최신 하나를 순서대로 둔다', () => {
     const picked = selectReadingActivities([
       reporter('2026-12-01T10:50:00.000Z', '새 기사'),
@@ -134,10 +145,17 @@ describe('pickParentSessions', () => {
     assert.deepEqual(pickParentSessions(sessions, { storyId: 'SLEEP', sessionKind: 'CLASS', lessonId: null }), []);
   });
 
-  it('활동마다 아이마다 최근 세 개까지만', () => {
+  it('같은 책을 여러 번 읽어도 네 번째 이전 회차를 잘라내지 않는다', () => {
     const sessions = ['a', 'b', 'c', 'd'].map((id) => session(id, { lessonId: 'lesson-1', tutorStudentId: 'sky' }));
     sessions.push(session('e', { lessonId: 'lesson-1', tutorStudentId: 'sea' }));
-    assert.deepEqual(pickParentSessions(sessions, { storyId: 'SLEEP', sessionKind: 'CLASS', lessonId: 'lesson-1' }).map((s) => s.id), ['a', 'b', 'c', 'e']);
+    assert.deepEqual(pickParentSessions(sessions, { storyId: 'SLEEP', sessionKind: 'CLASS', lessonId: 'lesson-1' }).map((s) => s.id), ['a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('정확한 연결은 날짜보다 우선하고 연결 없는 기록은 해당 날짜만 조회한다', () => {
+    const sessions = [session('exact', { tutorStudentId: 'sky', startedAt: '2020-01-01', readingSessionRef: 'ref' }),
+      session('old', { tutorStudentId: 'sky', startedAt: '2020-01-01' }),
+      session('other', { tutorStudentId: 'sky', readingSessionRef: 'other' }), session('legacy', { tutorStudentId: 'sky' })];
+    assert.deepEqual(pickParentSessions(sessions, { storyId: 'SLEEP', tutorStudentId: 'sky', completedAt, readingSessionRef: 'ref' }).map(s => s.id), ['exact', 'legacy']);
   });
 });
 

@@ -51,7 +51,7 @@ export function ParentReportPanel({
   const trialActivities = (JSON.parse(trialResults) as TrialResult[]).flatMap(row => toReadingActivity(row) ?? []);
   const token = authState.status === 'authenticated' ? authState.token : null;
   // 방금 저장한 기록을 받아 와 서버 분석(관심·대화 카드)과 이어 읽기 전 대화까지 채운다(Q-39).
-  const { detail, retry } = useCompletionDetail(token, completedRecordId);
+  const { detail, retry, reload, loadError } = useCompletionDetail(token, completedRecordId);
   const turns = detail?.turns && detail.turns.length > 0 ? detail.turns : liveTurns.length ? liveTurns : (trial?.turns as PlayTurn[] | undefined) ?? [];
   const savedActivities = useReadingActivitiesState(token, authState.status === 'authenticated' ? authState.user.role : null, detail);
   const activities = trial ? trialActivities : savedActivities.activities;
@@ -175,6 +175,10 @@ export function ParentReportPanel({
           ) : undefined
         }
       />
+      {token && completedRecordId && !detail && loadError ? <View style={{ gap: 12 }}>
+        <Text accessibilityLiveRegion="polite">저장된 리포트와 활동 기록을 불러오지 못했어요. 다시 확인해 주세요.</Text>
+        <ActionButton variant="secondary" label="리포트 다시 불러오기" onPress={reload} />
+      </View> : null}
       <ReportFeedbackActions
         onReview={openCompletionSurvey}
         onFinish={leaveStory}

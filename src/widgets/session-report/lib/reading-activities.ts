@@ -6,6 +6,8 @@ import type { ActivityMailStatus, ActivitySessionDetail, ActivitySessionSummary,
  */
 
 /** 활동 기록 한 줄. 보호자 기록(child_story_activity)·선생님 기록(tutor_story_activity)·활동 세션 원장이 이 모양으로 모인다. */
+import { activityMedia, type ActivityImage, type ActivityPage } from './activity-media';
+
 export type ActivitySource = {
   id: string;
   activityType: StoryActivityType;
@@ -21,6 +23,8 @@ export type ActivitySource = {
 export type ActivityPair = { question: string; answer: string };
 
 export type ReadingActivity = {
+  images?: ActivityImage[];
+  pages?: ActivityPage[];
   id: string;
   activityType: StoryActivityType;
   label: string;
@@ -92,6 +96,7 @@ export function toReadingActivity(source: ActivitySource): ReadingActivity | nul
   const payload = source.payload;
   const work = record(payload.work);
   const base = {
+    ...activityMedia(payload),
     id: source.id,
     activityType: source.activityType,
     label: ACTIVITY_LABEL[source.activityType],
@@ -137,6 +142,8 @@ export function toReadingActivity(source: ActivitySource): ReadingActivity | nul
 }
 
 export type ActivityScope = {
+  readingSessionRef?: string | null;
+  sessionId?: string | null;
   /** 이 회차를 마친 시각과 걸린 시간. 시작 시각을 어림하는 데 쓴다. */
   completedAt: string;
   durationSeconds: number | null;
@@ -156,18 +163,26 @@ export function selectReadingActivities(sources: ActivitySource[], scope: Activi
   if (Number.isNaN(completed)) return [];
   const started = completed - Math.max(0, scope.durationSeconds ?? 0) * 1000;
   const inWindow = (source: ActivitySource) => {
+    const reference = text(source.payload.readingSessionRef);
+    if (scope.readingSessionRef && reference) return reference === scope.readingSessionRef;
+    const linked = text(source.payload.readingSessionId);
+    if (scope.sessionId && linked) return linked === scope.sessionId;
     const at = Date.parse(source.createdAt);
     if (Number.isNaN(at)) return false;
     if (scope.lessonId && source.lessonId === scope.lessonId) return at >= started - DAY && at <= completed + DAY;
     return source.activityType === 'PRE_READING' ? at >= started - DAY && at <= completed : at >= started && at <= completed + DAY;
   };
   const sameLearner = (source: ActivitySource) => {
+    if (scope.lessonId && source.lessonId && scope.lessonId !== source.lessonId) return false;
     if (!scope.tutorStudentId && !scope.lessonId) return true;
     if (scope.tutorStudentId && source.tutorStudentId) return source.tutorStudentId === scope.tutorStudentId;
     return Boolean(scope.lessonId) && source.lessonId === scope.lessonId;
   };
   const latest = new Map<string, ReadingActivity>();
-  const sorted = [...sources].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const exact = (source: ActivitySource) => Boolean(
+    (scope.readingSessionRef && source.payload.readingSessionRef === scope.readingSessionRef)
+    || (scope.sessionId && source.payload.readingSessionId === scope.sessionId));
+  const sorted = [...sources].sort((a, b) => Number(exact(b)) - Number(exact(a)) || Date.parse(b.createdAt) - Date.parse(a.createdAt));
   for (const source of sorted) {
     const key = `${source.activityType}:${scope.tutorStudentId ? '' : source.tutorStudentId ?? ''}`;
     if (latest.has(key) || source.payload.scripted === true) continue;
@@ -194,9 +209,12 @@ export function sessionToSource(session: ActivitySessionDetail): ActivitySource 
     mail: work?.mail,
     payload: {
       scripted: false,
+      sessionId: session.id,
+      readingSessionRef: work?.layout?.readingSessionRef,
+      images: session.images ?? [],
       thought: session.thought ?? '',
       answers,
-      work: work ? { title: work.title ?? '', body: work.body ?? '', paper: work.layout ?? {} } : {},
+      work: work ? { id: work.id, title: work.title ?? '', body: work.body ?? '', paper: work.layout ?? {}, panels: work.layout?.panels } : {},
     },
   };
 }
@@ -205,22 +223,23 @@ export function sessionToSource(session: ActivitySessionDetail): ActivitySource 
  * 보호자가 선생님 수업 리포트를 볼 때 펼쳐 볼 활동 세션. 서버는 보호자에게 연결된 학생의 세션을 모두 준다.
  * - 한 학생 수업이면 그 학생 세션만.
  * - 반 수업이면 같은 수업(lessonId) 세션만. 연결된 아이 것만 오므로 다른 아이 활동은 섞이지 않는다.
- * 활동마다(아이마다) 최근 세 개만 남긴다. 범위 밖이면 고르는 단계에서 빠진다.
+ * 정확히 연결된 회차와 과거 데이터의 시간 범위를 먼저 고른다. 최근 세 개 제한으로 이전 회차가 사라지지 않게 한다.
  */
 export function pickParentSessions(
   sessions: ActivitySessionSummary[],
-  report: { storyId: string; tutorStudentId?: string | null; lessonId?: string | null; sessionKind?: string | null },
+  report: { storyId: string; tutorStudentId?: string | null; lessonId?: string | null; sessionKind?: string | null; readingSessionRef?: string | null; completedAt?: string; durationSeconds?: number | null },
 ): ActivitySessionSummary[] {
   const matches = (session: ActivitySessionSummary) => {
     if (session.storyId !== report.storyId) return false;
     if (report.sessionKind === 'CLASS') return Boolean(report.lessonId) && session.lessonId === report.lessonId;
     return Boolean(report.tutorStudentId) && session.tutorStudentId === report.tutorStudentId;
   };
-  const seen = new Map<string, number>();
   return sessions.filter(matches).filter((session) => {
-    const key = `${session.activity}:${session.tutorStudentId ?? ''}`;
-    const count = seen.get(key) ?? 0;
-    seen.set(key, count + 1);
-    return count < 3;
+    if (report.readingSessionRef && session.readingSessionRef) return report.readingSessionRef === session.readingSessionRef;
+    if (!report.completedAt) return true;
+    const completed = Date.parse(report.completedAt);
+    const started = completed - Math.max(0, report.durationSeconds ?? 0) * 1000;
+    const at = Date.parse(session.finishedAt ?? session.startedAt);
+    return at >= started - DAY && at <= completed + DAY;
   });
 }

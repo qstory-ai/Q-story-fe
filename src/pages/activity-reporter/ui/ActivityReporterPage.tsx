@@ -358,11 +358,13 @@ function ReporterActivity() {
       onRetry={startWriting} onBack={() => dispatch({ type: 'backToInterview' })} {...chrome} />;
   } else if (state.screen === 'paper' && work.work?.paper) {
     const paper = work.work.paper;
-    screen = <NewspaperScreen paper={paper} title={work.work.title} body={work.work.body} bookTitle={title} coverUrl={coverUrl}
+    screen = <NewspaperScreen paper={paper} title={work.work.title} body={work.work.body} bookTitle={title} coverUrl={work.work.imageUrl ?? null}
+      imageNotice={work.imageStatus || (!work.work.imageUrl ? '이 신문에는 아직 그림이 없어. 기사와 인터뷰를 먼저 읽어 봐!' : '')}
+      onRetryImage={work.work.imageJobId && !work.work.imageUrl && !work.imageWaiting ? work.retryImage : undefined}
       owner={name} date={new Date()} reading={work.reading} notice={work.status === 'ready' ? work.error : ''}
       nextLabel={state.savedView ? exit.label : paperScript.next}
       onRead={() => void work.read(paperNarration(work.work?.title ?? '', work.work?.body ?? '', paper))}
-      onDownload={() => { if (work.work) downloadActivityWork({ ...work.work, imageUrl: coverUrl ?? undefined }, name); }}
+      onDownload={() => { if (work.work) downloadActivityWork(work.work, name); }}
       onNext={() => { if (work.reading) void work.read(''); if (state.savedView) goLibrary(); else dispatch({ type: 'next' }); }} {...chrome} />;
   } else if (state.screen === 'license' && license) {
     screen = <PressCardScreen script={license} look="license"

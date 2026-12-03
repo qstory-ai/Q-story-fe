@@ -78,3 +78,13 @@ export type WrapUpSignal = 'NONE' | 'SUGGEST_RETURN' | 'CLOSE';
 export function wrapUpFor(childTurnNumber: number, extended: boolean): WrapUpSignal {
   return !extended && childTurnNumber === 3 ? 'SUGGEST_RETURN' : 'NONE';
 }
+
+/**
+ * 도와줘를 몇 번째 눌렀는지(press)를 미리 쓴 도움 단계 번호로 바꾼다. 단계를 다 쓰면 마지막 단계에 머문다.
+ * QA 12-03: 도움 단계가 하나뿐인 질문(나 대신 좀 자 줘)에서 한 번 누르면 도와줘가 사라졌다 - 이제 계속 누를 수 있다.
+ * 0이면 이 질문엔 도움 대사가 없다.
+ */
+export function helpStepForPress(press: number, total: number): number {
+  if (total <= 0 || press <= 0) return 0;
+  return Math.min(press, total);
+}

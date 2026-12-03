@@ -1,4 +1,5 @@
 export * from './model/types';
+export { ReplyAudioNotice } from './ui/reply-audio-notice';
 export * from './model/use-audio-recorder';
 export * from './model/use-speech-auto-stop';
 export { primeRecorderAudio } from './model/metering-audio-context';

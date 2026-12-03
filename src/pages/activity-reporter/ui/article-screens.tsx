@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import type { ReporterPaper } from '@/entities/story-activity';
 import { useActivityExit } from '@/features/reading-flow';
@@ -7,7 +7,7 @@ import { KID_BUDDY_NAME, KidCtaButton, KidIcon, kidAsset, kidColor, useKidScale 
 
 import { PRESS_BRAND, paperDate, reporterArt } from '../model/script';
 import { useReporterScripts } from './reporter-scripts';
-import { CoverArt, PatternBackdrop, PhotoBackdrop, ReporterChoiceButton, ReporterShell, SunburstBackdrop, hardShadow, kidText, reporterColor } from './reporter-parts';
+import { PatternBackdrop, PhotoBackdrop, ReporterChoiceButton, ReporterShell, SunburstBackdrop, hardShadow, kidText, reporterColor } from './reporter-parts';
 
 /**
  * 기사 쪽 화면 세 장(피그마 꼬마 기자단 14 기사 만드는 중 1193:3468 · 15 신문 1193:3512 · 신문 전체 1223:1032 · 완료).
@@ -16,6 +16,27 @@ import { CoverArt, PatternBackdrop, PhotoBackdrop, ReporterChoiceButton, Reporte
 
 type Chrome = { onHome: () => void; onPause?: () => void };
 type Scale = (value: number) => number;
+type PaperSection = 'article' | 'interview' | 'thought';
+
+function PaperControl({ label, onPress, selected = false }: { label: string; onPress: () => void; selected?: boolean }) {
+  return <Pressable accessibilityRole="button" aria-pressed={selected} onPress={onPress}
+    style={{ minHeight: 44, justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 22, backgroundColor: selected ? kidColor.purple500 : kidColor.white }}>
+    <Text style={{ fontSize: 16, fontWeight: '700', color: selected ? kidColor.white : kidColor.purple500 }}>{label}</Text>
+  </Pressable>;
+}
+
+function usePaperScale() {
+  const { width } = useWindowDimensions();
+  const scale = Math.max(0.72, Math.min(0.85, width / 1600));
+  return { k: (value: number) => value * scale, border: (value: number) => Math.max(1.5, value * scale) };
+}
+
+function PaperCover({ uri, caption }: { uri: string | null; caption: string }) {
+  const [failed, setFailed] = useState(false);
+  return uri && !failed
+    ? <Image source={{ uri }} accessibilityLabel={caption} resizeMode="contain" onError={() => setFailed(true)} style={{ width: '100%', height: 240, borderRadius: 12 }} />
+    : <View style={{ height: 120, justifyContent: 'center', alignItems: 'center', backgroundColor: kidColor.purple50 }}><Text>표지 그림을 불러오지 못했어요.</Text></View>;
+}
 
 /** 큐돌이 그림과 바닥 그림자. shadow는 그림 칸 안에서 그림자 타원(207.656×78.092)이 놓이는 자리다. */
 function BuddyFigure({ uri, size, shadow, lift = 0 }: { uri: string; size: number; shadow: { left: number; top: number }; lift?: number }) {
@@ -117,7 +138,7 @@ function Rule({ height, color = kidColor.neutral900 }: { height: number; color?:
 
 function InterviewCard({ index, question, answer, guest }: { index: number; question: string; answer: string; guest: string }) {
   const { paperScript } = useReporterScripts();
-  const { k } = useKidScale();
+  const { k } = usePaperScale();
   return (
     <View style={[styles.grow, { backgroundColor: kidColor.purple50, borderRadius: k(24), padding: k(24), gap: k(16) }]}>
       <Text style={paperText(k, 20, '500', kidColor.purple500)}>{`Q${index + 1}`}</Text>
@@ -131,7 +152,7 @@ function InterviewCard({ index, question, answer, guest }: { index: number; ques
 }
 
 function Credit({ label, name, color }: { label: string; name: string; color: string }) {
-  const { k } = useKidScale();
+  const { k } = usePaperScale();
   return (
     <View style={styles.between}>
       <Text style={paperText(k, 22, '700', kidColor.neutral500)}>{label}</Text>
@@ -141,11 +162,14 @@ function Credit({ label, name, color }: { label: string; name: string; color: st
 }
 
 /** 신문 지면(신문 전체 1333:3620, 1200 너비). 화면에서는 790 높이 창 안에서 세로로 넘겨 본다. */
-function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date }: {
+function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date, onSection }: {
   paper: ReporterPaper; title: string; body: string; bookTitle: string; coverUrl: string | null; owner: string; date: Date;
+  onSection: (section: PaperSection, y: number) => void;
 }) {
   const { paperScript } = useReporterScripts();
-  const { k, border } = useKidScale();
+  const { k, border } = usePaperScale();
+  const narrow = useWindowDimensions().width < 800;
+  const columns = { flexDirection: narrow ? 'column' : 'row' } as const;
   const line = border(6);
   const guest = paper.guestName;
   // 아이의 생각이 없으면 같은 자리에 편집장 한마디를 싣는다.
@@ -156,7 +180,7 @@ function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date }: {
     <View
       style={[
         styles.sheet,
-        { width: k(1200), borderWidth: line, borderRadius: k(24), paddingTop: k(44) - line, paddingBottom: k(48) - line, paddingHorizontal: k(56) - line, gap: k(22) },
+        { width: '100%', borderWidth: line, borderRadius: k(24), paddingTop: k(44) - line, paddingBottom: k(48) - line, paddingHorizontal: narrow ? 18 : k(40), gap: k(22) },
         hardShadow(k),
       ]}
     >
@@ -165,7 +189,7 @@ function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date }: {
         <Text style={paperText(k, 22, '700', kidColor.neutral500)}>{paperDate(date)}</Text>
       </View>
       <View style={[styles.center, { gap: k(12) }]}>
-        <Text accessibilityRole="header" style={[paperText(k, 84, '500', kidColor.neutral900, 1.2), styles.centerText]}>{paperScript.masthead}</Text>
+        <Text accessibilityRole="header" style={[paperText(k, narrow ? 46 : 66, '500', kidColor.neutral900, 1.2), styles.centerText]}>{paperScript.masthead}</Text>
         <Text style={[paperText(k, 24, '700', kidColor.neutral500), styles.centerText]}>{paperScript.subtitle}</Text>
       </View>
       <Rule height={5} />
@@ -174,10 +198,10 @@ function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date }: {
       <View style={{ alignSelf: 'stretch', backgroundColor: kidColor.purple500, paddingHorizontal: k(20), paddingVertical: k(8) }}>
         <Text style={paperText(k, 24, '700', kidColor.white)}>{paperScript.band}</Text>
       </View>
-      <Text style={paperText(k, 60, '500', kidColor.neutral900, 1.25)}>{title}</Text>
-      <View style={[styles.columns, { gap: k(40) }]}>
-        <View style={{ width: k(640), gap: k(12) }}>
-          <CoverArt uri={coverUrl} width={640} height={420} radius={12} label={paper.caption} />
+      <Text style={paperText(k, narrow ? 40 : 52, '500', kidColor.neutral900, 1.25)}>{title}</Text>
+      <View style={[styles.columns, columns, { gap: k(28) }]}>
+        <View style={{ width: narrow ? '100%' : '48%', gap: k(12) }}>
+          <PaperCover key={coverUrl} uri={coverUrl} caption={paper.caption} />
           <Text style={paperText(k, 20, '400', kidColor.neutral500)}>{`▲ ${paper.caption}`}</Text>
         </View>
         <View style={[styles.grow, { gap: k(16) }]}>
@@ -187,13 +211,13 @@ function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date }: {
         </View>
       </View>
       <Rule height={1} color={reporterColor.neutral300} />
-      <Text style={paperText(k, 30, '900', kidColor.purple500)}>{paperScript.interviewHead(owner, guest)}</Text>
-      <View style={[styles.columns, { gap: k(24) }]}>
+      <Text onLayout={event => onSection('interview', event.nativeEvent.layout.y)} style={paperText(k, 30, '900', kidColor.purple500)}>{paperScript.interviewHead(owner, guest)}</Text>
+      <View style={[styles.columns, { flexDirection: 'column', gap: k(24) }]}>
         {paper.interviews.map((turn, index) => (
           <InterviewCard key={`${index}:${turn.question}`} index={index} question={turn.question} answer={turn.answer} guest={guest} />
         ))}
       </View>
-      <View style={[styles.columns, { gap: k(24) }]}>
+      <View onLayout={event => onSection('thought', event.nativeEvent.layout.y)} style={[styles.columns, columns, { gap: k(24) }]}>
         {quote ? (
           <View style={[styles.grow, { backgroundColor: kidColor.orange100, borderRadius: k(24), paddingHorizontal: k(32), paddingVertical: k(28), gap: k(12) }]}>
             <Text style={paperText(k, 22, '900', reporterColor.orange700)}>{quote.label}</Text>
@@ -201,7 +225,7 @@ function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date }: {
             <Text style={paperText(k, 22, '700', kidColor.neutral800)}>{quote.by}</Text>
           </View>
         ) : <View style={styles.grow} />}
-        <View style={{ width: k(360), backgroundColor: reporterColor.neutral100, borderRadius: k(24), padding: k(28), gap: k(14) }}>
+        <View style={{ width: narrow ? '100%' : '40%', backgroundColor: reporterColor.neutral100, borderRadius: k(24), padding: k(28), gap: k(14) }}>
           <Text style={paperText(k, 22, '900', kidColor.neutral800)}>{paperScript.creditsLabel}</Text>
           <Credit label={paperScript.credits.reporter} name={owner} color={kidColor.purple500} />
           <Credit label={paperScript.credits.interview} name={guest} color={reporterColor.green600} />
@@ -218,34 +242,45 @@ function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date }: {
 }
 
 /** 신문 화면(꼬마 기자단 15). 저장한 신문을 다시 볼 때는 자격증 대신 서재로 버튼을 보여 준다. */
-export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner, date, reading, notice, nextLabel, onRead, onNext, ...chrome }: Chrome & {
+export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner, date, reading, notice, nextLabel, onRead, onDownload, onNext, ...chrome }: Chrome & {
   paper: ReporterPaper; title: string; body: string; bookTitle: string; coverUrl: string | null; owner: string; date: Date;
   /** 읽어주기가 실패했을 때 알림. 예전에는 실패해도 화면에 아무것도 안 떠서 소리만 안 났다. */
-  reading: boolean; notice?: string; nextLabel: string; onRead: () => void; onNext: () => void;
+  reading: boolean; notice?: string; nextLabel: string; onRead: () => void; onDownload: () => void; onNext: () => void;
 }) {
   const { paperScript } = useReporterScripts();
   const { k } = useKidScale();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offsets = useRef<Record<PaperSection, number>>({ article: 0, interview: Number.POSITIVE_INFINITY, thought: Number.POSITIVE_INFINITY });
+  const [active, setActive] = useState<PaperSection>('article');
   return (
     <ReporterShell
       label={`${paperScript.masthead}. ${title}`}
       background={reporterColor.green200}
       backdrop={<SunburstBackdrop tone="green" />}
-      footer={
-        <View style={[styles.footer, { gap: k(16) }]}>
-          {notice ? <Text accessibilityLiveRegion="polite" style={[kidText(k, 22, '700'), styles.centerText]}>{notice}</Text> : null}
-          <View style={[styles.row, styles.wrap, { gap: k(26) }]}>
-            <KidCtaButton tone="orange" label={reading ? paperScript.stopReading : paperScript.read} onPress={onRead} />
-            <KidCtaButton label={nextLabel} onPress={onNext} />
-          </View>
-        </View>
-      }
       {...chrome}
     >
-      <View style={[styles.viewportSlot, { paddingTop: k(90) }]} pointerEvents="box-none">
-        <View style={{ width: k(1200), height: k(790), borderRadius: k(24), overflow: 'hidden' }}>
-          <ScrollView contentContainerStyle={{ paddingBottom: k(10) }}>
-            <PaperSheet paper={paper} title={title} body={body} bookTitle={bookTitle} coverUrl={coverUrl} owner={owner} date={date} />
+      <View style={{ position: 'absolute', top: Math.max(84, k(120)), bottom: 16, left: 16, right: 16, alignItems: 'center', gap: 10 }}>
+        <View style={[styles.row, styles.wrap, { gap: 8 }]}>
+          {([['article', '기사'], ['interview', '인터뷰'], ['thought', '내 생각']] as const).map(([section, label]) => <PaperControl key={section} label={label} onPress={() => {
+            const y = offsets.current[section];
+            if (Number.isFinite(y)) { scroll.current?.scrollTo({ y, animated: true }); setActive(section); }
+          }} selected={active === section} />)}
+        </View>
+        <View style={{ width: '100%', maxWidth: 1000, flex: 1, borderRadius: 18, overflow: 'hidden' }}>
+          <ScrollView ref={scroll} scrollEventThrottle={80} onScroll={event => {
+            const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+            const y = contentOffset.y + 60;
+            const atEnd = contentOffset.y > 0 && contentOffset.y + layoutMeasurement.height >= contentSize.height - 4;
+            setActive(y >= offsets.current.thought || atEnd ? 'thought' : y >= offsets.current.interview ? 'interview' : 'article');
+          }} contentContainerStyle={{ paddingBottom: 12 }}>
+            <PaperSheet paper={paper} title={title} body={body} bookTitle={bookTitle} coverUrl={coverUrl} owner={owner} date={date} onSection={(section, y) => { offsets.current[section] = y; }} />
           </ScrollView>
+        </View>
+        {notice ? <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, textAlign: 'center' }}>{notice}</Text> : null}
+        <View style={[styles.row, styles.wrap, { gap: 8 }]}>
+          <PaperControl label={reading ? paperScript.stopReading : paperScript.read} onPress={onRead} />
+          <PaperControl label="내려받기" onPress={onDownload} />
+          <PaperControl label={nextLabel} onPress={onNext} selected />
         </View>
       </View>
     </ReporterShell>

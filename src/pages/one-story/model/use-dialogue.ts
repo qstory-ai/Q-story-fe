@@ -915,6 +915,8 @@ export function useDialogue({
           text: reply.responseText,
           characterSpeakerId: character.speakerId,
           replyKind: signal.replyKind,
+          // Keep the image job reference, so reports can resolve the finished attempt image later.
+          resultVisualId: reply.dialogue.attempt?.imageJobId ? `realtime:${reply.dialogue.attempt.imageJobId}` : reply.dialogue.attempt?.backdropAssetId ?? null,
           proposedFamilyId: mode === 'INVITE' ? signal.proposedActionFamilyId : null,
         };
 

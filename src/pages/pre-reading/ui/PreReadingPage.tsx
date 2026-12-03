@@ -14,6 +14,7 @@ import { primeResponseAudio } from '@/shared/lib';
 
 import { useActivityQuestion } from '@/features/activity-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
+import { ReplyAudioNotice } from '@/features/record-question';
 
 import { autoAdvanceMs, chatMessages, guideLine, guideLineKey, guideSpeakerFor, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
 import { useGuideVoice } from '@/features/narrate-story';
@@ -252,6 +253,7 @@ function PreReadingActivity() {
         />
       ) : null}
 
+      <ReplyAudioNotice failed={!paused && conversation.audioError} onRetry={conversation.retryAudio} />
       {paused ? (
         <PauseOverlay>
           <KidChoiceButton label={script.resumeLabel} icon="choice-continue" onPress={() => dispatch({ type: 'resume' })} />

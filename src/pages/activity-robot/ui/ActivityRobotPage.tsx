@@ -12,7 +12,7 @@ import { pickCopy } from '@/entities/story-activity';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useActivityQuestion } from '@/features/activity-question';
 import { useGuideVoice } from '@/features/narrate-story';
-import { useActivityConversation } from '@/features/record-question';
+import { ReplyAudioNotice, useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
 import { useCredentialPhoto } from '@/widgets/credential';
@@ -117,8 +117,8 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const activitySave = useSaveStoryActivity(storyId, 'ROBOT', new URLSearchParams(location.search).get('childId'));
   const { save: saveActivity } = activitySave;
   useEffect(() => {
-    if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer, copy), work: generatedWork }));
-  }, [step, state, designer, copy, generatedWork, saveActivity]);
+    if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer, copy), work: generatedWork, sessionId: work.sessionId }));
+  }, [step, state, designer, copy, generatedWork, work.sessionId, saveActivity]);
 
   const help = useRobotHelp(storyId, { topic: copy.questions[state.question].topic, question: step === 'review' ? copy.moreTalkPrompt : state.prompt || copy.questions[state.question].ask,
     notes: robotAnswers(state), ...attribution });
@@ -200,6 +200,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
         center={step === 'review' ? <ReviewChip /> : undefined}
       />
 
+      <ReplyAudioNotice failed={!paused && conversation.audioError} onRetry={conversation.retryAudio} />
       {paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={leaveHome} /> : null}
     </KidScope>
     </RobotCopyContext.Provider>

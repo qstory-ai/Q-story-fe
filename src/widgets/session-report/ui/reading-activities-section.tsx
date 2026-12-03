@@ -14,7 +14,10 @@ export function ReadingActivitiesSection({ token, role, detail }: {
   const load = useReadingActivities(token, role, detail);
   if (role !== 'PARENT' && role !== 'TUTOR') return null;
   if (load.status === 'ready' && load.activities.length > 0) {
-    return <ReadingActivities activities={load.activities} audience={role === 'PARENT' ? 'parent' : 'teacher'} />;
+    return <View style={{ gap: 12 }}>
+      <ReadingActivities activities={load.activities} audience={role === 'PARENT' ? 'parent' : 'teacher'} />
+      <ActionButton variant="secondary" size="sm" label="활동 다시 불러오기" onPress={load.retry} />
+    </View>;
   }
   return (
     <View style={styles.reportPanel}>

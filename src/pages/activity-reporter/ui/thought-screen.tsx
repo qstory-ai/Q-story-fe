@@ -1,4 +1,4 @@
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { WorkshopState } from '@/widgets/activity-workshop';
 import { KidHintButton, KidMicButton, kidAsset, kidColor, useKidScale } from '@/shared/ui';
@@ -60,6 +60,10 @@ export function ThoughtScreen({ guestName, workshop, partial, recap, onMic, onTy
     >
       <BuddyCardLayer actions={actions}>
         <BuddyCard eyebrow={thoughtScript.eyebrow} text={text} textSize={40}>
+          {editing && mode !== 'input' && <View style={[styles.preview, { padding: k(20), borderRadius: k(20) }]}>
+            <Text style={kidText(k, 24, '700', kidColor.neutral700)}>신문에는 이렇게 들어가</Text>
+            <Text style={kidText(k, 32, '800', kidColor.purple500)}>{draft.trim()}</Text>
+          </View>}
           {mode === 'input' ? (
             <TextInput
               value={draft}
@@ -81,6 +85,7 @@ export function ThoughtScreen({ guestName, workshop, partial, recap, onMic, onTy
 }
 
 const styles = StyleSheet.create({
+  preview: { alignSelf: 'stretch', gap: 8, backgroundColor: kidColor.purple50 },
   column: { alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' },
   input: { alignSelf: 'stretch', minHeight: 80, backgroundColor: kidColor.purple50 },

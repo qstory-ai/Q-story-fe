@@ -3,6 +3,17 @@ import test from 'node:test';
 
 import { buildWorkPrintHtml } from './download-work';
 
+test('신문 인쇄에도 인터뷰와 최종 생각의 문장 부호가 그대로 들어간다', () => {
+  const html = buildWorkPrintHtml({ title: '신문', body: '본문', imageJobId: null,
+    paper: { guestId: 'DANI', guestName: '단이', caption: '', sectionLabel: '', interviews: [{ question: '왜?', answer: '<그랬어>' }],
+      thought: '궁금해. 왜 그랬을까?', editorComment: '요약', articleNumber: 1, articleLabel: '첫 기사' } }, '기자');
+  assert.ok(html.includes('Q1. 왜?'));
+  assert.ok(html.includes('&lt;그랬어&gt;'));
+  assert.ok(html.includes('궁금해. 왜 그랬을까?'));
+  assert.ok(!html.includes('요약'));
+  assert.ok(!html.includes('<button'));
+});
+
 test('결과 인쇄 화면에 제목, 이름, 그림, 문단이 들어간다', () => {
   const html = buildWorkPrintHtml({ title: '두두의 모험', body: '첫 문단\n둘째 줄\n\n둘째 문단', imageJobId: null,
     imageUrl: 'https://cdn.example.com/a.webp' }, '아름 작가');

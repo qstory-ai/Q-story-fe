@@ -11,7 +11,7 @@ import type { StoryCompletionDetail } from '@/entities/story-completion';
 import { listTutorStudents } from '@/entities/tutor';
 import { messageForError } from '@/shared/api';
 
-import { pickParentSessions, selectReadingActivities, sessionToSource, type ActivitySource, type ReadingActivity } from '../lib/reading-activities';
+import { pickParentSessions, selectReadingActivities, sessionToSource, toReadingActivity, type ActivitySource, type ReadingActivity } from '../lib/reading-activities';
 
 type Load = { key: string; status: 'loading' | 'ready' | 'error'; activities: ReadingActivity[]; message?: string };
 
@@ -53,13 +53,20 @@ export function useReadingActivities(token: string, role: string | null, detail:
 export async function loadReadingActivities(token: string, role: string | null, detail: StoryCompletionDetail, signal: AbortSignal): Promise<ReadingActivity[]> {
   if (role !== 'TUTOR' && role !== 'PARENT') return [];
   const sources = await loadSources(token, role, detail, signal);
-  const scope = { completedAt: detail.completedAt, durationSeconds: detail.durationSeconds, lessonId: detail.lessonId, tutorStudentId: detail.tutorStudentId };
+  const scope = { readingSessionRef: detail.readingSessionRef, sessionId: detail.sessionId, completedAt: detail.completedAt, durationSeconds: detail.durationSeconds, lessonId: detail.lessonId, tutorStudentId: detail.tutorStudentId };
   const selected = selectReadingActivities(sources, scope);
   return Promise.all(selected.map(async (activity) => {
-    const sessionId = activity.activityType === 'REPORTER' && !activity.mail ? reporterSessionId(sources, activity.id) : null;
+    const source = sources.find(source => source.id === activity.id);
+    const sessionId = source?.payload.sessionId;
+    if (activity.activityType === 'PRE_READING' || typeof sessionId !== 'string' || source?.payload.images) return activity;
     if (!sessionId) return activity;
-    const session = await getActivitySession(sessionId, signal).catch(() => null);
-    return { ...activity, mail: session?.works?.at(-1)?.mail };
+    const session = await getActivitySession(sessionId, signal);
+    // Old payloads are untrusted references: never attach another child's or another activity's media.
+    if (session.storyId !== detail.storyId || session.activity !== activity.activityType
+        || (detail.childId && session.childId !== detail.childId)
+        || (source.tutorStudentId && session.tutorStudentId !== source.tutorStudentId)) return activity;
+    return toReadingActivity({ ...source, mail: session.works?.at(-1)?.mail,
+      payload: { ...source.payload, images: session.images ?? [] } }) ?? activity;
   }));
 }
 
@@ -74,16 +81,11 @@ async function loadSources(token: string, role: string | null, detail: StoryComp
   }
   if (role !== 'PARENT') return [];
   if (detail.sessionKind === 'HOME') return detail.childId ? (await listStoryActivities(token, detail.childId, detail.storyId)).map(fromRecord) : [];
-  const sessions = pickParentSessions(await listActivitySessions(signal), detail);
+  const sessions = pickParentSessions(await listActivitySessions(signal, { readingSessionRef: detail.readingSessionRef ?? undefined }), detail);
   const details = await Promise.all(sessions.map((session) => getActivitySession(session.id, signal)));
   return details.flatMap((session) => sessionToSource(session) ?? []);
 }
 
 function fromRecord(row: StoryActivityRecord & { lessonId?: string | null; tutorStudentId?: string | null }): ActivitySource {
   return { id: row.id, activityType: row.activityType, createdAt: row.createdAt, payload: row.payload, lessonId: row.lessonId, tutorStudentId: row.tutorStudentId };
-}
-
-function reporterSessionId(sources: ActivitySource[], id: string): string | null {
-  const sessionId = sources.find((source) => source.id === id)?.payload.sessionId;
-  return typeof sessionId === 'string' && sessionId ? sessionId : null;
 }

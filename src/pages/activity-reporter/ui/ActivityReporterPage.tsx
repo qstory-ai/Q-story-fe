@@ -10,9 +10,9 @@ import { useChildren } from '@/entities/child';
 import { credentialTemplate } from '@/entities/credential';
 import { activityGuideVoice, generateReporterHints, getReporterAngles, summarizeReporterText } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
-import { SavedActivities, useActivityWork } from '@/features/activity-work';
+import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useGuideVoice } from '@/features/narrate-story';
-import { NO_SPEECH_REPROMPT_COPY, useActivityConversation, type ActivityConversationAction } from '@/features/record-question';
+import { NO_SPEECH_REPROMPT_COPY, ReplyAudioNotice, useActivityConversation, type ActivityConversationAction } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { confirmedTurns, initialWorkshopState, shouldAutoSubmitTurn, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
 import { CredentialPhoto, CredentialPhotoStatus, useCredentialPhoto } from '@/widgets/credential';
@@ -34,6 +34,7 @@ import { ReporterScriptsContext } from './reporter-scripts';
 import { PhotoBackdrop, ReporterChoiceButton, ReporterShell, kidText } from './reporter-parts';
 import { AngleScreen, IntervieweeScreen } from './select-screens';
 import { ThoughtScreen } from './thought-screen';
+import { paperNarration } from '../model/paper-narration';
 
 /**
  * 독후활동 「꼬마 기자단」(피그마 수정안 1184:2986).
@@ -233,13 +234,13 @@ function ReporterActivity() {
     hintRequest.current = controller;
     setHint({ loading: true, hints: [], error: '' });
     const timer = setTimeout(() => controller.abort(), 20_000);
-    generateReporterHints(storyId, state.guest, sessionId, controller.signal)
+    generateReporterHints(storyId, state.guest, sessionId, controller.signal, state.angle)
       .then(hints => { if (hintRequest.current === controller) setHint({ loading: false, hints, error: '' }); })
       .catch((failure: unknown) => {
         if (hintRequest.current === controller) setHint({ loading: false, hints: [], error: failure instanceof Error && !controller.signal.aborted ? failure.message : '힌트를 준비하지 못했어. 다시 받아 볼까?' });
       })
       .finally(() => clearTimeout(timer));
-  }, [storyId, state.guest, sessionId]);
+  }, [storyId, state.guest, state.angle, sessionId]);
   useEffect(() => () => hintRequest.current?.abort(), []);
 
   // 취재 방향(QA 12-02). 인물 고르기에서 다음을 누를 때 서버에 세 방향을 요청한다.
@@ -359,7 +360,8 @@ function ReporterActivity() {
     screen = <NewspaperScreen paper={paper} title={work.work.title} body={work.work.body} bookTitle={title} coverUrl={coverUrl}
       owner={name} date={new Date()} reading={work.reading} notice={work.status === 'ready' ? work.error : ''}
       nextLabel={state.savedView ? exit.label : paperScript.next}
-      onRead={() => void work.read(`${work.work?.title}. ${work.work?.body}`)}
+      onRead={() => void work.read(paperNarration(work.work?.title ?? '', work.work?.body ?? '', paper))}
+      onDownload={() => { if (work.work) downloadActivityWork(work.work, name); }}
       onNext={() => { if (work.reading) void work.read(''); if (state.savedView) goLibrary(); else dispatch({ type: 'next' }); }} {...chrome} />;
   } else if (state.screen === 'license' && work.work?.paper) {
     screen = <PressCardScreen script={licenseCard(work.work.credential, reporter, { title: work.work.title, ...work.work.paper })} look="license"
@@ -373,6 +375,7 @@ function ReporterActivity() {
     <ReporterScriptsContext.Provider value={scripts}>
     <KidScope style={styles.root}>
       {screen}
+      <ReplyAudioNotice failed={!workshop.paused && conversation.audioError} onRetry={conversation.retryAudio} />
       <ActivitySaveError result={save} />
       {workshop.paused ? <PauseOverlay onResume={() => dispatchWorkshop({ type: 'resume' })} onLibrary={leaveHome} /> : null}
     </KidScope>

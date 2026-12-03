@@ -55,6 +55,8 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
   const [partial, setPartial] = useState('');
   const requestRef = useRef<AbortController | null>(null);
   const audioRef = useRef<AbortController | null>(null);
+  const lastAudio = useRef<((signal: AbortSignal, onReady: () => void) => Promise<boolean>) | null>(null);
+  const [audioError, setAudioError] = useState(false);
   const liveRef = useRef<LiveTranscription | null>(null);
   const busyRef = useRef(false);
   const startingRef = useRef(false);
@@ -72,12 +74,34 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
     requestRef.current = null;
     audioRef.current?.abort();
     audioRef.current = null;
+    lastAudio.current = null;
+    setAudioError(false);
     liveRef.current?.abort();
     liveRef.current = null;
     busyRef.current = false;
     void stopMic();
   }, [stopMic]);
   useEffect(() => cancel, [cancel]);
+
+  const retryAudio = useCallback(async () => {
+    if (!lastAudio.current) return;
+    primeResponseAudio();
+    audioRef.current?.abort();
+    const controller = new AbortController();
+    audioRef.current = controller;
+    setAudioError(false);
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 30_000);
+    try {
+      const played = await lastAudio.current(controller.signal, () => clearTimeout(timer));
+      if (audioRef.current === controller && (!controller.signal.aborted || timedOut)) setAudioError(!played || timedOut);
+    } catch {
+      if (audioRef.current === controller && (!controller.signal.aborted || timedOut)) setAudioError(true);
+    } finally {
+      clearTimeout(timer);
+      if (audioRef.current === controller) audioRef.current = null;
+    }
+  }, []);
 
   const startMic = useCallback(async () => {
     if (!storyId || busyRef.current || startingRef.current || state.paused || !canSpeak ||
@@ -182,16 +206,13 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
         asksForHelp: reply.dialogue.asksForHelp, redirected: reply.safetyMode === 'GENTLE_REDIRECT',
         ...(reply.dialogue.imageJobId ? { imageJobId: reply.dialogue.imageJobId } : {}) });
       const voice = voiceSpeakerId || reply.deferredSpeakerId;
-      if (reply.audio || (reply.audioDeferred && voice)) {
-        const audioController = new AbortController();
-        audioRef.current = audioController;
-        // 음성을 미뤘으면 답 글을 먼저 보여 주고 음성은 첫 조각부터 이어서 받는다(음성 합성이 기다림의 대부분이다).
-        const audio = reply.audio ? Promise.resolve(reply.audio)
-          : fetchReplyNarration({ storyId: storyId as StoryId, speakerId: voice ?? '', text: reply.responseText }, audioController.signal);
-        // 음성 재생 실패가 이미 받은 실제 답을 없애거나 다시 전송하게 만들지는 않는다.
-        void audio.then(ready => ready && !audioController.signal.aborted ? playResponseAudio(ready, audioController.signal) : false)
-          .catch(() => undefined);
-      }
+      // Replay fetches fresh audio only. It never re-sends the child's answer or creates another dialogue turn.
+      lastAudio.current = async (signal, onReady) => {
+        const ready = reply.audio ?? (voice ? await fetchReplyNarration({ storyId: storyId as StoryId, speakerId: voice, text: reply.responseText }, signal) : null);
+        onReady(); // The timeout bounds preparation, not the child's time listening to a long answer.
+        return ready && !signal.aborted ? playResponseAudio(ready, signal) : false;
+      };
+      void retryAudio();
     } catch (error) {
       if (!controller.signal.aborted) dispatch({
         type: 'failure', text: error instanceof Error ? error.message : '큐돌이의 답을 준비하지 못했어. 다시 보내 줘.',
@@ -203,7 +224,7 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
         if (timedOut) dispatch({ type: 'failure', text: '답을 준비하는 데 오래 걸리고 있어. 잠시 뒤 다시 보내 줘.' });
       }
     }
-  }, [storyId, state, canSpeak, cancel, dispatch, conversationId, activity, history, robot, workshop, speakerId, sceneId, childId, tutorStudentId, lessonId, voiceSpeakerId]);
+  }, [storyId, state, canSpeak, cancel, dispatch, conversationId, activity, history, robot, workshop, speakerId, sceneId, childId, tutorStudentId, lessonId, voiceSpeakerId, retryAudio]);
 
   const giveUp = useCallback(() => {
     cancel();
@@ -229,5 +250,5 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
     cancel();
     if (waiting) dispatch({ type: 'stop' });
   };
-  return { startMic, finishMic, submit, pause, stop, type, cancel: interrupt, partial, reprompted };
+  return { startMic, finishMic, submit, pause, stop, type, cancel: interrupt, partial, reprompted, audioError, retryAudio };
 }

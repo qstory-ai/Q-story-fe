@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useKidViewport } from './kid-viewport';
 
 import { kidBorder, kidPx, kidScale } from './kid-scale';
 
@@ -7,8 +7,8 @@ import { kidBorder, kidPx, kidScale } from './kid-scale';
 export type KidScale = { scale: number; k: (value: number) => number; border: (value: number) => number };
 
 export function useKidScale(): KidScale {
-  const { width, height } = useWindowDimensions();
-  const scale = kidScale(width, height);
+  const { width, height } = useKidViewport();
+  const scale = kidScale(width, height, width >= 900);
   return useMemo(
     () => ({ scale, k: (value: number) => kidPx(value, scale), border: (value: number) => kidBorder(value, scale) }),
     [scale],

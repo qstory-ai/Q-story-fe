@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
 import { useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { preReadingQaState } from '../model/qa';
+import { needsTrialGate } from '../model/trial-gate';
 import { completedPreReadingNavigation, useActivityExit, useGoHome } from '@/features/reading-flow';
+import { LaunchNotificationGate } from '@/features/launch-notification-gate';
 import { useChildren } from '@/entities/child';
 import { fetchStoryEntry, type StoryCatalogEntry } from '@/entities/story';
 import { useActivityContent } from '@/entities/story-activity';
@@ -30,7 +32,28 @@ export function PreReadingPage() {
   const { storyId } = useParams<{ storyId: string }>();
   const { search } = useLocation();
   const { state: auth } = useAuth(); const { selectedChild } = useChildren();
-  return <PreReadingActivity key={[storyId, search, auth.status === 'authenticated' ? auth.user.id : auth.status, selectedChild?.id].join(':')} />;
+  const qa = useQaSession();
+  const activity = <PreReadingActivity key={[storyId, search, auth.status === 'authenticated' ? auth.user.id : auth.status, selectedChild?.id].join(':')} />;
+  if (!needsTrialGate(auth.status, Boolean(qa))) return activity;
+  return <TrialGate storyId={storyId}>{activity}</TrialGate>;
+}
+
+/** 비로그인 무료 체험 앞 신청 양식. 뒤에는 이 책 표지를 흐리게 깐다. */
+function TrialGate({ storyId, children }: { storyId?: string; children: ReactNode }) {
+  const [story, setStory] = useState<{ coverUrl: string | null; title: string | null }>({ coverUrl: null, title: null });
+  useEffect(() => {
+    if (!storyId) return;
+    let cancelled = false;
+    fetchStoryEntry(storyId)
+      .then((entry) => { if (!cancelled) setStory({ coverUrl: entry.coverImageUrl ?? null, title: entry.title ?? null }); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [storyId]);
+  return (
+    <LaunchNotificationGate backdrop={story.coverUrl ? { uri: story.coverUrl } : undefined} eyebrow={story.title ? `무료 체험 · ${story.title}` : '무료 체험'}>
+      {children}
+    </LaunchNotificationGate>
+  );
 }
 
 function PreReadingActivity() {

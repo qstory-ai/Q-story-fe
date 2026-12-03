@@ -1,6 +1,7 @@
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import type { WorkshopState } from '@/widgets/activity-workshop';
+import { useGuideVoice } from '@/features/narrate-story';
 import { KidHintButton, KidMicButton, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 import { reporterArt } from '../model/script';
@@ -15,7 +16,8 @@ import { PhotoBackdrop, ReporterChoiceButton, ReporterShell, kidText } from './r
  * 말로 들려준 생각은 큐돌이가 "아까 ~했지?"로 되짚는다(2차 수정안 32, 서버 요약). 되짚을 말이 없으면
  * 예전처럼 받아 적은 글을 고쳐 쓰는 칸을 보인다. 되짚은 뒤에도 고쳐 쓰기로 칸을 열 수 있다.
  */
-export function ThoughtScreen({ guestName, workshop, partial, recap, onMic, onType, onEdit, onRewrite, onKeep, onSkip, onHome, onPause }: {
+export function ThoughtScreen({ storyId, speakerId, guestName, workshop, partial, recap, onMic, onType, onEdit, onRewrite, onKeep, onSkip, onHome, onPause }: {
+  storyId: string | undefined; speakerId: string | null;
   guestName: string; workshop: WorkshopState; partial: string; recap: ThoughtRecap | null;
   onMic: () => void; onType: () => void; onEdit: (text: string) => void; onRewrite: () => void; onKeep: () => void; onSkip: () => void;
   onHome: () => void; onPause: () => void;
@@ -31,6 +33,8 @@ export function ThoughtScreen({ guestName, workshop, partial, recap, onMic, onTy
     : editing ? thoughtScript.confirm
     : stage === 'transcribing' ? thoughtScript.transcribing
       : listening ? (partial || thoughtScript.listening) : thoughtScript.ask(guestName);
+  useGuideVoice({ storyId, speakerId, text: text.replaceAll('\n', ' '), lineKey: `${stage}:${mode}:${text}`,
+    active: !workshop.paused && !listening && !['transcribing', 'thinking'].includes(stage) && mode !== 'loading' });
 
   const actions = editing ? (
     <>

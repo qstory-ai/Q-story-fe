@@ -121,6 +121,18 @@ export async function fetchReplyNarration(
   }
 }
 
+/** 안내와 대화 답변 모두 일시적인 TTS 실패를 두 번까지 재시도한다. 떠난 화면의 대사는 다시 요청하지 않는다. */
+export async function fetchReplyNarrationWithRetry(
+  input: LineNarrationInput, signal: AbortSignal, fetchImpl: typeof fetch = fetch, baseUrl = apiBaseUrl,
+) {
+  for (let attempt = 0; !signal.aborted; attempt += 1) {
+    const audio = await fetchReplyNarration(input, signal, fetchImpl, baseUrl).catch(() => null);
+    if (audio || signal.aborted || attempt >= 2) return audio;
+    await new Promise(resolve => setTimeout(resolve, 400));
+  }
+  return null;
+}
+
 export function getLineNarration(
   input: LineNarrationInput,
   fetchImpl: typeof fetch = fetch,

@@ -125,6 +125,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   useTurnImages(state.turns, dispatch);
   const conversation = useActivityConversation({
     storyId, activity: 'AUTHOR', state, dispatch, canSpeak, sessionId: work.sessionId,
+    voiceSpeakerId: activityGuideVoice(work.context),
     workshop: { topic: state.topic, notes: confirmedTurns(state).slice(-8).map((turn) => turn.child), sceneId: selection },
     history: workshopHistory(state),
     attribution,
@@ -164,16 +165,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     },
   });
   const prompt = state.question || question.error || '네 생각과 이어지는 이야깃거리를 찾고 있어…';
-  // 큐돌이가 만든 질문(계획 질문 포함)을 큐돌이 목소리로 한 번 읽는다. 마이크를 켜거나 멈추면 함께 멈춘다.
-  // 06-1 책 읽을 때 한 생각 · 06-2 다시 말하기 화면의 큐돌이 말도 읽는다(QA 12-02, 이 화면만 소리가 없었다).
   const planLine = phase !== 'plan' || plan.status === 'loading' ? ''
     : !plan.value ? '이야기의 마지막 뒤에서 이어 가 보자!' : retell ? author.retellQuestion : plan.value.recap;
-  const spoken = phase === 'plan' ? planLine : phase === 'talk' && state.stage === 'ask' ? state.question : '';
-  useGuideVoice({
-    storyId, speakerId: questionVoice ?? activityGuideVoice(context), text: spoken.replaceAll('\n', ' '),
-    lineKey: phase === 'plan' ? `plan:${retell}:${planLine}` : `${selection}:${state.round}:${state.question}`,
-    active: Boolean(spoken) && !state.paused && state.stage !== 'listening' && state.stage !== 'requesting',
-  });
   // 질문을 준비하는 동안은 말하기 · 글쓰기 버튼을 누를 수 없다.
   const waitingQuestion = state.stage === 'ask' && !state.question && !question.error;
 
@@ -280,6 +273,26 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   // 도와줘(QA 12-02). 대답 후보 카드를 띄운다. 고른 말은 아이 말 칸에 넣어 고쳐서 보낼 수 있게 한다.
   const help = useAuthorHelp(storyId, {
     topic: state.topic, question: state.question, notes: completed.map((turn) => turn.child), ...attribution,
+  });
+  const doneStatus = save.status === 'saved' ? author.doneSaved : save.status === 'saving' ? author.doneSaving
+    : save.status === 'error' ? '아직 저장하지 못했어. 다시 시도하거나 결과를 내려받아 줘.' : author.doneReady;
+  const credential = work.work?.credential?.rendered ?? authorCredential(owner, work.work?.title ?? '');
+  const spoken = phase === 'intro' ? intro
+    : phase === 'overview' ? `${author.overviewTitle} ${author.overviewText} ${author.sceneOneTitle}. ${author.sceneOneText} ${author.sceneTwoTitle}. ${author.sceneTwoText}`
+    : phase === 'plan' ? planLine
+    : phase === 'talk' && state.stage === 'ask' ? state.question
+    : phase === 'sceneDone' ? author.sceneDoneText
+    : phase === 'theme' ? `${author.themeLabel} ${author.themeText}`
+    : phase === 'drawing' ? work.status === 'error' ? work.error || '그림을 만들지 못했어.' : author.generating
+    : phase === 'scenes' ? `${author.scenesTitle} ${author.scenesText}`
+    : phase === 'done' ? `${author.doneTitle} ${doneStatus}`
+    : phase === 'credential' ? `${credential.screenTitle} ${credential.guide}` : '';
+  useGuideVoice({
+    storyId, speakerId: phase === 'talk' ? questionVoice ?? activityGuideVoice(context) : activityGuideVoice(context),
+    text: spoken.replaceAll('\n', ' '),
+    lineKey: `${phase}:${selection}:${state.round}:${spoken}`,
+    active: Boolean(spoken) && !state.paused && !notesOpen && !help.open && !work.reading && !savedView
+      && Boolean(context?.activities.includes('AUTHOR')),
   });
   const askAgain = () => { conversation.cancel(); help.close(); setFromPlan(false); dispatch({ type: 'more' }); };
   const askHelp = () => { conversation.cancel(); help.show(); };
@@ -557,11 +570,9 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       }
       // 28 나만의 동화 완성.
       case 'done': {
-        const status = save.status === 'saved' ? author.doneSaved : save.status === 'saving' ? author.doneSaving
-          : save.status === 'error' ? '아직 저장하지 못했어. 다시 시도하거나 결과를 내려받아 줘.' : author.doneReady;
         return (
           <AuthorShell label={author.doneTitle} background={authorColor.pink100} {...shell}>
-            <CompletionScreen title={author.doneTitle} caption={status} actions={(
+            <CompletionScreen title={author.doneTitle} caption={doneStatus} actions={(
               <>
                 <PillButton label="결과 내려받기" glyph="glyph-download.svg" tone="orange" onPress={exportWork} />
                 <KidCtaButton label="자격증 받기" onPress={() => { stop(); setPhase('credential'); }} />
@@ -572,7 +583,6 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       }
       // 29 동화 작가 자격증.
       case 'credential': {
-        const credential = work.work?.credential?.rendered ?? authorCredential(owner, work.work?.title ?? '');
         return (
           <AuthorShell label={credential.screenTitle} background={authorColor.yellow50} backdrop={<PatternBackdrop name={authorArt.sunburst} size={4968.56} />} title={credential.screenTitle} {...shell}
             footer={<KidCtaButton label={exit.label} disabled={save.status === 'saving'} onPress={goLibrary} />}>

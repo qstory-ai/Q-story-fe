@@ -256,32 +256,34 @@ export function GeneratingScreen({ rows }: { rows: GeneratingRow[] }) {
 
 
 /** 10 로봇 만듦. 책상 위에 로봇 그림 종이와 설계도 종이를 붙여 둔다. 그림과 이름은 서버가 만든 작품이다. */
-export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMessage, onGenerate, generating, onCheckImage, onDownload, readLabel }: {
+export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMessage, onGenerate, generating, onCheckImage, onDownload, readLabel, error }: {
   onRead?: () => void; onDone: () => void; answers: string[]; title?: string;
-  imageUrl?: string; imageMessage?: string; onGenerate?: () => void; generating?: boolean; onCheckImage?: () => void; readLabel?: string; onDownload?: () => void;
+  imageUrl?: string; imageMessage?: string; onGenerate?: () => void; generating?: boolean; onCheckImage?: () => void; readLabel?: string; onDownload?: () => void; error?: string;
 }) {
   const { k, border } = useKidScale();
   const copy = useRobotCopy();
   const { width, height } = useWindowDimensions();
-  const compact = width < 900 || height < 600;
+  const compact = width < 900;
   const [natural, setNatural] = useState(0);
-  const fit = sheetFit(natural, height - k(92) - k(90), compact);
+  const [available, setAvailable] = useState(0);
+  const fit = sheetFit(natural, available, compact);
   const name = title?.trim() || copy.robotName;
   const paperShadow = { shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 0, shadowOffset: { width: 0, height: k(8.8) } };
   const pictureAux = [
     onGenerate ? <KidChoiceButton key="generate" label={imageUrl ? '그림 다시 만들기' : '그림 만들기'} icon={robotIcon('icon-bg-redo')} tone="white" disabled={generating} onPress={onGenerate} /> : null,
     onCheckImage ? <KidChoiceButton key="check" label="그림 다시 확인하기" icon={robotIcon('icon-bg-look')} tone="white" onPress={onCheckImage} /> : null,
   ].filter(Boolean);
-  const downloadButton = onDownload ? <KidChoiceButton key="download" label="결과 내려받기" icon={robotIcon('icon-bg-download')} tone="white" onPress={onDownload} /> : null;
+  const downloadButton = onDownload ? <KidChoiceButton key="download" label="PDF로 저장 / 인쇄" icon={robotIcon('icon-bg-download')} tone="white" onPress={onDownload} /> : null;
   const aux = downloadButton ? [...pictureAux, downloadButton] : pictureAux;
   return (
-    <View style={[styles.fill, { backgroundColor: robotColor.skyblue100 }]}>
+    <View style={[styles.fill, { height, maxHeight: height, minHeight: 0, backgroundColor: robotColor.skyblue100, paddingTop: Math.max(84, k(92)) }]}>
       <CoverBackground image="bg-desk.png" />
-      <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: compact ? 110 : k(92), paddingBottom: compact ? 32 : k(90), paddingHorizontal: compact ? 16 : 0 }}>
-        {/* 큰 화면은 글이 길어 설계도 종이가 늘어나도 한 화면에 다 보이게 통째로 줄인다(QA 12-02: 100%에서 아래가 잘려 50%로 봐야 했다). */}
-        <View style={fit < 1 ? { height: natural * fit } : undefined}>
+      <ScrollView onLayout={event => setAvailable(event.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0 }}
+        contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingHorizontal: 16 }}>
+        {/* 실제 남은 높이에 보고서만 맞춘다. 버튼은 축소하지 않고 스크롤 밖에 둔다. 긴 글과 세로 화면은 스크롤로 끝까지 읽는다. */}
+        <View style={fit < 1 ? { height: natural * fit, width: '100%', overflow: 'hidden' } : { width: '100%' }}>
         <View onLayout={event => { if (!compact) setNatural(event.nativeEvent.layout.height); }}
-          style={[{ alignItems: 'center' }, fit < 1 ? { transform: [{ translateY: -natural * (1 - fit) / 2 }, { scale: fit }] } : null]}>
+          style={[{ alignItems: 'center', paddingBottom: 16 }, fit < 1 ? { flexShrink: 0, transform: [{ translateY: -natural * (1 - fit) / 2 }, { scale: fit }] } : null]}>
         <Text accessibilityRole="header" style={[styles.title, kidType(k, 56)]}>{copy.madeTitle}</Text>
         <View style={[styles.sheetBody, { marginTop: k(20), gap: compact ? 32 : k(134), flexDirection: compact ? 'column' : 'row', alignItems: compact ? 'center' : 'flex-start' }]}>
           {/* 로봇 그림 종이 */}
@@ -324,18 +326,17 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
             <Tape left={257} top={-22} rotate={-3} />
           </View>
         </View>
-        <View style={{ height: k(40) }} />
-        <View style={[styles.rowCenter, styles.wrap, { gap: k(48) }]}>
+        </View>
+        </View>
+      </ScrollView>
+      <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 }}>
+        {error ? <Text accessibilityLiveRegion="assertive" style={{ fontSize: 16, lineHeight: 24, textAlign: 'center', color: kidColor.neutral900 }}>{error}</Text> : null}
+        <View style={[styles.rowCenter, styles.wrap, { gap: compact ? 12 : k(32) }]}>
           {onRead ? <KidCtaButton label={readLabel ?? COPY.sheetRead} tone="orange" onPress={onRead} /> : null}
           <KidCtaButton label={COPY.sheetDone} disabled={generating} onPress={onDone} />
         </View>
-        </View>
-        </View>
-        {compact && aux.length ? <View style={[styles.rowCenter, styles.wrap, { gap: 12, marginTop: 16 }]}>{aux}</View> : null}
-      </ScrollView>
-      {/* 시안에 없는 보조 기능. 큰 화면에서는 아래 두 버튼 줄을 시안 자리에 두려고 왼쪽 아래와 오른쪽 아래 모서리로 뺀다. */}
-      {!compact && pictureAux.length ? <View style={[styles.corner, { left: k(90), bottom: k(98), gap: k(18) }]}>{pictureAux}</View> : null}
-      {!compact && onDownload ? <View style={[styles.corner, { right: k(90), bottom: k(98) }]}>{downloadButton}</View> : null}
+        {aux.length ? <View style={[styles.rowCenter, styles.wrap, { gap: 12 }]}>{aux}</View> : null}
+      </View>
     </View>
   );
 }

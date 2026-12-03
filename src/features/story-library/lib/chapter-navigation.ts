@@ -34,3 +34,18 @@ export function chapterPlaybackPath(navigation: ChapterNavigation, sceneId: stri
   else params.delete('scene');
   return `${pathname}?${params}`;
 }
+
+/** 메뉴 직전 history 항목도 이어 읽기로 표시해 화면/브라우저 뒤로 가기를 같은 경로로 처리한다. */
+export function chapterReturnNavigation(navigation: ChapterNavigation, sceneId: string | null = null): {
+  to: string;
+  state: Record<string, unknown> & { chapterReturnSessionId: string };
+} {
+  const previous = navigation.playerState;
+  return {
+    to: chapterPlaybackPath(navigation, sceneId),
+    state: {
+      ...(previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : {}),
+      chapterReturnSessionId: navigation.sessionId,
+    },
+  };
+}

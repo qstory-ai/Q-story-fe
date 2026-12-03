@@ -2,19 +2,17 @@ import {
   BEST_ASPECT_OPTIONS,
   CHILD_AGE_BAND_OPTIONS,
   CHILD_REACTION_OPTIONS,
-  CONTACT_CONSENT_OPTIONS,
   DISRUPTION_OPTIONS,
   HELP_NEEDED_OPTIONS,
   INPUT_UNDERSTANDING_OPTIONS,
   RETRY_INTEREST_OPTIONS,
   REVIEW_USAGE_CONSENT_OPTIONS,
-  WANTS_NEXT_STORIES_OPTIONS,
 } from './survey-options';
 
 /**
  * 체험 후기 설문의 문항 글과 선택지. 서버(GET /v1/completion-surveys/form, BE db/schema/111)가 버전별로 준다.
  * 문항 개수와 순서, 답이 들어갈 칸은 코드가 정하고 서버는 글과 선택지만 바꾼다.
- * 서버 값이 없거나 모양이 다르면 그 칸만 아래 기본값을 쓴다. 기본값은 서버의 1번 버전과 같다.
+ * 서버 값이 없거나 모양이 다르면 그 칸만 아래 기본값을 쓴다. 기본값은 전화 인터뷰 양식이다. 구버전 문항의 13–15번과 마지막 단계 설명은 사용하지 않는다.
  */
 export type SurveyQuestion = {
   label: string;
@@ -40,9 +38,9 @@ export const SURVEY_FIELDS = [
   'retryInterest',
   'oneLineReview',
   'reviewUsageConsent',
-  'wantsNextStories',
-  'contact',
-  'contactConsent',
+  'interviewParticipation',
+  'interviewPhone',
+  'interviewContactConsent',
 ] as const;
 export type SurveyField = (typeof SURVEY_FIELDS)[number];
 
@@ -60,9 +58,9 @@ export const DEFAULT_SURVEY_FORM: SurveyForm = {
     { title: '체험하는 동안은 어땠나요?' },
     { title: '좋았던 점과 아쉬운 점' },
     {
-      title: '한 줄 후기와 체험단',
+      title: '한 줄 후기와 전화 인터뷰',
       intro:
-        '한 줄 후기와 연락처는 남기지 않아도 돼요. 가족 체험단을 신청하면 다음 두 동화를 정식 공개 전에 아이와 무료로 먼저 체험할 수 있어요.',
+        '한 줄 후기와 전화 인터뷰 신청은 선택이에요. 인터뷰를 신청하지 않아도 체험 후기를 남길 수 있어요.',
     },
   ],
   questions: {
@@ -96,12 +94,11 @@ export const DEFAULT_SURVEY_FORM: SurveyForm = {
     },
     oneLineReview: { label: '다른 부모님께 Q-Story를 한 문장으로 소개한다면?', placeholder: '예: 아이가 직접 질문하며 참여하는 동화예요' },
     reviewUsageConsent: { label: '한 줄 후기를 어떻게 써도 될까요?', options: REVIEW_USAGE_CONSENT_OPTIONS, error: '후기를 써도 되는지 골라 주세요.' },
-    wantsNextStories: { label: '다음 두 동화를 먼저 체험해 보고 싶으신가요?', options: WANTS_NEXT_STORIES_OPTIONS, error: '체험단 신청 여부를 골라 주세요.' },
-    contact: { label: '체험단 안내를 받을 이메일 또는 휴대전화 번호', placeholder: 'parent@example.com 또는 010-0000-0000' },
-    contactConsent: {
-      label: '연락처를 남겼다면, 체험 안내를 위해 연락처를 수집·이용하는 데 동의하시나요? (안내가 끝나면 파기해요)',
-      options: CONTACT_CONSENT_OPTIONS,
-      error: '동의 여부를 골라 주세요.',
+    interviewParticipation: { label: '초기 서비스 개선을 위한 간단한 전화 인터뷰를 부탁드리고 싶어요. 참여 가능하실까요? (선택)', options: ['예', '아니요'] },
+    interviewPhone: { label: '연락받으실 휴대전화 번호', placeholder: '010-0000-0000', error: '010으로 시작하는 휴대전화 번호 11자리를 입력해 주세요.' },
+    interviewContactConsent: {
+      label: '인터뷰 일정 안내를 위한 휴대전화 번호 수집·이용 및 연락에 동의합니다. (인터뷰 신청 시 필수)',
+      error: '인터뷰를 신청하려면 연락 동의가 필요해요. 신청하지 않으려면 아니요를 골라 주세요.',
     },
   },
 };
@@ -138,16 +135,18 @@ function question(raw: unknown, base: SurveyQuestion): SurveyQuestion {
 export function parseSurveyForm(raw: unknown): SurveyForm {
   if (!isRecord(raw) || typeof raw.version !== 'number' || !isRecord(raw.content)) return DEFAULT_SURVEY_FORM;
   const { steps, questions } = raw.content;
+  const interviewSchema = raw.content.schema === 'PHONE_INTERVIEW_V1';
   const serverSteps = Array.isArray(steps) && steps.length === DEFAULT_SURVEY_FORM.steps.length ? steps : [];
   return {
     version: raw.version,
     steps: DEFAULT_SURVEY_FORM.steps.map((base, index) => {
+      if (index === 3 && !interviewSchema) return base;
       const step = serverSteps[index];
       if (!isRecord(step)) return base;
       return { title: text(step.title, base.title) ?? base.title, intro: text(step.intro, base.intro) };
     }),
     questions: Object.fromEntries(
-      SURVEY_FIELDS.map((field) => [field, question(isRecord(questions) ? questions[field] : undefined, DEFAULT_SURVEY_FORM.questions[field])]),
+      SURVEY_FIELDS.map((field) => [field, question(isRecord(questions) && (!field.startsWith('interview') || interviewSchema) ? questions[field] : undefined, DEFAULT_SURVEY_FORM.questions[field])]),
     ) as SurveyForm['questions'],
   };
 }

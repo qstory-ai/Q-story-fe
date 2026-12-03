@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, storybookTheme } from '@/shared/ui';
 
@@ -56,6 +56,10 @@ function ActivityCard({ activity, audience }: { activity: ReadingActivity; audie
   const [open, setOpen] = useState(false);
   const longBody = activity.body.length > 220;
   const mail = mailLine(activity, audience);
+  const images = activity.images ?? [];
+  const pages = activity.pages ?? [];
+  const preview = images.find(image => image.url);
+  const hasWork = activity.activityType !== 'PRE_READING';
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
@@ -63,10 +67,26 @@ function ActivityCard({ activity, audience }: { activity: ReadingActivity; audie
         <Text style={styles.date}>{DATE.format(new Date(activity.createdAt))}</Text>
       </View>
       {activity.title ? <Text style={styles.title}>{activity.title}</Text> : null}
+      {preview && !open ? <Image source={{ uri: preview.url }} style={styles.picture} resizeMode="contain" accessibilityLabel={`${activity.label} 결과 그림`} /> : null}
+      {hasWork && <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(value => !value)}>
+        <Text style={styles.more}>{open ? '작품 접기' : '작품 보기'}</Text>
+      </Pressable>}
+      {open && <>
+        {pages.map((page, index) => <View key={index} style={styles.note}>
+          <Text style={styles.subheading}>{index + 1}쪽</Text>
+          {page.imageUrl ? <Image source={{ uri: page.imageUrl }} style={styles.picture} resizeMode="contain" accessibilityLabel={`${index + 1}쪽 그림`} /> : null}
+          <Text style={styles.body}>{page.text}</Text>
+        </View>)}
+        {images.filter(image => image.url && !pages.some(page => page.imageUrl === image.url)).map((image, index) =>
+          <Image key={image.id} source={{ uri: image.url }} style={styles.picture} resizeMode="contain" accessibilityLabel={`만들어 본 그림 ${index + 1}`} />)}
+        {images.some(image => image.status === 'pending') && <Text style={styles.body}>아직 준비 중인 그림이 있어요. 잠시 뒤 활동을 다시 불러와 주세요.</Text>}
+        {images.some(image => image.status === 'failed') && <Text style={styles.body}>완성하지 못한 그림이 있어요. 아이가 남긴 글은 그대로 볼 수 있어요.</Text>}
+        {!images.length && hasWork && activity.activityType !== 'REPORTER' && <Text style={styles.body}>이 기록에는 저장된 그림이 없어요. 아이가 남긴 글을 함께 읽어 주세요.</Text>}
+      </>}
       {activity.body ? (
         <>
           <Text style={styles.body} numberOfLines={open || !longBody ? undefined : 5}>{activity.body}</Text>
-          {longBody && (
+          {longBody && !hasWork && (
             <Pressable accessibilityRole="button" onPress={() => setOpen((value) => !value)}>
               <Text style={styles.more}>{open ? '접기' : '전체 보기'}</Text>
             </Pressable>
@@ -111,6 +131,7 @@ function mailLine(activity: ReadingActivity, audience: Audience): string | null 
 }
 
 const styles = StyleSheet.create({
+  picture: { width: '100%', height: 260, borderRadius: radius[16] },
   card: {
     gap: 10,
     borderRadius: radius[16],

@@ -43,10 +43,12 @@ type Props = {
    * 나머지는 내레이터)로 읽는다. 예전엔 목소리를 모르면 서버가 음성까지 만든 뒤 한 번에 받아 한 턴이 10초씩 걸렸다.
    */
   voiceSpeakerId?: string | null;
+  /** 새 음성 받아쓰기만 자동으로 보낸다. 글쓰기·오류 재시도·최종 작품 확인은 직접 보낸다. */
+  autoSubmitVoice?: boolean;
 };
 
-/** 실제 녹음/STT → 아이의 확인 → 활동 대화. 취소한 결과는 버린다. */
-export function useActivityConversation({ storyId, activity, history, robot, workshop, speakerId, canSpeak, attribution, state, dispatch, sessionId, voiceSpeakerId }: Props) {
+/** 실제 녹음/STT → 활동 대화. 취소한 결과는 버린다. */
+export function useActivityConversation({ storyId, activity, history, robot, workshop, speakerId, canSpeak, attribution, state, dispatch, sessionId, voiceSpeakerId, autoSubmitVoice = false }: Props) {
   const sceneId = activity === 'PRE_READING' ? PRE_READING_SCENE_ID : activity;
   const recorder = useAudioRecorderAdapter();
   const { requestPermission, startRecording, stopRecording, finishPcmCapture } = recorder;
@@ -55,6 +57,7 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
   const trial = useTrialSession();
   const conversationId = sessionId ?? trial?.sessionId(activity) ?? ownId;
   const [partial, setPartial] = useState('');
+  const [pendingVoice, setPendingVoice] = useState(false);
   const requestRef = useRef<AbortController | null>(null);
   const audioRef = useRef<AbortController | null>(null);
   const liveRef = useRef<LiveTranscription | null>(null);
@@ -70,6 +73,7 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
     return stoppingRef.current;
   }, [stopRecording]);
   const cancel = useCallback(() => {
+    setPendingVoice(false);
     requestRef.current?.abort();
     requestRef.current = null;
     audioRef.current?.abort();
@@ -142,7 +146,10 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
           audioBlob: recording.uploadBlob, mimeType: recording.mimeType, childId, tutorStudentId, lessonId,
         }, controller.signal);
       }
-      if (!controller.signal.aborted) dispatch({ type: 'transcribed', text: transcript });
+      if (!controller.signal.aborted) {
+        setPendingVoice(autoSubmitVoice && Boolean(transcript.trim()));
+        dispatch({ type: 'transcribed', text: transcript });
+      }
     } catch (error) {
       if (!controller.signal.aborted) dispatch({
         type: 'failure', text: error instanceof CompanionChatError
@@ -156,7 +163,7 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
         if (timedOut) dispatch({ type: 'failure', text: '받아쓰기가 오래 걸리고 있어. 다시 말하거나 글로 적어 줘.' });
       }
     }
-  }, [storyId, state.paused, state.stage, dispatch, finishPcmCapture, stopMic, sceneId, conversationId, childId, tutorStudentId, lessonId]);
+  }, [storyId, state.paused, state.stage, dispatch, finishPcmCapture, stopMic, sceneId, conversationId, childId, tutorStudentId, lessonId, autoSubmitVoice]);
 
   const submit = useCallback(async () => {
     if (!storyId || busyRef.current || state.paused || !canSpeak || !state.draft.trim() ||
@@ -207,6 +214,14 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
     }
   }, [storyId, state, canSpeak, cancel, dispatch, conversationId, activity, history, robot, workshop, speakerId, sceneId, childId, tutorStudentId, lessonId, voiceSpeakerId]);
 
+  // heard 상태만으로 보내면 멈춤·노트에서 돌아온 지난 답도 다시 전송된다.
+  // 이번 녹음에서 성공한 받아쓰기에만 예약하고, 취소·전송을 시작하면 예약을 지운다.
+  const autoSubmitting = pendingVoice && autoSubmitVoice && !state.paused && canSpeak
+    && state.stage === 'heard' && state.inputMode === 'VOICE' && Boolean(state.draft.trim());
+  useEffect(() => {
+    if (autoSubmitting) void submit();
+  }, [autoSubmitting, submit]);
+
   const giveUp = useCallback(() => {
     cancel();
     dispatch({ type: 'failure', text: '말소리가 들리지 않았어. 준비되면 다시 말하거나 글로 적어 줘.' });
@@ -227,9 +242,9 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
    * 예전엔 요청만 끊고 단계는 그대로 둬서, 노트를 닫고 돌아오면 "답을 준비하고 있어"에서 멈춰 있었다(QA 12-02 공룡섬).
    */
   const interrupt = () => {
-    const waiting = busyRef.current;
+    const waiting = busyRef.current || ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage);
     cancel();
     if (waiting) dispatch({ type: 'stop' });
   };
-  return { startMic, finishMic, submit, pause, stop, type, cancel: interrupt, partial, reprompted };
+  return { startMic, finishMic, submit, pause, stop, type, cancel: interrupt, partial, reprompted, autoSubmitting };
 }

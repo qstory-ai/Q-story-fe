@@ -1,3 +1,4 @@
+import { useTrialSession } from '@/entities/trial-session';
 import { useCallback, useEffect, useRef, useState, type Dispatch } from 'react';
 
 import {
@@ -51,7 +52,8 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
   const { requestPermission, startRecording, stopRecording, finishPcmCapture } = recorder;
   const { childId, tutorStudentId, lessonId } = attribution;
   const [ownId] = useState(() => crypto.randomUUID());
-  const conversationId = sessionId ?? ownId;
+  const trial = useTrialSession();
+  const conversationId = sessionId ?? trial?.sessionId(activity) ?? ownId;
   const [partial, setPartial] = useState('');
   const requestRef = useRef<AbortController | null>(null);
   const audioRef = useRef<AbortController | null>(null);

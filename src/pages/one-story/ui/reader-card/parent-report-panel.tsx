@@ -1,3 +1,6 @@
+import { useTrialSession } from '@/entities/trial-session';
+import type { PlayTurn } from '@/entities/play-session';
+import { ReadingActivities, toReadingActivity } from '@/widgets/session-report';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -41,10 +44,12 @@ export function ParentReportPanel({
   const { state: authState } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const trial = useTrialSession();
+  const trialActivities = trial?.results().flatMap(row => toReadingActivity(row) ?? []) ?? [];
   const token = authState.status === 'authenticated' ? authState.token : null;
   // 방금 저장한 기록을 받아 와 서버 분석(관심·대화 카드)과 이어 읽기 전 대화까지 채운다(Q-39).
   const { detail, retry } = useCompletionDetail(token, completedRecordId);
-  const turns = detail?.turns && detail.turns.length > 0 ? detail.turns : liveTurns;
+  const turns = detail?.turns && detail.turns.length > 0 ? detail.turns : liveTurns.length ? liveTurns : (trial?.turns as PlayTurn[] | undefined) ?? [];
   const useSessionReport = turns.length > 0 || Boolean(detail?.turns);
   // 로그인하지 않은 데모는 서버 분석이 없다 - 기다리는 표시 대신 생략으로 보여 준다.
   const analysis = token
@@ -92,6 +97,7 @@ export function ParentReportPanel({
       >
         {afterReadingAction}
       </ReportHeader>
+      {trialActivities.length ? <ReadingActivities activities={trialActivities} audience="parent" /> : null}
       {useSessionReport ? (
         <SessionReport
           storyPackage={storyPackage}

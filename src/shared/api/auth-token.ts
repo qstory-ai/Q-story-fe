@@ -4,6 +4,8 @@
  * AuthProvider가 로그인 상태가 바뀔 때 자식 화면의 요청보다 먼저(layout effect) 넣어 준다.
  */
 let requestAuthToken: string | null = null;
+let trialRequestToken: string | null = null;
+export function setTrialRequestToken(token: string | null) { trialRequestToken = token; }
 
 export function setRequestAuthToken(token: string | null) {
   requestAuthToken = token;
@@ -15,5 +17,5 @@ export function currentRequestAuthToken(): string | null {
 
 /** fetch 헤더에 펼쳐 넣는다 - 로그인하지 않았으면 빈 객체. */
 export function authorizationHeader(): Record<string, string> {
-  return requestAuthToken ? { Authorization: `Bearer ${requestAuthToken}` } : {};
+  return { ...(requestAuthToken ? { Authorization: `Bearer ${requestAuthToken}` } : {}), ...(trialRequestToken ? { 'x-qstory-trial-token': trialRequestToken } : {}) };
 }

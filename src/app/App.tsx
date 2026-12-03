@@ -1,3 +1,4 @@
+import { TrialSessionGate } from '@/features/trial-session';
 import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { StyleSheet } from 'react-native';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
@@ -152,7 +153,7 @@ export function App() {
             <Route path="/tutorial" element={<TutorialPage />} />
             <Route path="/onboarding/parent" element={<OnboardingParentPage />} />
             <Route path="/onboarding/tutor" element={<OnboardingTutorPage />} />
-            <Route path="/demo" element={<DemoStoryRoute />} />
+            <Route path="/demo" element={<TrialSessionGate defaultStoryId="HG"><DemoStoryRoute /></TrialSessionGate>} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/join" element={<JoinClassPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -202,12 +203,12 @@ export function App() {
             <Route path="/staff/:storyId" element={<StaffStoryPage />} />
             <Route path="/staff/:storyId/scenes/:sceneId" element={<StaffScenePage />} />
             <Route path="/stories/:storyId" element={<StoryDetailPage />} />
-            <Route path="/stories/:storyId/before" element={<PreReadingPage />} />
-            <Route path="/stories/:storyId/play" element={<StoryPlayerRoute />} />
-            <Route path="/stories/:storyId/after" element={<AfterReadingPage />} />
-            <Route path="/stories/:storyId/activities/author" element={<ActivityAuthorPage />} />
-            <Route path="/stories/:storyId/activities/robot" element={<ActivityRobotPage />} />
-            <Route path="/stories/:storyId/activities/reporter" element={<ActivityReporterPage />} />
+            <Route path="/stories/:storyId/before" element={<TrialSessionGate><PreReadingPage /></TrialSessionGate>} />
+            <Route path="/stories/:storyId/play" element={<TrialSessionGate><StoryPlayerRoute /></TrialSessionGate>} />
+            <Route path="/stories/:storyId/after" element={<TrialSessionGate><AfterReadingPage /></TrialSessionGate>} />
+            <Route path="/stories/:storyId/activities/author" element={<TrialSessionGate><ActivityAuthorPage /></TrialSessionGate>} />
+            <Route path="/stories/:storyId/activities/robot" element={<TrialSessionGate><ActivityRobotPage /></TrialSessionGate>} />
+            <Route path="/stories/:storyId/activities/reporter" element={<TrialSessionGate><ActivityReporterPage /></TrialSessionGate>} />
             <Route path="/internal/replay" element={<InternalReplayPage />} />
             <Route path="/internal/guardian-contacts" element={<InternalGuardianContactsPage />} />
             <Route path="/internal/ui-kit" element={<InternalUiKitPage />} />

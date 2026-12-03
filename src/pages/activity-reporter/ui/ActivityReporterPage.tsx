@@ -1,3 +1,4 @@
+import { useTrialSession, useTrialCheckpoint } from '@/entities/trial-session';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -55,6 +56,7 @@ const SUMMARY_TIMEOUT_MS = 12_000;
 
 function ReporterActivity() {
   const qa = useQaSession();
+  const trial = useTrialSession();
   const [initial] = useState(() => reporterQaState(qa, initialWorkshopState));
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
@@ -74,7 +76,7 @@ function ReporterActivity() {
     lessonId: params.get('lessonId') ?? undefined,
   }), [auth, child?.id, params]);
 
-  const [state, dispatch] = useReducer(reporterReducer, initial.state);
+  const [state, dispatch] = useReducer(reporterReducer, trial?.read('REPORTER', 'state', initial.state) ?? initial.state);
   const photoStorage = useCredentialPhoto({ child: attribution.childId ? child : null,
     tutorStudentId: attribution.tutorStudentId, lessonId: attribution.lessonId });
   const autoPhoto = state.screen === 'pass' && !state.passIssued && !state.photo ? photoStorage.photo : null;
@@ -83,7 +85,8 @@ function ReporterActivity() {
   useEffect(() => {
     if (autoPhoto) dispatch({ type: 'photo', uri: autoPhoto });
   }, [autoPhoto]);
-  const [workshop, dispatchWorkshop] = useReducer(workshopReducer, initial.workshop);
+  const [workshop, dispatchWorkshop] = useReducer(workshopReducer, trial?.read('REPORTER', 'workshop', initial.workshop) ?? initial.workshop);
+  useTrialCheckpoint('REPORTER', { state, workshop });
   const work = useActivityWork(storyId, 'REPORTER', initial.work);
   const { context, sessionId } = work;
   // 화면 글은 activity-context로 받은 DB 활동 문구(REPORTER). 받기 전에는 기본 문구다.

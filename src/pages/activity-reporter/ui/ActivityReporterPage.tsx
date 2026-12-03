@@ -214,13 +214,13 @@ function ReporterActivity() {
     hintRequest.current = controller;
     setHint({ loading: true, hints: [], error: '' });
     const timer = setTimeout(() => controller.abort(), 20_000);
-    generateReporterHints(storyId, state.guest, sessionId, controller.signal)
+    generateReporterHints(storyId, state.guest, sessionId, controller.signal, state.angle)
       .then(hints => { if (hintRequest.current === controller) setHint({ loading: false, hints, error: '' }); })
       .catch((failure: unknown) => {
         if (hintRequest.current === controller) setHint({ loading: false, hints: [], error: failure instanceof Error && !controller.signal.aborted ? failure.message : '힌트를 준비하지 못했어. 다시 받아 볼까?' });
       })
       .finally(() => clearTimeout(timer));
-  }, [storyId, state.guest, sessionId]);
+  }, [storyId, state.guest, state.angle, sessionId]);
   useEffect(() => () => hintRequest.current?.abort(), []);
 
   // 취재 방향(QA 12-02). 인물 고르기에서 다음을 누를 때 서버에 세 방향을 요청한다.

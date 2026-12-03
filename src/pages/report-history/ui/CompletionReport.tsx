@@ -6,14 +6,12 @@ import { ActionButton, ErrorState, LoadingState, storybookTheme } from '@/shared
 import { buildParentReport, type ParentReport } from '@/entities/report';
 import { refetchStoryPackage, type StoryRuntimePackage } from '@/entities/story';
 import {
-  ReadingActivities,
-  ReportContent,
   ReportHeader,
-  SessionReport,
+  ReportBody,
   TeacherNoteEditor,
   readAgainChoice,
   useCompletionDetail,
-  useReadingActivities,
+  useReadingActivitiesState,
   useReportTracking,
   type ReportViewSource,
   type SessionReportView,
@@ -89,6 +87,8 @@ export function CompletionReport({
     effectiveLoad.status === 'ready' && needsPolling(effectiveLoad.detail) ? token : null,
     completionId,
   );
+  const activityDetail = polled.detail ?? (effectiveLoad.status === 'ready' ? effectiveLoad.detail : null);
+  const activityState = useReadingActivitiesState(token, authState.status === 'authenticated' ? authState.user.role : null, activityDetail);
   const loadedKind = effectiveLoad.status === 'ready' ? effectiveLoad.detail.sessionKind : null;
   const trackReportAction = useReportTracking({
     kind: loadedKind,
@@ -103,10 +103,6 @@ export function CompletionReport({
     return <ErrorState message={effectiveLoad.message} onRetry={() => setAttempt((n) => n + 1)} />;
   }
   const detail = polled.detail ?? effectiveLoad.detail;
-  const readAgainLegacy = (target: StoryCompletionDetail) => {
-    trackReportAction('reread_click');
-    navigate(readAgainPath(target));
-  };
   const view = reportView(detail, isParent);
   const readAgain = isParent ? (
     <ReadAgainButtons
@@ -117,71 +113,49 @@ export function CompletionReport({
       }}
     />
   ) : null;
-  if (view) {
-    const isTutor = authState.status === 'authenticated' && authState.user.role === 'TUTOR';
-    return (
-      <View style={styles.body}>
-        <SessionHeader detail={detail} storyTitle={effectiveLoad.parentReport.storyTitle} />
-        <PrintButton completionId={detail.id} isParent={isParent} />
-        <SessionReport
-          storyPackage={effectiveLoad.storyPackage}
-          isWide={isWide}
-          view={view}
-          data={{
-            sessionKind: detail.sessionKind,
-            className: detail.className,
-            tutorDisplayName: detail.tutorDisplayName,
-            completedAt: detail.completedAt,
-            endStatus: detail.endStatus ?? 'COMPLETED',
-            readFromSceneId: detail.readFromSceneId,
-            readThroughSceneId: detail.readThroughSceneId,
-            turns: detail.turns ?? [],
-            outcomes: detail.outcomes,
-            analysis: detail.analysis,
-            teacherNote: detail.teacherNote,
-            durationSeconds: detail.durationSeconds,
-          }}
-          onRetryAnalysis={() => void polled.retry()}
-          onAction={trackReportAction}
-          teacherNoteSlot={
-            view === 'teacher' && isTutor ? (
-              <TeacherNoteEditor
-                token={token}
-                completionId={detail.id}
-                initial={detail.teacherNote}
-                onSaved={() => trackReportAction('teacher_note_saved')}
-              />
-            ) : undefined
-          }
-          readAgainSlot={readAgain}
-        />
-        <ActivitiesSection token={token} detail={detail} isParent={isParent} />
-        <SessionCodeNote code={detail.sessionCode} sessionId={detail.sessionId} />
-      </View>
-    );
-  }
+  const isTutor = authState.status === 'authenticated' && authState.user.role === 'TUTOR';
   return (
     <View style={styles.body}>
-      <SessionHeader
-        detail={effectiveLoad.detail}
-        storyTitle={effectiveLoad.parentReport.storyTitle}
-        onReadAgain={isParent ? () => readAgainLegacy(effectiveLoad.detail) : undefined}
-      />
-      <PrintButton completionId={effectiveLoad.detail.id} isParent={isParent} />
-      <ReportContent
-        parentReport={effectiveLoad.parentReport}
+      <SessionHeader detail={detail} storyTitle={effectiveLoad.parentReport.storyTitle} />
+      <PrintButton completionId={detail.id} isParent={isParent} />
+      <ReportBody
+        summary={effectiveLoad.parentReport}
+        activities={activityState.activities}
+        activityStatus={activityState.status}
+        onRetryActivities={activityState.retry}
+        storyPackage={effectiveLoad.storyPackage}
         isWide={isWide}
-        illustrationForAssetId={effectiveLoad.storyPackage.illustrationForAssetId}
-        audience={effectiveLoad.detail.sessionKind === 'CLASS' ? 'class' : 'child'}
+        view={view}
+        data={{
+          sessionKind: detail.sessionKind,
+          className: detail.className,
+          tutorDisplayName: detail.tutorDisplayName,
+          completedAt: detail.completedAt,
+          endStatus: detail.endStatus ?? 'COMPLETED',
+          readFromSceneId: detail.readFromSceneId,
+          readThroughSceneId: detail.readThroughSceneId,
+          turns: detail.turns ?? [],
+          outcomes: detail.outcomes,
+          analysis: detail.analysis ?? (detail.turns && detail.turnsAvailable !== false ? null : { status: 'SKIPPED', observations: [], cards: [], commonScenes: [] }),
+          turnsAvailable: Boolean(detail.turns) && detail.turnsAvailable !== false,
+          teacherNote: detail.teacherNote,
+          durationSeconds: detail.durationSeconds,
+        }}
+        onRetryAnalysis={() => void polled.retry()}
+        onAction={trackReportAction}
+        teacherNoteSlot={
+          view === 'teacher' && isTutor ? (
+            <TeacherNoteEditor
+              token={token}
+              completionId={detail.id}
+              initial={detail.teacherNote}
+              onSaved={() => trackReportAction('teacher_note_saved')}
+            />
+          ) : undefined
+        }
+        readAgainSlot={readAgain}
       />
-      {isParent && effectiveLoad.detail.sessionKind === 'HOME' && (
-        <ActionButton
-          label={readAgainLabel(effectiveLoad.detail)}
-          onPress={() => readAgainLegacy(effectiveLoad.detail)}
-        />
-      )}
-      <ActivitiesSection token={token} detail={effectiveLoad.detail} isParent={isParent} />
-      <SessionCodeNote code={effectiveLoad.detail.sessionCode} sessionId={effectiveLoad.detail.sessionId} />
+      <SessionCodeNote code={detail.sessionCode} sessionId={detail.sessionId} />
     </View>
   );
 }
@@ -203,20 +177,8 @@ function PrintButton({ completionId, isParent }: { completionId: string; isParen
   );
 }
 
-/** 이 회차와 이어진 읽기 전 · 읽은 뒤 활동. 보호자와 선생님이 같은 기록을 각자 말투로 본다. */
-function ActivitiesSection({ token, detail, isParent }: { token: string; detail: StoryCompletionDetail; isParent: boolean }) {
-  const { state } = useAuth();
-  const role = state.status === 'authenticated' ? state.user.role : null;
-  const activities = useReadingActivities(token, role, detail);
-  return <ReadingActivities activities={activities} audience={isParent ? 'parent' : 'teacher'} />;
-}
-
-/**
- * 대화 기록이 있는 기록(Q-39 이후)은 새 리포트로 그린다. 보관 기간이 지나 원문이 지워진 기록·옛 기록은
- * 저장된 요약(outcomes)으로 그리는 기존 리포트를 쓴다.
- */
-function reportView(detail: StoryCompletionDetail, isParent: boolean): SessionReportView | null {
-  if (!detail.turns || detail.turnsAvailable === false) return null;
+/** 열람 권한에 맞는 내용을 같은 회차 리포트 양식에 담는다. */
+function reportView(detail: StoryCompletionDetail, isParent: boolean): SessionReportView {
   if (detail.sessionKind === 'HOME') return 'home';
   if (!isParent) return 'teacher';
   return detail.sessionKind === 'CLASS' ? 'class-parent' : 'home';
@@ -258,17 +220,6 @@ function ReadAgainButtons({ detail, onOpen }: { detail: StoryCompletionDetail; o
   );
 }
 
-/** 다시 읽기는 이 리포트의 아이로 기록한다 - 반 수업 리포트(아이 미지정)는 지금 선택된 아이 그대로. */
-function readAgainPath(detail: StoryCompletionDetail): string {
-  const choice = readAgainChoice(detail.linkedChildren);
-  return storyPlayPath(detail.storyId, { childId: choice.kind === 'one' ? choice.childId : detail.childId, from: 'report' });
-}
-
-function readAgainLabel(detail: StoryCompletionDetail): string {
-  if (detail.sessionKind === 'CLASS') return '집에서 다시 플레이하기';
-  return detail.sessionKind === 'HOME' ? '이 이야기 다시 읽기' : '아이랑 다시 읽어보기';
-}
-
 /**
  * 기록 머리말 - 반 수업/선생님 수업/집에서 읽은 기록을 구분하고, 부모에게는 같은 동화를 바로 다시 읽는 길을 준다
  * (유치원에서 읽은 이야기를 서재에서 다시 찾지 않아도 되게).
@@ -276,11 +227,9 @@ function readAgainLabel(detail: StoryCompletionDetail): string {
 function SessionHeader({
   detail,
   storyTitle,
-  onReadAgain,
 }: {
   detail: StoryCompletionDetail;
   storyTitle: string;
-  onReadAgain?: () => void;
 }) {
   const where = [detail.organizationName, detail.className].filter(Boolean).join(' · ');
   const teacher = detail.tutorDisplayName ? `${teacherTitle(detail.tutorDisplayName)}` : null;
@@ -295,14 +244,7 @@ function SessionHeader({
         ? `선생님과 아이가 함께 읽은 수업이에요${teacher ? ` (${teacher})` : ''}.`
         : '집에서 우리 아이와 함께 읽은 기록이에요.';
   return (
-    <ReportHeader kindLabel={kindLabel} title={storyTitle} description={description}>
-      {onReadAgain && detail.sessionKind !== 'HOME' ? (
-        <>
-          <Text style={styles.headerHint}>오늘 읽은 이야기를 집에서 아이와 한 번 더 읽어 보세요.</Text>
-          <ActionButton label={readAgainLabel(detail)} onPress={onReadAgain} />
-        </>
-      ) : undefined}
-    </ReportHeader>
+    <ReportHeader kindLabel={kindLabel} title={storyTitle} description={description} />
   );
 }
 

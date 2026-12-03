@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { pickParentSessions, selectReadingActivities, sessionToSource, toReadingActivity, type ActivitySource } from './reading-activities';
+import { mergeReadingActivities, pickParentSessions, selectReadingActivities, sessionToSource, toReadingActivity, type ActivitySource } from './reading-activities';
 
 const completedAt = '2026-12-01T10:30:00.000Z';
 const scope = { completedAt, durationSeconds: 600 };
@@ -138,5 +138,20 @@ describe('pickParentSessions', () => {
     const sessions = ['a', 'b', 'c', 'd'].map((id) => session(id, { lessonId: 'lesson-1', tutorStudentId: 'sky' }));
     sessions.push(session('e', { lessonId: 'lesson-1', tutorStudentId: 'sea' }));
     assert.deepEqual(pickParentSessions(sessions, { storyId: 'SLEEP', sessionKind: 'CLASS', lessonId: 'lesson-1' }).map((s) => s.id), ['a', 'b', 'c', 'e']);
+  });
+});
+
+describe('mergeReadingActivities', () => {
+  it('체험에서 읽기 전 활동을 했어도 가입 후 완료한 독후활동이 빠지지 않는다', () => {
+    const before = toReadingActivity(preReading('2026-12-01T10:00:00Z'));
+    const after = toReadingActivity(reporter('2026-12-01T10:40:00Z'));
+    assert.deepEqual(mergeReadingActivities([before], [after]).map(row => row.activityType), ['PRE_READING', 'REPORTER']);
+  });
+  it('같은 활동은 최신 결과를 쓰고 반 수업의 다른 학생 결과는 유지한다', () => {
+    const old = toReadingActivity(reporter('2026-12-01T10:40:00Z', '옛 기사'));
+    const recent = toReadingActivity(reporter('2026-12-01T10:50:00Z', '새 기사'));
+    const student = { ...recent, id: 'other', tutorStudentId: 'other', learnerName: '다른 학생' };
+    assert.deepEqual(mergeReadingActivities([recent], [old, student]).map(row => row.title), ['새 기사', '새 기사']);
+    assert.equal(mergeReadingActivities([old], [recent])[0].id, recent.id);
   });
 });

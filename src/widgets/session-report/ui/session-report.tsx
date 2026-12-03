@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Icon, modalBackdropStyle, modalSurfaceStyle, storybookTheme } from '@/shared/ui';
-import type { QuestionOutcome } from '@/entities/report';
+import type { ParentReport, QuestionOutcome } from '@/entities/report';
 import type { PlayTurn } from '@/entities/play-session';
 import type { StoryRuntimePackage } from '@/entities/story';
 import type { ReportAnalysis, ReportFollowUp, StoryEndStatus, TeacherNote } from '@/entities/story-completion';
@@ -29,6 +29,7 @@ import {
   type SceneExchange,
 } from '../lib/session-report';
 import type { SessionReportAction } from '../lib/report-tracking';
+import { formatReportDuration } from '../lib/format-report-duration';
 import { styles } from './styles';
 
 export type { SessionReportAction };
@@ -44,6 +45,8 @@ export type SessionReportData = {
   readFromSceneId?: string | null;
   readThroughSceneId?: string | null;
   turns: PlayTurn[];
+  /** 과거 기록·보관 기간 만료는 발화가 없었던 회차와 구분한다. */
+  turnsAvailable?: boolean;
   outcomes: QuestionOutcome[];
   analysis?: ReportAnalysis | null;
   teacherNote?: TeacherNote | null;
@@ -86,6 +89,7 @@ export function SessionReport({
   readAgainSlot,
   lockedAnalysisSlot,
   onAction,
+  summary,
 }: {
   data: SessionReportData;
   storyPackage: StoryRuntimePackage;
@@ -100,6 +104,8 @@ export function SessionReport({
   lockedAnalysisSlot?: ReactNode;
   /** 리포트에서 누른 것(Q-40 UT 통계) - 펼치기는 열 때만 알린다. */
   onAction?: (action: SessionReportAction) => void;
+  /** 대화 원문이 없는 과거 회차도 저장된 질문·선택 요약을 같은 양식에 담는다. */
+  summary?: ParentReport;
 }) {
   // 크게 펼친 장면 대화 - 한 번에 하나만.
   const [openSceneId, setOpenSceneId] = useState<string | null>(null);
@@ -136,7 +142,9 @@ export function SessionReport({
               : '이 아이와 한 개별 수업에서 주고받은 말을 순서대로, 그 뒤 이야기가 어떻게 이어졌는지와 함께 보여 줘요.'
           }
         >
-          {rows.length === 0 ? (
+          {data.turnsAvailable === false ? (
+            <SavedQuestions summary={summary} />
+          ) : rows.length === 0 ? (
             <Text style={sr.empty}>이번 수업에서는 질문 초대에 답하거나 큐돌이와 이야기한 기록이 없어요.</Text>
           ) : (
             <ClassTable
@@ -211,12 +219,12 @@ export function SessionReport({
           {[data.childName, title, formatDate(data.completedAt), range].filter(Boolean).join(' · ')}
         </Text>
         {/* 스크린 시간이 아니라 "말한 시간"이 보이게 - 점수·등급은 쓰지 않는다(Q-58). */}
-        {talkLine ? <Text style={sr.muted}>{talkLine}</Text> : null}
+        {talkLine ? <Text style={sr.muted}>{talkLine}</Text> : data.durationSeconds ? <Text style={sr.muted}>이야기 진행 시간 · {formatReportDuration(data.durationSeconds)}</Text> : null}
         {personal?.todayLine ? <Text style={sr.lead}>{personal.todayLine}</Text> : null}
       </Section>
 
-      {asked.length > 0 ? (
-        <Section title="오늘 아이가 물은 것" description="아이가 던진 질문을 종류별로 모았어요. 이유나 앞일을 물은 질문에는 표시를 달았어요.">
+      <Section title="오늘 아이가 물은 것" description="저장된 질문과 선택을 모았어요. 질문의 뜻을 정리한 요약과 아이가 한 말은 구분해서 표시해요.">
+          {asked.length === 0 ? <SavedQuestions summary={summary} pending={spoke && (!data.analysis || data.analysis.status === 'PENDING')} /> : null}
           {asked.map((group) => (
             <View key={group.category} style={sr.askedGroup}>
               <Text style={sr.askedLabel}>{group.label}</Text>
@@ -233,8 +241,7 @@ export function SessionReport({
               ))}
             </View>
           ))}
-        </Section>
-      ) : null}
+      </Section>
 
       {personal?.changeLine ? (
         <Section title="지난번과 달라진 점">
@@ -251,6 +258,8 @@ export function SessionReport({
       <Section title="이번에 드러난 관심과 생각">
         {lockedAnalysisSlot ? (
           lockedAnalysisSlot
+        ) : data.turnsAvailable === false ? (
+          <Text style={sr.empty}>대화 원문이 보관되어 있지 않아 이번에는 관심을 추측하지 않았어요. 저장된 질문과 선택 요약은 위에서 볼 수 있어요.</Text>
         ) : !spoke ? (
           <Text style={sr.empty}>아이가 남긴 말이 없어 이번에는 관심을 추측하지 않았어요.</Text>
         ) : (
@@ -289,6 +298,11 @@ export function SessionReport({
               <AnalysisState analysis={data.analysis} onRetry={retryAnalysis} personal={false} />
             ) : null}
             <TalkCards analysis={data.analysis} storyPackage={storyPackage} isWide={isWide} />
+            {data.analysis?.status === 'SKIPPED' && !data.analysis.cards.length && !data.analysis.commonScenes.length && summary ? <>
+              {summary.followUpQuestions.map(question => <SayLine key={question} label="함께 생각해 볼 질문" text={question} tone="lead" />)}
+              <Text style={sr.strong}>{summary.togetherActivity.title}</Text>
+              <Text style={sr.body}>{summary.togetherActivity.description}</Text>
+            </> : null}
           </>
         )}
       </Section>
@@ -323,7 +337,7 @@ export function SessionReport({
 
       <Section title="대화 전체" description="아이가 한 말과 큐돌이의 답을 그대로 담았어요. 장면을 누르면 그 장면에서 나눈 대화 전체를 크게 볼 수 있어요. 말로 한 것은 앱이 받아 적은 문장이에요.">
         {exchanges.length === 0 ? (
-          <Text style={sr.empty}>이번 회차에는 아이가 남긴 말이 없어요.</Text>
+          <Text style={sr.empty}>{data.turnsAvailable === false ? '대화 원문은 보관되어 있지 않아요. 저장된 질문과 선택 요약을 확인해 주세요.' : '이번 회차에는 아이가 남긴 말이 없어요.'}</Text>
         ) : (
           <View style={[sr.sceneGrid, isWide && sr.sceneGridWide]}>
             {shownExchanges.map((exchange) => (
@@ -353,11 +367,22 @@ export function SessionReport({
   );
 }
 
+function SavedQuestions({ summary, pending }: { summary?: ParentReport; pending?: boolean }) {
+  if (!summary?.questionRecords.length) return <Text style={sr.empty}>{pending ? '질문을 정리하고 있어요. 아래 대화 전체에서 아이가 한 말을 먼저 볼 수 있어요.' : '저장된 질문과 선택 요약이 없어요. 이야기를 따라 읽은 기록은 그대로 남아 있어요.'}</Text>;
+  return <>
+    <Text style={sr.muted}>질문과 선택의 뜻을 정리한 요약이에요. 아이가 한 말 그대로는 대화 전체에서 확인할 수 있어요.</Text>
+    {summary.questionRecords.map(record => <View key={record.anchorId} style={sr.changeText}>
+      <Text style={sr.strong}>{record.questionMeaning}</Text>
+      <Text style={sr.body}>{record.selectedPathTitle} · {record.selectedPathSummary}</Text>
+    </View>)}
+  </>;
+}
+
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   const { width } = useWindowDimensions();
   return (
     <View style={[styles.reportPanel, width < 640 && sr.panelNarrow]}>
-      <Text style={styles.reportPanelTitle}>{title}</Text>
+      <Text style={styles.reportPanelTitle} accessibilityRole="header">{title}</Text>
       {description ? <Text style={styles.reportPanelDescription}>{description}</Text> : null}
       <View style={sr.sectionBody}>{children}</View>
     </View>

@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { radius, storybookTheme } from '@/shared/ui';
+import { ActionButton, radius, storybookTheme } from '@/shared/ui';
 
 import type { ReadingActivity } from '../lib/reading-activities';
 import { styles as reportStyles } from './styles';
@@ -27,8 +27,14 @@ const COPY = {
 
 const DATE = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-/** 리포트 아래에 붙는 읽기 전 · 읽은 뒤 활동. 활동이 하나도 없으면 아무것도 그리지 않는다. */
-export function ReadingActivities({ activities, audience }: { activities: ReadingActivity[]; audience: Audience }) {
+/** 모든 회차 리포트에서 같은 위치에 활동과 불러오기 상태를 표시한다. */
+export function ReadingActivities({ activities, audience, status = 'ready', onRetry, action }: {
+  activities: ReadingActivity[];
+  audience: Audience;
+  status?: 'loading' | 'error' | 'ready';
+  onRetry?: () => void;
+  action?: ReactNode;
+}) {
   const before = activities.filter((activity) => activity.activityType === 'PRE_READING');
   const after = activities.filter((activity) => activity.activityType !== 'PRE_READING');
   const copy = COPY[audience];
@@ -41,13 +47,19 @@ export function ReadingActivities({ activities, audience }: { activities: Readin
           {before.map((activity) => <ActivityCard key={activity.id} activity={activity} audience={audience} />)}
         </View>
       )}
-      {after.length > 0 && (
-        <View style={reportStyles.reportPanel}>
-          <Text style={reportStyles.reportPanelTitle} accessibilityRole="header">{copy.after}</Text>
+      <View style={reportStyles.reportPanel}>
+        <Text style={reportStyles.reportPanelTitle} accessibilityRole="header">{copy.after}</Text>
+        {status === 'loading' ? <Text style={reportStyles.reportPanelDescription}>활동 기록을 불러오고 있어요…</Text>
+          : status === 'error' ? <>
+            <Text style={reportStyles.reportPanelDescription}>활동 기록을 불러오지 못했어요. 다시 확인해 주세요.</Text>
+            {onRetry ? <ActionButton label="활동 기록 다시 불러오기" variant="secondaryFull" onPress={onRetry} /> : null}
+          </> : after.length === 0 ? <Text style={reportStyles.reportPanelDescription}>이 회차에 저장된 독서 후 활동은 아직 없어요.</Text> : null}
+        {after.length > 0 && <>
           <Text style={reportStyles.reportPanelDescription}>{copy.afterBody}</Text>
           {after.map((activity) => <ActivityCard key={activity.id} activity={activity} audience={audience} />)}
-        </View>
-      )}
+        </>}
+        {action}
+      </View>
     </>
   );
 }

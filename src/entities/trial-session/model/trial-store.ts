@@ -112,6 +112,9 @@ export class TrialStore {
 }
 
 const opening = new Map<string, Promise<TrialStore>>();
+// Route unmounts can still finish an upload after the next activity has mounted.
+// Share the store so an old page cannot overwrite the next page's pending edits.
+const activeStores = new Map<string, TrialStore>();
 export function openTrial(storyId: string, betaSessionId: string): Promise<TrialStore> {
   const existing = opening.get(storyId);
   if (existing) return existing;
@@ -119,7 +122,9 @@ export function openTrial(storyId: string, betaSessionId: string): Promise<Trial
     id: crypto.randomUUID(), token: crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', ''), betaSessionId, storyId, parts: {}, pending: [],
   };
   persist(local, storage());
-  const promise = new TrialStore(local).open().finally(() => opening.delete(storyId));
+  const store = activeStores.get(local.id) ?? new TrialStore(local);
+  activeStores.set(local.id, store);
+  const promise = store.open().finally(() => opening.delete(storyId));
   opening.set(storyId, promise);
   return promise;
 }
@@ -132,6 +137,7 @@ export async function claimTrials(authToken: string): Promise<string[]> {
     await store.flush();
     await trialRequest(`${local.id}/claim`, { token: local.token }, authToken);
     claimedIds.add(local.id);
+    activeStores.delete(local.id);
     remove(local.id);
     claimed.push(local.id);
   }

@@ -1,7 +1,7 @@
 // @ts-nocheck -- Node test runner types are excluded from the application bundle.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadTrials, TrialStore, resumableTrialValue } from './trial-store';
+import { loadTrials, openTrial, TrialStore, resumableTrialValue } from './trial-store';
 
 function fixture(send = async () => ({ saved: true })) {
   const values = new Map();
@@ -56,5 +56,35 @@ test('reload releases microphone state and excludes inline photos while retainin
   assert.deepEqual(resumableTrialValue({ paused:true, stage:'listening', draft:'answer', photo:'data:image/jpeg;base64,test', imageUrl:'https://example.test/image.png' }),
     { paused:false, stage:'heard', draft:'answer', photo:null, imageUrl:'https://example.test/image.png' });
   assert.equal(resumableTrialValue({ stage:'thinking', draft:'' }).stage,'ask');
+});
+
+test('a route remount shares pending uploads instead of overwriting the next activity', async () => {
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const originalFetch = globalThis.fetch;
+  const { storage } = fixture();
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+  let release;
+  const held = new Promise(resolve => { release=resolve; });
+  let uploads=0;
+  globalThis.fetch = async url => {
+    if(String(url).endsWith('/checkpoint')) { if (++uploads===1) await held; return Response.json({saved:true}); }
+    const id=String(url).split('/').at(-1);
+    return Response.json({id,reading:{},readingRevision:0,turns:[],results:[],activities:[{id:'robot',activity:'ROBOT',revision:0,snapshot:{}}]});
+  };
+  try {
+    const first = await openTrial('route-race', 'beta');
+    first.patch('ROBOT',{answer:'first'});
+    const saving=first.flush();
+    const next=await openTrial('route-race','beta');
+    assert.equal(first,next);
+    next.patch('ROBOT',{answer:'second'});
+    release(); await saving;
+    assert.equal(loadTrials(storage)[0].parts.ROBOT.snapshot.answer,'second');
+    assert.deepEqual(loadTrials(storage)[0].pending,[]);
+  } finally {
+    release(); globalThis.fetch=originalFetch;
+    if(originalStorage) Object.defineProperty(globalThis,'localStorage',originalStorage);
+    else delete globalThis.localStorage;
+  }
 });
 

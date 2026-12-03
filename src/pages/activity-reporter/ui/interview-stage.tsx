@@ -305,13 +305,14 @@ export function InterviewStage(props: InterviewStageProps) {
 
   const overlayNode =
     overlay === 'hint' ? (
-      <DimOverlay onClose={props.onCloseOverlay} closeLabel="힌트 닫기">
+      <DimOverlay>
         <BuddyCardLayer top={336}>
           <BuddyCard eyebrow={hintScript.eyebrow} text={hint.error || (hint.loading ? hintScript.loading : hintScript.text)}>
             {hint.hints.map((text) => (
               <KidHintButton key={text} label={text} onPress={() => props.onPickHint(text)} />
             ))}
             {hint.error ? <ReporterChoiceButton label={hintScript.retry.label} icon={hintScript.retry.icon} tone="white" onPress={props.onRetryHint} /> : null}
+            <KidHintButton label="힌트 닫기" onPress={props.onCloseOverlay} />
           </BuddyCard>
         </BuddyCardLayer>
       </DimOverlay>

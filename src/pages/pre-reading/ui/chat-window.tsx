@@ -1,7 +1,7 @@
 import { useRef, type ComponentRef, type ReactNode } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { KID_BUDDY_NAME, KidBuddyImage, KidIcon, kidAsset, kidColor, kidModalSurface, modalBackdropStyle, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidBuddyImage, KidIcon, kidAsset, kidColor, kidModalSurface, modalBackdropStyle, useKidScale, useKidViewport } from '@/shared/ui';
 
 import type { PreReadingMessage } from '../model/flow';
 
@@ -69,7 +69,7 @@ function Bubble({ message }: { message: PreReadingMessage }) {
 
 export function ChatWindow({ subtitle, messages, footer }: { subtitle: string; messages: PreReadingMessage[]; footer: ReactNode }) {
   const { k, border } = useKidScale();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useKidViewport();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const windowWidth = Math.min(Math.max(k(1340), 560), width - 32);
   const windowHeight = Math.min(Math.max(k(770), 600), height - 32);

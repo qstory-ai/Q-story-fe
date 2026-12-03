@@ -35,7 +35,7 @@ function PaperCover({ uri, caption }: { uri: string | null; caption: string }) {
   const [failed, setFailed] = useState(false);
   return uri && !failed
     ? <Image source={{ uri }} accessibilityLabel={caption} resizeMode="contain" onError={() => setFailed(true)} style={{ width: '100%', height: 240, borderRadius: 12 }} />
-    : <View style={{ height: 120, justifyContent: 'center', alignItems: 'center', backgroundColor: kidColor.purple50 }}><Text>표지 그림을 불러오지 못했어요.</Text></View>;
+    : <View style={{ height: 120, justifyContent: 'center', alignItems: 'center', backgroundColor: kidColor.purple50 }}><Text>{failed ? '신문 그림을 불러오지 못했어요.' : '기사와 인터뷰를 먼저 읽어 봐!'}</Text></View>;
 }
 
 /** 큐돌이 그림과 바닥 그림자. shadow는 그림 칸 안에서 그림자 타원(207.656×78.092)이 놓이는 자리다. */
@@ -242,10 +242,11 @@ function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date, onSe
 }
 
 /** 신문 화면(꼬마 기자단 15). 저장한 신문을 다시 볼 때는 자격증 대신 서재로 버튼을 보여 준다. */
-export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner, date, reading, notice, nextLabel, onRead, onDownload, onNext, ...chrome }: Chrome & {
+export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner, date, reading, notice, imageNotice, onRetryImage, nextLabel, onRead, onDownload, onNext, ...chrome }: Chrome & {
   paper: ReporterPaper; title: string; body: string; bookTitle: string; coverUrl: string | null; owner: string; date: Date;
   /** 읽어주기가 실패했을 때 알림. 예전에는 실패해도 화면에 아무것도 안 떠서 소리만 안 났다. */
   reading: boolean; notice?: string; nextLabel: string; onRead: () => void; onDownload: () => void; onNext: () => void;
+  imageNotice?: string; onRetryImage?: () => void;
 }) {
   const { paperScript } = useReporterScripts();
   const { k } = useKidScale();
@@ -286,7 +287,9 @@ export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner
           </ScrollView>
         </View>
         {notice ? <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, textAlign: 'center' }}>{notice}</Text> : null}
+        {imageNotice ? <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, textAlign: 'center' }}>{imageNotice}</Text> : null}
         <View style={[styles.row, styles.wrap, { gap: 8 }]}>
+          {onRetryImage ? <PaperControl label="그림 다시 확인" onPress={onRetryImage} /> : null}
           <PaperControl label={reading ? paperScript.stopReading : paperScript.read} onPress={onRead} />
           <PaperControl label="내려받기" onPress={onDownload} />
           <PaperControl label={nextLabel} onPress={onNext} selected />

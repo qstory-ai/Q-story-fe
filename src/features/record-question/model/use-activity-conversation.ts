@@ -13,6 +13,7 @@ import type { StoryId } from '@/entities/story-runtime';
 import { fetchReplyNarrationWithRetry } from '@/features/narrate-story';
 import { STT_STREAMING_ENABLED } from '@/shared/config';
 import { playResponseAudio, primeResponseAudio } from '@/shared/lib';
+import { useQaRuntime } from '@/shared/qa';
 
 /** 독후 활동 대화에서 말이 끝났다고 보는 무음 길이. 기본(1.5초)보다 길게 기다린다. */
 export const ACTIVITY_TRAILING_SILENCE_MS = 2_500;
@@ -48,7 +49,22 @@ type Props = {
 };
 
 /** 실제 녹음/STT → 활동 대화. 취소한 결과는 버린다. */
-export function useActivityConversation({ storyId, activity, history, robot, workshop, speakerId, canSpeak, attribution, state, dispatch, sessionId, voiceSpeakerId, autoSubmitVoice = false }: Props) {
+export function useActivityConversation({ storyId, activity, history, robot, workshop, speakerId, canSpeak, attribution, state, dispatch: activityDispatch, sessionId, voiceSpeakerId, autoSubmitVoice = false }: Props) {
+  const qaRuntime = useQaRuntime();
+  const append = qaRuntime?.append;
+  const scenario = qaRuntime?.scenario;
+  const dispatch = useCallback((action: ActivityConversationAction) => {
+    activityDispatch(action);
+    if (action.type === 'failure') append?.({ role: 'ERROR', text: action.text });
+  }, [activityDispatch, append]);
+  const initialHistory = useRef(history);
+  const seededHistory = useRef(false);
+  const simulatedOnce = useRef(false);
+  useEffect(() => {
+    if (!append || seededHistory.current) return;
+    seededHistory.current = true;
+    initialHistory.current.forEach(message => append({ ...message, sample: true }));
+  }, [append]);
   const sceneId = activity === 'PRE_READING' ? PRE_READING_SCENE_ID : activity;
   const recorder = useAudioRecorderAdapter();
   const { requestPermission, startRecording, stopRecording, finishPcmCapture } = recorder;
@@ -84,6 +100,39 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
     void stopMic();
   }, [stopMic]);
   useEffect(() => cancel, [cancel]);
+
+  // Only an approved QA route provides a runtime. Exercise the same reducer and recovery controls without recording or calling AI.
+  useEffect(() => {
+    if (!scenario || scenario === 'normal' || simulatedOnce.current) return;
+    const controller = new AbortController();
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const begin = setTimeout(() => {
+      simulatedOnce.current = true;
+      cancel();
+      requestRef.current = controller;
+      dispatch({ type: 'request-mic' });
+      if (scenario === 'mic-denied') {
+        dispatch({ type: 'failure', text: '마이크를 사용할 수 없어. 마이크 권한을 확인하거나 글로 적어 줘.' });
+        return;
+      }
+      dispatch({ type: 'listening' });
+      dispatch({ type: 'transcribing' });
+      if (scenario === 'stt-failed') {
+        dispatch({ type: 'failure', text: '말을 받아 적지 못했어. 다시 말하거나 글로 적어 줄래?' });
+        return;
+      }
+      const text = '친구들이 서로 도와주면 좋겠어요.';
+      dispatch({ type: 'transcribed', text });
+      dispatch({ type: 'type' });
+      dispatch({ type: 'submit' });
+      append?.({ role: 'CHILD', text, sample: true });
+      busyRef.current = true;
+      timeout = setTimeout(() => {
+        if (!controller.signal.aborted) { busyRef.current = false; dispatch({ type: 'failure', text: '답을 준비하는 데 오래 걸리고 있어. 잠시 뒤 다시 보내 줘.' }); }
+      }, 8000);
+    }, 0);
+    return () => { clearTimeout(begin); clearTimeout(timeout); controller.abort(); };
+  }, [scenario, append, dispatch, cancel]);
 
   const startMic = useCallback(async () => {
     if (!storyId || busyRef.current || startingRef.current || state.paused || !canSpeak ||
@@ -174,6 +223,7 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
     requestRef.current = controller;
     busyRef.current = true;
     dispatch({ type: 'submit' });
+    append?.({ role: 'CHILD', text: state.draft.trim() });
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 45_000);
     try {
@@ -187,6 +237,7 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
       if (reply.activity !== activity || reply.fallbackCode || !reply.responseText?.trim()) {
         throw new Error('큐돌이의 답을 준비하지 못했어. 잠시 뒤 다시 보내 줘.');
       }
+      append?.({ role: 'CHARACTER', text: reply.responseText });
       dispatch({ type: 'reply', text: reply.responseText, wantsToEnd: reply.dialogue.childWantsToEnd,
         asksForHelp: reply.dialogue.asksForHelp, redirected: reply.safetyMode === 'GENTLE_REDIRECT',
         ...(reply.dialogue.imageJobId ? { imageJobId: reply.dialogue.imageJobId } : {}) });
@@ -212,7 +263,7 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
         if (timedOut) dispatch({ type: 'failure', text: '답을 준비하는 데 오래 걸리고 있어. 잠시 뒤 다시 보내 줘.' });
       }
     }
-  }, [storyId, state, canSpeak, cancel, dispatch, conversationId, activity, history, robot, workshop, speakerId, sceneId, childId, tutorStudentId, lessonId, voiceSpeakerId]);
+  }, [storyId, state, canSpeak, cancel, dispatch, conversationId, activity, history, robot, workshop, speakerId, sceneId, childId, tutorStudentId, lessonId, voiceSpeakerId, append]);
 
   // heard 상태만으로 보내면 멈춤·노트에서 돌아온 지난 답도 다시 전송된다.
   // 이번 녹음에서 성공한 받아쓰기에만 예약하고, 취소·전송을 시작하면 예약을 지운다.

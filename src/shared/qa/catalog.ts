@@ -1,10 +1,17 @@
-export type QaActivity = 'before' | 'author' | 'reporter' | 'robot';
-export type QaCheckpoint = { id: string; label: string; sample?: boolean };
+export type QaActivity = 'before' | 'after' | 'author' | 'reporter' | 'robot';
+export type QaCheckpoint = { id: string; label: string; sample?: boolean; requires?: 'AUTHOR' | 'REPORTER' | 'ROBOT' };
 export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string; checkpoints: QaCheckpoint[] }[] = [
   { id: 'before', label: '독서 전 활동', description: '표지 보고 상상하기', checkpoints: [
     { id: 'intro', label: '활동 소개' }, { id: 'prompt', label: '첫 질문' },
     { id: 'heard', label: '글로 대답하기', sample: true }, { id: 'reply', label: '대답을 들은 뒤', sample: true },
-    { id: 'closing1', label: '대화 마무리', sample: true }, { id: 'done', label: '활동 완료', sample: true },
+    { id: 'closing1', label: '대화 마무리', sample: true }, { id: 'closing2', label: '책 읽기 안내', sample: true },
+    { id: 'done', label: '활동 완료', sample: true },
+  ] },
+  { id: 'after', label: '독후활동 고르기', description: '책 읽기 완료 인사와 활동 선택 화면', checkpoints: [
+    { id: 'done', label: '책 읽기 완료 인사' }, { id: 'pick', label: '독후활동 선택 화면' },
+    { id: 'reporter', label: '꼬마 기자단을 고른 화면', requires: 'REPORTER' },
+    { id: 'author', label: '동화작가를 고른 화면', requires: 'AUTHOR' },
+    { id: 'robot', label: '로봇 만들기를 고른 화면', requires: 'ROBOT' },
   ] },
   { id: 'author', label: '오늘은 내가 동화작가', description: '두 장면으로 만드는 나만의 이야기', checkpoints: [
     { id: 'intro', label: '큐돌이의 특별 부탁' }, { id: 'overview', label: '두 장면 안내' },
@@ -38,8 +45,18 @@ export function qaSelection(activity: string | undefined, step: string | null) {
   return group && checkpoint ? { group, checkpoint } : null;
 }
 
-export function qaPath(storyId: string, activity: QaActivity, step: string) {
+export function qaPath(storyId: string, activity: QaActivity, step = qaSelection(activity, null)!.checkpoint.id) {
   return `/admin/qa/${encodeURIComponent(storyId)}/${activity}?step=${encodeURIComponent(step)}`;
+}
+
+/** Activity context names come from the server. The picker needs at least one after-reading activity. */
+export function qaActivityEnabled(activity: QaActivity, enabled: readonly string[]) {
+  if (activity === 'after') return ['AUTHOR', 'REPORTER', 'ROBOT'].some(id => enabled.includes(id));
+  return enabled.includes(activity === 'before' ? 'PRE_READING' : activity.toUpperCase());
+}
+
+export function qaCheckpointEnabled(checkpoint: QaCheckpoint, enabled: readonly string[]) {
+  return !checkpoint.requires || enabled.includes(checkpoint.requires);
 }
 
 /** Exact hosts only. The build flag separately keeps QA out of production builds. */

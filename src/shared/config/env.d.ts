@@ -11,6 +11,7 @@ interface ImportMetaEnv {
   readonly VITE_QSTORY_STT_STREAM_URL?: string;
   /** 배포 표시 - 브라우저 에러 보고(client-errors.ts)에 붙는다. vite.config.ts가 Vercel 커밋으로 채운다. */
   readonly VITE_QSTORY_RELEASE?: string;
+  readonly VITE_QSTORY_BUILD_TIME?: string;
   /** 공개 식별자 - 비밀값이 아니다(Google Identity Services 초기화에 그대로 노출된다). */
   readonly VITE_GOOGLE_OAUTH_CLIENT_ID?: string;
   /** 카카오 JS 키 - 이것도 공개 식별자다(REST API 키와 달리 클라이언트에 노출되도록 만들어졌다). */

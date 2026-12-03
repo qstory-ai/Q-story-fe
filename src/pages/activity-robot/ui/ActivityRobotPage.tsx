@@ -5,7 +5,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
-import { useQaSession } from '@/shared/qa';
+import { qaPath, useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { robotQaState } from '../model/qa';
 import { useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
@@ -65,6 +65,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const [state, dispatch] = useReducer(robotReducer, trial?.read('ROBOT', 'state', initial.state) ?? initial.state);
   useTrialCheckpoint('ROBOT', { state });
   const { stage: step, paused } = state;
+  useQaCurrentStep('robot', step, state.question, `${step}:${state.question + 1}`);
   // 서버가 질문과 함께 알려 준 큐돌이 목소리. 받기 전에는 활동 정보의 안내자 화자로 읽는다.
   const [questionVoice, setQuestionVoice] = useState<string | null>(null);
   const work = useActivityWork(storyId, 'ROBOT', initial.work);
@@ -161,7 +162,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       return;
     }
     // 다른 활동은 그 활동 페이지로 보낸다. 주소에 이야기 id가 없으면 갈 곳이 없어 서재로 간다.
-    if (storyId) navigate(activityPath(storyId, state.selected, location.search), { state: location.state });
+    if (storyId) navigate(qa ? qaPath(storyId, state.selected) : activityPath(storyId, state.selected, location.search), { state: location.state });
     else goLibrary();
   };
 

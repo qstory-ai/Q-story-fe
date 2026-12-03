@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
-import { useQaSession } from '@/shared/qa';
+import { useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { reporterQaState } from '../model/qa';
 import { readingPlayerPath, useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
@@ -87,6 +87,7 @@ function ReporterActivity() {
     if (autoPhoto) dispatch({ type: 'photo', uri: autoPhoto });
   }, [autoPhoto]);
   const [workshop, dispatchWorkshop] = useReducer(workshopReducer, trial?.read('REPORTER', 'workshop', initial.workshop) ?? initial.workshop);
+  useQaCurrentStep('reporter', state.screen, 0, `${state.screen}:${workshop.stage}`);
   useTrialCheckpoint('REPORTER', { state, workshop });
   const work = useActivityWork(storyId, 'REPORTER', initial.work);
   const { context, sessionId } = work;

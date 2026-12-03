@@ -3,6 +3,7 @@
 // Vercel 시스템 변수까지)가 번들에 통째로 들어간다 - 그래서 키마다 정적 접근을 따로 적는다.
 // 순수 Node 실행 환경(예: `tsx --test`)에서는 `import.meta.env`가 `undefined`라 접근이 던지므로 try로 감싼다.
 type EnvKey =
+  | 'VITE_QSTORY_BUILD_TIME'
   | 'VITE_QSTORY_QA_ENABLED'
   | 'VITE_QSTORY_API_URL'
   | 'VITE_QSTORY_ANALYTICS_URL'
@@ -18,6 +19,7 @@ type EnvKey =
   | 'VITE_QSTORY_DIALOGUE_THINKING_FILLER';
 
 const readers: Record<EnvKey, () => string | undefined> = {
+  VITE_QSTORY_BUILD_TIME: () => import.meta.env.VITE_QSTORY_BUILD_TIME,
   VITE_QSTORY_QA_ENABLED: () => import.meta.env.VITE_QSTORY_QA_ENABLED,
   VITE_QSTORY_API_URL: () => import.meta.env.VITE_QSTORY_API_URL,
   VITE_QSTORY_ANALYTICS_URL: () => import.meta.env.VITE_QSTORY_ANALYTICS_URL,

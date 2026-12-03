@@ -8,11 +8,17 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // 브라우저 에러 보고에 어느 배포인지 붙인다(Vercel이 빌드 때 커밋 SHA를 준다). 로컬은 비워 두면 dev.
 process.env.VITE_QSTORY_RELEASE ??= (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7);
-// develop's shared Preview build serves dev and admin. Production keeps QA disabled.
+process.env.VITE_QSTORY_BUILD_TIME = new Date().toISOString();
+const qaBuild = JSON.stringify({ release: process.env.VITE_QSTORY_RELEASE || 'local', builtAt: process.env.VITE_QSTORY_BUILD_TIME });
+// develop's shared Preview build serves dev and admin. Production sets VITE_QSTORY_QA_ENABLED=true in Vercel for qa.qstory.ai.kr; AdminGate still blocks demo by host.
 process.env.VITE_QSTORY_QA_ENABLED ??= process.env.VERCEL_GIT_COMMIT_REF === 'develop' ? 'true' : 'false';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'qa-build-info',
+    generateBundle() { this.emitFile({ type: 'asset', fileName: 'qa-build.json', source: qaBuild }); },
+    configureServer(server) { server.middlewares.use('/qa-build.json', (_request, response) => { response.setHeader('Content-Type', 'application/json'); response.setHeader('Cache-Control', 'no-store'); response.end(qaBuild); }); },
+  }],
   resolve: {
     alias: [
       { find: /^react-native$/, replacement: 'react-native-web' },

@@ -9,10 +9,11 @@ import {
 } from '@/entities/story-activity';
 import type { StoryCompletionDetail } from '@/entities/story-completion';
 import { listTutorStudents } from '@/entities/tutor';
+import { messageForError } from '@/shared/api';
 
-import { pickParentSessions, selectReadingActivities, sessionToSource, type ActivitySource, type ReadingActivity } from '../lib/reading-activities';
+import { pickParentSessions, selectReadingActivities, sessionToSource, toReadingActivity, type ActivitySource, type ReadingActivity } from '../lib/reading-activities';
 
-type Load = { key: string; activities: ReadingActivity[] };
+type Load = { key: string; status: 'loading' | 'ready' | 'error'; activities: ReadingActivity[]; message?: string };
 
 /**
  * 리포트 회차와 이어진 읽기 전 · 읽은 뒤 활동을 불러온다.
@@ -21,11 +22,12 @@ type Load = { key: string; activities: ReadingActivity[] };
  * - 선생님 수업을 보는 보호자: 활동 세션 원장. 서버는 보호자에게 연결된 학생 것만 준다. 읽기 전 활동은 원장에 없어서 빠진다.
  *   반 수업이면 같은 수업 세션만 고른다. 연결된 아이 것만 오므로 다른 아이 활동은 보이지 않는다.
  * - 반 수업을 보는 선생님: 같은 수업의 학생 기록을 학생 이름과 함께 모은다.
- * 꼬마 기자단은 세션 원장에서 기사 메일 상태를 함께 읽는다. 실패하면 조용히 빈 목록으로 둔다(리포트 본문을 막지 않는다).
+ * 활동 조회 실패를 빈 기록과 구분한다. 본문은 유지하고 활동 영역에서 다시 불러올 수 있다.
  */
-export function useReadingActivities(token: string, role: string | null, detail: StoryCompletionDetail): ReadingActivity[] {
-  const key = [role, detail.id, detail.storyId, detail.childId, detail.tutorStudentId, detail.lessonId].join(':');
-  const [load, setLoad] = useState<Load>({ key: '', activities: [] });
+export function useReadingActivities(token: string, role: string | null, detail: StoryCompletionDetail) {
+  const [attempt, setAttempt] = useState(0);
+  const key = [token, role, detail.id, detail.storyId, detail.childId, detail.tutorStudentId, detail.lessonId, attempt].join(':');
+  const [load, setLoad] = useState<Load>({ key: '', status: 'loading', activities: [] });
   // 분석을 기다리며 상세를 다시 받아도 활동은 다시 부르지 않도록, 처음 받은 상세를 key로 묶어 둔다.
   const [scoped, setScoped] = useState({ key, detail });
   if (scoped.key !== key) setScoped({ key, detail });
@@ -36,28 +38,35 @@ export function useReadingActivities(token: string, role: string | null, detail:
     const controller = new AbortController();
     loadReadingActivities(token, role, target, controller.signal)
       .then((activities) => {
-        if (!controller.signal.aborted) setLoad({ key, activities });
+        if (!controller.signal.aborted) setLoad({ key, status: 'ready', activities });
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setLoad({ key, activities: [] });
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setLoad({ key, status: 'error', activities: [], message: messageForError(error, '활동 기록을 불러오지 못했어요.') });
       });
     return () => controller.abort();
   }, [token, role, target, key]);
 
-  return load.key === key ? load.activities : [];
+  return { ...(load.key === key ? load : { key, status: 'loading' as const, activities: [] }), retry: () => setAttempt(value => value + 1) };
 }
 
-/** 훅 없이 한 번 불러온다. 인쇄 화면처럼 다 모은 뒤 그려야 하는 곳에서 쓴다. 실패하면 던지므로 부르는 쪽이 빈 목록으로 받는다. */
+/** 인쇄도 같은 조회를 쓴다. 필수 활동 조회 실패는 전파해 누락된 인쇄물을 만들지 않는다. */
 export async function loadReadingActivities(token: string, role: string | null, detail: StoryCompletionDetail, signal: AbortSignal): Promise<ReadingActivity[]> {
   if (role !== 'TUTOR' && role !== 'PARENT') return [];
   const sources = await loadSources(token, role, detail, signal);
-  const scope = { completedAt: detail.completedAt, durationSeconds: detail.durationSeconds, lessonId: detail.lessonId, tutorStudentId: detail.tutorStudentId };
+  const scope = { readingSessionRef: detail.readingSessionRef, sessionId: detail.sessionId, completedAt: detail.completedAt, durationSeconds: detail.durationSeconds, lessonId: detail.lessonId, tutorStudentId: detail.tutorStudentId };
   const selected = selectReadingActivities(sources, scope);
   return Promise.all(selected.map(async (activity) => {
-    const sessionId = activity.activityType === 'REPORTER' && !activity.mail ? reporterSessionId(sources, activity.id) : null;
+    const source = sources.find(source => source.id === activity.id);
+    const sessionId = source?.payload.sessionId;
+    if (activity.activityType === 'PRE_READING' || typeof sessionId !== 'string' || source?.payload.images) return activity;
     if (!sessionId) return activity;
-    const session = await getActivitySession(sessionId, signal).catch(() => null);
-    return { ...activity, mail: session?.works?.at(-1)?.mail };
+    const session = await getActivitySession(sessionId, signal);
+    // Old payloads are untrusted references: never attach another child's or another activity's media.
+    if (session.storyId !== detail.storyId || session.activity !== activity.activityType
+        || (detail.childId && session.childId !== detail.childId)
+        || (source.tutorStudentId && session.tutorStudentId !== source.tutorStudentId)) return activity;
+    return toReadingActivity({ ...source, mail: session.works?.at(-1)?.mail,
+      payload: { ...source.payload, images: session.images ?? [] } }) ?? activity;
   }));
 }
 
@@ -72,16 +81,11 @@ async function loadSources(token: string, role: string | null, detail: StoryComp
   }
   if (role !== 'PARENT') return [];
   if (detail.sessionKind === 'HOME') return detail.childId ? (await listStoryActivities(token, detail.childId, detail.storyId)).map(fromRecord) : [];
-  const sessions = pickParentSessions(await listActivitySessions(signal), detail);
-  const details = await Promise.all(sessions.map((session) => getActivitySession(session.id, signal).catch(() => null)));
-  return details.flatMap((session) => (session ? sessionToSource(session) ?? [] : []));
+  const sessions = pickParentSessions(await listActivitySessions(signal, { readingSessionRef: detail.readingSessionRef ?? undefined }), detail);
+  const details = await Promise.all(sessions.map((session) => getActivitySession(session.id, signal)));
+  return details.flatMap((session) => sessionToSource(session) ?? []);
 }
 
 function fromRecord(row: StoryActivityRecord & { lessonId?: string | null; tutorStudentId?: string | null }): ActivitySource {
   return { id: row.id, activityType: row.activityType, createdAt: row.createdAt, payload: row.payload, lessonId: row.lessonId, tutorStudentId: row.tutorStudentId };
-}
-
-function reporterSessionId(sources: ActivitySource[], id: string): string | null {
-  const sessionId = sources.find((source) => source.id === id)?.payload.sessionId;
-  return typeof sessionId === 'string' && sessionId ? sessionId : null;
 }

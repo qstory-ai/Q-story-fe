@@ -47,6 +47,8 @@ export type PlayTurn = {
   viaSuggestion?: boolean | null;
   suggestionLabel?: string | null;
   resultVisualId?: string | null;
+  resultImageUrl?: string | null;
+  resultImageStatus?: string | null;
   /** 그레텔 답(CHARACTER): 아이 말을 보낸 뒤 답이 화면에 나오기까지 걸린 시간(ms). */
   latencyMs?: number | null;
   /** REPLY_FAILED·STT_FAILED의 실패 코드. */

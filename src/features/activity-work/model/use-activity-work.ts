@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { activityGuideVoice, activityRequest, finishActivitySession, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityMailStatus, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
 import { sanitizeNarrationText } from '@/entities/narration';
 import { playResponseAudio, primeResponseAudio, type BufferedResponseAudio } from '@/shared/lib';
@@ -38,6 +39,8 @@ export function narrationChunks(text: string): string[] {
 
 /** Real work generation and narration. Pausing invalidates outstanding replies and audio. */
 export function useActivityWork(storyId: string | undefined, activity: WorkActivity, initialWork: ActivityWork | null = null) {
+  const { search } = useLocation();
+  const readingSessionId = new URLSearchParams(search).get('readingSessionId');
   const [context, setContext] = useState<ActivityContext | null>(null);
   const [contextError, setContextError] = useState('');
   const [reload, setReload] = useState(0);
@@ -110,7 +113,8 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
     setStatus('generating'); setError(''); setWork(null); setImageStatus(''); setImageProgress(null);
     const timer = setTimeout(() => controller.abort(), 60_000);
     try {
-      const result = await generateActivityWork(storyId, activity, notes, sessionId, controller.signal, extra);
+      const result = await generateActivityWork(storyId, activity, notes, sessionId, controller.signal,
+        { ...extra, ...(/^[0-9a-f-]{36}$/i.test(readingSessionId ?? '') ? { readingSessionId: readingSessionId! } : {}) });
       if (controller.signal.aborted) return;
       setWork(result); setStatus('ready');
       if (result.imageJobId) void loadImage(result.imageJobId);
@@ -119,7 +123,7 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
     } catch (failure) {
       if (request.current === controller) { setStatus('error'); setError(controller.signal.aborted ? '만드는 데 오래 걸리고 있어. 다시 시도해 줘.' : (failure as Error).message); }
     } finally { clearTimeout(timer); if (request.current === controller) request.current = null; }
-  }, [storyId, activity, sessionId, cancel, loadImage]);
+  }, [storyId, activity, sessionId, readingSessionId, cancel, loadImage]);
   const read = async (text: string) => {
     if (audio.current) { audio.current.abort(); audio.current = null; setReading(false); return; }
     if (!context || !storyId) return;

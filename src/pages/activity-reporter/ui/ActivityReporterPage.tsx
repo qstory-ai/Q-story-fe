@@ -10,7 +10,7 @@ import { useChildren } from '@/entities/child';
 import { credentialTemplate } from '@/entities/credential';
 import { activityGuideVoice, generateReporterHints, getReporterAngles, summarizeReporterText } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
-import { SavedActivities, useActivityWork } from '@/features/activity-work';
+import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useGuideVoice } from '@/features/narrate-story';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation, type ActivityConversationAction } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
@@ -34,6 +34,7 @@ import { ReporterScriptsContext } from './reporter-scripts';
 import { PhotoBackdrop, ReporterChoiceButton, ReporterShell, kidText } from './reporter-parts';
 import { AngleScreen, IntervieweeScreen } from './select-screens';
 import { ThoughtScreen } from './thought-screen';
+import { paperNarration } from '../model/paper-narration';
 
 /**
  * 독후활동 「꼬마 기자단」(피그마 수정안 1184:2986).
@@ -363,7 +364,8 @@ function ReporterActivity() {
     screen = <NewspaperScreen paper={paper} title={work.work.title} body={work.work.body} bookTitle={title} coverUrl={coverUrl}
       owner={name} date={new Date()} reading={work.reading} notice={work.status === 'ready' ? work.error : ''}
       nextLabel={state.savedView ? exit.label : paperScript.next}
-      onRead={() => void work.read(`${work.work?.title}. ${work.work?.body}`)}
+      onRead={() => void work.read(paperNarration(work.work?.title ?? '', work.work?.body ?? '', paper))}
+      onDownload={() => { if (work.work) downloadActivityWork({ ...work.work, imageUrl: coverUrl ?? undefined }, name); }}
       onNext={() => { if (work.reading) void work.read(''); if (state.savedView) goLibrary(); else dispatch({ type: 'next' }); }} {...chrome} />;
   } else if (state.screen === 'license' && license) {
     screen = <PressCardScreen script={license} look="license"

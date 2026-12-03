@@ -7,6 +7,7 @@ import { ActionButton, storybookTheme } from '@/shared/ui';
 import { SessionCodeNote } from '@/entities/play-session';
 import {
   ReportContent,
+  ReadingActivitiesSection,
   ReportHeader,
   SessionReport,
   TeacherNoteEditor,
@@ -44,7 +45,7 @@ export function ParentReportPanel({
   const location = useLocation();
   const token = authState.status === 'authenticated' ? authState.token : null;
   // 방금 저장한 기록을 받아 와 서버 분석(관심·대화 카드)과 이어 읽기 전 대화까지 채운다(Q-39).
-  const { detail, retry } = useCompletionDetail(token, completedRecordId);
+  const { detail, retry, reload, loadError } = useCompletionDetail(token, completedRecordId);
   const turns = detail?.turns && detail.turns.length > 0 ? detail.turns : liveTurns;
   const useSessionReport = turns.length > 0 || Boolean(detail?.turns);
   // 로그인하지 않은 데모는 서버 분석이 없다 - 기다리는 표시 대신 생략으로 보여 준다.
@@ -174,6 +175,11 @@ export function ParentReportPanel({
         />
       )}
 
+      {token && detail ? <ReadingActivitiesSection token={token} role={authState.status === 'authenticated' ? authState.user.role : null} detail={detail} /> : null}
+      {token && completedRecordId && !detail ? <View style={{ gap: 12 }}>
+        <Text accessibilityLiveRegion="polite">{loadError ? '저장된 리포트와 활동 기록을 불러오지 못했어요. 다시 확인해 주세요.' : '저장된 리포트와 활동 기록을 불러오고 있어요…'}</Text>
+        {loadError ? <ActionButton variant="secondary" label="리포트 다시 불러오기" onPress={reload} /> : null}
+      </View> : null}
       {useSessionReport ? null : readAgain}
       {/* 기록을 끝까지 읽은 뒤에도 바로 활동으로 이어 갈 수 있게 한다. */}
       {afterReadingAction}

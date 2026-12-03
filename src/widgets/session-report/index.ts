@@ -14,5 +14,6 @@ export { readAgainChoice } from './lib/session-report';
 export { reportViewSourceFrom, type ReportViewSource } from './lib/report-tracking';
 export { formatReportDuration } from './lib/format-report-duration';
 export { ReadingActivities } from './ui/reading-activities';
+export { ReadingActivitiesSection } from './ui/reading-activities-section';
 export { loadReadingActivities, useReadingActivities } from './model/use-reading-activities';
 export { selectReadingActivities, type ActivitySource, type ReadingActivity } from './lib/reading-activities';

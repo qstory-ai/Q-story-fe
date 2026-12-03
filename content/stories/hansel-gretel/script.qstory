@@ -170,7 +170,7 @@
 [GRETEL | DIALOGUE]
 “저 새가 자꾸 우리를 돌아봐.”
 
-[GRETEL | QUESTION_INVITE:A]
+[GUIDE | QUESTION_INVITE:A]
 “저 새를 보니 궁금한 게 있어?”
 
 [SYSTEM | INTERACTION:A]
@@ -227,8 +227,8 @@
 “저런, 많이 지쳤겠구나.”
 “안에서 따뜻한 빵을 먹고 좀 쉬었다 가렴.”
 
-[GRETEL | QUESTION_INVITE:B]
-“우린 이 집에 처음 왔어. 들어가기 전에 알아보고 싶은 게 있어?”
+[GUIDE | QUESTION_INVITE:B]
+“남매는 이 집에 처음 왔어. 들어가기 전에 알아보고 싶은 게 있어?”
 
 [SYSTEM | INTERACTION:B]
 아이의 말 질문, 글 질문 또는 건너뛰기 입력을 기다린다.
@@ -313,7 +313,7 @@ B는 대화와 정보 탐색만 한다. 대화가 끝나면 기본 이야기(05-
 “열쇠가 저기 있어.”
 “하지만 마녀가 자꾸 이쪽을 보고 있어.”
 
-[GRETEL | QUESTION_INVITE:C]
+[GUIDE | QUESTION_INVITE:C]
 “마녀에게 들키지 않고 열쇠를 가져오려면 어떻게 하면 좋을까?”
 
 [SYSTEM | INTERACTION:C]

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "source": {
     "package": "content/stories/hansel-gretel",
-    "digest": "29be6bad1f191148aad69332f89f55d200923b5b6d8ce1a11018ff99befbd7ac"
+    "digest": "f7aa2198925bceeb080144744f10bef06f98e283c695ab1ea57a5cb0b72bc8df"
   },
   "story": {
     "id": "HG",
@@ -1034,7 +1034,7 @@
         {
           "kind": "utterance",
           "visualId": "HG-VIS-F04-01",
-          "speaker": "GRETEL",
+          "speaker": "GUIDE",
           "role": "QUESTION_INVITE:A",
           "text": "“저 새를 보니 궁금한 게 있어?”"
         },
@@ -1311,9 +1311,9 @@
         {
           "kind": "utterance",
           "visualId": "HG-VIS-F05-02",
-          "speaker": "GRETEL",
+          "speaker": "GUIDE",
           "role": "QUESTION_INVITE:B",
-          "text": "“우린 이 집에 처음 왔어. 들어가기 전에 알아보고 싶은 게 있어?”"
+          "text": "“남매는 이 집에 처음 왔어. 들어가기 전에 알아보고 싶은 게 있어?”"
         },
         {
           "kind": "interaction",
@@ -1812,7 +1812,7 @@
         {
           "kind": "utterance",
           "visualId": "HG-VIS-F07-01",
-          "speaker": "GRETEL",
+          "speaker": "GUIDE",
           "role": "QUESTION_INVITE:C",
           "text": "“마녀에게 들키지 않고 열쇠를 가져오려면 어떻게 하면 좋을까?”"
         },

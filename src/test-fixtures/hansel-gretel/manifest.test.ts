@@ -197,12 +197,12 @@ test('question anchors derive curiosity prompts from the tagged final script', (
   assert.deepEqual(prompts, inviteTexts);
   assert.ok(
     hanselGretelManifest.questionAnchors.every(
-      (anchor) => anchor.promptSpeakerId === 'HG-SPK-GRETEL',
+      (anchor) => anchor.promptSpeakerId === 'HG-SPK-GUIDE',
     ),
   );
   assert.deepEqual(prompts, [
     '“저 새를 보니 궁금한 게 있어?”',
-    '“우린 이 집에 처음 왔어. 들어가기 전에 알아보고 싶은 게 있어?”',
+    '“남매는 이 집에 처음 왔어. 들어가기 전에 알아보고 싶은 게 있어?”',
     '“마녀에게 들키지 않고 열쇠를 가져오려면 어떻게 하면 좋을까?”',
   ]);
   assert.ok(
@@ -541,12 +541,12 @@ test('all versioned master illustrations and every fixed narration clip are pack
         ).length,
       0,
     );
-  // Q-31 그레텔 도움·이어 보기 대사도 미리 녹음한다 - use-dialogue가 같은 id로 고정 음성을 찾는다.
+  // 큐돌이 도움·이어 보기 대사도 미리 녹음한다 - use-dialogue가 같은 id로 고정 음성을 찾는다.
   const dialogueLines = Object.entries(packageData.story.inviteHelp ?? {}).flatMap(([anchorId, help]) => [
     ...help.steps.map((text, index) => ({ clipId: `dialogue-${anchorId}-help-${index + 1}`, text })),
     ...(help.continueLine ? [{ clipId: `dialogue-${anchorId}-continue`, text: help.continueLine }] : []),
   ]).concat(
-    // 그레텔 "생각 중" 채움말도 미리 녹음한다 - use-dialogue가 dialogue-thinking-<번호>로 찾고, 없으면 소리 없이 넘어간다.
+    // 큐돌이 "생각 중" 채움말도 미리 녹음한다 - use-dialogue가 dialogue-thinking-<번호>로 찾고, 없으면 소리 없이 넘어간다.
     (packageData.story.thinkingFillers ?? []).map((text, index) => ({ clipId: `dialogue-thinking-${index + 1}`, text })),
   );
   assert.equal(
@@ -556,6 +556,8 @@ test('all versioned master illustrations and every fixed narration clip are pack
   for (const line of dialogueLines) {
     const clip = narrationMetadata.clips.find((candidate) => candidate.clipId === line.clipId);
     assert.equal(clip?.text, line.text, `${line.clipId} has no matching recording`);
+    assert.equal(clip?.speaker, 'GUIDE');
+    assert.equal(clip?.voice, 'Fenrir');
     assert.equal(audioFileBySlug.get(line.clipId), `${packagedAssets.root}audio/${clip.fileName}`);
   }
   const metadataByClipId = new Map(
@@ -607,9 +609,10 @@ test('all versioned master illustrations and every fixed narration clip are pack
       `${clip.clipId} (${clip.fileName}) is in fixed-narration-metadata.json but not in assets.json`,
     );
   }
-  assert.equal(narrationMetadata.castVersion, 'hg-gemini-tts-cast-v3');
+  assert.equal(narrationMetadata.castVersion, 'hg-gemini-tts-cast-v3-qdori-guide-v1-qdori-all-fenrir-v1');
   const expectedVoiceBySpeaker = {
-    NARRATOR: 'Sulafat',
+    NARRATOR: 'Fenrir',
+    GUIDE: 'Fenrir',
     HANSEL: 'Fenrir',
     GRETEL: 'Leda',
     FATHER: 'Charon',

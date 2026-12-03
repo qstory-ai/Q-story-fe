@@ -12,8 +12,8 @@ anchors:
     slot: A
     sceneId: HG-F04
     summary: 길을 잃은 헨젤과 그레텔 앞에서 하얀 새가 앞쪽 가지로 옮겨 가며 남매를 자꾸 돌아본다. 새가 왜 돌아보는지, 어디로 가는지는 아직 아무도 모른다.
-    primarySpeakerId: HG-SPK-GRETEL
-    allowedSpeakerIds: [HG-SPK-GRETEL]
+    primarySpeakerId: HG-SPK-GUIDE
+    allowedSpeakerIds: [HG-SPK-GUIDE, HG-SPK-GRETEL]
     sttKeywords: [헨젤, 그레텔, 하얀 새, 숲, 길, 가지, 지켜보, 말 걸]
     defaultFallbackFamilyId: null
     defaultRejoinAt: HG-F04-CANDY-HOUSE-REVEAL
@@ -26,8 +26,8 @@ anchors:
     slot: B
     sceneId: HG-F05
     summary: 길을 잃고 배고픈 남매에게 처음 보는 할머니가 과자집 문을 열고, 안에서 빵을 먹고 쉬었다 가라고 한다. 남매는 이 집에 처음 왔다.
-    primarySpeakerId: HG-SPK-GRETEL
-    allowedSpeakerIds: [HG-SPK-GRETEL]
+    primarySpeakerId: HG-SPK-GUIDE
+    allowedSpeakerIds: [HG-SPK-GUIDE, HG-SPK-GRETEL]
     sttKeywords: [헨젤, 그레텔, 할머니, 과자집, 집, 빵, 쉬어, 들어가]
     defaultFallbackFamilyId: null
     defaultRejoinAt: HG-F05-ENTER-HOUSE
@@ -38,8 +38,8 @@ anchors:
     slot: C
     sceneId: HG-F07
     summary: 마녀가 요리하려고 열쇠고리를 작업대 끝에 내려놓았다. 작은 은색 열쇠는 헨젤의 쇠창살 문, 큰 검은 열쇠는 복도로 나가는 부엌 문을 연다. 마녀는 요리하면서 가끔 남매 쪽을 돌아본다.
-    primarySpeakerId: HG-SPK-GRETEL
-    allowedSpeakerIds: [HG-SPK-GRETEL]
+    primarySpeakerId: HG-SPK-GUIDE
+    allowedSpeakerIds: [HG-SPK-GUIDE, HG-SPK-GRETEL]
     sttKeywords: [헨젤, 그레텔, 마녀, 열쇠, 열쇠고리, 작업대, 쇠창살, 부엌 문, 냄비, 선반, 불러]
     defaultFallbackFamilyId: null
     defaultRejoinAt: HG-F07-KEYS-TAKEN

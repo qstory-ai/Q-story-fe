@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Copy, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, BookOpen, Copy, ExternalLink, Search, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { QaSidebar, QaBuildInfo, QaCheckControl, QaSavedScreens, useQaResource, type QaCheck } from '@/features/qa-workspace';
+import { QaSidebar, QaBuildInfo, QaCheckControl, QaSavedScreens, qaRelease, useQaResource, type QaCheck } from '@/features/qa-workspace';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
-import { QA_ACTIVITIES, QA_STATUSES, qaActivityEnabled, qaCheckpointEnabled, qaPath, type QaCheckStatus } from '@/shared/qa';
+import { QA_ACTIVITIES, QA_SERVERS, QA_STATUSES, qaActivityEnabled, qaCheckRelease, qaCheckpointEnabled, qaLiveUrl, qaPath, qaServerFrom, type QaActivity, type QaCheckStatus, type QaServer } from '@/shared/qa';
 import { storyQaActivities } from '../model/story-qa';
 
 export function AdminPage() {
@@ -17,6 +17,15 @@ export function AdminPage() {
   const activityOptions = useRef<HTMLDivElement>(null);
   const query = params.get('q') ?? '';
   const filter = params.get('status') ?? '';
+  // 확인 대상 서버. 주소에 남겨 링크를 공유해도 같은 서버로 열린다.
+  const server = qaServerFrom(params.get('server'));
+  const prod = server === 'prod';
+  const select = (next: Record<string, string>) => setParams(prod ? { ...next, server } : next);
+  const switchServer = (value: QaServer) => {
+    const next = new URLSearchParams(params);
+    if (value === 'prod') next.set('server', 'prod'); else next.delete('server');
+    setParams(next, { replace: true });
+  };
   const story = stories.find(item => item.storyId === params.get('story')) ?? stories[0];
   const enabled = story ? storyQaActivities(story) : [];
   const activity = QA_ACTIVITIES.find(item => item.id === params.get('activity'))
@@ -51,26 +60,32 @@ export function AdminPage() {
     if (options && selected) options.scrollLeft = selected.offsetLeft - (options.clientWidth - selected.offsetWidth) / 2;
   }, [activity?.id, story?.storyId]);
   const copy = async (path: string) => {
-    try { await navigator.clipboard.writeText(new URL(path, window.location.origin).href); setNotice('링크를 복사했어요. 같은 단계에서 바로 시작할 수 있어요.'); }
+    try { await navigator.clipboard.writeText(new URL(path, window.location.origin).href); setNotice(prod ? '운영서버 링크를 복사했어요. 활동 처음부터 시작해요.' : '링크를 복사했어요. 같은 단계에서 바로 시작할 수 있어요.'); }
     catch { setNotice('복사하지 못했어요. 화면을 연 뒤 주소창의 링크를 복사해 주세요.'); }
   };
 
   return <main className="qa-shell qa-dashboard">
     <QaSidebar />
     <section className="qa-content">
-      <header className="qa-heading qa-home-heading"><div><span className="qa-eyebrow">QA WORKSPACE</span><h1>원하는 순간부터, QA</h1><p>책과 활동을 고르고, 확인할 단계로 바로 이동하세요.</p></div><span className="qa-environment">개발서버</span></header>
+      <header className="qa-heading qa-home-heading"><div><span className="qa-eyebrow">QA WORKSPACE</span><h1>원하는 순간부터, QA</h1><p>책과 활동을 고르고, 확인할 단계로 바로 이동하세요.</p></div><div className="qa-server-switch" role="group" aria-label="확인할 서버">{(Object.keys(QA_SERVERS) as QaServer[]).map(value => <button key={value} type="button" aria-pressed={server === value} onClick={() => switchServer(value)}>{QA_SERVERS[value].label}</button>)}</div></header>
+      {prod && <div className="qa-server-notice" role="note"><strong>운영서버({QA_SERVERS.prod.host})에서 확인해요</strong><p>실제 사용자 화면을 새 탭으로 열어요. 중간 단계 바로가기와 예시 상태가 없어서 활동 처음부터 진행해요. 운영 계정으로 로그인해야 하고, 진행한 기록은 운영 DB에 남아요. 확인 상태를 바꾸면 ‘운영서버 확인’으로 함께 기록돼요.</p></div>}
       {status === 'loading' && <div className="qa-empty" role="status">책 목록을 불러오고 있어요…</div>}
       {status === 'error' && <div className="qa-empty" role="alert"><p>책 목록을 불러오지 못했어요.</p><button onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>다시 불러오기</button></div>}
       {status === 'ready' && !story && <div className="qa-empty">개발서버에 등록된 책이 없어요.</div>}
       {status === 'ready' && story && <>
         <div className="qa-book-panel">
           <div className="qa-book-art"><BookOpen aria-hidden="true" size={24} />{story.coverImageUrl && <img key={story.coverImageUrl} src={story.coverImageUrl} alt="" className="qa-cover" onError={event => { event.currentTarget.style.display = 'none'; }} />}</div>
-          <div className="qa-book-select"><label><span className="qa-field-label">01 · 확인할 책</span><select aria-label="확인할 책" value={story.storyId} onChange={event => setParams({ story: event.target.value, activity: activity?.id ?? 'before' })}>
+          <div className="qa-book-select"><label><span className="qa-field-label">01 · 확인할 책</span><select aria-label="확인할 책" value={story.storyId} onChange={event => select({ story: event.target.value, activity: activity?.id ?? 'before' })}>
             {stories.map(item => <option key={item.storyId} value={item.storyId}>{item.title}</option>)}
           </select></label></div>
           <div className="qa-book-shortcuts">
-            {qaActivityEnabled('before', enabled) && <Link className="qa-text-link" state={returnState} to={qaPath(story.storyId, 'before')}>독서 전 활동 시작 <ArrowRight size={14} aria-hidden="true" /></Link>}
-            {qaActivityEnabled('after', enabled) && <Link className="qa-text-link" state={returnState} to={qaPath(story.storyId, 'after', 'pick')}>독후활동 선택 화면 <ArrowRight size={14} aria-hidden="true" /></Link>}
+            {prod ? <>
+              {qaActivityEnabled('before', enabled) && <LiveLink storyId={story.storyId} activity="before" className="qa-text-link">운영에서 독서 전 활동 시작</LiveLink>}
+              {qaActivityEnabled('after', enabled) && <LiveLink storyId={story.storyId} activity="after" className="qa-text-link">운영에서 독후활동 선택 화면</LiveLink>}
+            </> : <>
+              {qaActivityEnabled('before', enabled) && <Link className="qa-text-link" state={returnState} to={qaPath(story.storyId, 'before')}>독서 전 활동 시작 <ArrowRight size={14} aria-hidden="true" /></Link>}
+              {qaActivityEnabled('after', enabled) && <Link className="qa-text-link" state={returnState} to={qaPath(story.storyId, 'after', 'pick')}>독후활동 선택 화면 <ArrowRight size={14} aria-hidden="true" /></Link>}
+            </>}
           </div>
         </div>
         <nav className="qa-activity-groups" aria-label="QA 활동">
@@ -83,7 +98,7 @@ export function AdminPage() {
             const activityStatus = activityChecks.some(check => check.status === 'ISSUE') ? 'ISSUE'
               : activityChecks.some(check => check.status === 'RETEST') ? 'RETEST'
                 : passed === activityPoints.length && activityPoints.length > 0 ? 'PASSED' : 'UNREVIEWED';
-            return <button className={`qa-activity-option${!supported ? ' qa-activity-unavailable' : ''}`} key={item.id} aria-pressed={item.id === activity?.id} onClick={() => setParams({ story: story.storyId, activity: item.id })}>
+            return <button className={`qa-activity-option${!supported ? ' qa-activity-unavailable' : ''}`} key={item.id} aria-pressed={item.id === activity?.id} onClick={() => select({ story: story.storyId, activity: item.id })}>
               <span className="qa-activity-phase">{item.id === 'before' ? '독서 전' : '독서 후'}</span>
               <strong>{item.id === 'before' ? '표지 보고 상상하기' : item.label}</strong>
               <span className="qa-activity-progress">{supported ? <><i className={`qa-dot qa-status-${activityStatus.toLowerCase()}`} aria-hidden="true" />{checks.data ? `통과 ${passed}/${activityPoints.length}` : '상태 불러오는 중'}</> : '다른 책에서 확인'}{supported && checks.data && <span className="qa-sr-only">{QA_STATUSES[activityStatus]}</span>}</span>
@@ -94,7 +109,7 @@ export function AdminPage() {
           {activity ? <>
             <div className="qa-section-heading"><div><span className="qa-field-label">03 · 단계 바로 열기</span><h2>{activity.label}</h2></div>{available && <span className="qa-total">{points.length}개 화면</span>}</div>
             {!available ? <div className="qa-empty"><BookOpen size={28} aria-hidden="true" /><p>「{story.title}」에는 이 활동이 없어요.</p>
-              {alternatives.length ? <><small>활동을 제공하는 책으로 이동해 주세요.</small><div className="qa-account-actions">{alternatives.map(item => <Link className="qa-primary" key={item.storyId} to={`/admin?story=${encodeURIComponent(item.storyId)}&activity=${activity.id}`}>{item.title}에서 보기</Link>)}</div></> : <p>아직 이 활동을 제공하는 책이 없어요.</p>}
+              {alternatives.length ? <><small>활동을 제공하는 책으로 이동해 주세요.</small><div className="qa-account-actions">{alternatives.map(item => <Link className="qa-primary" key={item.storyId} to={`/admin?story=${encodeURIComponent(item.storyId)}&activity=${activity.id}${prod ? '&server=prod' : ''}`}>{item.title}에서 보기</Link>)}</div></> : <p>아직 이 활동을 제공하는 책이 없어요.</p>}
             </div> : <>
               <div className="qa-stage-filters">
                 <label className="qa-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="단계 검색" placeholder="확인할 단계 검색" value={query} onChange={event => setFilter('q', event.target.value)} /></label>
@@ -107,12 +122,15 @@ export function AdminPage() {
                 {checkpoints.map(item => <article className="qa-checkpoint" key={`${story.storyId}:${activity.id}:${item.id}`}>
                   <span className="qa-step-number" aria-hidden="true">{String(points.indexOf(item) + 1).padStart(2, '0')}</span>
                   <div className="qa-checkpoint-title"><h3>{item.label}</h3><span className="qa-step-kind">{item.sample ? '예시 대화·결과로 시작' : '활동 화면에서 시작'}</span></div>
-                  <QaCheckControl compact screen={{ storyId: story.storyId, storyTitle: story.title, activity: activity.id, step: item.id, scenario: 'normal', runtimeStage: item.id }} check={checkFor(item.id)} token={checks.token} onChange={checks.refresh} disabled={!checks.data} />
-                  <div className="qa-card-actions"><Link className="qa-open-screen" state={returnState} to={qaPath(story.storyId, activity.id, item.id)}>화면 열기 <ArrowRight size={15} aria-hidden="true" /></Link><button className="qa-icon-button" aria-label={`${item.label} 링크 복사`} title="링크 복사" onClick={() => void copy(qaPath(story.storyId, activity.id, item.id))}><Copy size={16} aria-hidden="true" /></button></div>
+                  <QaCheckControl compact screen={{ storyId: story.storyId, storyTitle: story.title, activity: activity.id, step: item.id, scenario: 'normal', runtimeStage: item.id }} check={checkFor(item.id)} token={checks.token} onChange={checks.refresh} disabled={!checks.data} release={qaCheckRelease(server, qaRelease())} />
+                  <div className="qa-card-actions">{prod
+                    ? <LiveLink storyId={story.storyId} activity={activity.id} className="qa-open-screen" label={`${item.label}: 운영서버에서 활동 처음부터 열기`}>운영에서 열기</LiveLink>
+                    : <Link className="qa-open-screen" state={returnState} to={qaPath(story.storyId, activity.id, item.id)}>화면 열기 <ArrowRight size={15} aria-hidden="true" /></Link>}
+                    <button className="qa-icon-button" aria-label={`${item.label} 링크 복사`} title="링크 복사" onClick={() => void copy(prod ? qaLiveUrl('prod', story.storyId, activity.id) : qaPath(story.storyId, activity.id, item.id))}><Copy size={16} aria-hidden="true" /></button></div>
                 </article>)}
               </div>
-              {!checkpoints.length && <div className="qa-empty"><SlidersHorizontal size={26} aria-hidden="true" /><p>선택한 조건에 맞는 단계가 없어요.</p><button onClick={() => setParams({ story: story.storyId, activity: activity.id }, { replace: true })}>검색·필터 초기화</button></div>}
-              <p className="qa-footnote">예시 상태에서 시작한 뒤에는 개발서버에서 실제로 진행해요. 오류 상황은 화면 안의 ‘이동·오류 설정’에서 선택하세요.</p>
+              {!checkpoints.length && <div className="qa-empty"><SlidersHorizontal size={26} aria-hidden="true" /><p>선택한 조건에 맞는 단계가 없어요.</p><button onClick={() => setParams(prod ? { story: story.storyId, activity: activity.id, server } : { story: story.storyId, activity: activity.id }, { replace: true })}>검색·필터 초기화</button></div>}
+              <p className="qa-footnote">{prod ? '운영서버에서는 활동 첫 화면부터 실제로 진행해요. 원하는 단계까지 직접 진행한 뒤 상태를 바꿔 주세요. 책 목록과 확인 상태는 개발서버 기준이에요.' : '예시 상태에서 시작한 뒤에는 개발서버에서 실제로 진행해요. 오류 상황은 화면 안의 ‘이동·오류 설정’에서 선택하세요.'}</p>
             </>}
           </> : <div className="qa-empty">이 책에는 열린 활동이 없어요.</div>}
         </section><aside className="qa-personal-panel"><QaSavedScreens returnTo={location.pathname + location.search} /><details className="qa-guide"><summary>QA는 이렇게 진행해요</summary><ol><li>확인할 단계를 바로 열어요.</li><li>문제가 있으면 ‘버그 제보’를 눌러요.</li><li>수정된 화면을 확인하고 상태를 바꿔요.</li></ol><p>기본 화면의 상태는 이 목록에서, 오류 상황의 상태는 활동 화면 안에서 확인할 수 있어요.</p><Link className="qa-text-link" to="/admin/issues">팀의 버그 제보 보기 <ArrowRight size={14} aria-hidden="true" /></Link></details></aside></div>
@@ -121,4 +139,11 @@ export function AdminPage() {
       <div className={notice ? 'qa-toast' : 'qa-sr-only'} role="status">{notice}</div>
     </section>
   </main>;
+}
+
+/** 운영서버 실제 화면을 새 탭으로 연다. 관리자 QA 탭은 그대로 두고 오간다. */
+function LiveLink({ storyId, activity, className, label, children }: { storyId: string; activity: QaActivity; className: string; label?: string; children: string }) {
+  return <a className={className} href={qaLiveUrl('prod', storyId, activity)} target="_blank" rel="noopener noreferrer" aria-label={label ? `${label} (새 탭)` : `${children} (새 탭)`}>
+    {children} <ExternalLink size={14} aria-hidden="true" />
+  </a>;
 }

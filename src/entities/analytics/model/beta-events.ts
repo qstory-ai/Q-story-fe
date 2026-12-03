@@ -4,12 +4,13 @@ import { currentClientDiagnostics } from './client-diagnostics';
 import { currentRequestAuthToken } from '@/shared/api';
 import { forwardBetaEventToGa } from './google-analytics';
 import { UUID_PATTERN, createUuid, isHttpUrl } from './endpoint-utils';
+import { trafficTypeForHost, withInternalAccount, type TrafficType } from './traffic-type';
 
 const BETA_SESSION_STORAGE_KEY = 'qstory.beta.session.v1';
 
 const ANALYTICS_URL = readEnv('VITE_QSTORY_ANALYTICS_URL');
 const APP_VERSION = '0.1.0';
-const TRAFFIC_TYPES = new Set(['beta', 'qa', 'dev']);
+const TRAFFIC_TYPES = new Set<string>(['beta', 'qa', 'dev']);
 
 export type BetaEventName =
   | 'story_started'
@@ -103,16 +104,13 @@ export function betaErrorCode(failure: unknown): string {
 
 let memorySessionId: string | null = null;
 
-export function trafficTypeForUrl(value: string | null | undefined) {
+export function trafficTypeForUrl(value: string | null | undefined): TrafficType {
   if (!value) return 'beta';
   try {
     const url = new URL(value);
     const requested = url.searchParams.get('traffic_type');
-    if (requested && TRAFFIC_TYPES.has(requested)) return requested;
-    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
-      return 'dev';
-    }
-    if (url.hostname.endsWith('.vercel.app')) return 'qa';
+    if (requested && TRAFFIC_TYPES.has(requested)) return requested as TrafficType;
+    return trafficTypeForHost(url.hostname);
   } catch {
     // URL을 해석하지 못하면 공개 베타 기본값을 사용한다.
   }
@@ -127,14 +125,17 @@ export function viewportClassForWidth(width: number | null) {
   return 'desktop';
 }
 
+/** 지금 화면의 접속 구분. 주소로 나누고, QA·STAFF 계정이면 qa로 바꾼다. 1분 후기도 같은 값을 보낸다. */
+export function currentTrafficType(): TrafficType {
+  return withInternalAccount(trafficTypeForUrl(typeof window === 'undefined' ? null : window.location.href));
+}
+
 function commonMetadata(): BetaMetadata {
   const width = typeof window === 'undefined' ? null : window.innerWidth;
   return {
     app_version: APP_VERSION,
     viewport_class: viewportClassForWidth(width),
-    traffic_type: trafficTypeForUrl(
-      typeof window === 'undefined' ? null : window.location.href,
-    ),
+    traffic_type: currentTrafficType(),
     ...currentClientDiagnostics(),
   };
 }

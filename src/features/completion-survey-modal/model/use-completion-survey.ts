@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 
+import { currentTrafficType } from '@/entities/analytics';
 import { messageForError } from '@/shared/api';
 import { submitCompletionSurvey } from '../api/completion-survey-api';
 
@@ -113,6 +114,7 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
         reviewUsageConsent,
         ...interview,
         formVersion: formVersion ?? undefined,
+        trafficType: currentTrafficType(),
       });
       setSubmitted(true);
     } catch (failure) {

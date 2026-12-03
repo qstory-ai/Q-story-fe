@@ -88,7 +88,7 @@ function ReporterActivity() {
   const { context, sessionId } = work;
   // 화면 글은 activity-context로 받은 DB 활동 문구(REPORTER). 받기 전에는 기본 문구다.
   const scripts = useMemo(() => reporterScripts(context?.content), [context?.content]);
-  const { doneScript, interviewScript, paperScript, requestScript, thoughtScript, whoScript } = scripts;
+  const { doneScript, interviewScript, paperScript, requestScript, whoScript } = scripts;
   // 안내자 큐돌이는 책 속 인물이 아니라 인터뷰 대상에서 뺀다. 서버도 거르지만 예전 서버 응답을 위해 한 번 더 거른다.
   const people = useMemo(
     () => (context?.characters ?? []).filter(person => person.name !== KID_BUDDY_NAME && !person.id.endsWith('-GUIDE')),
@@ -149,23 +149,6 @@ function ReporterActivity() {
     if (needsGreeting) dispatchWorkshop({ type: 'question', text: interviewScript.greeting(guestName, reporter) });
   }, [needsGreeting, guestName, reporter, interviewScript]);
 
-  // 화면 안내를 소리로도 읽는다(QA 12-02, 꼬마 기자단에 음성이 없었다). 안내는 큐돌이, 첫 인사는 고른 인물 목소리다.
-  // 화면이 바뀌거나 마이크를 켜면 멈춘다. 같은 줄은 한 번만 읽는다.
-  const guideVoice = activityGuideVoice(context);
-  const firstGreeting = state.screen === 'interview' && workshop.turns.length === 0 && workshop.question ? workshop.question : '';
-  const voiceLine = state.savedView ? null
-    : state.screen === 'request' ? { speaker: guideVoice, text: requestScript(title).text }
-      : state.screen === 'who' ? { speaker: guideVoice, text: whoScript.title }
-        : state.screen === 'angle' && guestName ? { speaker: guideVoice, text: `${guestName}에게 무엇을 취재할까?` }
-        : firstGreeting ? { speaker: state.guest || guideVoice, text: firstGreeting }
-          : state.screen === 'thought' && guestName ? { speaker: guideVoice, text: thoughtScript.ask(guestName) }
-            : null;
-  useGuideVoice({
-    storyId, speakerId: voiceLine?.speaker ?? null, text: voiceLine?.text.replaceAll('\n', ' ') ?? '',
-    lineKey: `${state.screen}:${voiceLine?.text ?? ''}`,
-    active: Boolean(voiceLine) && !workshop.paused && workshop.stage !== 'listening' && workshop.stage !== 'requesting',
-  });
-
   // 인터뷰 화면에서 받아 적은 말은 질문 꼴로 다듬는다(QA 12-02, 마침표가 이상하게 찍히고 물음표가 없었다).
   const interviewing = state.screen === 'interview';
   const dispatchConversation = useCallback((action: ActivityConversationAction) => dispatchWorkshop(
@@ -173,6 +156,7 @@ function ReporterActivity() {
   ), [interviewing]);
   const conversation = useActivityConversation({
     storyId, activity: 'REPORTER', speakerId: state.guest || undefined,
+    voiceSpeakerId: state.guest || activityGuideVoice(context),
     workshop: { topic: workshop.topic, notes: confirmedTurns(workshop).map(turn => turn.child) },
     history: workshopHistory(workshop),
     state: workshop, dispatch: dispatchConversation,
@@ -265,7 +249,7 @@ function ReporterActivity() {
         if (angleRequest.current === controller) setAngles({ guest, loading: false, list: [], error: failure instanceof Error && !controller.signal.aborted ? failure.message : '취재 방향을 준비하지 못했어.' });
       })
       .finally(() => clearTimeout(timer));
-  }, [storyId, state.guest]);
+  }, [storyId, state.guest, setAnglePick]);
   useEffect(() => () => angleRequest.current?.abort(), []);
 
   const exit = useActivityExit();
@@ -280,6 +264,25 @@ function ReporterActivity() {
   const heard = conversation.partial || (conversation.reprompted ? NO_SPEECH_REPROMPT_COPY : '');
   const mic = () => { if (workshop.stage === 'listening') void conversation.finishMic(); else void conversation.startMic(); };
   const editDraft = (text: string) => dispatchWorkshop({ type: 'edit', text });
+  const guideVoice = activityGuideVoice(context);
+  const pass = passCard(credentialTemplate(work.context?.credentials, 'REPORTER', 'PASS'), reporter, title, guestName, participant.name?.trim() ?? '');
+  const license = work.work?.paper ? licenseCard(work.work.credential, reporter, { title: work.work.title, ...work.work.paper }) : null;
+  // 안내는 큐돌이, 인터뷰 첫 인사는 고른 인물 목소리다. 사진·생각 확인은 각 화면의 실제 문구를 읽는다.
+  const greeting = state.screen === 'interview' && workshop.stage === 'ask' && workshop.turns.length === 0 ? workshop.question : '';
+  const voiceLine = state.overlay ? state.overlay === 'finish' ? scripts.finishScript.text : ''
+    : state.screen === 'request' ? requestScript(title).text
+    : state.screen === 'who' ? whoScript.title
+    : state.screen === 'angle' && guestName ? `${guestName}에게 무엇을 취재할까?`
+    : greeting ? greeting
+    : state.screen === 'writing' ? work.status === 'error' ? work.error || scripts.writingScript.failed : scripts.writingScript.guide(reporter)
+    : state.screen === 'license' && license ? `${license.screenTitle} ${license.guide}`
+    : state.screen === 'done' ? `${doneScript.title} ${doneScript.guide(reporter, save.status)}` : '';
+  useGuideVoice({
+    storyId, speakerId: greeting && !state.overlay ? state.guest || guideVoice : guideVoice,
+    text: voiceLine.replaceAll('\n', ' '), lineKey: `${state.screen}:${state.overlay}:${voiceLine}`,
+    active: Boolean(voiceLine) && !state.savedView && !workshop.paused && !work.reading
+      && !['listening', 'requesting', 'transcribing', 'thinking'].includes(workshop.stage),
+  });
 
   let screen: ReactNode = null;
   if (!context && state.screen !== 'paper') {
@@ -309,7 +312,7 @@ function ReporterActivity() {
       </ReporterShell>
     );
   } else if (state.screen === 'pass') {
-    screen = <PassPhotoScreen script={passCard(credentialTemplate(work.context?.credentials, 'REPORTER', 'PASS'), reporter, title, guestName, participant.name?.trim() ?? '')} owner={reporter} photo={state.photo}
+    screen = <PassPhotoScreen storyId={storyId} speakerId={guideVoice} paused={workshop.paused} script={pass} owner={reporter} photo={state.photo}
       issued={state.passIssued} retaking={state.retaking} storage={photoStorage}
       onPhoto={uri => { dispatch({ type: 'photo', uri }); void photoStorage.save(uri); }} onIssueWithoutPhoto={() => dispatch({ type: 'issuePass' })}
       onRetake={() => dispatch({ type: 'retakePhoto' })} onNext={() => dispatch({ type: 'next' })} {...chrome} />;
@@ -334,19 +337,19 @@ function ReporterActivity() {
           dispatchWorkshop({ type: 'more' });
           void conversation.startMic();
         }}
-        onOpenHint={() => { dispatch({ type: 'openHint' }); loadHints(); }}
+        onOpenHint={() => { conversation.cancel(); dispatch({ type: 'openHint' }); loadHints(); }}
         onRetryHint={loadHints}
         onPickHint={text => { dispatch({ type: 'closeOverlay' }); conversation.type(); dispatchWorkshop({ type: 'edit', text }); }}
-        onOpenNote={() => dispatch({ type: 'openNote' })}
+        onOpenNote={() => { conversation.cancel(); dispatch({ type: 'openNote' }); }}
         onCloseOverlay={() => dispatch({ type: 'closeOverlay' })}
-        onWriteArticle={() => dispatch({ type: 'writeArticle' })}
+        onWriteArticle={() => { conversation.cancel(); dispatch({ type: 'writeArticle' }); }}
         onFinish={() => { conversation.cancel(); dispatchWorkshop({ type: 'more' }); dispatch({ type: 'finishInterview' }); }}
         {...chrome}
       />
     );
   } else if (state.screen === 'thought') {
     const keep = (text: string) => { conversation.cancel(); dispatchWorkshop({ type: 'more' }); dispatch({ type: 'keepThought', text }); };
-    screen = <ThoughtScreen guestName={guestName} workshop={workshop} partial={heard} recap={recap}
+    screen = <ThoughtScreen storyId={storyId} speakerId={guideVoice} guestName={guestName} workshop={workshop} partial={heard} recap={recap}
       onMic={mic} onType={conversation.type} onEdit={editDraft}
       onRewrite={() => setRecap(current => current && { ...current, status: 'manual' })}
       onKeep={() => keep(workshop.draft)} onSkip={() => keep('')} {...chrome} />;
@@ -361,8 +364,8 @@ function ReporterActivity() {
       nextLabel={state.savedView ? exit.label : paperScript.next}
       onRead={() => void work.read(`${work.work?.title}. ${work.work?.body}`)}
       onNext={() => { if (work.reading) void work.read(''); if (state.savedView) goLibrary(); else dispatch({ type: 'next' }); }} {...chrome} />;
-  } else if (state.screen === 'license' && work.work?.paper) {
-    screen = <PressCardScreen script={licenseCard(work.work.credential, reporter, { title: work.work.title, ...work.work.paper })} look="license"
+  } else if (state.screen === 'license' && license) {
+    screen = <PressCardScreen script={license} look="license"
       photo={state.photo ? <CredentialPhoto uri={state.photo} label={photoScript.photoLabel(reporter)} /> : null}
       onNext={() => dispatch({ type: 'next' })} {...chrome} />;
   } else if (state.screen === 'done') {

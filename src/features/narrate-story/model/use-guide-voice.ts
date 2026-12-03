@@ -1,23 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { StoryId } from '@/entities/story-runtime';
-import { fetchReplyNarration } from './line-narration';
+import { fetchReplyNarrationWithRetry } from './line-narration';
 import { playResponseAudio } from '@/shared/lib';
 
 /** 음성 받기가 멈춰도 화면이 붙잡히지 않게 기다리는 최대 시간. 지나면 말하기가 끝난 것으로 본다. */
 const MAX_HOLD_MS = 15000;
-/** 음성 받기가 실패하면 다시 시도하는 횟수와 간격. TTS가 한도(429)로 가끔 실패해서 한두 번 더 부르면 대개 받는다(QA 12-02). */
-const FETCH_RETRIES = 2;
-const RETRY_GAP_MS = 400;
-
-async function fetchWithRetry(input: Parameters<typeof fetchReplyNarration>[0], signal: AbortSignal) {
-  for (let attempt = 0; ; attempt += 1) {
-    const audio = await fetchReplyNarration(input, signal).catch(() => null);
-    if (audio || signal.aborted || attempt >= FETCH_RETRIES) return audio;
-    await new Promise(resolve => setTimeout(resolve, RETRY_GAP_MS));
-    if (signal.aborted) return null;
-  }
-}
 
 /**
  * 큐돌이 대사 한 줄을 큐돌이 목소리로 한 번 읽는다(시작 안내, 표지 질문, 마무리 두 줄).
@@ -40,7 +28,7 @@ export function useGuideVoice({ storyId, speakerId, text, lineKey = text, active
     let started = false;
     setSpeaking(true);
     const release = setTimeout(() => setSpeaking(false), MAX_HOLD_MS);
-    void fetchWithRetry({ storyId: storyId as StoryId, speakerId, text }, controller.signal)
+    void fetchReplyNarrationWithRetry({ storyId: storyId as StoryId, speakerId, text }, controller.signal)
       .then(audio => (audio && !controller.signal.aborted ? playResponseAudio(audio, controller.signal, () => { started = true; }) : false))
       .catch(() => false)
       .then(played => {

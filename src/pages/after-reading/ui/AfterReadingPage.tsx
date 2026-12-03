@@ -6,6 +6,7 @@ import { useActivityParticipant } from '@/features/activity-participant';
 import { useGuideVoice } from '@/features/narrate-story';
 import { useActivityExit, useGoHome } from '@/features/reading-flow';
 import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidBuddyJumpStyle, kidColor, useKidScale } from '@/shared/ui';
+import { primeResponseAudio } from '@/shared/lib';
 
 import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
 import { pickCopy, useActivityContent, useActivityGuideVoice } from '@/entities/story-activity';
@@ -44,16 +45,19 @@ export function AfterReadingPage() {
   // 고른 뒤에 목록이 도착해 그 활동이 닫힌 것으로 드러나면 바탕색도 되돌린다.
   const selected = state.selected && (!allowed || allowed.includes(state.selected)) ? activityById(state.selected, allActivities) : null;
 
-  // 완료 화면에 들어오면 큐돌이가 한 번 인사한다(QA 12-02). 고르기 화면으로 넘어가거나 멈추면 같이 멈춘다.
+  // 완료 인사 → 활동 고르기 → 고른 카드 설명을 화면에 맞춰 이어 읽는다.
   const participant = useActivityParticipant(location.search);
   const guideVoice = useActivityGuideVoice(storyId);
+  const voiceLine = !picking ? doneVoiceLine(participant.name)
+    : selected ? `${selected.title}. ${selected.lines.join(' ')}` : copy.pickSubtitle;
   useGuideVoice({
-    storyId, speakerId: guideVoice, text: doneVoiceLine(participant.name),
-    lineKey: `after-reading-done:${storyId}`,
-    active: state.step === 'done' && !state.paused,
+    storyId, speakerId: guideVoice, text: voiceLine,
+    lineKey: `${state.step}:${selected?.id ?? ''}:${voiceLine}`,
+    active: !state.paused,
   });
 
   const onCta = () => {
+    primeResponseAudio();
     if (!picking) {
       dispatch({ type: 'openPicker' });
       return;
@@ -96,7 +100,7 @@ export function AfterReadingPage() {
                   stacked={narrow}
                   selected={selected?.id === activity.id}
                   dimmed={Boolean(selected) && selected?.id !== activity.id}
-                  onPress={() => dispatch({ type: 'select', id: activity.id })}
+                  onPress={() => { primeResponseAudio(); dispatch({ type: 'select', id: activity.id }); }}
                 />
               ))}
             </View>

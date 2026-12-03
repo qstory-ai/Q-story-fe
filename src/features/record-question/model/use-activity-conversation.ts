@@ -9,7 +9,7 @@ import { useAudioRecorderAdapter } from './use-audio-recorder';
 import { useSpeechAutoStop } from './use-speech-auto-stop';
 import type { RecordingResult } from './types';
 import type { StoryId } from '@/entities/story-runtime';
-import { fetchReplyNarration } from '@/features/narrate-story';
+import { fetchReplyNarrationWithRetry } from '@/features/narrate-story';
 import { STT_STREAMING_ENABLED } from '@/shared/config';
 import { playResponseAudio, primeResponseAudio } from '@/shared/lib';
 
@@ -182,12 +182,12 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
         asksForHelp: reply.dialogue.asksForHelp, redirected: reply.safetyMode === 'GENTLE_REDIRECT',
         ...(reply.dialogue.imageJobId ? { imageJobId: reply.dialogue.imageJobId } : {}) });
       const voice = voiceSpeakerId || reply.deferredSpeakerId;
-      if (reply.audio || (reply.audioDeferred && voice)) {
+      if (reply.audio || voice) {
         const audioController = new AbortController();
         audioRef.current = audioController;
         // 음성을 미뤘으면 답 글을 먼저 보여 주고 음성은 첫 조각부터 이어서 받는다(음성 합성이 기다림의 대부분이다).
         const audio = reply.audio ? Promise.resolve(reply.audio)
-          : fetchReplyNarration({ storyId: storyId as StoryId, speakerId: voice ?? '', text: reply.responseText }, audioController.signal);
+          : fetchReplyNarrationWithRetry({ storyId: storyId as StoryId, speakerId: voice ?? '', text: reply.responseText }, audioController.signal);
         // 음성 재생 실패가 이미 받은 실제 답을 없애거나 다시 전송하게 만들지는 않는다.
         void audio.then(ready => ready && !audioController.signal.aborted ? playResponseAudio(ready, audioController.signal) : false)
           .catch(() => undefined);

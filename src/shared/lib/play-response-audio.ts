@@ -243,6 +243,8 @@ async function playPcmStream(
   const context = getSharedAudioContext();
   if (!context || signal.aborted) return false;
   await context.resume();
+  // 자동 재생 허용을 기다리는 사이 다른 화면/마이크로 넘어갔으면 지난 대사를 재생하지 않는다.
+  if (signal.aborted) return false;
 
   cancelActivePlayback?.();
   const reader = audioData.stream.getReader();

@@ -1,4 +1,5 @@
 import { CameraPreview, CredentialPhoto, CredentialPhotoStatus, useCredentialCamera, type CredentialPhotoState } from '@/widgets/credential';
+import { useGuideVoice } from '@/features/narrate-story';
 
 import { photoScript, type PressCardScript } from '../model/script';
 import { PressCardScreen } from './press-card-screen';
@@ -9,6 +10,7 @@ import { ReporterChoiceButton } from './reporter-parts';
  * 발급 뒤에는 다시 찍기만 있고, 다시 찍는 동안에도 새로 찍기 전까지는 앞 사진이 그대로 남는다.
  */
 export function PassPhotoScreen({
+  storyId, speakerId, paused,
   script,
   owner,
   photo,
@@ -22,6 +24,7 @@ export function PassPhotoScreen({
   onHome,
   onPause,
 }: {
+  storyId: string | undefined; speakerId: string | null; paused: boolean;
   script: PressCardScript;
   owner: string;
   photo: string;
@@ -35,6 +38,8 @@ export function PassPhotoScreen({
   onHome: () => void;
   onPause: () => void;
 }) {
+  useGuideVoice({ storyId, speakerId, text: `${script.screenTitle} ${script.guide}`.replaceAll('\n', ' '),
+    active: issued && !retaking && !paused });
   if (issued && !retaking) {
     return (
       <PressCardScreen
@@ -51,13 +56,14 @@ export function PassPhotoScreen({
     );
   }
   return (
-    <ShootingPass script={script} owner={owner} photo={photo} issued={issued} retaking={retaking}
+    <ShootingPass storyId={storyId} speakerId={speakerId} paused={paused} script={script} owner={owner} photo={photo} issued={issued} retaking={retaking}
       onPhoto={onPhoto} storage={storage} onIssueWithoutPhoto={onIssueWithoutPhoto} onHome={onHome} onPause={onPause} />
   );
 }
 
 /** 카메라가 켜진 기자증. 이 화면이 붙어 있는 동안만 카메라가 켜진다. */
 function ShootingPass({
+  storyId, speakerId, paused,
   script,
   owner,
   photo,
@@ -69,6 +75,7 @@ function ShootingPass({
   onHome,
   onPause,
 }: {
+  storyId: string | undefined; speakerId: string | null; paused: boolean;
   script: PressCardScript;
   owner: string;
   photo: string;
@@ -83,6 +90,8 @@ function ShootingPass({
   const camera = useCredentialCamera();
   const label = photoScript.photoLabel(owner);
   const failed = camera.status === 'failed';
+  const guide = failed ? photoScript.failed : camera.status === 'live' ? photoScript.live : photoScript.starting;
+  useGuideVoice({ storyId, speakerId, text: guide, active: !paused && camera.status !== 'starting' });
   const shoot = () => {
     const shot = camera.capture();
     if (shot) onPhoto(shot);
@@ -91,7 +100,7 @@ function ShootingPass({
     <PressCardScreen
       script={{
         ...script,
-        guide: failed ? photoScript.failed : camera.status === 'live' ? photoScript.live : photoScript.starting,
+        guide,
         cta: failed ? (retaking ? photoScript.keepOld : photoScript.noPhoto) : photoScript.shoot,
       }}
       look={issued ? 'issued' : 'pending'}

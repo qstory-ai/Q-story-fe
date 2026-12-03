@@ -1,9 +1,6 @@
 /**
- * 그레텔 대화(Q-31) 상대 캐릭터. 질문 초대를 그레텔이 하므로 대화 상대도 그레텔로 고정한다
- * (GRETEL_COMPANION). 헨젤 정보는 다른 이야기 친구가 필요해질 때를 위해 남겨 둔다.
- *
- * 아바타는 캐릭터 시트(피그마 「삽화」 등장인물) 정면 얼굴을 잘라 둔 전용 그림(public/avatars)이다. 예전에는
- * 장면 삽화에서 얼굴 위치를 숫자로 잘라 썼는데, 삽화가 스타일 01로 바뀌자 엉뚱한 곳이 잘렸다(10/24 QA).
+ * 아이와 책을 읽는 대화 친구는 큐돌이다. 화면 이름·그림뿐 아니라 서버에 보내는 화자도 일치시킨다.
+ * 책 속 등장인물의 낭독·인터뷰 화자는 이 설정과 별개다.
  */
 import { KID_BUDDY_IMAGE } from '@/shared/ui';
 
@@ -15,28 +12,11 @@ export type CompanionCharacter = {
 
 const avatar = (name: string) => `${import.meta.env.BASE_URL}avatars/${name}.webp`;
 
-const COMPANION_CHARACTERS: readonly CompanionCharacter[] = [
-  { speakerId: 'HG-SPK-HANSEL', displayName: '헨젤', avatarImageUri: avatar('hansel') },
-  // 화면에 보이는 대화 상대 이름은 이야기와 상관없이 큐돌이다. 서버로 가는 speakerId(말투·목소리)는 그레텔 그대로다.
-  { speakerId: 'HG-SPK-GRETEL', displayName: '큐돌이', avatarImageUri: avatar('gretel') },
-];
-
-/** Q-31: 그레텔 대화의 상대는 그레텔로 고정한다 - 질문 초대도 그레텔이 하므로 같은 인물이 이어 간다. */
-export const GRETEL_COMPANION: CompanionCharacter = COMPANION_CHARACTERS[1];
-
-/** 앱 안내자 큐돌이 그림(shared/ui/kid 의 KID_BUDDY_IMAGE와 같은 파일). */
-const BUDDY_AVATAR = KID_BUDDY_IMAGE;
-
 /**
- * 이야기마다 대화 상대가 다르다. 《나 대신 좀 자 줘!》는 이야기 밖 안내자 큐돌이(SLEEP-SPK-GUIDE)와 말한다.
- * 서버는 이 speakerId로 페르소나 시트와 목소리를 고른다. 표에 없는 이야기는 예전처럼 그레텔이다.
+ * 로드한 책에 GUIDE가 없으면 호출부가 그 책의 내레이터를 넘긴다. 다른 책의 인물로 폴백하지 않는다.
  */
-const COMPANION_BY_STORY: Record<string, CompanionCharacter> = {
-  SLEEP: { speakerId: 'SLEEP-SPK-GUIDE', displayName: '큐돌이', avatarImageUri: BUDDY_AVATAR },
-};
-
-export function companionForStory(storyId: string): CompanionCharacter {
-  return COMPANION_BY_STORY[storyId] ?? GRETEL_COMPANION;
+export function companionForStory(storyId: string, speakerId = `${storyId}-SPK-GUIDE`): CompanionCharacter {
+  return { speakerId, displayName: '큐돌이', avatarImageUri: KID_BUDDY_IMAGE };
 }
 
 /**

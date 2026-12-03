@@ -24,7 +24,7 @@ export type ContentAsset = {
 
 export type Speaker = {
   id: SpeakerId;
-  role: 'narrator' | 'character';
+  role: 'narrator' | 'character' | 'guide';
   displayName: string;
 };
 

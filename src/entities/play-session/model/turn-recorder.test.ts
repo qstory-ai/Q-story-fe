@@ -6,6 +6,23 @@ import { TurnRecorder } from './turn-recorder';
 
 const CONTEXT = { storyId: 'HG', contentVersion: 'v1' };
 
+test('failed uploads still checkpoint history and reload continues after its last sequence', async () => {
+  let checkpoint = '[]';
+  const recorder = new TurnRecorder('reading', CONTEXT, {
+    send: async () => { throw Error('offline'); }, schedule: () => 0, cancel: () => {},
+    onRecord: turns => { checkpoint = JSON.stringify(turns); },
+  });
+  recorder.record({ role: 'CHILD', sceneId: 'HG-F01', text: 'my answer' });
+  await recorder.flush();
+  const turns = JSON.parse(checkpoint);
+  assert.equal(turns[0].text, 'my answer');
+  const resumed = new TurnRecorder('reading', CONTEXT, {
+    send: async () => {}, initialTurns: turns, schedule: () => 0, cancel: () => {},
+  });
+  assert.equal(resumed.record({ role: 'CHARACTER', sceneId: 'HG-F01', text: 'reply' }).seq, 2);
+  assert.equal(resumed.history.length, 2);
+});
+
 function manualTimers() {
   const pending = [];
   return {

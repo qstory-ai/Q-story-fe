@@ -2,12 +2,14 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { ActionButton, Modal, ModalBody, storybookTheme } from '@/shared/ui';
+import { ActionButton, Checkbox, Modal, ModalBody, TextField, storybookTheme } from '@/shared/ui';
 
 import { useCompletionSurvey } from '../model/use-completion-survey';
 import type { SurveyForm } from '../model/survey-form';
 import { useSurveyForm } from '../model/use-survey-form';
-import { MultiChoiceQuestion, ScaleQuestion, SingleChoiceQuestion, TextQuestion } from './question-controls';
+import { interviewPhone } from '../model/interview';
+import { DEFAULT_SURVEY_FORM } from '../model/survey-form';
+import { MultiChoiceQuestion, QuestionBlock, ScaleQuestion, SingleChoiceQuestion, TextQuestion } from './question-controls';
 
 function toggle(values: string[], option: string) {
   return values.includes(option) ? values.filter((v) => v !== option) : [...values, option];
@@ -138,7 +140,7 @@ const STEPS: Step[] = [
     ),
   },
   {
-    valid: (f) => f.reviewUsageConsent.length > 0 && f.wantsNextStories.length > 0 && f.contactConsent.length > 0,
+    valid: (f) => f.reviewUsageConsent.length > 0 && f.interviewValid,
     render: (f, error, q) => (
       <>
         <TextQuestion
@@ -156,37 +158,40 @@ const STEPS: Step[] = [
           onChange={f.setReviewUsageConsent}
           errorText={error(f.reviewUsageConsent.length > 0, q.reviewUsageConsent.error)}
         />
-        <SingleChoiceQuestion
-          number={13}
-          label={q.wantsNextStories.label}
-          options={q.wantsNextStories.options ?? []}
-          value={f.wantsNextStories}
-          onChange={f.setWantsNextStories}
-          errorText={error(f.wantsNextStories.length > 0, q.wantsNextStories.error)}
-        />
-        <TextQuestion
-          number={14}
-          label={q.contact.label}
-          value={f.contact}
-          onChange={f.setContact}
-          placeholder={q.contact.placeholder ?? ''}
-        />
-        <SingleChoiceQuestion
-          number={15}
-          label={q.contactConsent.label}
-          options={q.contactConsent.options ?? []}
-          value={f.contactConsent}
-          onChange={f.setContactConsent}
-          errorText={error(f.contactConsent.length > 0, q.contactConsent.error)}
-        />
+        <QuestionBlock number={13} label={q.interviewParticipation.label}>
+          <View accessibilityRole="radiogroup" style={styles.interviewChoices}>
+            {(['YES', 'NO'] as const).map((value, index) => (
+              <Pressable key={value} accessibilityRole="radio" aria-checked={f.interviewParticipation === value}
+                onPress={() => f.setInterviewParticipation(value)}
+                style={[styles.interviewChoice, f.interviewParticipation === value && styles.interviewChoiceActive]}>
+                <Text style={styles.intro}>{index === 0 ? '예' : '아니요'}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </QuestionBlock>
+        {f.interviewParticipation === 'YES' ? <>
+          <Text style={styles.intro}>감사합니다! 남겨주신 번호로 연락드려 편하신 통화 시간을 함께 정할게요.</Text>
+          <QuestionBlock number={14} label={q.interviewPhone.label} hint="인터뷰를 신청하시는 경우에만 입력해 주세요.">
+            <TextField label="" accessibilityLabel={q.interviewPhone.label}
+              value={f.interviewPhone} onChangeText={f.setInterviewPhone}
+              placeholder={q.interviewPhone.placeholder} keyboardType="phone-pad" autoComplete="tel" maxLength={32}
+              errorText={error(interviewPhone(f.interviewPhone) !== null, q.interviewPhone.error)} />
+          </QuestionBlock>
+          <QuestionBlock number={15} label="전화 인터뷰 연락 동의"
+            errorText={error(f.interviewContactConsent, q.interviewContactConsent.error)}>
+            <Checkbox label={DEFAULT_SURVEY_FORM.questions.interviewContactConsent.label}
+              checked={f.interviewContactConsent} onChange={f.setInterviewContactConsent}
+              description="동의하지 않으셔도 체험 후기는 남기실 수 있어요." />
+          </QuestionBlock>
+        </> : null}
       </>
     ),
   },
 ];
 
 /**
- * 완주 후 부모 리포트 화면의 "1분 체험 후기 남기기"가 여는 인앱 설문. 문항은 기존 Google Form과
- * 동일하게 유지한다 - 이미 쌓인 응답과 비교할 수 있어야 하기 때문이다. 선택 사항이라 건너뛸 수 있다.
+ * 완주 후 부모 리포트 화면의 "1분 체험 후기 남기기"가 여는 인앱 설문. 공통 후기 12문항은 유지하고
+ * 13–15번은 선택형 전화 인터뷰 신청으로 받는다. 선택 사항이라 건너뛸 수 있다.
  * 크기는 Modal size="form"(640 너비, 화면에 맞춘 고정 높이)이라 단계가 바뀌어도 카드 크기가 그대로다.
  */
 export function CompletionSurveyModal({
@@ -218,8 +223,8 @@ export function CompletionSurveyModal({
         accessibilityLabel="체험 후기 제출 완료"
       >
         <ModalBody>
-          보호자의 의견은 다음 동화와 보호자 리포트를 고치는 데 반영할게요. 체험단 안내를
-          신청하셨다면 다음 이야기가 준비되는 대로 연락드릴게요.
+          보호자의 의견은 다음 동화와 보호자 리포트를 고치는 데 반영할게요.
+          {form.interviewParticipation === 'YES' ? ' 전화 인터뷰를 신청해 주셔서 감사합니다. 남겨주신 번호로 연락드려 통화 시간을 함께 정할게요.' : ''}
         </ModalBody>
       </Modal>
     );
@@ -232,6 +237,7 @@ export function CompletionSurveyModal({
   const error: FieldError = (valid, message) => (checkedStep === step && !valid ? (message ?? '답을 골라 주세요.') : undefined);
 
   const handleSkip = () => {
+    if (form.submitting) return;
     form.reset();
     setStep(0);
     setCheckedStep(null);
@@ -255,7 +261,7 @@ export function CompletionSurveyModal({
   };
 
   const skip = (
-    <Pressable accessibilityRole="button" onPress={handleSkip} hitSlop={8}>
+    <Pressable accessibilityRole="button" onPress={handleSkip} disabled={form.submitting} hitSlop={8}>
       <Text style={styles.skip}>나중에 할게요</Text>
     </Pressable>
   );
@@ -293,7 +299,7 @@ export function CompletionSurveyModal({
       visible
       size="form"
       pinActions
-      eyebrow="1분 체험 후기"
+      eyebrow="체험 후기"
       title={stepText.title}
       footer={footer}
       bodyKey={step}
@@ -336,6 +342,9 @@ const styles = StyleSheet.create({
   progressText: { fontSize: storybookTheme.type.xs, color: c.onLightMuted, fontVariant: ['tabular-nums'] },
   intro: { fontSize: storybookTheme.type.sm, lineHeight: 21, color: c.onLightBody },
   questions: { gap: 12 },
+  interviewChoices: { flexDirection: 'row', gap: 12 },
+  interviewChoice: { paddingHorizontal: 24, minHeight: 44, justifyContent: 'center', borderWidth: 1, borderColor: c.lightCardBorder, borderRadius: 12 },
+  interviewChoiceActive: { backgroundColor: c.accentSoft, borderColor: c.primary },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   skip: { fontSize: storybookTheme.type.sm, color: c.onLightMuted, textDecorationLine: 'underline', textAlign: 'center' },
   footerNarrow: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },

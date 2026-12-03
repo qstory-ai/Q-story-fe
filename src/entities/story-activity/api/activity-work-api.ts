@@ -120,9 +120,9 @@ export async function generateActivityQuestion(storyId: string, input: ActivityQ
 }
 
 /** 꼬마 기자단 힌트. 서버가 이 세션에서 이미 한 질문을 원장에서 읽고 겹치지 않는 예시 질문을 AI로 만든다. */
-export async function generateReporterHints(storyId: string, selection: string, sessionId: string, signal: AbortSignal): Promise<string[]> {
+export async function generateReporterHints(storyId: string, selection: string, sessionId: string, signal: AbortSignal, angle?: string): Promise<string[]> {
   const result = await activityRequest<{ hints: unknown; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/activity-hints`, signal,
-    { activity: 'REPORTER', selection, sessionId });
+    { activity: 'REPORTER', selection, sessionId, angle: angle?.trim().slice(0, 240) });
   const hints = Array.isArray(result.hints) ? result.hints.filter((hint): hint is string => typeof hint === 'string' && Boolean(hint.trim())) : [];
   if (!hints.length) throw new Error('힌트를 준비하지 못했어. 궁금한 걸 그대로 물어봐도 좋아.');
   return hints.slice(0, 2).map(hint => hint.trim());

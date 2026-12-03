@@ -302,13 +302,70 @@ export function StepPills({ steps }: { steps: { label: string; done: boolean }[]
     <View style={[styles.row, styles.wrap, { gap: k(24), justifyContent: 'center' }]}>
       {steps.map((step) => (
         <View key={step.label} accessibilityLabel={`${step.label} ${step.done ? '끝' : '기다리는 중'}`}
-          style={[styles.row, styles.step, { height: k(72), borderRadius: k(36), borderWidth: border(3), paddingLeft: k(24), paddingRight: k(32), gap: k(10) },
+          style={[styles.row, styles.step, { height: k(72), borderRadius: k(36), borderWidth: border(3), paddingLeft: k(28), paddingRight: k(32), gap: k(12) },
             step.done ? styles.stepDone : styles.stepWait]}>
           <Image source={{ uri: authorAsset(step.done ? 'step-done.svg' : 'step-wait.svg') }} style={{ width: k(30), height: k(30) }} />
-          <Text style={aText(k, 32, '700', step.done ? kidColor.white : kidColor.neutral900)}>{step.label}</Text>
+          <Text style={aText(k, 30, '700', step.done ? kidColor.white : kidColor.purple500)}>{step.label}</Text>
         </View>
       ))}
     </View>
+  );
+}
+
+/** 재료 카드 한 장. quote는 아이가 실제로 한 말이고 없으면 칸을 그리지 않는다(시안 25-1의 2번 카드). */
+export type Ingredient = { label: string; value: string; quote?: string };
+
+/**
+ * 25-1 내 이야기 재료가 다 모였어(피그마 1496:1752). 그림을 만들기 전에 아이가 모은 재료 세 장과
+ * 큐돌이가 셋을 이어 되짚는 말을 보여 준다. 바꿀래는 장면 2 대화로 돌아가고, 내 동화 만들기는 그림을 만든다.
+ */
+export function IngredientsScreen({ items, line, ask, quoteLabel, loading }: {
+  items: Ingredient[]; line: string; ask: string; quoteLabel: string; loading: boolean;
+}) {
+  const { k, border } = useKidScale();
+  return (
+    <View pointerEvents="box-none" style={[fill, { alignItems: 'center' }]}>
+      <View style={[styles.row, { position: 'absolute', top: k(256), gap: k(30), alignItems: 'stretch' }]}>
+        {items.map((item, index) => (
+          <View key={item.label} accessibilityLabel={`${index + 1} ${item.label}. ${item.value}`}
+            style={{ width: k(540), height: k(381), backgroundColor: kidColor.white, borderWidth: border(3), borderColor: kidColor.neutral200,
+              borderRadius: k(48), paddingHorizontal: k(36) - border(3), paddingVertical: k(28) - border(3), gap: k(12), overflow: 'hidden' }}>
+            <View style={[styles.row, { gap: k(12), alignItems: 'center' }]}>
+              <View style={[styles.center, { width: k(48), height: k(48), borderRadius: k(24), backgroundColor: authorColor.pink600 }]}>
+                <Text style={aText(k, 26, '800', kidColor.white)}>{index + 1}</Text>
+              </View>
+              <Text style={aText(k, 28, '800', authorColor.pink600)}>{item.label}</Text>
+            </View>
+            <Text numberOfLines={2} style={[aText(k, 36, '800'), { lineHeight: k(36 * 1.4) }]}>{loading && !item.value ? '…' : item.value}</Text>
+            {item.quote ? (
+              <View style={{ backgroundColor: '#fffdf8', borderRadius: k(24), paddingHorizontal: k(22), paddingVertical: k(16), gap: k(4) }}>
+                <Text style={aText(k, 22, '700', kidColor.neutral700)}>{quoteLabel}</Text>
+                <Text numberOfLines={2} style={aText(k, 26, '700', kidColor.neutral800)}>{`“${item.quote}”`}</Text>
+              </View>
+            ) : null}
+          </View>
+        ))}
+      </View>
+      <View style={[{ position: 'absolute', top: k(665), width: k(1330), maxWidth: '92%', backgroundColor: kidColor.purple50, borderWidth: border(6),
+        borderColor: kidColor.purple500, borderRadius: k(48), paddingHorizontal: k(48), paddingVertical: k(24) }, shadow(k)]}>
+        <Text accessibilityLiveRegion="polite" style={[aText(k, 34, '800'), { textAlign: 'center', lineHeight: k(34 * 1.45) }]}>
+          {loading ? '네 이야기 재료를 정리하고 있어…' : `${line}
+${ask}`}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** 25-1 "바꿀래"(높이 72, 주황 100 바탕 · 주황 테두리 3 · Bold 36). 글리프 원이 없는 작은 버튼이라 PillButton과 따로 둔다. */
+export function ChangeButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { k, border } = useKidScale();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      style={({ pressed }) => [styles.center, { minHeight: Math.max(44, k(72)), paddingHorizontal: k(36), borderRadius: 999, borderWidth: border(3),
+        borderColor: kidColor.orange500, backgroundColor: kidColor.orange100 }, pressed ? { opacity: 0.85 } : null]}>
+      <Text style={aText(k, 36, '700')}>{label}</Text>
+    </Pressable>
   );
 }
 

@@ -9,7 +9,7 @@ import { reporterQaState } from '../model/qa';
 import { readingPlayerPath, useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
 import { credentialTemplate } from '@/entities/credential';
-import { activityGuideVoice, generateReporterHints, getReporterAngles, summarizeReporterText } from '@/entities/story-activity';
+import { activityGuideVoice, generateReporterHints, getReporterTopics, summarizeReporterText, type ReporterTopic } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useGuideVoice } from '@/features/narrate-story';
@@ -20,10 +20,10 @@ import { CredentialPhoto, CredentialPhotoStatus, useCredentialPhoto } from '@/wi
 import { KID_BUDDY_NAME, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 import {
-  guestArt, guestPortrait, licenseCard, loadingScript, passCard, pauseScript, photoScript, reporterArt, reporterScripts,
+  guestArt, guestIntro, guestPortrait, licenseCard, loadingScript, passCard, pauseScript, photoScript, reporterArt, reporterScripts,
 } from '../model/script';
 import {
-  asInterviewQuestion, interviewNotes, noteKey, notesToSummarize, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes,
+  asInterviewQuestion, interviewNotes, noteKey, notesToSummarize, reporterNotes, reporterPayload, reporterReducer, restoredReporterState, savedPaper, summarizedNotes,
   type ThoughtRecap,
 } from '../model/steps';
 import { DoneScreen, NewspaperScreen, WritingScreen } from './article-screens';
@@ -33,7 +33,7 @@ import { PressCardScreen } from './press-card-screen';
 import { PassPhotoScreen } from './press-photo';
 import { ReporterScriptsContext } from './reporter-scripts';
 import { PhotoBackdrop, ReporterChoiceButton, ReporterShell, kidText } from './reporter-parts';
-import { AngleScreen, IntervieweeScreen } from './select-screens';
+import { TopicScreen } from './select-screens';
 import { ThoughtScreen } from './thought-screen';
 import { paperNarration } from '../model/paper-narration';
 
@@ -77,7 +77,7 @@ function ReporterActivity() {
     lessonId: params.get('lessonId') ?? undefined,
   }), [auth, child?.id, params]);
 
-  const [state, dispatch] = useReducer(reporterReducer, trial?.read('REPORTER', 'state', initial.state) ?? initial.state);
+  const [state, dispatch] = useReducer(reporterReducer, restoredReporterState(trial?.read('REPORTER', 'state', initial.state) ?? initial.state));
   const photoStorage = useCredentialPhoto({ child: attribution.childId ? child : null,
     tutorStudentId: attribution.tutorStudentId, lessonId: attribution.lessonId });
   const autoPhoto = state.screen === 'pass' && !state.passIssued && !state.photo ? photoStorage.photo : null;
@@ -93,7 +93,7 @@ function ReporterActivity() {
   const { context, sessionId } = work;
   // 화면 글은 activity-context로 받은 DB 활동 문구(REPORTER). 받기 전에는 기본 문구다.
   const scripts = useMemo(() => reporterScripts(context?.content), [context?.content]);
-  const { doneScript, interviewScript, paperScript, requestScript, whoScript } = scripts;
+  const { doneScript, interviewScript, paperScript, requestScript } = scripts;
   // 안내자 큐돌이는 책 속 인물이 아니라 인터뷰 대상에서 뺀다. 서버도 거르지만 예전 서버 응답을 위해 한 번 더 거른다.
   const people = useMemo(
     () => (context?.characters ?? []).filter(person => person.name !== KID_BUDDY_NAME && !person.id.endsWith('-GUIDE')),
@@ -224,31 +224,33 @@ function ReporterActivity() {
   }, [storyId, state.guest, state.angle, sessionId]);
   useEffect(() => () => hintRequest.current?.abort(), []);
 
-  // 취재 방향(QA 12-02). 인물 고르기에서 다음을 누를 때 서버에 세 방향을 요청한다.
-  // 이어하기로 방향 화면에 바로 들어오면 받은 방향이 없어서 다시 받기 버튼을 보여 준다.
-  const [angles, setAngles] = useState<{ guest: string; loading: boolean; list: string[]; error: string }>(() => ({
-    guest: qa?.step === 'angle' ? initial.state.guest : '', loading: false, error: '',
-    list: qa?.step === 'angle' ? ['친구에게 도움을 준 이야기', '어려움을 이겨 낸 이야기', '앞으로 하고 싶은 일'] : [],
-  }));
-  const [anglePick, setAnglePick] = useState('');
-  const angleRequest = useRef<AbortController | null>(null);
-  const loadAngles = useCallback(() => {
-    if (!storyId || !state.guest) return;
-    angleRequest.current?.abort();
+  // 취재거리(2차 수정안 23-2). 고르기 화면에 들어오면 서버에 카드 세 장을 요청한다.
+  // 서버에 닿지 못하면 인물마다 기본 카드를 화면이 만든다. 아이가 여기서 멈추지 않게 하려는 것이다.
+  // 받은 카드는 요청 키(이야기 · 인물 목록)와 함께 둔다. 키가 다르면 아직 받는 중이다.
+  const peopleKey = people.map(person => person.id).join(',');
+  const topicKey = state.screen === 'who' && storyId && context ? `${storyId}:${peopleKey}` : '';
+  const [topics, setTopics] = useState<{ key: string; list: ReporterTopic[] }>({ key: '', list: [] });
+  const [pick, setPick] = useState<{ key: string; index: number }>({ key: '', index: -1 });
+  const topicReady = Boolean(topicKey) && topics.key === topicKey;
+  const topicList = topicReady ? topics.list : [];
+  const topicPick = pick.key === topicKey ? pick.index : -1;
+  useEffect(() => {
+    if (!topicKey || !storyId) return;
     const controller = new AbortController();
-    angleRequest.current = controller;
-    const guest = state.guest;
-    setAnglePick('');
-    setAngles({ guest, loading: true, list: [], error: '' });
+    const fallback = (): ReporterTopic[] => people.slice(0, 3).map(person => ({
+      guestId: person.id, guestName: person.name, title: scripts.topicScript.fallbackTitle(person.name),
+      description: guestIntro(person, scripts.whoScript.description(title)),
+    }));
     const timer = setTimeout(() => controller.abort(), 20_000);
-    getReporterAngles(storyId, guest, controller.signal)
-      .then(list => { if (angleRequest.current === controller) setAngles({ guest, loading: false, list, error: '' }); })
-      .catch((failure: unknown) => {
-        if (angleRequest.current === controller) setAngles({ guest, loading: false, list: [], error: failure instanceof Error && !controller.signal.aborted ? failure.message : '취재 방향을 준비하지 못했어.' });
-      })
+    getReporterTopics(storyId, controller.signal)
+      .then(list => list.filter(topic => people.some(person => person.id === topic.guestId)))
+      .catch(() => [] as ReporterTopic[])
+      .then(list => { if (!controller.signal.aborted || !list.length) setTopics({ key: topicKey, list: list.length ? list : fallback() }); })
       .finally(() => clearTimeout(timer));
-  }, [storyId, state.guest, setAnglePick]);
-  useEffect(() => () => angleRequest.current?.abort(), []);
+    return () => { clearTimeout(timer); controller.abort(); };
+    // 카드는 topicKey가 바뀔 때만 다시 받는다(people 배열과 문구는 매번 새로 만들어진다).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topicKey]);
 
   const exit = useActivityExit();
   const goHome = useGoHome(exit.home);
@@ -269,8 +271,7 @@ function ReporterActivity() {
   const greeting = state.screen === 'interview' && workshop.stage === 'ask' && workshop.turns.length === 0 ? workshop.question : '';
   const voiceLine = state.overlay ? state.overlay === 'finish' ? scripts.finishScript.text : ''
     : state.screen === 'request' ? requestScript(title).text
-    : state.screen === 'who' ? whoScript.title
-    : state.screen === 'angle' && guestName ? `${guestName}에게 무엇을 취재할까?`
+    : state.screen === 'who' ? scripts.topicScript.title
     : greeting ? greeting
     : state.screen === 'writing' ? work.status === 'error' ? work.error || scripts.writingScript.failed : scripts.writingScript.guide(reporter)
     : state.screen === 'license' && license ? `${license.screenTitle} ${license.guide}`
@@ -315,15 +316,17 @@ function ReporterActivity() {
       onPhoto={uri => { dispatch({ type: 'photo', uri }); void photoStorage.save(uri); }} onIssueWithoutPhoto={() => dispatch({ type: 'issuePass' })}
       onRetake={() => dispatch({ type: 'retakePhoto' })} onNext={() => dispatch({ type: 'next' })} {...chrome} />;
   } else if (state.screen === 'who') {
-    screen = <IntervieweeScreen people={people.map(person => ({ ...person, art: guestArt(person.id), portrait: guestPortrait(person.id) }))} selected={state.guest} title={title} coverUrl={coverUrl}
-      onSelect={guest => dispatch({ type: 'pick', guest })}
-      onNext={() => { if (!guestName) return; dispatchWorkshop({ type: 'topic', topic: `${guestName} 인터뷰` }); loadAngles(); dispatch({ type: 'next' }); }} {...chrome} />;
-  } else if (state.screen === 'angle') {
-    // 고른 방향은 인터뷰 주제로 넘겨 인물의 답이 그 방향에 맞춰지게 한다.
-    screen = <AngleScreen guestName={guestName} angles={angles.guest === state.guest ? angles.list : []} loading={angles.guest === state.guest && angles.loading}
-      error={angles.guest === state.guest ? angles.error : '취재 방향을 다시 받아 볼까?'} selected={anglePick} onSelect={setAnglePick} onRetry={loadAngles}
-      onNext={() => { if (!anglePick) return; dispatchWorkshop({ type: 'topic', topic: `${guestName} 인터뷰 · 취재 방향: ${anglePick}` }); dispatch({ type: 'pickAngle', angle: anglePick }); }}
-      onSkip={() => dispatch({ type: 'next' })} {...chrome} />;
+    // 고른 카드의 제목은 인터뷰 주제로 넘겨 인물의 답이 그 이야기에 맞춰지게 한다.
+    screen = <TopicScreen topics={topicList.map(topic => ({ ...topic, guestName: topic.guestName || people.find(person => person.id === topic.guestId)?.name || '',
+      art: guestArt(topic.guestId), portrait: guestPortrait(topic.guestId) }))} loading={!topicReady} selected={topicPick} coverUrl={coverUrl}
+      onSelect={index => setPick({ key: topicKey, index })}
+      onNext={() => {
+        const topic = topicList[topicPick];
+        const name = topic ? topic.guestName || people.find(person => person.id === topic.guestId)?.name : '';
+        if (!topic || !name) return;
+        dispatchWorkshop({ type: 'topic', topic: `${name} 인터뷰 · 취재 방향: ${topic.title}` });
+        dispatch({ type: 'pickTopic', guest: topic.guestId, angle: topic.title });
+      }} {...chrome} />;
   } else if (state.screen === 'interview') {
     screen = (
       <InterviewStage

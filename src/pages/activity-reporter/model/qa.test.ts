@@ -7,9 +7,10 @@ import { initialReporterState, reporterReducer } from './steps';
 const initialWorkshopState: WorkshopState = { stage: 'ask', question: '', round: 0, draft: '', inputMode: 'TEXT', paused: false, error: '', topic: '', turns: [], lastReply: -1, replacing: null, wantsToEnd: false };
 const session = (step: string): QaSession => ({ activity: 'reporter', step, guest: { id: 'STORY-HERO', name: '주인공' }, imageUrl: null });
 test('reporter checkpoint uses a character from the selected book', () => {
-  const { state } = reporterQaState(session('angle'), initialWorkshopState);
+  const { state } = reporterQaState(session('interview'), initialWorkshopState);
   assert.equal(state.guest, 'STORY-HERO');
-  assert.equal(reporterReducer(state, { type: 'next' }).screen, 'interview');
+  assert.equal(state.screen, 'interview');
+  assert.equal(reporterQaState(session('who'), initialWorkshopState).state.guest, '');
 });
 test('paper can continue through license and completion', () => {
   const { state, work, workshop } = reporterQaState(session('paper'), initialWorkshopState);

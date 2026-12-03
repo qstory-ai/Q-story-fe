@@ -12,7 +12,7 @@ import type { StoryCompletionDetail } from '@/entities/story-completion';
 import { listTutorStudents } from '@/entities/tutor';
 import { messageForError } from '@/shared/api';
 
-import { pickParentSessions, selectReadingActivities, sessionToSource, toReadingActivity, type ActivitySource, type ReadingActivity } from '../lib/reading-activities';
+import { mergeReadingActivities, pickParentSessions, selectReadingActivities, sessionToSource, toReadingActivity, type ActivitySource, type ReadingActivity } from '../lib/reading-activities';
 
 type Load = { key: string; status: 'loading' | 'ready' | 'error'; activities: ReadingActivity[]; message?: string };
 
@@ -25,9 +25,13 @@ type Load = { key: string; status: 'loading' | 'ready' | 'error'; activities: Re
  * - 반 수업을 보는 선생님: 같은 수업의 학생 기록을 학생 이름과 함께 모은다.
  * 활동 조회 실패를 빈 기록과 구분한다. 본문은 유지하고 활동 영역에서 다시 불러올 수 있다.
  */
-export function useReadingActivities(token: string, role: string | null, detail: StoryCompletionDetail) {
+export function useReadingActivities(token: string | null, role: string | null, detail: StoryCompletionDetail | null): ReadingActivity[] {
+  return useReadingActivitiesState(token, role, detail).activities;
+}
+
+export function useReadingActivitiesState(token: string | null, role: string | null, detail: StoryCompletionDetail | null) {
   const [attempt, setAttempt] = useState(0);
-  const key = [token, role, detail.id, detail.storyId, detail.childId, detail.tutorStudentId, detail.lessonId, attempt].join(':');
+  const key = [token, role, detail?.id, detail?.storyId, detail?.childId, detail?.tutorStudentId, detail?.lessonId, attempt].join(':');
   const [load, setLoad] = useState<Load>({ key: '', status: 'loading', activities: [] });
   // 분석을 기다리며 상세를 다시 받아도 활동은 다시 부르지 않도록, 처음 받은 상세를 key로 묶어 둔다.
   const [scoped, setScoped] = useState({ key, detail });
@@ -35,7 +39,7 @@ export function useReadingActivities(token: string, role: string | null, detail:
   const target = scoped.key === key ? scoped.detail : detail;
 
   useEffect(() => {
-    if (role !== 'TUTOR' && role !== 'PARENT') return;
+    if (!token || !target || (role !== 'TUTOR' && role !== 'PARENT')) return;
     const controller = new AbortController();
     loadReadingActivities(token, role, target, controller.signal)
       .then((activities) => {
@@ -47,20 +51,21 @@ export function useReadingActivities(token: string, role: string | null, detail:
     return () => controller.abort();
   }, [token, role, target, key]);
 
-  return { ...(load.key === key ? load : { key, status: 'loading' as const, activities: [] }), retry: () => setAttempt(value => value + 1) };
+  const enabled = Boolean(token && detail && (role === 'TUTOR' || role === 'PARENT'));
+  const current: Load = !enabled ? { key, status: 'ready', activities: [] } : load.key === key ? load : { key, status: 'loading', activities: [] };
+  return { ...current, retry: () => setAttempt(value => value + 1) };
 }
 
 /** 인쇄도 같은 조회를 쓴다. 필수 활동 조회 실패는 전파해 누락된 인쇄물을 만들지 않는다. */
 export async function loadReadingActivities(token: string, role: string | null, detail: StoryCompletionDetail, signal: AbortSignal): Promise<ReadingActivity[]> {
   if (role !== 'TUTOR' && role !== 'PARENT') return [];
-  if (role === 'PARENT') {
-    const trialResults = await trialActivitiesForCompletion(detail.id, token);
-    if (trialResults.length) return trialResults.flatMap(source => toReadingActivity(source) ?? []);
-  }
+  // 무료체험 결과는 서버 기록과 합친다. 같은 활동이면 더 최근 것을 남긴다.
+  const trialResults = role === 'PARENT' ? await trialActivitiesForCompletion(detail.id, token) : [];
+  signal.throwIfAborted();
   const sources = await loadSources(token, role, detail, signal);
   const scope = { readingSessionRef: detail.readingSessionRef, sessionId: detail.sessionId, completedAt: detail.completedAt, durationSeconds: detail.durationSeconds, lessonId: detail.lessonId, tutorStudentId: detail.tutorStudentId };
   const selected = selectReadingActivities(sources, scope);
-  return Promise.all(selected.map(async (activity) => {
+  const activities = await Promise.all(selected.map(async (activity) => {
     const source = sources.find(source => source.id === activity.id);
     const sessionId = source?.payload.sessionId;
     if (activity.activityType === 'PRE_READING' || typeof sessionId !== 'string' || source?.payload.images) return activity;
@@ -73,6 +78,7 @@ export async function loadReadingActivities(token: string, role: string | null, 
     return toReadingActivity({ ...source, mail: session.works?.at(-1)?.mail,
       payload: { ...source.payload, images: session.images ?? [] } }) ?? activity;
   }));
+  return mergeReadingActivities(trialResults.flatMap(source => toReadingActivity(source) ?? []), activities);
 }
 
 async function loadSources(token: string, role: string | null, detail: StoryCompletionDetail, signal: AbortSignal): Promise<ActivitySource[]> {

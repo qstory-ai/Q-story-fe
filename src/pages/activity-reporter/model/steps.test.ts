@@ -9,7 +9,7 @@ import {
 import { doneScript, guestArt, guestIntro, guestPortrait, interviewScript, licenseScript, withJosa } from './script';
 
 const run = (actions, from = initialReporterState) => actions.reduce(reporterReducer, from);
-const toInterview = [{ type: 'next' }, { type: 'pick', guest: 'dudu' }, { type: 'next' }, { type: 'pickAngle', angle: '두두가 깃발을 찾은 일' }];
+const toInterview = [{ type: 'next' }, { type: 'pickTopic', guest: 'dudu', angle: '신기한 깃발의 비밀' }];
 const finishInterview = [{ type: 'openNote' }, { type: 'writeArticle' }, { type: 'finishInterview' }];
 const paper = {
   guestId: 'dudu', guestName: '두두', caption: '두두가 숲길을 걷는 모습', sectionLabel: '특별 인터뷰',
@@ -24,18 +24,15 @@ test('취재 요청 다음은 바로 인물 고르기이고, 인물을 골라야
   assert.equal(run(toInterview).screen, 'interview');
 });
 
-test('인물을 고르면 취재 방향을 먼저 고르고, 고른 방향을 들고 인터뷰실로 간다', () => {
-  const angle = run(toInterview.slice(0, 3));
-  assert.equal(angle.screen, 'angle');
-  const picked = run([{ type: 'pickAngle', angle: ' 두두의 잠옷 ' }], angle);
+test('취재거리 카드를 고르면 인물과 방향을 함께 들고 바로 인터뷰실로 간다', () => {
+  const who = run([{ type: 'next' }]);
+  const picked = run([{ type: 'pickTopic', guest: 'dudu', angle: ' 신기한 깃발의 비밀 ' }], who);
   assert.equal(picked.screen, 'interview');
-  assert.equal(picked.angle, '두두의 잠옷');
-  // 방향을 못 받았거나 건너뛰면 방향 없이 인터뷰로 간다.
-  const skipped = run([{ type: 'next' }], angle);
-  assert.equal(skipped.screen, 'interview');
-  assert.equal(skipped.angle, '');
-  // 인터뷰 화면에서는 방향 고르기를 듣지 않는다.
-  assert.equal(run([{ type: 'pickAngle', angle: '다른 방향' }], picked).angle, '두두의 잠옷');
+  assert.equal(picked.guest, 'dudu');
+  assert.equal(picked.angle, '신기한 깃발의 비밀');
+  // 인물 없이 고를 수 없고, 인터뷰 화면에서는 다시 고르지 않는다.
+  assert.equal(run([{ type: 'pickTopic', guest: '', angle: '방향' }], who).screen, 'who');
+  assert.equal(run([{ type: 'pickTopic', guest: 'dani', angle: '다른 방향' }], picked).guest, 'dudu');
 });
 
 test('기자증은 인터뷰를 마친 뒤에 나오고, 발급해야 생각 한마디로 넘어간다', () => {

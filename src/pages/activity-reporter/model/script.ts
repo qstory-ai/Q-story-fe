@@ -325,6 +325,11 @@ export const REPORTER_COPY = {
   whoTitle: '누구를 인터뷰할까?',
   whoCta: '{guest} 만나러 가기',
   whoDescription: '「{title}」 속 친구',
+  /** 취재거리 고르기(2차 수정안 23-2). 인물 고르기와 취재 방향 고르기를 합친 화면이다. */
+  topicTitle: '어떤 이야기를 취재할까?',
+  topicSubtitle: '궁금한 이야기를 고르면, 그 이야기를 아는 친구를 만나러 가!',
+  topicTag: '{guest} 인터뷰',
+  topicCta: '{guest} 인터뷰하러 가기',
   greeting: '안녕, {reporter}님!\n궁금한 건 뭐든 물어봐!',
   questionLabel: '{reporter}의 질문',
   noteTitle: '{reporter}의 취재 노트',
@@ -363,6 +368,17 @@ export function reporterScripts(content: ActivityContent | null | undefined) {
       cta: (guest: string) => fill(m.whoCta, { guest }),
       description: (title: string) => fill(m.whoDescription, { title }),
     },
+    topicScript: {
+      title: fill(m.topicTitle),
+      subtitle: fill(m.topicSubtitle),
+      tag: (guest: string) => fill(m.topicTag, { guest }),
+      cta: (guest: string) => fill(m.topicCta, { guest }),
+      /** 고르기 전 버튼 글. */
+      pick: '취재할 이야기를 골라 줘',
+      loading: '책 속에서 취재거리를 찾고 있어…',
+      /** AI도 서버도 못 쓸 때 화면이 인물로 만드는 기본 카드. */
+      fallbackTitle: (guest: string) => `${guest}의 이야기`,
+    },
     interviewScript: {
       ...interviewBase,
       greeting: (guest: string, reporter: string) => fill(m.greeting, { guest, reporter }),
@@ -393,5 +409,5 @@ export function reporterScripts(content: ActivityContent | null | undefined) {
 export type ReporterScripts = ReturnType<typeof reporterScripts>;
 export const DEFAULT_REPORTER_SCRIPTS = reporterScripts(null);
 export const {
-  requestScript, finishScript, thoughtScript, hintScript, whoScript, interviewScript, noteScript, writingScript, paperScript, doneScript,
+  requestScript, finishScript, thoughtScript, hintScript, whoScript, topicScript, interviewScript, noteScript, writingScript, paperScript, doneScript,
 } = DEFAULT_REPORTER_SCRIPTS;

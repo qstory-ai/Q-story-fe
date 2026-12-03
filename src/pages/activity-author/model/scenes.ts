@@ -42,6 +42,12 @@ export function sceneIdea(turns: WorkshopTurn[], boundary: number | null, scene:
   return '';
 }
 
+/** 한 장면에서 아이가 한 말 전부(무시된 말 제외). 재료 요약(BE author-recap)에 보낸다. */
+export function sceneWords(turns: WorkshopTurn[], boundary: number | null, scene: SceneNo): string {
+  return turns.flatMap((turn, index) => (turn.ignored || sceneOfTurn(index, boundary) !== scene ? [] : [turn.child.replace(/\s+/g, ' ').trim()]))
+    .filter(Boolean).join(' / ');
+}
+
 /** 그림책 한 쪽과 그 쪽이 나온 턴(state.turns 번호). 시작 컷처럼 턴이 없으면 turn은 null이다. */
 export type ScenePage = BookPage & { scene: SceneNo; turn: number | null };
 

@@ -18,7 +18,7 @@ import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, ki
 import { useCredentialPhoto } from '@/widgets/credential';
 
 import { activityPath, canSpeak, generatingRows, generatingStep, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
-import { COPY, robotCopy, robotCredential } from '../model/script';
+import { COPY, pickActivities, robotCopy, robotCredential } from '../model/script';
 import { useRobotChildName } from '../model/use-robot-child-name';
 import { useRobotHelp } from '../model/use-robot-help';
 import { RobotCertificatePhoto } from './robot-certificate-photo';
@@ -101,14 +101,9 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       if (speakerId) setQuestionVoice(speakerId);
     },
   });
-  // 큐돌이 질문을 큐돌이 목소리로 한 번 읽는다(더 보태기 안내 포함). 마이크를 켜거나 멈추면 함께 멈춘다.
-  useGuideVoice({
-    storyId, speakerId: questionVoice ?? activityGuideVoice(work.context), text: state.prompt,
-    lineKey: `${state.question}:${state.promptRound}:${state.adding ? 'more' : 'ask'}:${state.prompt}`,
-    active: step === 'ask' && !paused && !state.noteOpen && Boolean(state.prompt),
-  });
   const conversation = useActivityConversation({
     storyId, activity: 'ROBOT', history: robotHistory(state),
+    voiceSpeakerId: activityGuideVoice(work.context),
     robot: { topic: copy.questions[state.question].topic, notes: robotAnswers(state).map(note => activityNoteContext([note], 1, 722)[0] ?? '') },
     state, dispatch, canSpeak: canSpeak(state),
     attribution,
@@ -136,6 +131,21 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   }, [imageJob]);
   const making = requesting || (Boolean(imageJob) && cappedJob !== imageJob);
   const makingRows = generatingRows(copy.generatingSteps, generatingStep(requesting, work.imageProgress?.stage));
+  const picked = pickActivities(pick).find(item => item.id === state.selected);
+  const voiceLine = state.noteOpen || step === 'review' ? copy.reviewChipText
+    : step === 'pick' ? picked ? `${picked.title}. ${picked.description}` : pick.pickSubtitle
+    : step === 'intro' ? copy.introText
+    : step === 'ask' ? state.prompt
+    : step === 'heard' ? state.inputMode === 'VOICE' ? '이렇게 들었어. 맞으면 보내 줘! 틀린 말은 고칠 수 있어.' : '네 로봇에 대한 생각을 적어 줘.'
+    : step === 'sheet' ? making ? copy.generatingText : copy.madeTitle
+    : step === 'confirm' ? copy.confirmText
+    : step === 'done' ? `${copy.doneTitle} ${copy.doneText}` : '';
+  useGuideVoice({
+    storyId, speakerId: step === 'ask' ? questionVoice ?? activityGuideVoice(work.context) : activityGuideVoice(work.context),
+    text: voiceLine.replaceAll('\n', ' '),
+    lineKey: `${step}:${state.noteOpen}:${state.question}:${state.promptRound}:${voiceLine}`,
+    active: Boolean(voiceLine) && !paused && !help.open && !work.reading,
+  });
   const goLibrary = () => { conversation.cancel(); work.cancel(); help.close(); navigate(exit.path); };
   /** 홈 버튼·덮개의 나가기. 비로그인 체험은 홈페이지로, 그 밖에는 goLibrary와 같은 곳으로 간다. */
   const leaveHome = () => { conversation.cancel(); work.cancel(); help.close(); goHome(); };
@@ -189,7 +199,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
           <ConfirmButtons onKeep={() => dispatch({ type: 'keep' })} onFix={() => dispatch({ type: 'fix' })} />
         </LabCardScreen>
       ) : null}
-      {step === 'certificate' ? <RobotCertificatePhoto storage={photoStorage} credential={robotCredential(generatedWork?.credential, designer, copy.robotName)} photoLabel={`${designer} 사진`} onReceive={() => dispatch({ type: 'receive' })} /> : null}
+      {step === 'certificate' ? <RobotCertificatePhoto storyId={storyId} speakerId={activityGuideVoice(work.context)} paused={paused} storage={photoStorage} credential={robotCredential(generatedWork?.credential, designer, copy.robotName)} photoLabel={`${designer} 사진`} onReceive={() => dispatch({ type: 'receive' })} /> : null}
       {step === 'done' ? <DoneScreen onLibrary={goLibrary} /> : null}
 
       {/* 홈 버튼 하나만 둔다. 활동 중에는 바로 나가지 않고 이어하기/마치기 덮개를 띄운다. 예전엔 홈(바로 나감)과 일시정지(덮개)가 따로 있어 겹쳤다(QA 12-02). */}

@@ -107,6 +107,7 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
   const generate = useCallback(async (notes: string[], extra?: ActivityWorkExtra) => {
     if (!storyId || request.current) return;
     cancel(); const controller = new AbortController(); request.current = controller;
+    setReading(false);
     setStatus('generating'); setError(''); setWork(null); setImageStatus(''); setImageProgress(null);
     const timer = setTimeout(() => controller.abort(), 60_000);
     try {
@@ -122,27 +123,43 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
   }, [storyId, activity, sessionId, cancel, loadImage]);
   const read = async (text: string) => {
     if (audio.current) { audio.current.abort(); audio.current = null; setReading(false); return; }
-    if (!context || !storyId) return;
+    if (!storyId) { setError('이야기를 다시 열고 읽어주기를 눌러 줘.'); return; }
     const chunks = narrationChunks(text);
     if (!chunks.length) return;
     primeResponseAudio(); const controller = new AbortController(); audio.current = controller;
     setReading(true); setError('');
     const timer = setTimeout(() => controller.abort(), 300_000);
-    const fetchChunk = async (chunk: string) => {
-      const reply = await activityRequest<{ audio?: BufferedResponseAudio }>('/v1/narrations', controller.signal,
-        { storyId, anchorId: '', speakerId: activityGuideVoice(context) ?? context.narratorId, text: chunk });
-      if (!reply.audio) throw new Error('목소리를 준비하지 못했어. 다시 눌러 줘.');
-      return reply.audio;
-    };
     try {
+      // 초기 정보 요청이 실패했어도 버튼을 누르면 다시 준비한다. 재생 잠금은 위에서 사용자 동작 안에 푼다.
+      const currentContext = context ?? await getActivityContext(storyId, controller.signal);
+      if (controller.signal.aborted) return;
+      setContext(currentContext); setContextError('');
+      const fetchChunk = async (chunk: string): Promise<BufferedResponseAudio> => {
+        for (let attempt = 0; ; attempt += 1) {
+          try {
+            controller.signal.throwIfAborted();
+            const reply = await activityRequest<{ audio?: BufferedResponseAudio }>('/v1/narrations', controller.signal,
+              { storyId, anchorId: '', speakerId: activityGuideVoice(currentContext), text: chunk });
+            if (!reply.audio?.dataBase64 || !reply.audio.mimeType) throw new Error('목소리를 준비하지 못했어. 다시 눌러 줘.');
+            return reply.audio;
+          } catch (failure) {
+            if (controller.signal.aborted || attempt >= 1) throw failure;
+            await new Promise(resolve => setTimeout(resolve, 400));
+          }
+        }
+      };
       // 지금 조각을 읽는 동안 다음 조각 음성을 미리 받아 둔다. 조각마다 합성을 기다리면 문장 사이가 몇 초씩 끊겼다.
       let next = fetchChunk(chunks[0]);
       for (let index = 0; index < chunks.length; index += 1) {
         const ready = await next;
+        controller.signal.throwIfAborted();
         if (index + 1 < chunks.length) { next = fetchChunk(chunks[index + 1]); next.catch(() => undefined); }
-        await playResponseAudio(ready, controller.signal);
+        if (!await playResponseAudio(ready, controller.signal)) throw new Error('소리를 재생하지 못했어. 읽어주기를 다시 눌러 줘.');
       }
-    } catch (failure) { if (audio.current === controller) setError(controller.signal.aborted ? '읽어주기가 멈췄어. 다시 눌러 줘.' : (failure as Error).message); }
+    } catch (failure) {
+      if (audio.current === controller) setError(controller.signal.aborted ? '읽어주기가 멈췄어. 다시 눌러 줘.' : (failure as Error).message);
+      controller.abort();
+    }
     finally { clearTimeout(timer); if (audio.current === controller) { audio.current = null; setReading(false); } }
   };
   /**

@@ -3,7 +3,7 @@ import { useActivityExit } from '@/features/reading-flow';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
-  KID_BUDDY_NAME, KidBuddyImage, KidChoiceButton, KidCircleButton, KidScope, KidTag, KidTopBar, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale,
+  KID_BUDDY_NAME, KidChoiceButton, KidCircleButton, KidScope, KidTag, KidTopBar, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale,
 } from '@/shared/ui';
 
 /** kidColor에 없는 시안 색. 동화작가 2차 시안은 분홍이 주색이다. */
@@ -210,7 +210,7 @@ export function BuddyHelper({ tag, label, disabled = false, onPress }: { tag?: s
       style={({ pressed }) => [{ width: box, height: tag ? k(198) : box, alignItems: 'center' }, pressed && styles.pressed, disabled && styles.disabled]}
     >
       <View style={[styles.center, { width: box, height: box, borderRadius: box / 2, borderWidth: border(3), borderColor: kidColor.neutral200, backgroundColor: kidColor.ivory, overflow: 'hidden' }]}>
-        <KidBuddyImage size={k(171)} />
+        <Image source={{ uri: kidAsset('pre-reading/qdori-guide.png') }} style={{ width: k(140), height: k(140) }} resizeMode="contain" accessibilityLabel={KID_BUDDY_NAME} />
       </View>
       {tag ? <View style={{ position: 'absolute', top: k(137) }}><KidTag label={tag} /></View> : null}
     </Pressable>

@@ -108,7 +108,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     storyId, activity: 'ROBOT', history: robotHistory(state),
     voiceSpeakerId: activityGuideVoice(work.context),
     robot: { topic: copy.questions[state.question].topic, notes: robotAnswers(state).map(note => activityNoteContext([note], 1, 722)[0] ?? '') },
-    state, dispatch, canSpeak: canSpeak(state),
+    state, dispatch, canSpeak: canSpeak(state), autoSubmitVoice: !state.noteOpen,
     attribution, sessionId: work.sessionId,
   });
 
@@ -116,8 +116,8 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const activitySave = useSaveStoryActivity(storyId, 'ROBOT', new URLSearchParams(location.search).get('childId'));
   const { save: saveActivity } = activitySave;
   useEffect(() => {
-    if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer, copy), work: generatedWork }));
-  }, [step, state, designer, copy, generatedWork, saveActivity]);
+    if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer, copy), work: generatedWork, sessionId: work.sessionId }));
+  }, [step, state, designer, copy, generatedWork, work.sessionId, saveActivity]);
 
   const { finish: finishWork } = work;
   useEffect(() => { if (step === 'done' && generatedWork) void finishWork(); }, [step, generatedWork, finishWork]);
@@ -188,7 +188,8 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       {step === 'sheet' && making ? <GeneratingScreen rows={makingRows} /> : null}
       {step === 'sheet' && !making ? <SheetScreen answers={robotAnswers(state)} title={generatedWork?.title}
         imageUrl={generatedWork?.imageUrl} imageMessage={work.imageStatus || work.error}
-        onRead={onReadAloud ?? (() => void work.read(`${copy.robotName}. ${robotAnswers(state).join('. ')}`))}
+        onRead={onReadAloud ?? (() => void work.read(`${generatedWork?.title || copy.robotName}. ${robotAnswers(state).map((answer, index) => `${copy.questions[index].stepLabel}. ${answer}`).join('. ')}`))}
+        error={work.error}
         readLabel={work.reading ? '읽기 멈추기' : COPY.sheetRead}
         onGenerate={() => void work.generate(robotAnswers(state).filter(Boolean), workExtra)}
         onDownload={() => downloadActivityWork(generatedWork ?? { title: copy.robotName, body: robotAnswers(state).join('\n\n'), imageJobId: null }, designer)} generating={work.status === 'generating'}
@@ -198,7 +199,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
         {generatedWork.imageUrl ? <Image source={{ uri: generatedWork.imageUrl }} accessibilityLabel="저장한 로봇 그림" style={{ width: '100%', height: 300 }} resizeMode="contain" /> : null}
         <Text style={{ fontSize: 28, fontWeight: '800' }}>{generatedWork.title}</Text><Text style={{ fontSize: 20, lineHeight: 32 }}>{generatedWork.body}</Text>
         {work.error ? <Text accessibilityLiveRegion="assertive" style={{ fontSize: 18, color: kidColor.neutral900 }}>{work.error}</Text> : null}
-        <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(generatedWork.body)} /><KidChoiceButton label="결과 내려받기" icon={robotIcon('icon-bg-download')} tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label={exit.label} onPress={goLibrary} />
+        <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(`${generatedWork.title}. ${generatedWork.body}`)} /><KidChoiceButton label="PDF로 저장 / 인쇄" icon={robotIcon('icon-bg-download')} tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label={exit.label} onPress={goLibrary} />
       </ScrollView> : null}
       {step === 'confirm' ? (
         <LabCardScreen heading={copy.labTag} text={copy.confirmText} textSize={46} lab>

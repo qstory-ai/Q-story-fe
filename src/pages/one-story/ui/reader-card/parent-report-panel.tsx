@@ -10,6 +10,7 @@ import { ActionButton, storybookTheme } from '@/shared/ui';
 import { SessionCodeNote } from '@/entities/play-session';
 import {
   ReportContent,
+  ReadingActivitiesSection,
   ReportHeader,
   SessionReport,
   TeacherNoteEditor,
@@ -19,6 +20,7 @@ import {
 
 import type { OneStoryRuntime } from '../../model';
 import { styles } from '../styles';
+import { ReportFeedbackActions } from './report-feedback-actions';
 
 export function ParentReportPanel({
   runtime,
@@ -49,7 +51,7 @@ export function ParentReportPanel({
   const trialActivities = trial?.results().flatMap(row => toReadingActivity(row) ?? []) ?? [];
   const token = authState.status === 'authenticated' ? authState.token : null;
   // 방금 저장한 기록을 받아 와 서버 분석(관심·대화 카드)과 이어 읽기 전 대화까지 채운다(Q-39).
-  const { detail, retry } = useCompletionDetail(token, completedRecordId);
+  const { detail, retry, reload, loadError } = useCompletionDetail(token, completedRecordId);
   const turns = detail?.turns && detail.turns.length > 0 ? detail.turns : liveTurns.length ? liveTurns : (trial?.turns as PlayTurn[] | undefined) ?? [];
   const useSessionReport = turns.length > 0 || Boolean(detail?.turns);
   // 로그인하지 않은 데모는 서버 분석이 없다 - 기다리는 표시 대신 생략으로 보여 준다.
@@ -180,52 +182,26 @@ export function ParentReportPanel({
         />
       )}
 
+      {token && detail ? <ReadingActivitiesSection token={token} role={authState.status === 'authenticated' ? authState.user.role : null} detail={detail} /> : null}
+      {token && completedRecordId && !detail ? <View style={{ gap: 12 }}>
+        <Text accessibilityLiveRegion="polite">{loadError ? '저장된 리포트와 활동 기록을 불러오지 못했어요. 다시 확인해 주세요.' : '저장된 리포트와 활동 기록을 불러오고 있어요…'}</Text>
+        {loadError ? <ActionButton variant="secondary" label="리포트 다시 불러오기" onPress={reload} /> : null}
+      </View> : null}
       {useSessionReport ? null : readAgain}
       {/* 기록을 끝까지 읽은 뒤에도 바로 활동으로 이어 갈 수 있게 한다. */}
       {afterReadingAction}
-      {/* 후기와 나가기 - 머리 카드와 같은 흰 카드(예전 짙은 보라 상자는 리포트 탭과 달라 보였다). */}
-      <ReportHeader
-        kindLabel="1분이면 충분해요"
-        title="방금 체험은 어떠셨나요?"
-        description="좋았던 점과 불편했던 점을 남겨주시면 더 나은 이야기로 다듬는 데 바로 반영할게요."
-      >
-        <View style={[panel.actions, isWide && panel.actionsWide]}>
-          <View style={panel.action}>
-            <ActionButton variant="primary" label="1분 후기 남기기" onPress={openCompletionSurvey} />
-          </View>
-          <View style={panel.action}>
-            {/* 로그인 안 한 데모는 데모 첫 화면이 아니라 메인 홈페이지(qstory.ai.kr)로 간다. */}
-            <ActionButton variant="secondaryFull" size="lg" label="홈으로" onPress={leaveStory} />
-          </View>
-        </View>
-        {/* 로그인하지 않은 체험은 리포트 끝에서 가입·로그인으로 이어 간다. 방금 읽은 기록은 가입 뒤 옮겨진다(SyncDemoCompletionOnAuth). */}
-        {!token && !isClassLesson ? (
-          <View style={[panel.actions, isWide && panel.actionsWide]}>
-            <View style={panel.action}>
-              <ActionButton
-                variant="secondaryFull"
-                size="lg"
-                label="회원가입하고 기록 이어 보기"
-                onPress={() => {
-                  trackReportAction('signup_click');
-                  navigate('/signup?role=parent&next=/reports');
-                }}
-              />
-            </View>
-            <View style={panel.action}>
-              <ActionButton
-                variant="secondaryFull"
-                size="lg"
-                label="로그인"
-                onPress={() => {
-                  trackReportAction('login_click');
-                  navigate('/login');
-                }}
-              />
-            </View>
-          </View>
-        ) : null}
-      </ReportHeader>
+      <ReportFeedbackActions
+        onReview={openCompletionSurvey}
+        onFinish={leaveStory}
+        onSignup={!token && !isClassLesson ? () => {
+          trackReportAction('signup_click');
+          navigate('/signup?role=parent&next=/reports');
+        } : undefined}
+        onLogin={!token && !isClassLesson ? () => {
+          trackReportAction('login_click');
+          navigate('/login');
+        } : undefined}
+      />
       <SessionCodeNote code={sessionCode} />
     </View>
   );

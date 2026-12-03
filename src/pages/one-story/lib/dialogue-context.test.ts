@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import { hanselGretelStoryPackage as storyPackage } from '@/test-fixtures/hansel-gretel/manifest';
 
-import { buildDialogueScene, wrapUpFor } from './dialogue-context';
+import { buildDialogueScene, helpStepForPress, wrapUpFor } from './dialogue-context';
 
 test('scene context carries only what the child has heard so far', () => {
   // F04에서 질문 초대(“저 새를 보니 궁금한 게 있어?”)까지 들은 시점.
@@ -42,4 +42,12 @@ test('continuing a conversation never forces closure by turn count', () => {
     assert.equal(wrapUpFor(turn, true), 'NONE');
     assert.equal(wrapUpFor(turn, false), 'NONE');
   }
+});
+
+test('도와줘는 단계를 다 써도 마지막 단계로 계속 돕는다(QA 12-03)', () => {
+  assert.equal(helpStepForPress(1, 1), 1);
+  assert.equal(helpStepForPress(2, 1), 1);
+  assert.equal(helpStepForPress(5, 3), 3);
+  assert.equal(helpStepForPress(2, 3), 2);
+  assert.equal(helpStepForPress(1, 0), 0);
 });

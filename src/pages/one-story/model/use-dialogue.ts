@@ -29,7 +29,7 @@ import type { PlayTurnInput } from '@/entities/play-session';
 import { STT_STREAMING_ENABLED } from '@/shared/config';
 
 import { companionForStory } from '../lib/companion-character';
-import { buildDialogueScene, wrapUpFor, type WrapUpSignal } from '../lib/dialogue-context';
+import { buildDialogueScene, helpStepForPress, wrapUpFor, type WrapUpSignal } from '../lib/dialogue-context';
 import {
   NO_ATTEMPTS,
   attemptAfterReply,
@@ -925,7 +925,7 @@ export function useDialogue({
           proposedActionFamilyId: signal.proposedActionFamilyId,
           mode,
           wrapUp,
-          helpAvailable: helpStep < helpSteps.length,
+          helpAvailable: helpSteps.length > 0,
         });
         const { ending } = step;
         const nextPhase: DialoguePhase = step.phase;
@@ -1398,19 +1398,24 @@ export function useDialogue({
     ],
   );
 
-  /** 아이가 원할 때만 도움 대사를 한 단계씩 들려준다(시간이 지났다고 저절로 주지 않는다). */
+  /**
+   * 아이가 원할 때만 도움 대사를 한 단계씩 들려준다(시간이 지났다고 저절로 주지 않는다).
+   * 단계를 다 써도 도와줘는 남는다(QA 12-03) - 그때부턴 마지막 단계를 방향으로 앞 대화에 이어 새로 돕는다.
+   */
   const askHelp = useCallback(async (childLabel = '도와줘') => {
-    if (!anchorId || helpStep >= helpSteps.length) return;
+    if (!anchorId || helpSteps.length === 0) return;
     cancelPending();
     stopSpeaking();
     // 아이가 누른 말을 아이 말풍선으로 먼저 보여 준 뒤 그레텔이 돕는다(대화처럼 읽히게). 기록엔 HELP 단계로 남는다.
     addTurn({ role: 'CHILD', text: childLabel });
-    const step = helpStep + 1;
-    setHelpStep(step);
+    const press = helpStep + 1;
+    setHelpStep(press);
+    const step = helpStepForPress(press, helpSteps.length);
     if (childTurnCountRef.current === 0) entryModeRef.current = 'HELP';
-    logStep('HELP', { help_step: step });
+    logStep('HELP', { help_step: press });
     // 아이가 아직 아무 말도 안 했으면 이어 갈 맥락이 없다 - 미리 녹음한 도움 대사가 빠르고 정확하다.
-    if (childTurnCountRef.current > 0 && (await sayContextualHelp(step))) return;
+    // 미리 쓴 대사를 이미 들려줬으면(다시 누름) 같은 말을 되풀이하지 않게 앞 대화에 이어 새로 돕는다.
+    if ((childTurnCountRef.current > 0 || press > helpSteps.length) && (await sayContextualHelp(step))) return;
     await sayFixedLine(`dialogue-${anchorId}-help-${step}`, helpSteps[step - 1], step);
   }, [addTurn, anchorId, cancelPending, helpStep, helpSteps, logStep, sayContextualHelp, sayFixedLine, stopSpeaking]);
 
@@ -1525,7 +1530,7 @@ export function useDialogue({
     listenPrompt,
     livePartial,
     characterName,
-    canAskHelp: mode === 'INVITE' && helpStep < helpSteps.length,
+    canAskHelp: mode === 'INVITE' && helpSteps.length > 0,
     helpStep,
     suggestions,
     // 행동 확인 카드 문구 - 아이에게 보이는 짧은 이름("잠깐 새 지켜보기")이 있으면 그것을, 없으면 행동 뜻 문장을 쓴다.

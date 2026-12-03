@@ -1,3 +1,4 @@
+import { trialActivitiesForCompletion } from '@/entities/trial-session';
 import { useEffect, useState } from 'react';
 
 import {
@@ -10,7 +11,7 @@ import {
 import type { StoryCompletionDetail } from '@/entities/story-completion';
 import { listTutorStudents } from '@/entities/tutor';
 
-import { pickParentSessions, selectReadingActivities, sessionToSource, type ActivitySource, type ReadingActivity } from '../lib/reading-activities';
+import { toReadingActivity, pickParentSessions, selectReadingActivities, sessionToSource, type ActivitySource, type ReadingActivity } from '../lib/reading-activities';
 
 type Load = { key: string; activities: ReadingActivity[] };
 
@@ -50,6 +51,10 @@ export function useReadingActivities(token: string, role: string | null, detail:
 /** 훅 없이 한 번 불러온다. 인쇄 화면처럼 다 모은 뒤 그려야 하는 곳에서 쓴다. 실패하면 던지므로 부르는 쪽이 빈 목록으로 받는다. */
 export async function loadReadingActivities(token: string, role: string | null, detail: StoryCompletionDetail, signal: AbortSignal): Promise<ReadingActivity[]> {
   if (role !== 'TUTOR' && role !== 'PARENT') return [];
+  if (role === 'PARENT') {
+    const trialResults = await trialActivitiesForCompletion(detail.id, token);
+    if (trialResults.length) return trialResults.flatMap(source => toReadingActivity(source) ?? []);
+  }
   const sources = await loadSources(token, role, detail, signal);
   const scope = { completedAt: detail.completedAt, durationSeconds: detail.durationSeconds, lessonId: detail.lessonId, tutorStudentId: detail.tutorStudentId };
   const selected = selectReadingActivities(sources, scope);

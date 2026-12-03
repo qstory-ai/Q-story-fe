@@ -1,3 +1,4 @@
+import { useTrialSession, useTrialCheckpoint } from '@/entities/trial-session';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -50,6 +51,7 @@ export function ActivityAuthorPage(props: ActivityAuthorPageProps) {
 
 function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const qa = useQaSession();
+  const trial = useTrialSession();
   const [initial] = useState(() => authorQaState(qa, initialWorkshopState));
   const exit = useActivityExit();
   const goHome = useGoHome(exit.home);
@@ -69,25 +71,25 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const lessonId = params.get('lessonId') ?? undefined;
   const tutorStudentId = params.get('tutorStudentId') ?? undefined;
   // 방금 읽은 회차. 시작 계획이 이 회차 대화로 이어 갈 장면과 첫 질문을 고른다.
-  const readingSessionId = params.get('readingSessionId') ?? undefined;
+  const readingSessionId = trial?.local.id ?? params.get('readingSessionId') ?? undefined;
   const attribution = useMemo(() => ({ childId: parentChildId, lessonId, tutorStudentId }), [parentChildId, lessonId, tutorStudentId]);
   const photoStorage = useCredentialPhoto({ child: parentChildId ? child : null, tutorStudentId, lessonId });
   const credentialPhoto = photoStorage.photo;
 
 
-  const [state, dispatch] = useReducer(workshopReducer, initial.state);
-  const [phase, setPhase] = useState<Phase>(initial.phase);
+  const [state, dispatch] = useReducer(workshopReducer, trial?.read('AUTHOR', 'state', initial.state) ?? initial.state);
+  const [phase, setPhase] = useState<Phase>(trial?.read('AUTHOR', 'phase', initial.phase) ?? (initial.phase));
   const [plan, setPlan] = useState<{ status: 'loading' | 'ready' | 'error'; value?: AuthorPlan }>({ status: 'loading' });
-  const [fromPlan, setFromPlan] = useState(false);
+  const [fromPlan, setFromPlan] = useState(trial?.read('AUTHOR', 'fromPlan', false) ?? (false));
   // 서버가 질문과 함께 알려 준 큐돌이 목소리. 받기 전에는 활동 정보의 안내자 화자로 읽는다.
   const [questionVoice, setQuestionVoice] = useState<string | null>(null);
   // 06-2 "다시 말할래". 계획 질문 대신 다시 말해 달라는 질문으로 시작한다.
-  const [retell, setRetell] = useState(false);
-  const [selection, setSelection] = useState(qa ? 'ENDING' : '');
-  const [themeChoice, setTheme] = useState('');
+  const [retell, setRetell] = useState(trial?.read('AUTHOR', 'retell', false) ?? (false));
+  const [selection, setSelection] = useState(trial?.read('AUTHOR', 'selection', qa ? 'ENDING' : '') ?? (qa ? 'ENDING' : ''));
+  const [themeChoice, setTheme] = useState(trial?.read('AUTHOR', 'themeChoice', '') ?? (''));
   // 장면 2를 시작할 때의 턴 개수. 그 앞 턴은 장면 1이다.
-  const [boundary, setBoundary] = useState<number | null>(initial.boundary);
-  const [scene, setScene] = useState<SceneNo>(initial.scene);
+  const [boundary, setBoundary] = useState<number | null>(trial?.read('AUTHOR', 'boundary', initial.boundary) ?? (initial.boundary));
+  const [scene, setScene] = useState<SceneNo>(trial?.read('AUTHOR', 'scene', initial.scene) ?? (initial.scene));
   // 26 "고칠래"로 들어온 고치기. 다 말하면 그림을 다시 그린다.
   const [fixing, setFixing] = useState(false);
   // "고칠래"를 누른 쪽. 고친 말을 보내면 바로 다시 그리고, 다 그리면 장면 목록(25)을 건너뛰고 이 쪽으로 돌아온다(QA 12-02 2차).
@@ -95,10 +97,11 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   // 고칠래를 누르면 지난 말을 보여 주는 대신 바로 마이크를 켠다.
   const fixMicRef = useRef(false);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [view, setView] = useState({ group: 0, page: 0 });
-  const [viewed, setViewed] = useState<number[]>([]);
-  const [savedView, setSavedView] = useState(false);
-  const [savedPages, setSavedPages] = useState<BookPage[]>([]);
+  const [view, setView] = useState(trial?.read('AUTHOR', 'view', { group: 0, page: 0 }) ?? { group: 0, page: 0 });
+  const [viewed, setViewed] = useState<number[]>(trial?.read('AUTHOR', 'viewed', []) ?? []);
+  const [savedView, setSavedView] = useState(trial?.read('AUTHOR', 'savedView', false) ?? false);
+  const [savedPages, setSavedPages] = useState<BookPage[]>(trial?.read('AUTHOR', 'savedPages', []) ?? []);
+  useTrialCheckpoint('AUTHOR', { state, phase, fromPlan, retell, selection, themeChoice, boundary, scene, view, viewed, savedView, savedPages });
   const needsPlan = !qa || ['intro', 'overview', 'plan'].includes(initial.phase);
 
   useEffect(() => {

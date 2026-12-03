@@ -50,6 +50,18 @@ export const ACTIVITY_LABEL: Record<StoryActivityType, string> = {
   ROBOT: '나만의 로봇 만들기',
 };
 
+/** 가입 전 체험과 가입 후 활동을 함께 보여 주되 같은 활동은 가장 최근 결과를 쓴다. */
+export function mergeReadingActivities(...groups: ReadingActivity[][]): ReadingActivity[] {
+  const latest = new Map<string, ReadingActivity>();
+  for (const activity of groups.flat()) {
+    const key = `${activity.activityType}:${activity.tutorStudentId ?? ''}`;
+    const previous = latest.get(key);
+    if (!previous || Date.parse(activity.createdAt) > Date.parse(previous.createdAt)) latest.set(key, activity);
+  }
+  return [...latest.values()].sort((a, b) => ORDER.indexOf(a.activityType) - ORDER.indexOf(b.activityType)
+    || (a.learnerName ?? '').localeCompare(b.learnerName ?? '', 'ko'));
+}
+
 const ORDER: StoryActivityType[] = ['PRE_READING', 'REPORTER', 'AUTHOR', 'ROBOT'];
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_PAIRS = 6;

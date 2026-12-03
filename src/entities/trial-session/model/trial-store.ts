@@ -6,7 +6,7 @@ export type Snapshot = Record<string, unknown>;
 export type TrialResult = { id: string; activityType: Exclude<TrialActivity, 'READING'>; createdAt: string; payload: Snapshot };
 type Part = { id: string; activity: TrialActivity; revision: number; snapshot: Snapshot };
 type Reply = { id: string; storyId: string; readingSessionId: string; reading: Snapshot; readingRevision: number; activities: Part[]; turns: unknown[]; results: TrialResult[] };
-export type TrialLocal = { id: string; token: string; betaSessionId: string; storyId: string; archived?: boolean; parts: Partial<Record<TrialActivity, Part>>; pending: TrialActivity[] };
+export type TrialLocal = { id: string; token: string; betaSessionId: string; storyId: string; archived?: boolean; parts: Partial<Record<TrialActivity, Part>>; pending: TrialActivity[]; results?: TrialResult[] };
 const KEY = 'qstory.trials.v1';
 const claimedIds = new Set<string>();
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
@@ -56,7 +56,14 @@ export class TrialStore {
   read<T>(activity: TrialActivity, field: string, fallback: T): T { return (this.local.parts[activity]?.snapshot[field] as T | undefined) ?? fallback; }
   sessionId(activity: TrialActivity) { return activity === 'READING' ? this.local.id : this.local.parts[activity]?.id; }
   results(): TrialResult[] {
-    return Object.values(this.local.parts).flatMap(part => part?.snapshot.result ? [{ id: part.id, activityType: part.activity as TrialResult['activityType'], payload: part.snapshot.result as Snapshot, createdAt: new Date(part.revision).toISOString() }] : []);
+    // 서버 결과와 아직 업로드되지 않은 결과를 합친다. 진행 스냅샷에 result가 없어도
+    // 이미 저장된 결과물은 리포트에서 사라지지 않는다.
+    const results = new Map((this.local.results ?? []).map(result => [result.activityType, result]));
+    for (const part of Object.values(this.local.parts)) {
+      if (!part || part.activity === 'READING' || !part.snapshot.result) continue;
+      results.set(part.activity, { id: part.id, activityType: part.activity, payload: part.snapshot.result as Snapshot, createdAt: new Date(part.revision).toISOString() });
+    }
+    return [...results.values()];
   }
   patch(activity: TrialActivity, patch: Snapshot) {
     if (claimedIds.has(this.local.id)) return;
@@ -80,7 +87,9 @@ export class TrialStore {
     if (!this.local.pending.includes('READING')) this.local.parts.READING = { id: reply.id, activity: 'READING', revision: reply.readingRevision, snapshot: reply.reading };
     const localTurns = this.local.parts.READING?.snapshot.turns;
     this.turns = Array.isArray(localTurns) && localTurns.length >= reply.turns.length ? localTurns : reply.turns;
+    this.local.results = reply.results ?? [];
     persist(this.local, this.target);
+    this.notify(this.status);
     if (this.local.pending.length) void this.flush().catch(() => undefined);
     return this;
   }

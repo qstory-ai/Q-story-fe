@@ -8,7 +8,7 @@ import type { WorkshopTurn } from '@/widgets/activity-workshop';
  * 기자증은 인터뷰를 마친 뒤에 발급한다(2026-12-01 피드백).
  * 취재 방향은 인물을 고른 뒤 AI가 만든 세 방향 중 하나를 고른다(QA 12-02). 방향을 못 받아도 그냥 인터뷰로 넘어갈 수 있다.
  */
-export type ReporterScreen = 'request' | 'pass' | 'who' | 'angle' | 'interview' | 'thought' | 'writing' | 'paper' | 'license' | 'done';
+export type ReporterScreen = 'request' | 'pass' | 'who' | 'interview' | 'thought' | 'writing' | 'paper' | 'license' | 'done';
 export type ReporterOverlay = 'hint' | 'note' | 'finish' | null;
 
 export type ReporterState = {
@@ -36,7 +36,8 @@ export type ReporterState = {
 export type ReporterAction =
   | { type: 'next' | 'issuePass' | 'retakePhoto' | 'openHint' | 'openNote' | 'closeOverlay' | 'writeArticle' | 'finishInterview' | 'backToInterview' | 'generated' }
   | { type: 'pick'; guest: string }
-  | { type: 'pickAngle'; angle: string }
+  /** 취재거리 카드(2차 수정안 23-2). 인물과 취재 방향을 한 번에 정하고 인터뷰실로 간다. */
+  | { type: 'pickTopic'; guest: string; angle: string }
   | { type: 'photo'; uri: string }
   | { type: 'keepThought'; text: string }
   | { type: 'openSaved'; guest: string; thought: string };
@@ -49,6 +50,14 @@ export const initialReporterState: ReporterState = {
 const NEXT_SCREEN: Partial<Record<ReporterScreen, ReporterScreen>> = {
   request: 'who', pass: 'thought', paper: 'license', license: 'done',
 };
+
+/**
+ * 이어하기로 되살린 상태. 2차 수정안 23-2 전에는 취재 방향 고르기(angle) 화면이 따로 있었다.
+ * 그 화면에서 멈춘 기록은 취재거리 고르기(who)로 돌려 다시 고르게 한다.
+ */
+export function restoredReporterState(state: ReporterState): ReporterState {
+  return (state.screen as string) === 'angle' ? { ...state, screen: 'who', guest: '', angle: '' } : state;
+}
 
 export function reporterReducer(state: ReporterState, action: ReporterAction): ReporterState {
   // 덮개가 떠 있으면 덮개 버튼만 듣는다.
@@ -63,12 +72,9 @@ export function reporterReducer(state: ReporterState, action: ReporterAction): R
     case 'photo': return state.screen === 'pass' && action.uri ? { ...state, photo: action.uri, passIssued: true, retaking: false } : state;
     case 'issuePass': return state.screen === 'pass' ? { ...state, passIssued: true, retaking: false } : state;
     case 'retakePhoto': return state.screen === 'pass' && state.passIssued ? { ...state, retaking: true } : state;
-    case 'pick': return state.screen === 'who' ? { ...state, guest: action.guest, angle: '' } : state;
-    case 'pickAngle': return state.screen === 'angle' ? { ...state, angle: action.angle.trim(), screen: 'interview' } : state;
+    case 'pickTopic': return state.screen === 'who' && action.guest ? { ...state, guest: action.guest, angle: action.angle.trim(), screen: 'interview' } : state;
     case 'next':
       if (state.screen === 'pass' && (!state.passIssued || state.retaking)) return state;
-      if (state.screen === 'who') return state.guest ? { ...state, screen: 'angle' } : state;
-      if (state.screen === 'angle') return { ...state, angle: '', screen: 'interview' };
       if (state.savedView && state.screen === 'paper') return state;
       return NEXT_SCREEN[state.screen] ? { ...state, screen: NEXT_SCREEN[state.screen]! } : state;
     case 'openHint': return state.screen === 'interview' ? { ...state, overlay: 'hint' } : state;

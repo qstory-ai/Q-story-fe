@@ -58,6 +58,37 @@ test('reload releases microphone state and excludes inline photos while retainin
   assert.equal(resumableTrialValue({ stage:'thinking', draft:'' }).stage,'ask');
 });
 
+test('report restores server results even when the activity checkpoint has no result', async () => {
+  const result = { id: 'saved-robot', activityType: 'ROBOT', createdAt: '2026-12-03T03:00:00Z', payload: { work: { title: '친구 로봇', body: '함께 놀아요.' } } };
+  const { store, storage } = fixture(async () => ({ id: 'reading', reading: {}, readingRevision: 0,
+    activities: [{ id: 'robot', activity: 'ROBOT', revision: 1, snapshot: { completed: true } }], turns: [], results: [result] }));
+  await store.open();
+  assert.deepEqual(store.results(), [result]);
+  const resumed = new TrialStore(loadTrials(storage)[0], storage);
+  assert.deepEqual(resumed.results(), [result]);
+});
+
+test('report uses the pending local result once and keeps results from other activities', async () => {
+  const { store, local } = fixture();
+  local.results = [
+    { id: 'old-robot', activityType: 'ROBOT', createdAt: '2026-12-03T03:00:00Z', payload: { work: { title: '옛 로봇' } } },
+    { id: 'author', activityType: 'AUTHOR', createdAt: '2026-12-03T03:00:00Z', payload: { work: { title: '내 동화' } } },
+  ];
+  let notifications = 0;
+  const unsubscribe = store.subscribe(() => notifications++);
+  store.patch('ROBOT', { result: { work: { title: '새 로봇' } }, completed: true });
+  assert.equal(notifications, 1);
+  assert.deepEqual(store.results().map(row => row.payload.work.title), ['새 로봇', '내 동화']);
+  unsubscribe();
+  await store.flush();
+});
+
+test('unfinished checkpoints are not reported as completed activities', () => {
+  const { store, local } = fixture();
+  local.parts.ROBOT.snapshot = { state: { step: 'interview' }, answers: ['초안'] };
+  assert.deepEqual(store.results(), []);
+});
+
 test('a route remount shares pending uploads instead of overwriting the next activity', async () => {
   const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   const originalFetch = globalThis.fetch;
@@ -87,4 +118,3 @@ test('a route remount shares pending uploads instead of overwriting the next act
     else delete globalThis.localStorage;
   }
 });
-

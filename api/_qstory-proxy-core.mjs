@@ -119,8 +119,10 @@ const DYNAMIC_ROUTES = [
   // 동화 작가 도와줘 답 후보 카드와 꼬마 기자단 취재 방향 세 개(백엔드 AuthorHelpController · ActivityWorkController).
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/author-hints$`) },
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/reporter-angles$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/reporter-topics$`) },
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-summaries$`) },
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/author-plan$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/author-recap$`) },
   // 활동 세션(백엔드 db/schema/109). 마치기는 꼬마 기자단 기사 PDF를 보호자 메일로 보낸다. 목록 · 상세는 활동별 대화 열람용.
   { method: 'POST', pattern: new RegExp(`^v1/activity-sessions/${UUID_SEGMENT}/finish$`) },
   { method: 'GET', pattern: /^v1\/activity-sessions$/ },

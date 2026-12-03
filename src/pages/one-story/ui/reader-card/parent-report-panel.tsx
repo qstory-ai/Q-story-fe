@@ -1,20 +1,19 @@
-import { useTrialSession } from '@/entities/trial-session';
-import type { PlayTurn } from '@/entities/play-session';
-import { ReadingActivities, toReadingActivity } from '@/widgets/session-report';
+import { useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
+import { useTrialSession, type TrialResult } from '@/entities/trial-session';
 import { ActionButton, storybookTheme } from '@/shared/ui';
-import { SessionCodeNote } from '@/entities/play-session';
+import { SessionCodeNote, type PlayTurn } from '@/entities/play-session';
 import {
-  ReportContent,
-  ReadingActivitiesSection,
   ReportHeader,
-  SessionReport,
+  ReportBody,
   TeacherNoteEditor,
   useCompletionDetail,
   useReportTracking,
+  toReadingActivity,
+  useReadingActivitiesState,
 } from '@/widgets/session-report';
 
 import type { OneStoryRuntime } from '../../model';
@@ -47,12 +46,14 @@ export function ParentReportPanel({
   const navigate = useNavigate();
   const location = useLocation();
   const trial = useTrialSession();
-  const trialActivities = trial?.results().flatMap(row => toReadingActivity(row) ?? []) ?? [];
+  const trialResults = useSyncExternalStore(trial?.subscribe ?? noSubscribe, () => JSON.stringify(trial?.results() ?? []));
+  const trialActivities = (JSON.parse(trialResults) as TrialResult[]).flatMap(row => toReadingActivity(row) ?? []);
   const token = authState.status === 'authenticated' ? authState.token : null;
   // 방금 저장한 기록을 받아 와 서버 분석(관심·대화 카드)과 이어 읽기 전 대화까지 채운다(Q-39).
   const { detail, retry, reload, loadError } = useCompletionDetail(token, completedRecordId);
   const turns = detail?.turns && detail.turns.length > 0 ? detail.turns : liveTurns.length ? liveTurns : (trial?.turns as PlayTurn[] | undefined) ?? [];
-  const useSessionReport = turns.length > 0 || Boolean(detail?.turns);
+  const savedActivities = useReadingActivitiesState(token, authState.status === 'authenticated' ? authState.user.role : null, detail);
+  const activities = trial ? trialActivities : savedActivities.activities;
   // 로그인하지 않은 데모는 서버 분석이 없다 - 기다리는 표시 대신 생략으로 보여 준다.
   const analysis = token
     ? (detail?.analysis ?? null)
@@ -84,10 +85,44 @@ export function ParentReportPanel({
   const afterReadingAction = afterReadingPath ? (
     <ActionButton
       variant="primary"
-      label="독서 후 활동 하러 가기"
+      label={activities.some(activity => activity.activityType !== 'PRE_READING') ? '다른 독서 후 활동 해보기' : '독서 후 활동 하러 가기'}
       onPress={() => navigate(afterReadingPath, { state: location.state })}
     />
   ) : null;
+  // 로그인하지 않은 체험은 관심과 생각 분석 칸을 잠그고 가입·로그인으로 잇는다. 반 수업은 해당 없다.
+  const guestLock =
+    !token && !isClassLesson ? (
+      <View style={panel.locked}>
+        <Text style={panel.lockedTitle}>로그인하면 더 자세히 볼 수 있어요</Text>
+        <Text style={panel.lockedBody}>
+          아이가 한 말을 바탕으로 관심과 생각을 정리하고, 집에서 이어 갈 대화 카드를 만들어 드려요. 방금 읽은 기록도
+          그대로 옮겨져요.
+        </Text>
+        <View style={[panel.actions, isWide && panel.actionsWide]}>
+          <View style={panel.action}>
+            <ActionButton
+              variant="primary"
+              label="회원가입하고 분석 보기"
+              onPress={() => {
+                trackReportAction('signup_click');
+                navigate('/signup?role=parent&next=/reports');
+              }}
+            />
+          </View>
+          <View style={panel.action}>
+            <ActionButton
+              variant="secondaryFull"
+              size="lg"
+              label="로그인"
+              onPress={() => {
+                trackReportAction('login_click');
+                navigate('/login');
+              }}
+            />
+          </View>
+        </View>
+      </View>
+    ) : undefined;
 
   return (
     <View style={[styles.parentReportContent, panel.column]}>
@@ -96,95 +131,52 @@ export function ParentReportPanel({
         title={storyPackage.manifest.title}
         description={isClassLesson ? '반 친구들이 함께 읽은 수업이에요.' : '집에서 우리 아이와 함께 읽은 기록이에요.'}
         note={reportsNote}
-      >
-        {afterReadingAction}
-      </ReportHeader>
-      {trialActivities.length ? <ReadingActivities activities={trialActivities} audience="parent" /> : null}
-      {useSessionReport ? (
-        <SessionReport
-          storyPackage={storyPackage}
-          isWide={isWide}
-          view={isClassLesson ? 'teacher' : 'home'}
-          data={{
-            sessionKind: detail?.sessionKind ?? (isClassLesson ? 'CLASS' : 'HOME'),
-            childName,
-            className: detail?.className,
-            completedAt: detail?.completedAt ?? null,
-            endStatus: 'COMPLETED',
-            readFromSceneId: detail?.readFromSceneId ?? storyPackage.presentation.scenes[0]?.id,
-            readThroughSceneId: detail?.readThroughSceneId ?? storyPackage.manifest.endingSceneId,
-            turns,
-            outcomes: questionOutcomes,
-            analysis,
-            teacherNote: detail?.teacherNote,
-            durationSeconds: detail?.durationSeconds ?? parentReport.durationSeconds,
-          }}
-          onRetryAnalysis={() => void retry()}
-          onAction={trackReportAction}
-          readAgainSlot={readAgain}
-          lockedAnalysisSlot={
-            !token && !isClassLesson ? (
-              <View style={panel.locked}>
-                <Text style={panel.lockedTitle}>로그인하면 더 자세히 볼 수 있어요</Text>
-                <Text style={panel.lockedBody}>
-                  아이가 한 말을 바탕으로 관심과 생각을 정리하고, 집에서 이어 갈 대화 카드를 만들어 드려요. 방금 읽은 기록도
-                  그대로 옮겨져요.
-                </Text>
-                <View style={[panel.actions, isWide && panel.actionsWide]}>
-                  <View style={panel.action}>
-                    <ActionButton
-                      variant="primary"
-                      label="회원가입하고 분석 보기"
-                      onPress={() => {
-                        trackReportAction('signup_click');
-                        navigate('/signup?role=parent&next=/reports');
-                      }}
-                    />
-                  </View>
-                  <View style={panel.action}>
-                    <ActionButton
-                      variant="secondaryFull"
-                      size="lg"
-                      label="로그인"
-                      onPress={() => {
-                        trackReportAction('login_click');
-                        navigate('/login');
-                      }}
-                    />
-                  </View>
-                </View>
-              </View>
-            ) : undefined
-          }
-          teacherNoteSlot={
-            isClassLesson && isTutor && token && completedRecordId ? (
-              <TeacherNoteEditor
-                token={token}
-                completionId={completedRecordId}
-                initial={detail?.teacherNote}
-                onSaved={() => trackReportAction('teacher_note_saved')}
-              />
-            ) : isClassLesson ? (
-              <Text style={styles.reportPanelDescription}>기록이 저장되면 여기서 메모를 남길 수 있어요.</Text>
-            ) : undefined
-          }
-        />
-      ) : (
-        <ReportContent
-          parentReport={parentReport}
-          isWide={isWide}
-          illustrationForAssetId={storyPackage.illustrationForAssetId}
-        />
-      )}
-
-      {token && detail ? <ReadingActivitiesSection token={token} role={authState.status === 'authenticated' ? authState.user.role : null} detail={detail} /> : null}
-      {token && completedRecordId && !detail ? <View style={{ gap: 12 }}>
-        <Text accessibilityLiveRegion="polite">{loadError ? '저장된 리포트와 활동 기록을 불러오지 못했어요. 다시 확인해 주세요.' : '저장된 리포트와 활동 기록을 불러오고 있어요…'}</Text>
-        {loadError ? <ActionButton variant="secondary" label="리포트 다시 불러오기" onPress={reload} /> : null}
+      />
+      <ReportBody
+        summary={parentReport}
+        activities={activities}
+        activityStatus={trial ? 'ready' : token && !detail ? 'loading' : savedActivities.status}
+        onRetryActivities={savedActivities.retry}
+        activityAction={afterReadingAction}
+        storyPackage={storyPackage}
+        isWide={isWide}
+        view={isClassLesson ? 'teacher' : 'home'}
+        data={{
+          sessionKind: detail?.sessionKind ?? (isClassLesson ? 'CLASS' : 'HOME'),
+          childName,
+          className: detail?.className,
+          completedAt: detail?.completedAt ?? null,
+          endStatus: 'COMPLETED',
+          readFromSceneId: detail?.readFromSceneId ?? storyPackage.presentation.scenes[0]?.id,
+          readThroughSceneId: detail?.readThroughSceneId ?? storyPackage.manifest.endingSceneId,
+          turns,
+          outcomes: detail?.outcomes ?? questionOutcomes,
+          turnsAvailable: detail?.turnsAvailable ?? true,
+          analysis,
+          teacherNote: detail?.teacherNote,
+          durationSeconds: detail?.durationSeconds ?? parentReport.durationSeconds,
+        }}
+        onRetryAnalysis={() => void retry()}
+        onAction={trackReportAction}
+        readAgainSlot={readAgain}
+        lockedAnalysisSlot={guestLock}
+        teacherNoteSlot={
+          isClassLesson && isTutor && token && completedRecordId ? (
+            <TeacherNoteEditor
+              token={token}
+              completionId={completedRecordId}
+              initial={detail?.teacherNote}
+              onSaved={() => trackReportAction('teacher_note_saved')}
+            />
+          ) : isClassLesson ? (
+            <Text style={styles.reportPanelDescription}>기록이 저장되면 여기서 메모를 남길 수 있어요.</Text>
+          ) : undefined
+        }
+      />
+      {token && completedRecordId && !detail && loadError ? <View style={{ gap: 12 }}>
+        <Text accessibilityLiveRegion="polite">저장된 리포트와 활동 기록을 불러오지 못했어요. 다시 확인해 주세요.</Text>
+        <ActionButton variant="secondary" label="리포트 다시 불러오기" onPress={reload} />
       </View> : null}
-      {useSessionReport ? null : readAgain}
-      {/* 기록을 끝까지 읽은 뒤에도 바로 활동으로 이어 갈 수 있게 한다. */}
-      {afterReadingAction}
       <ReportFeedbackActions
         onReview={openCompletionSurvey}
         onFinish={leaveStory}
@@ -201,6 +193,8 @@ export function ParentReportPanel({
     </View>
   );
 }
+
+const noSubscribe = () => () => {};
 
 const panel = StyleSheet.create({
   // 리포트 탭(ReportHistoryDetailPage)과 같은 폭 - 넓은 화면에서 카드가 화면 끝까지 늘어나지 않게.

@@ -10,7 +10,7 @@ import { authorQaState, type AuthorPhase as Phase } from '../model/qa';
 import { useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
 import type { CredentialContent } from '@/entities/credential';
-import { activityCardPayload, activityGuideVoice, getAuthorPlan, type AuthorPlan } from '@/entities/story-activity';
+import { activityCardPayload, activityGuideVoice, getAuthorPlan, getAuthorRecap, type AuthorPlan, type AuthorRecap } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { useActivityQuestion } from '@/features/activity-question';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
@@ -24,14 +24,14 @@ import {
 import { CredentialCard, CredentialPhoto, useCredentialPhoto } from '@/widgets/credential';
 import { KidCtaButton, KidTag, kidColor, useKidScale } from '@/shared/ui';
 
-import { sceneGroups, sceneIdea, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, type SceneNo } from '../model/scenes';
+import { sceneGroups, sceneIdea, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, sceneWords, type SceneNo } from '../model/scenes';
 import { useAuthorHelp } from '../model/use-author-help';
 import { SceneMap } from './scene-map';
 import {
   AuthorShell, BuddyFigure, CardIcon, PatternBackdrop, PauseOverlay, PhotoBackdrop, PillButton, PinkCard, authorArt, authorAsset, authorColor,
 } from './author-parts';
 import {
-  BuddyCard, CardRow, CompletionScreen, FigureBlock, HelpOverlay, MicBlock, NotesOverlay, OverviewCards, PillRow, SceneView, StepPills, WorkScreen, type ThoughtView,
+  BuddyCard, ChangeButton, CardRow, CompletionScreen, IngredientsScreen, FigureBlock, HelpOverlay, MicBlock, NotesOverlay, OverviewCards, PillRow, SceneView, StepPills, WorkScreen, type ThoughtView,
 } from './author-screens';
 
 export type ActivityAuthorPageProps = { childName?: string; sceneImages?: { scene1?: string; scene2?: string } };
@@ -257,9 +257,32 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   };
   const sayDone = () => {
     stop();
-    if (fixing || scene === 2) generate();
+    if (fixing) generate();
+    // 장면 2를 다 말하면 그림을 만들기 전에 모은 재료를 먼저 보여 준다(2차 수정안 25-1).
+    else if (scene === 2) setPhase('ingredients');
     else setPhase('sceneDone');
   };
+  // 재료 카드 글(BE author-recap). 같은 말이면 다시 묻지 않는다. 실패하면 아이 말을 그대로 줄여 쓴다.
+  const recapWords = phase === 'ingredients'
+    ? { sceneOne: sceneWords(state.turns, boundary, 1), theme, sceneTwo: sceneWords(state.turns, boundary, 2) } : null;
+  const recapKey = recapWords ? [recapWords.sceneOne, recapWords.theme, recapWords.sceneTwo].join('|') : '';
+  const recapEmpty = !recapWords?.sceneOne || !recapWords?.sceneTwo;
+  const [recapResult, setRecap] = useState<{ key: string; value: AuthorRecap | null }>({ key: '', value: null });
+  // 받은 값의 키가 지금 말과 같을 때만 쓴다. 아이 말이 비었으면 묻지 않고 바로 기본 글을 쓴다.
+  const recap = { loading: Boolean(recapKey) && !recapEmpty && recapResult.key !== recapKey, value: recapResult.key === recapKey ? recapResult.value : null };
+  useEffect(() => {
+    if (!recapKey || !recapWords || recapEmpty || !storyId) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12_000);
+    getAuthorRecap(storyId, recapWords, controller.signal)
+      .catch(() => null)
+      .then(value => setRecap({ key: recapKey, value }))
+      .finally(() => clearTimeout(timer));
+    return () => { clearTimeout(timer); controller.abort(); };
+    // recapWords는 recapKey로 대신 본다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recapKey, storyId]);
+  const ingredientLine = recap.value?.line || author.ingredientsLine;
   // 고칠래 → 바로 마이크. replace가 반영된 뒤(heard)에 켜야 고치는 턴을 알고 있다.
   const { startMic } = conversation;
   useEffect(() => {
@@ -286,6 +309,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     : phase === 'talk' && state.stage === 'ask' ? state.question
     : phase === 'sceneDone' ? author.sceneDoneText
     : phase === 'theme' ? `${author.themeLabel} ${author.themeText}`
+    : phase === 'ingredients' ? recap.loading ? '' : `${author.ingredientsTitle} ${ingredientLine} ${author.ingredientsAsk}`
     : phase === 'drawing' ? work.status === 'error' ? work.error || '그림을 만들지 못했어.' : author.generating
     : phase === 'scenes' ? `${author.scenesTitle} ${author.scenesText}`
     : phase === 'done' ? `${author.doneTitle} ${doneStatus}`
@@ -495,6 +519,28 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
             </CardRow>
           </AuthorShell>
         );
+      // 25-1 내 이야기 재료가 다 모였어.
+      case 'ingredients': {
+        // 요약을 못 받으면 카드 값이 곧 아이 말이라 "내가 한 말" 칸은 겹쳐서 뺀다.
+        const firstSaid = recap.value ? sceneIdea(state.turns, boundary, 1, 30) : undefined;
+        const secondSaid = recap.value ? sceneIdea(state.turns, boundary, 2, 30) : undefined;
+        const loading = recap.loading;
+        return (
+          <AuthorShell label={author.ingredientsTitle} background={authorColor.pink100} title={author.ingredientsTitle} {...shell}
+            footer={(
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: k(24) }}>
+                <ChangeButton label={author.ingredientsChange} onPress={() => { stop(); setPhase('talk'); }} />
+                <KidCtaButton label={author.ingredientsCta} disabled={loading} onPress={generate} />
+              </View>
+            )}>
+            <IngredientsScreen loading={loading} quoteLabel={author.ingredientQuote} line={ingredientLine} ask={author.ingredientsAsk} items={[
+              { label: author.ingredientOne, value: recap.value?.sceneOne || sceneIdea(state.turns, boundary, 1, 16), quote: firstSaid },
+              { label: author.ingredientTwo, value: theme },
+              { label: author.ingredientThree, value: recap.value?.sceneTwo || sceneIdea(state.turns, boundary, 2, 20), quote: secondSaid },
+            ]} />
+          </AuthorShell>
+        );
+      }
       // 24 새 장면을 그리는 중.
       case 'drawing': {
         const ready = work.status === 'ready';

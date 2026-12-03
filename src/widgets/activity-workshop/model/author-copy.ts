@@ -39,6 +39,19 @@ export const AUTHOR_COPY = {
   topic: '{scene} 뒤 · {theme}',
   thoughtLabel: '{owner}의 생각',
   notesTitle: '{owner}의 이야기 노트',
+  /**
+   * 25-1 재료 모으기(피그마 1496:1752). 시안의 "나만의 깃발 · 떠날 섬 · 섬에서 할 일"은 책마다 다르니 DB로 바꾼다.
+   * 기본값은 어느 책에나 맞는 말이다.
+   */
+  ingredientsTitle: '내 이야기 재료가 다 모였어!',
+  ingredientOne: '내가 이은 장면',
+  ingredientTwo: '떠날 모험',
+  ingredientThree: '모험에서 할 일',
+  ingredientQuote: '내가 한 말',
+  ingredientsLine: '{owner}의 이야기 재료를 모두 모았구나!',
+  ingredientsAsk: '이 재료로 네 동화를 만들어 볼까?',
+  ingredientsCta: '내 동화 만들기',
+  ingredientsChange: '바꿀래',
   generating: '큐돌이가 {owner}의 이야기 노트로 새 장면을 그리는 중이야',
   scenesTitle: '새 장면이 생겼어!',
   scenesText: '반짝이는 장면을 눌러서 내가 만든 동화를 봐!',

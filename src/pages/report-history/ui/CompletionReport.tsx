@@ -6,14 +6,13 @@ import { ActionButton, ErrorState, LoadingState, storybookTheme } from '@/shared
 import { buildParentReport, type ParentReport } from '@/entities/report';
 import { refetchStoryPackage, type StoryRuntimePackage } from '@/entities/story';
 import {
-  ReadingActivities,
+  ReadingActivitiesSection,
   ReportContent,
   ReportHeader,
   SessionReport,
   TeacherNoteEditor,
   readAgainChoice,
   useCompletionDetail,
-  useReadingActivities,
   useReportTracking,
   type ReportViewSource,
   type SessionReportView,
@@ -204,11 +203,10 @@ function PrintButton({ completionId, isParent }: { completionId: string; isParen
 }
 
 /** 이 회차와 이어진 읽기 전 · 읽은 뒤 활동. 보호자와 선생님이 같은 기록을 각자 말투로 본다. */
-function ActivitiesSection({ token, detail, isParent }: { token: string; detail: StoryCompletionDetail; isParent: boolean }) {
+function ActivitiesSection({ token, detail }: { token: string; detail: StoryCompletionDetail; isParent: boolean }) {
   const { state } = useAuth();
   const role = state.status === 'authenticated' ? state.user.role : null;
-  const activities = useReadingActivities(token, role, detail);
-  return <ReadingActivities activities={activities} audience={isParent ? 'parent' : 'teacher'} />;
+  return <ReadingActivitiesSection token={token} role={role} detail={detail} />;
 }
 
 /**

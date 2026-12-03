@@ -6,6 +6,7 @@ import { ActionButton, storybookTheme } from '@/shared/ui';
 import { SessionCodeNote } from '@/entities/play-session';
 import {
   ReportContent,
+  ReadingActivitiesSection,
   ReportHeader,
   SessionReport,
   TeacherNoteEditor,
@@ -169,6 +170,7 @@ export function ParentReportPanel({
         />
       )}
 
+      {token && detail ? <ReadingActivitiesSection token={token} role={authState.status === 'authenticated' ? authState.user.role : null} detail={detail} /> : null}
       {useSessionReport ? null : readAgain}
       {/* 기록을 끝까지 읽은 뒤에도 바로 활동으로 이어 갈 수 있게 한다. */}
       {afterReadingAction}

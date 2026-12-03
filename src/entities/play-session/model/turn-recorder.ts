@@ -14,6 +14,8 @@ export type TurnRecorderOptions = {
   schedule?: (callback: () => void, ms: number) => Timer;
   cancel?: (timer: Timer) => void;
   now?: () => Date;
+  initialTurns?: readonly PlayTurn[];
+  onRecord?: (turns: readonly PlayTurn[]) => void;
 };
 
 /**
@@ -43,12 +45,16 @@ export class TurnRecorder {
       schedule: (callback, ms) => setTimeout(callback, ms),
       cancel: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
       now: () => new Date(),
+      initialTurns: [],
+      onRecord: () => undefined,
       ...options,
     };
     this.sessionIdValue = sessionId;
     this.nextSeqValue = 1;
     this.context = context;
     this.enabled = enabled;
+    this.historyValue = [...this.options.initialTurns];
+    this.nextSeqValue = Math.max(0, ...this.historyValue.map(turn => turn.seq)) + 1;
   }
 
   get sessionId() {
@@ -102,6 +108,7 @@ export class TurnRecorder {
     };
     this.nextSeqValue += 1;
     this.historyValue = [...this.historyValue, turn];
+    this.options.onRecord(this.historyValue);
     if (this.enabled) {
       this.queue.push(turn);
       this.scheduleFlush();

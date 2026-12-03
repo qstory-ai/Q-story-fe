@@ -9,6 +9,7 @@ import {
 } from './use-device-speech-narration';
 import { exposedNarrationProgress } from './narration-progress';
 import { getLineNarration } from './line-narration';
+import { isQdoriSpeaker } from './qdori-voice';
 import { playResponseAudio, pauseActivePlayback, resumeActivePlayback } from '@/shared/lib';
 
 /**
@@ -335,6 +336,10 @@ export function useStoryNarration(
       if (played || request.noDeviceVoice) {
         setActiveSource(null);
         return;
+      }
+      if (isQdoriSpeaker(request.speakerId)) {
+        setActiveSource(null);
+        throw new Error('큐돌이 목소리를 준비하지 못했어요. 다시 재생해 주세요.');
       }
       setActiveSource('device');
       setCaptionRequestId(request.id);

@@ -1,3 +1,4 @@
+import { useTrialSession } from '@/entities/trial-session';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -176,7 +177,8 @@ export function useOneStoryRuntime(
   const { selectedChild } = useChildren();
   // Q-39: 이 회차의 id(= 상시대화 conversationId, 서버 play_session id). 처음엔 OneStoryPage가 준 id를 쓰고,
   // 처음부터 다시 읽으면 새 id, 이어서 읽으면 저장해 둔 회차 id로 바꿔 대화 기록과 리포트가 한 회차로 이어진다.
-  const [sessionId, setSessionId] = useState(() => companionConversationId ?? crypto.randomUUID());
+  const trial = useTrialSession();
+  const [sessionId, setSessionId] = useState(() => trial?.local.id ?? companionConversationId ?? crypto.randomUUID());
   // 대화 원장(BE conversation_record) 귀속 - 아이는 완주 기록과 같은 규칙으로 정한다: 선생님
   // 세션은 tutorStudentId만, 부모 세션은 홈에서 고른 아이. 세션 id는 상시대화와 같은 conversationId.
   const conversationAttribution = useMemo(
@@ -202,6 +204,8 @@ export function useOneStoryRuntime(
       sessionIdRef.current,
       { storyId: storyManifest.storyId, contentVersion: storyManifest.contentVersion },
       {
+        initialTurns: trial?.turns as PlayTurn[] | undefined,
+        onRecord: turns => trial?.patch('READING', { turns }),
         send: createTurnSender({
           getToken: () => turnTokenRef.current,
           getBetaSessionId,
@@ -210,7 +214,7 @@ export function useOneStoryRuntime(
       },
     );
     return turnRecorderRef.current;
-  }, [storyManifest.contentVersion, storyManifest.storyId]);
+  }, [trial, storyManifest.contentVersion, storyManifest.storyId]);
   useEffect(() => {
     sessionIdRef.current = sessionId;
     getTurnRecorder().startSession(sessionId);
@@ -271,14 +275,14 @@ export function useOneStoryRuntime(
   );
   /** 새 읽기(처음부터)를 새 회차로 시작한다 - 앞 회차의 완주 기록을 덮어쓰지 않게. */
   const beginNewSession = useCallback(() => {
-    const next = crypto.randomUUID();
+    const next = trial?.local.id ?? crypto.randomUUID();
     getTurnRecorder().startSession(next, 1);
     setSessionId(next);
     setLiveTurns([]);
     setCompletedRecordId(null);
     readFromSceneRef.current = null;
     readThroughSceneRef.current = null;
-  }, [getTurnRecorder]);
+  }, [getTurnRecorder, trial]);
   // 낭독 속도(토끼·거북이) - 플레이어 햄버거 메뉴에서 바꾼다. 이 기기에만 남는다.
   const [narrationSpeed, setNarrationSpeed] = useState(loadNarrationSpeed);
   const toggleNarrationSpeed = useCallback(() => {
@@ -371,7 +375,9 @@ export function useOneStoryRuntime(
   }, [completionSaveStatus, runCompletionSave]);
   const [resumeCandidate, setResumeCandidate] =
     useState<LocalStoryProgress | null>(() => {
-      const saved = loadLocalStoryProgress();
+      const local = loadLocalStoryProgress();
+      const checkpoint = trial?.local.parts.READING?.snapshot;
+      const saved = trial ? (checkpoint?.state ? { ...checkpoint, version: 1, savedAt: new Date().toISOString() } as LocalStoryProgress : local?.sessionId === trial.local.id ? local : null) : local;
       const chapterSessionId = (location.state as { chapterReturnSessionId?: string } | null)?.chapterReturnSessionId;
       // 같은 아이가 챕터를 고르고 돌아온 체험은 이어 간다. 다음 아이의 새 체험은 여전히 처음부터 시작한다.
       if (chapterSessionId && saved?.sessionId === chapterSessionId && saved.storyId === storyPackage.storyId) return saved;
@@ -423,7 +429,7 @@ export function useOneStoryRuntime(
   );
 
   const persistCurrentProgress = useCallback(() => {
-    return saveLocalStoryProgress({
+    const progress = {
       state: runtimeRef.current,
       storyId: storyPackage.storyId,
       childName,
@@ -436,8 +442,10 @@ export function useOneStoryRuntime(
       nextTurnSeq: getTurnRecorder().nextSeq,
       readFromSceneId: readFromSceneRef.current ?? undefined,
       readThroughSceneId: readThroughSceneRef.current ?? undefined,
-    });
-  }, [childName, conversationAttribution.childId, elapsedStorySeconds, questionOutcomes, sessionId, storyPackage.storyId, getTurnRecorder]);
+    };
+    if (progress.state.status !== 'idle') trial?.patch('READING', progress);
+    return saveLocalStoryProgress(progress);
+  }, [trial, childName, conversationAttribution.childId, elapsedStorySeconds, questionOutcomes, sessionId, storyPackage.storyId, getTurnRecorder]);
 
   // 읽은 범위 - 장면이 바뀔 때마다 처음 장면과 가장 멀리 간 장면을 갱신한다.
   useEffect(() => {
@@ -892,6 +900,10 @@ export function useOneStoryRuntime(
   }, []);
 
   const startStory = useCallback(() => {
+    if (trial && (getTurnRecorder().nextSeq > 1 || completionTrackedRef.current)) {
+      void trial.restart().catch(() => undefined);
+      return;
+    }
     primeResponseAudio();
     prepareMicrophoneForAutoListen();
     const normalizedName = childNameInput.trim().slice(0, 10);
@@ -931,6 +943,7 @@ export function useOneStoryRuntime(
       void getTurnRecorder().flush();
     }
   }, [
+    trial,
     beginNewSession,
     childNameInput,
     clearPlaybackView,
@@ -1580,6 +1593,7 @@ export function useOneStoryRuntime(
   ]);
 
   const restartStory = useCallback(async () => {
+    if (trial) { await getTurnRecorder().flush(); await trial.restart(); return; }
     primeResponseAudio();
     await stopNarration();
     const reset = createInitialRuntimeState(storyManifest);
@@ -1591,7 +1605,7 @@ export function useOneStoryRuntime(
     storyStartedAtRef.current = null;
     clearLocalStoryProgress();
     beginNewSession();
-  }, [beginNewSession, clearPlaybackView, clearSessionTracking, stopNarration, storyManifest]);
+  }, [trial, getTurnRecorder, beginNewSession, clearPlaybackView, clearSessionTracking, stopNarration, storyManifest]);
 
   /**
    * 챕터 사이드바에서 지난 장면(또는 현재 장면의 처음)을 눌렀을 때 - restartStory()와 달리

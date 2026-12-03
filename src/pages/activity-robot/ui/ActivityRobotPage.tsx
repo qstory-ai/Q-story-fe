@@ -1,3 +1,4 @@
+import { useTrialSession, useTrialCheckpoint } from '@/entities/trial-session';
 import { activityCardPayload, activityGuideVoice, activityNoteContext } from '@/entities/story-activity';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -52,6 +53,7 @@ export function ActivityRobotPage(props: ActivityRobotPageProps) {
 
 function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobotPageProps) {
   const qa = useQaSession();
+  const trial = useTrialSession();
   const [initial] = useState(() => robotQaState(qa, startAt));
   const exit = useActivityExit();
   const goHome = useGoHome(exit.home);
@@ -60,13 +62,14 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const location = useLocation();
   const { state: auth } = useAuth();
   const { name: childName, isGroup } = useRobotChildName(location.search);
-  const [state, dispatch] = useReducer(robotReducer, initial.state);
+  const [state, dispatch] = useReducer(robotReducer, trial?.read('ROBOT', 'state', initial.state) ?? initial.state);
+  useTrialCheckpoint('ROBOT', { state });
   const { stage: step, paused } = state;
   useQaCurrentStep('robot', step, state.question, `${step}:${state.question + 1}`);
   // 서버가 질문과 함께 알려 준 큐돌이 목소리. 받기 전에는 활동 정보의 안내자 화자로 읽는다.
   const [questionVoice, setQuestionVoice] = useState<string | null>(null);
   const work = useActivityWork(storyId, 'ROBOT', initial.work);
-  const generatedNotes = useRef(initial.work ? JSON.stringify(robotAnswers(initial.state)) : '');
+  const generatedNotes = useRef(work.work ? JSON.stringify(robotAnswers(state)) : '');
   const answersKey = JSON.stringify(robotAnswers(state));
   const generatedWork = work.work;
   const { generate } = work;
@@ -92,7 +95,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     generatedNotes.current = answersKey;
     void generate((JSON.parse(answersKey) as string[]).filter(Boolean), workExtra);
   }, [step, answersKey, generate, workExtra]);
-  const question = useActivityQuestion({ storyId, activity: 'ROBOT', topic: copy.questions[state.question].topic,
+  const question = useActivityQuestion({ record: { ...attribution, sessionId: work.sessionId }, storyId, activity: 'ROBOT', topic: copy.questions[state.question].topic,
     notes: robotAnswers(state), slot: `${state.question}:${state.promptRound}`,
     participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, location.search].join(':'),
     enabled: step === 'ask' && !paused && !state.noteOpen && !state.adding,
@@ -106,7 +109,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     voiceSpeakerId: activityGuideVoice(work.context),
     robot: { topic: copy.questions[state.question].topic, notes: robotAnswers(state).map(note => activityNoteContext([note], 1, 722)[0] ?? '') },
     state, dispatch, canSpeak: canSpeak(state), autoSubmitVoice: !state.noteOpen,
-    attribution,
+    attribution, sessionId: work.sessionId,
   });
 
   // 활동을 마치면 선택한 아이의 설계 노트를 저장하고 실패 시 다시 시도할 수 있게 한다.
@@ -115,6 +118,9 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   useEffect(() => {
     if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer, copy), work: generatedWork }));
   }, [step, state, designer, copy, generatedWork, saveActivity]);
+
+  const { finish: finishWork } = work;
+  useEffect(() => { if (step === 'done' && generatedWork) void finishWork(); }, [step, generatedWork, finishWork]);
 
   const help = useRobotHelp(storyId, { topic: copy.questions[state.question].topic, question: step === 'review' ? copy.moreTalkPrompt : state.prompt || copy.questions[state.question].ask,
     notes: robotAnswers(state), ...attribution });

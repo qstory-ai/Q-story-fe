@@ -34,7 +34,7 @@ test('question narration sends the manifest prompt speaker without provider keys
   assert.deepEqual(requestBody, {
     storyId: 'HG',
     anchorId: 'HG-Q-A',
-    speakerId: 'HG-SPK-GRETEL',
+    speakerId: 'HG-SPK-GUIDE',
     text: '하윤, 하얀 새를 보니 뭐가 궁금해?',
   });
   assert.equal(JSON.stringify(requestBody).includes('apiKey'), false);

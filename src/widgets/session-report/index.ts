@@ -15,4 +15,4 @@ export { reportViewSourceFrom, type ReportViewSource } from './lib/report-tracki
 export { formatReportDuration } from './lib/format-report-duration';
 export { ReadingActivities } from './ui/reading-activities';
 export { loadReadingActivities, useReadingActivities } from './model/use-reading-activities';
-export { selectReadingActivities, type ActivitySource, type ReadingActivity } from './lib/reading-activities';
+export { toReadingActivity, selectReadingActivities, type ActivitySource, type ReadingActivity } from './lib/reading-activities';

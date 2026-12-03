@@ -52,15 +52,16 @@ const POSE: Record<Pose, { file: string; size: number; shadow: string; shadowLef
   cheer: { file: 'qdori-cheer.png', size: 640.29, shadow: 'shadow.svg', shadowLeft: 167.2, shadowTop: 397.9 },
 };
 
-export function BuddyPose({ pose }: { pose: Pose }) {
+export function BuddyPose({ pose, fittedSize }: { pose: Pose; fittedSize?: number }) {
   const { k } = useKidScale();
   const spec = POSE[pose];
-  const size = k(spec.size);
+  const size = fittedSize ?? k(spec.size);
+  const scaled = (value: number) => value * size / spec.size;
   return (
     <View style={{ width: size, height: size, flexShrink: 0 }} pointerEvents="none">
       <Image
         source={{ uri: asset(spec.shadow) }}
-        style={{ position: 'absolute', left: k(spec.shadowLeft), top: k(spec.shadowTop), width: k(287.656), height: k(158.092) }}
+        style={{ position: 'absolute', left: scaled(spec.shadowLeft), top: scaled(spec.shadowTop), width: scaled(287.656), height: scaled(158.092) }}
       />
       <Image source={{ uri: asset(spec.file) }} style={[{ width: size, height: size }, pose === 'cheer' && kidBuddyJumpStyle]} resizeMode="cover" accessibilityLabel={KID_BUDDY_NAME} />
     </View>
@@ -109,9 +110,6 @@ export function CoverCard({ coverUrl, title }: { coverUrl: string | null; title:
     </View>
   );
 }
-
-/** 안내 글과 큰 버튼 사이. 시안은 40인데 그러면 글이 책상 윗선에 걸려서(QA 12-02) 큐돌이 그림자 바로 아래까지 올린다. */
-const GUIDE_TO_CTA = 100;
 
 /** 01·10: 가운데 제목 · 큐돌이 · 아래 안내와 큰 버튼. */
 export function TitleScene({
@@ -293,13 +291,13 @@ const styles = StyleSheet.create({
   textCenter: { textAlign: 'center' },
   cover: { overflow: 'hidden', flexShrink: 0 },
   coverTitle: { position: 'absolute', fontWeight: '800', color: kidColor.white, textAlign: 'center' },
-  titleScene: { flex: 1, alignItems: 'center' },
-  title: { fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' },
-  // 남는 높이만 차지하고 그림은 넘치게 둔다(줄어들면 아래 버튼이 밀린다).
-  poseSlot: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'flex-start' },
-  cta: { alignItems: 'center', zIndex: 1 },
+  titleScene: { flex: 1, minHeight: 0, alignItems: 'center' },
+  title: { flexShrink: 0, fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' },
+  poseSlot: { flex: 1, minHeight: 0, width: '100%', alignItems: 'center' },
+  poseFit: { flex: 1, minHeight: 0, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  cta: { flexShrink: 0, maxWidth: '100%', alignItems: 'center', zIndex: 1 },
   guide: { fontWeight: '700', color: kidColor.neutral900, textAlign: 'center' },
-  guidePill: { backgroundColor: 'rgba(255, 255, 255, 0.85)' },
+  guidePill: { maxWidth: '100%', backgroundColor: 'rgba(255, 255, 255, 0.85)' },
   talkScene: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   talkLeft: { flex: 1, minWidth: 0 },
   // 2차 수정안(1333:4517)은 말풍선이 글 길이만큼만 넓다. 긴 질문은 왼쪽 칸 너비에서 줄을 바꾼다.

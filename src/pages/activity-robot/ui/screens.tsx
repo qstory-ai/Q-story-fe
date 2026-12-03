@@ -262,7 +262,7 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
 }) {
   const { k, border } = useKidScale();
   const copy = useRobotCopy();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const compact = width < 900;
   const [natural, setNatural] = useState(0);
   const [available, setAvailable] = useState(0);
@@ -276,7 +276,7 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
   const downloadButton = onDownload ? <KidChoiceButton key="download" label="PDF로 저장 / 인쇄" icon={robotIcon('icon-bg-download')} tone="white" onPress={onDownload} /> : null;
   const aux = downloadButton ? [...pictureAux, downloadButton] : pictureAux;
   return (
-    <View style={[styles.fill, { backgroundColor: robotColor.skyblue100, paddingTop: Math.max(84, k(92)) }]}>
+    <View style={[styles.fill, { height, maxHeight: height, minHeight: 0, backgroundColor: robotColor.skyblue100, paddingTop: Math.max(84, k(92)) }]}>
       <CoverBackground image="bg-desk.png" />
       <ScrollView onLayout={event => setAvailable(event.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0 }}
         contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingHorizontal: 16 }}>

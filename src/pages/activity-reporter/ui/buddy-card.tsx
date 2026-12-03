@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { KID_BUDDY_NAME, KidTag, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
@@ -70,10 +70,10 @@ export function BuddyCard({
 export function BuddyCardLayer({ top = 309, children, actions }: { top?: number; children: ReactNode; actions?: ReactNode }) {
   const { k } = useKidScale();
   return (
-    <View style={[styles.layer, { paddingTop: k(top), gap: k(56) }]} pointerEvents="box-none">
+    <ScrollView style={styles.layer} contentContainerStyle={{ alignItems: 'center', paddingTop: k(top), paddingBottom: 32, gap: k(56) }} keyboardShouldPersistTaps="handled">
       {children}
       {actions ? <View style={[styles.actions, { gap: k(48) }]}>{actions}</View> : null}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -95,7 +95,7 @@ export function BuddyChoiceCard({ script, onPrimary, onSecondary }: { script: Bu
 }
 
 const styles = StyleSheet.create({
-  layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center' },
+  layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   card: { backgroundColor: kidColor.white, borderColor: kidColor.purple500 },
   row: { flexDirection: 'row', alignItems: 'center' },
   texts: { flex: 1, alignItems: 'flex-start' },

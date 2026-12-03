@@ -13,6 +13,13 @@ export function buildWorkPrintHtml(work: ActivityWork, owner: string): string {
     ? `<img src="${escapeHtml(work.imageUrl)}" alt="내 생각으로 만든 그림">` : '';
   const paragraphs = work.body.split(/\n{2,}/).map(part => part.trim()).filter(Boolean)
     .map(part => `<p>${escapeHtml(part).replace(/\n/g, '<br>')}</p>`).join('');
+  const paper = work.paper;
+  const interviews = paper?.interviews.length ? `<h2>꼬마 기자의 인터뷰</h2>${paper.interviews.map((turn, index) =>
+    `<section><h3>Q${index + 1}. ${escapeHtml(turn.question)}</h3><p>${escapeHtml(paper.guestName)}: ${escapeHtml(turn.answer)}</p></section>`).join('')}` : '';
+  const thought = paper?.thought.trim() ? `<h2>기자의 생각 한마디</h2><p>${escapeHtml(paper.thought.trim())}</p>`
+    : paper?.editorComment.trim() ? `<h2>편집장 한마디</h2><p>${escapeHtml(paper.editorComment.trim())}</p>` : '';
+  const panels = work.panels?.length ? work.panels.map(panel =>
+    `<section>${panel.imageUrl && /^https?:\/\//.test(panel.imageUrl) ? `<img src="${escapeHtml(panel.imageUrl)}" alt="">` : ''}<p>${escapeHtml(panel.text)}</p></section>`).join('') : '';
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${escapeHtml(work.title)}</title>
 <style>
 @page { size: A4; margin: 16mm; }
@@ -29,7 +36,7 @@ button { font: inherit; padding: 10px 16px; cursor: pointer; }
 </style></head><body>
 <div class="print-help"><p>그림과 글을 PDF로 남기려면 인쇄 화면에서 ‘PDF로 저장’을 골라 주세요.</p><button onclick="window.print()">PDF로 저장 / 인쇄</button></div>
 <h1>${escapeHtml(work.title)}</h1>${owner ? `<p class="owner">${escapeHtml(owner)}</p>` : ''}
-${image}${paragraphs}<p class="foot">Q-Story</p></body></html>`;
+${panels || `${image}${paragraphs}`}${interviews}${thought}<p class="foot">Q-Story</p></body></html>`;
 }
 
 function downloadPrintableHtml(work: ActivityWork, owner: string) {
@@ -69,8 +76,7 @@ export function downloadActivityWork(work: ActivityWork, owner: string) {
     setTimeout(() => frame.remove(), 60_000);
   };
   // 느린 이미지도 준비된 뒤 인쇄한다. 4초 뒤 무조건 인쇄하던 경로는 그림이 빠진 PDF를 만들 수 있었다.
-  const image = doc.querySelector('img');
-  const ready = image ? image.decode().then(() => true, () => false) : Promise.resolve(true);
+  const ready = Promise.all([...doc.querySelectorAll('img')].map(image => image.decode().then(() => true, () => false))).then(results => results.every(Boolean));
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true; frame.remove(); downloadPrintableHtml(work, owner);

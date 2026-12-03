@@ -15,7 +15,10 @@ const MAX_POLLS = 30;
  */
 export function useCompletionDetail(token: string | null, completionId: string | null) {
   const [detail, setDetail] = useState<StoryCompletionDetail | null>(null);
+  const [detailKey, setDetailKey] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const key = `${token ?? ''}:${completionId ?? ''}`;
+  const [load, setLoad] = useState({ key: '', error: false });
 
   useEffect(() => {
     if (!token || !completionId) return;
@@ -28,10 +31,13 @@ export function useCompletionDetail(token: string | null, completionId: string |
         .then((loaded) => {
           if (cancelled) return;
           setDetail(loaded);
+          setDetailKey(key);
+          setLoad({ key, error: false });
           const pending = !loaded.analysis || loaded.analysis.status === 'PENDING';
           if (pending && polls < MAX_POLLS) timer = setTimeout(load, POLL_MS);
         })
         .catch(() => {
+          if (!cancelled) setLoad({ key, error: true });
           if (!cancelled && polls < MAX_POLLS) timer = setTimeout(load, POLL_MS);
         });
     };
@@ -40,7 +46,7 @@ export function useCompletionDetail(token: string | null, completionId: string |
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [attempt, completionId, token]);
+  }, [attempt, completionId, token, key]);
 
   const retry = useCallback(async () => {
     if (!token || !completionId) return;
@@ -51,5 +57,7 @@ export function useCompletionDetail(token: string | null, completionId: string |
     setAttempt((value) => value + 1);
   }, [completionId, token]);
 
-  return { detail: completionId && detail?.id === completionId ? detail : null, setDetail, retry };
+  const reload = () => { setLoad({ key, error: false }); setAttempt(value => value + 1); };
+  return { detail: completionId && detail?.id === completionId && detailKey === key ? detail : null,
+    setDetail, retry, reload, loadError: load.key === key && load.error };
 }

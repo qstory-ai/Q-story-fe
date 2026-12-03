@@ -2,7 +2,7 @@
 
 ## 상태
 
-제안. develop 대상 PR이며 배포 전 백엔드의 trial-sessions API와 133 마이그레이션이 먼저 필요하다.
+제안. develop 대상 PR이며 배포 전 백엔드의 trial-sessions API와 134 마이그레이션이 먼저 필요하다.
 
 ## 맥락
 

@@ -159,6 +159,40 @@ export async function getReporterAngles(storyId: string, selection: string, sign
   if (!angles.length) throw new Error('취재 방향을 준비하지 못했어.');
   return angles.slice(0, 3).map(angle => angle.trim());
 }
+/** 꼬마 기자단 취재거리 카드 한 장(BE reporter-topics, 2차 수정안 23-2). guestId는 인터뷰할 인물의 speakerId다. */
+export type ReporterTopic = { guestId: string; guestName: string; title: string; description: string };
+/**
+ * 꼬마 기자단 취재거리. 서버가 책에서 일어난 일 세 개를 고르고 그 일을 아는 인물을 붙인다.
+ * AI가 실패하면 서버가 인물마다 기본 카드를 준다. 형식이 맞지 않는 카드는 버린다.
+ */
+export async function getReporterTopics(storyId: string, signal: AbortSignal): Promise<ReporterTopic[]> {
+  const result = await activityRequest<{ topics: unknown; version: string }>(`/v1/stories/${encodeURIComponent(storyId)}/reporter-topics`, signal,
+    { activity: 'REPORTER' });
+  return parseReporterTopics(result.topics);
+}
+export function parseReporterTopics(value: unknown): ReporterTopic[] {
+  if (!Array.isArray(value)) return [];
+  const text = (item: unknown) => (typeof item === 'string' ? item.trim() : '');
+  return value.flatMap((item): ReporterTopic[] => {
+    if (!item || typeof item !== 'object') return [];
+    const row = item as Record<string, unknown>;
+    const topic = { guestId: text(row.guestId), guestName: text(row.guestName), title: text(row.title), description: text(row.description) };
+    return topic.guestId && topic.title ? [topic] : [];
+  }).slice(0, 3);
+}
+/** 동화 작가 재료 카드 값(BE author-recap, 2차 수정안 25-1). 서버가 줄이지 못했으면 null이다. */
+export type AuthorRecap = { sceneOne: string; sceneTwo: string; line: string };
+export async function getAuthorRecap(storyId: string, input: { sceneOne: string; theme: string; sceneTwo: string }, signal: AbortSignal): Promise<AuthorRecap | null> {
+  const result = await activityRequest<Record<string, unknown>>(`/v1/stories/${encodeURIComponent(storyId)}/author-recap`, signal,
+    { sceneOne: input.sceneOne.slice(0, 1000), theme: input.theme.slice(0, 120), sceneTwo: input.sceneTwo.slice(0, 1000) });
+  return parseAuthorRecap(result);
+}
+export function parseAuthorRecap(result: Record<string, unknown>): AuthorRecap | null {
+  if (result.version !== 'AUTHOR_RECAP_V1' || result.summarized !== true) return null;
+  const value = (key: string) => (typeof result[key] === 'string' ? (result[key] as string).trim() : '');
+  const recap = { sceneOne: value('sceneOne'), sceneTwo: value('sceneTwo'), line: value('line') };
+  return recap.sceneOne && recap.sceneTwo && recap.line ? recap : null;
+}
 /**
  * 꼬마 기자단 짧은 요약(BE activity-summaries, 2차 수정안 31 · 32).
  * NOTE는 인물의 답을 노트 한 줄로, THOUGHT는 아이 생각을 큐돌이가 "아까 ~했지?"로 되짚는 말로 바꾼다.

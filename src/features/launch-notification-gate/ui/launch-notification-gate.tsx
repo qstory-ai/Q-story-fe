@@ -24,6 +24,8 @@ type Props = {
   children: ReactNode;
   /** 양식 뒤에 흐리게 깔 동화 그림. 없으면 어두운 바탕만 보인다. */
   backdrop?: ImageSourcePropType;
+  /** 양식 맨 위 작은 글. 기본은 /demo(헨젤과 그레텔) 문구다. */
+  eyebrow?: string;
 };
 
 /**
@@ -36,7 +38,7 @@ type Props = {
  * - 버튼은 "데모 시작하기" 하나다. 서버에는 예전처럼 wantsContact 플래그로 구분해 보낸다.
  * 닫기 링크나 배경 탭 닫기는 두지 않아 정보 없이 지나치는 경로는 여전히 없다.
  */
-export function LaunchNotificationGate({ children, backdrop }: Props) {
+export function LaunchNotificationGate({ children, backdrop, eyebrow = '무료 데모 · 헨젤과 그레텔' }: Props) {
   const form = useLaunchNotificationGate();
   // 빈 칸이 있는 채로 한 번 누른 뒤부터 어떤 항목이 비었는지 각 항목 아래 보여 준다.
   const [showValidation, setShowValidation] = useState(false);
@@ -64,7 +66,7 @@ export function LaunchNotificationGate({ children, backdrop }: Props) {
       {backdrop ? <Image source={backdrop} style={styles.backdrop} resizeMode="cover" blurRadius={6} /> : null}
       <Modal
         visible
-        eyebrow="무료 데모 · 헨젤과 그레텔"
+        eyebrow={eyebrow}
         title="시작 전에 몇 가지만 알려 주세요"
         pinActions
         positiveAction={{

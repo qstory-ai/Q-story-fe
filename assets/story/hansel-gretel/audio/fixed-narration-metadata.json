@@ -2,7 +2,7 @@
   "contentVersion": "q32-voice-art-v1",
   "model": "mixed; see clips[].model",
   "castVersion": "hg-gemini-tts-cast-v3-qdori-guide-v1-qdori-all-fenrir-v1",
-  "sourceDigest": "6842f0a67d34837eec570d3f2847907af8fd1728bbfd79eb9b19143b65864a8c",
+  "sourceDigest": "f7aa2198925bceeb080144744f10bef06f98e283c695ab1ea57a5cb0b72bc8df",
   "clips": [
     {
       "clipId": "f01-002",

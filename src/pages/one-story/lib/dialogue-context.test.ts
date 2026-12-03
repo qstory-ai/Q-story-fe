@@ -15,7 +15,7 @@ test('scene context carries only what the child has heard so far', () => {
   const scene = buildDialogueScene(storyPackage, 'HG-F04', inviteClip.clipId);
   assert.ok(scene);
   assert.equal(scene.title, '자꾸 돌아보는 새');
-  assert.equal(scene.recentLines.at(-1), '그레텔: 저 새를 보니 궁금한 게 있어?');
+  assert.equal(scene.recentLines.at(-1), '큐돌이: 저 새를 보니 궁금한 게 있어?');
   assert.ok(scene.recentLines.some((line) => line.startsWith('내레이터: 낮은 가지에')));
   // 아직 듣지 않은 대사(새를 따라가 과자집 발견)는 없다.
   assert.ok(scene.recentLines.every((line) => !line.includes('달콤한 냄새')));

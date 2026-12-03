@@ -170,7 +170,7 @@ export function useDialogue({
   } = runtime;
   // 회차 id·선생님 세션·수업은 대화 원장 귀속(conversationAttribution)과 같은 값이다.
   const { sessionId: conversationId, tutorStudentId, lessonId } = conversationAttribution;
-  const character = companionForStory(storyPackage.manifest.storyId);
+  const character = companionForStory(storyPackage.manifest.storyId, storyPackage.speakerIdForTag('GUIDE'));
   // 자동 전송 안내에 쓰는 이름 - 화면 이름은 큐돌이로 통일한다(lib/companion-character).
   const characterName = character.displayName;
   const recorder = useAudioRecorderAdapter();

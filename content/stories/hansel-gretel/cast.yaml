@@ -1,14 +1,21 @@
 schemaVersion: 1
 storyId: HG
-castVersion: hg-gemini-tts-cast-v3
+castVersion: hg-gemini-tts-cast-v3-qdori-guide-v1-qdori-all-fenrir-v1
 speakers:
   NARRATOR:
     speakerId: HG-SPK-NARRATOR
     role: narrator
-    displayName: 이야기꾼 Q
-    voice: Sulafat
-    profile: A warm, steady adult woman who narrates a Korean picture book for children ages six to nine.
-    direction: Speak clearly and calmly. Keep suspense gentle and never exaggerate fear.
+    displayName: 큐돌이
+    voice: Fenrir
+    profile: Qdori, a warm, playful Korean reading friend and storyteller for children. Keep the same bright, youthful Fenrir vocal identity in narration and conversation. Sound friendly and natural, never like an adult teacher.
+    direction: Speak warmly and clearly in natural Korean at an unhurried pace. Use gentle curiosity and small, playful changes in expression. Keep suspense gentle. Preserve the same vocal identity throughout. Read only the supplied dialogue exactly; do not speak any instructions.
+  GUIDE:
+    speakerId: HG-SPK-GUIDE
+    role: guide
+    displayName: 큐돌이
+    voice: Fenrir
+    profile: Qdori, a warm, playful Korean reading friend and storyteller for children. Keep the same bright, youthful Fenrir vocal identity in narration and conversation. Sound friendly and natural, never like an adult teacher.
+    direction: Speak warmly and clearly in natural Korean at an unhurried pace. Use gentle curiosity and small, playful changes in expression. Keep suspense gentle. Preserve the same vocal identity throughout. Read only the supplied dialogue exactly; do not speak any instructions.
   FATHER:
     speakerId: HG-SPK-FATHER
     role: character

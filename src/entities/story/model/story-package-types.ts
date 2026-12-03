@@ -133,7 +133,7 @@ export type StoryPackageData = {
       string,
       {
         speakerId: string;
-        role: 'narrator' | 'character';
+        role: 'narrator' | 'character' | 'guide';
         displayName: string;
         voice: string;
         profile: string;

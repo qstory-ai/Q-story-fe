@@ -127,7 +127,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const canSpeak = !state.wantsToEnd || state.replacing !== null;
   useTurnImages(state.turns, dispatch);
   const conversation = useActivityConversation({
-    storyId, activity: 'AUTHOR', state, dispatch, canSpeak, sessionId: work.sessionId,
+    storyId, activity: 'AUTHOR', state, dispatch, canSpeak, sessionId: work.sessionId, autoSubmitVoice: phase === 'talk' && !notesOpen,
     voiceSpeakerId: activityGuideVoice(work.context),
     workshop: { topic: state.topic, notes: confirmedTurns(state).slice(-8).map((turn) => turn.child), sceneId: selection },
     history: workshopHistory(state),
@@ -137,7 +137,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const { save: saveActivity } = save;
   const completed = confirmedTurns(state);
   const last = state.replacing === null ? state.turns[state.lastReply] : state.turns[state.replacing];
-  const busy = ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage);
+  const busy = conversation.autoSubmitting || ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage);
   const goLibrary = () => { conversation.cancel(); work.cancel(); navigate(exit.path); };
   /** 홈 덮개의 나가기. 비로그인 체험은 홈페이지로, 그 밖에는 goLibrary와 같은 곳으로 간다. */
   const leaveHome = () => { conversation.cancel(); work.cancel(); goHome(); };
@@ -410,7 +410,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           buddySmall = state.stage === 'listening';
           thought = state.stage === 'listening' ? { label: thoughtLabel, text: conversation.partial || (conversation.reprompted ? NO_SPEECH_REPROMPT_COPY : '…') } : undefined;
           bottom = <MicBlock listening={state.stage === 'listening'} disabled={state.stage === 'requesting'} onPress={() => void conversation.finishMic()} />;
-        } else if (state.stage === 'transcribing' || state.stage === 'thinking') {
+        } else if (state.stage === 'transcribing' || state.stage === 'thinking' || conversation.autoSubmitting) {
           buddy = state.stage === 'transcribing' ? '네 말을 받아 적고 있어…' : '네 말을 읽고 답을 준비하고 있어…';
           buddySmall = true;
           thought = state.draft ? { label: thoughtLabel, text: state.draft } : undefined;

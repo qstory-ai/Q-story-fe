@@ -108,7 +108,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     storyId, activity: 'ROBOT', history: robotHistory(state),
     voiceSpeakerId: activityGuideVoice(work.context),
     robot: { topic: copy.questions[state.question].topic, notes: robotAnswers(state).map(note => activityNoteContext([note], 1, 722)[0] ?? '') },
-    state, dispatch, canSpeak: canSpeak(state),
+    state, dispatch, canSpeak: canSpeak(state), autoSubmitVoice: !state.noteOpen,
     attribution, sessionId: work.sessionId,
   });
 

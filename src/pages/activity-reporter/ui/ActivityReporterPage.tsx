@@ -15,7 +15,7 @@ import { SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useGuideVoice } from '@/features/narrate-story';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation, type ActivityConversationAction } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
-import { confirmedTurns, initialWorkshopState, shouldAutoSubmitTurn, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
+import { confirmedTurns, initialWorkshopState, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
 import { CredentialPhoto, CredentialPhotoStatus, useCredentialPhoto } from '@/widgets/credential';
 import { KID_BUDDY_NAME, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
@@ -165,15 +165,8 @@ function ReporterActivity() {
     history: workshopHistory(workshop),
     state: workshop, dispatch: dispatchConversation,
     canSpeak: state.screen === 'thought' || workshop.turns.length < 8,
-    attribution, sessionId,
+    attribution, sessionId, autoSubmitVoice: interviewing && !state.overlay,
   });
-
-  // 인터뷰 질문은 말하면 바로 보낸다(QA 12-02). 생각 되짚기 화면은 받아 적은 말을 큐돌이가 다시 정리하므로 그대로 둔다.
-  const autoSubmit = state.screen === 'interview' && shouldAutoSubmitTurn(workshop);
-  const { submit: submitQuestion } = conversation;
-  useEffect(() => {
-    if (autoSubmit) void submitQuestion();
-  }, [autoSubmit, submitQuestion]);
 
   const save = useSaveStoryActivity(storyId, 'REPORTER', requestedChildId);
   const { save: saveActivity } = save;
@@ -333,7 +326,8 @@ function ReporterActivity() {
   } else if (state.screen === 'interview') {
     screen = (
       <InterviewStage
-        guestName={guestName} guestArt={guestArt(state.guest)} guestPortrait={guestPortrait(state.guest)} coverUrl={coverUrl} reporter={reporter} angle={state.angle} workshop={workshop} partial={heard}
+        guestName={guestName} guestArt={guestArt(state.guest)} guestPortrait={guestPortrait(state.guest)} coverUrl={coverUrl} reporter={reporter} angle={state.angle}
+        workshop={conversation.autoSubmitting ? { ...workshop, stage: 'thinking' } : workshop} partial={heard}
         notes={notes} overlay={state.overlay} hint={hint}
         onMic={mic} onSubmit={() => void conversation.submit()} onType={conversation.type} onEdit={editDraft}
         onAskMore={() => {

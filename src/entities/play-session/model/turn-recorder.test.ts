@@ -23,6 +23,14 @@ test('failed uploads still checkpoint history and reload continues after its las
   assert.equal(resumed.history.length, 2);
 });
 
+test('starts empty when the caller passes initialTurns: undefined (no trial record)', () => {
+  const recorder = new TurnRecorder('reading', CONTEXT, {
+    send: async () => {}, initialTurns: undefined, schedule: () => 0, cancel: () => {},
+  });
+  assert.equal(recorder.history.length, 0);
+  assert.equal(recorder.record({ role: 'CHILD', sceneId: 'HG-F01', text: 'hi' }).seq, 1);
+});
+
 function manualTimers() {
   const pending = [];
   return {

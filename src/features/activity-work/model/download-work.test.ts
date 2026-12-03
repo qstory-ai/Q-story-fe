@@ -19,3 +19,12 @@ test('글은 이스케이프하고 http가 아닌 그림 주소는 싣지 않는
   assert.doesNotMatch(html, /<img/);
   assert.doesNotMatch(html, /class="owner"/);
 });
+
+test('긴 설계 내용도 빠짐없이 인쇄하고 HTML 저장본에서 다시 PDF로 인쇄할 수 있다', () => {
+  const body = '친구가 편히 쉬도록 도와주는 로봇이에요. '.repeat(70);
+  const html = buildWorkPrintHtml({ title: '나만의 로봇', body, imageJobId: null }, '민서 박사');
+  assert.ok(html.includes(body.trim()));
+  assert.match(html, /onclick="window.print\(\)"/);
+  assert.match(html, /@media print \{ \.print-help \{ display: none; \} \}/);
+  assert.doesNotMatch(html, /text\/plain|\.txt|overflow:\s*hidden/);
+});

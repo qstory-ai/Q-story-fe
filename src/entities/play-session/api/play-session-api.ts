@@ -1,5 +1,5 @@
 import { apiBaseUrl } from '@/shared/config';
-import { requestJson, type PublicRequestOptions as RequestOptions } from '@/shared/api';
+import { authorizationHeader, requestJson, type PublicRequestOptions as RequestOptions } from '@/shared/api';
 
 import type { PlayTurnBatch } from '../model/types';
 
@@ -27,7 +27,7 @@ export function appendPlaySessionTurns(
   return requestJson(
     PlaySessionApiError,
     `/v1/play-sessions/${encodeURIComponent(sessionId)}/turns`,
-    { method: 'POST', body: JSON.stringify(batch) },
+    { method: 'POST', headers: authorizationHeader(), body: JSON.stringify(batch) },
     { baseUrl: apiBaseUrl, ...options, token },
   );
 }

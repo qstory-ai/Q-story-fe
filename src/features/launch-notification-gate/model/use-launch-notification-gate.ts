@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { trackGaEvent } from '@/entities/analytics';
+import { useTrialSession } from '@/entities/trial-session';
 import { rememberDemoChildAge } from '@/extensions/qstory-learning/learning-session';
 import { messageForError } from '@/shared/api';
 
@@ -36,6 +37,7 @@ function writePassed() {
 
 /** DemoStoryRoute 전용 게이트 상태 - 한 번 제출하면 이 브라우저에서는 다시 묻지 않는다. */
 export function useLaunchNotificationGate() {
+  const trial = useTrialSession();
   const [passed, setPassed] = useState(readPassed);
   const [parentName, setParentName] = useState('');
   const [email, setEmail] = useState('');
@@ -66,6 +68,7 @@ export function useLaunchNotificationGate() {
       setSubmittingIntent(wantsContact ? 'contact' : 'decline');
       try {
         await submitLaunchNotification({
+          trialId: trial?.local.id, trialToken: trial?.local.token,
           parentName: parentName.trim(),
           email: email.trim() || undefined,
           phone: launchNotificationPhone(phone, wantsContact),
@@ -86,7 +89,7 @@ export function useLaunchNotificationGate() {
         setSubmittingIntent(null);
       }
     },
-    [canSubmitFor, parentName, email, phone, childGender, childAge, discoverySource],
+    [trial, canSubmitFor, parentName, email, phone, childGender, childAge, discoverySource],
   );
 
   return {

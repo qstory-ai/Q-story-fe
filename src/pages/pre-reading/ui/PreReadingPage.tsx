@@ -1,3 +1,4 @@
+import { useTrialSession, useTrialCheckpoint } from '@/entities/trial-session';
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -57,6 +58,7 @@ function TrialGate({ storyId, children }: { storyId?: string; children: ReactNod
 }
 
 function PreReadingActivity() {
+  const trial = useTrialSession();
   const qa = useQaSession();
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
@@ -69,14 +71,15 @@ function PreReadingActivity() {
   const { children, selectedChild } = useChildren();
   const requestedChildId = new URLSearchParams(search).get('childId');
   const activityChild = requestedChildId ? children.find((child) => child.id === requestedChildId) : selectedChild;
-  const [state, dispatch] = useReducer(preReadingReducer, qa, preReadingQaState);
+  const [state, dispatch] = useReducer(preReadingReducer, trial?.read('PRE_READING', 'state', preReadingQaState(qa)) ?? preReadingQaState(qa));
+  useTrialCheckpoint('PRE_READING', { state });
   const [loaded, setLoaded] = useState<StoryCatalogEntry | null>(null);
   const { stage, paused } = state;
   useQaCurrentStep('before', stage);
   const question = state.question;
   // 표지 질문을 읽어 줄 큐돌이 목소리. 서버가 질문과 함께 알려 준다(예전 서버는 없어서 글만 보인다).
   const [voice, setVoice] = useState<string | null>(null);
-  const generatedQuestion = useActivityQuestion({ storyId, activity: 'PRE_READING', topic: '', notes: [], slot: 'cover',
+  const generatedQuestion = useActivityQuestion({ record: { sessionId: trial?.sessionId('PRE_READING') }, storyId, activity: 'PRE_READING', topic: '', notes: [], slot: 'cover',
     participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, activityChild?.id, search].join(':'),
     enabled: auth.status !== 'loading' && !paused && ['ask', 'prompt'].includes(stage),
     onQuestion: (text, speakerId) => {

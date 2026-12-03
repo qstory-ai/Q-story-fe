@@ -94,6 +94,11 @@ export function ReportHistoryPage() {
   const [showAllChildren, setShowAllChildren] = useState(false);
   const childFilterId = showAllChildren ? null : selectedChild?.id ?? null;
   const [reloadKey, setReloadKey] = useState(0);
+  useEffect(() => {
+    const refresh = () => setReloadKey(value => value + 1);
+    window.addEventListener('qstory:trial-claimed', refresh);
+    return () => window.removeEventListener('qstory:trial-claimed', refresh);
+  }, []);
 
   const canView = state.status === 'authenticated' && state.user.role === 'PARENT';
 

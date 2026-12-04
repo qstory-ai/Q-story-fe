@@ -16,7 +16,8 @@ type EnvKey =
   | 'VITE_TOSS_CLIENT_KEY'
   | 'VITE_GA_MEASUREMENT_ID'
   | 'VITE_QSTORY_STT_STREAMING'
-  | 'VITE_QSTORY_DIALOGUE_THINKING_FILLER';
+  | 'VITE_QSTORY_DIALOGUE_THINKING_FILLER'
+  | 'VITE_QSTORY_GUEST_REPORT_LOCK';
 
 const readers: Record<EnvKey, () => string | undefined> = {
   VITE_QSTORY_BUILD_TIME: () => import.meta.env.VITE_QSTORY_BUILD_TIME,
@@ -33,6 +34,7 @@ const readers: Record<EnvKey, () => string | undefined> = {
   VITE_GA_MEASUREMENT_ID: () => import.meta.env.VITE_GA_MEASUREMENT_ID,
   VITE_QSTORY_STT_STREAMING: () => import.meta.env.VITE_QSTORY_STT_STREAMING,
   VITE_QSTORY_DIALOGUE_THINKING_FILLER: () => import.meta.env.VITE_QSTORY_DIALOGUE_THINKING_FILLER,
+  VITE_QSTORY_GUEST_REPORT_LOCK: () => import.meta.env.VITE_QSTORY_GUEST_REPORT_LOCK,
 };
 
 export function readEnv(key: EnvKey): string {
@@ -52,6 +54,13 @@ export function envSwitch(key: EnvKey): boolean {
 export function envFlag(key: EnvKey): boolean {
   return readEnv(key).toLowerCase() === 'true';
 }
+
+/**
+ * 가입 전 체험(데모, 랜딩 무료 체험)의 보호자 리포트 잠금. 켜면 관심과 생각, 대화 카드, 코치 관찰, 장면 대화 전체를
+ * 가입하면 볼 수 있다고 잠근다. 꺼 두면 리포트를 모두 보여 준다(2026-12-02 외부 피드백 자리에서는 꺼 둔다).
+ * 배포 변수 VITE_QSTORY_GUEST_REPORT_LOCK=true로 켜고, 빌드 때 정해지므로 바꾸면 다시 배포해야 한다.
+ */
+export const GUEST_REPORT_LOCK = envFlag('VITE_QSTORY_GUEST_REPORT_LOCK');
 
 /** 개발 서버(vite dev)인지 - 빌드·Node 테스트에서는 false. */
 export function isDevBuild(): boolean {

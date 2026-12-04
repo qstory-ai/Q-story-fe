@@ -30,6 +30,9 @@ test('취재거리 카드를 고르면 인물과 방향을 함께 들고 바로 
   assert.equal(picked.screen, 'interview');
   assert.equal(picked.guest, 'dudu');
   assert.equal(picked.angle, '신기한 깃발의 비밀');
+  assert.equal(picked.opening, '');
+  // 기획 카드의 첫 인사는 그대로 들고 인터뷰실로 간다(QA 12-03).
+  assert.equal(run([{ type: 'pickTopic', guest: 'dudu', angle: '깃발', opening: ' 내가 양말로 깃발을 만들었잖아? ' }], who).opening, '내가 양말로 깃발을 만들었잖아?');
   // 인물 없이 고를 수 없고, 인터뷰 화면에서는 다시 고르지 않는다.
   assert.equal(run([{ type: 'pickTopic', guest: '', angle: '방향' }], who).screen, 'who');
   assert.equal(run([{ type: 'pickTopic', guest: 'dani', angle: '다른 방향' }], picked).guest, 'dudu');
@@ -143,6 +146,8 @@ test('자격증 칸 이름과 안내는 서버가 정한 몇 번째 기사 · �
   assert.equal(fallback.guide, '아름 기자의 두 번째 기사가 자격증에 기록됐어!');
   assert.equal(withJosa('헨젤', '이', '가'), '헨젤이');
   assert.equal(interviewScript.greeting('단이', '아름 기자'), '안녕, 아름 기자님!\n궁금한 건 뭐든 물어봐!');
+  assert.equal(interviewScript.topicGreeting('신기한 깃발의 비밀', '아름 기자'),
+    '안녕, 아름 기자님! 「신기한 깃발의 비밀」 이야기를 물어보러 왔구나.\n궁금한 건 뭐든 물어봐!');
   assert.equal(guestPortrait('SLEEP-SPK-DUDU')?.card, 'activity-reporter/guests/sleep-dudu-card.png');
   assert.equal(guestPortrait('HG-SPK-HANSEL'), null);
   assert.equal(guestArt('SLEEP-SPK-DANI'), 'activity-reporter/guests/sleep-dani.webp');

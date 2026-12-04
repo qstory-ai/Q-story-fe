@@ -20,6 +20,8 @@ export type ReporterState = {
   guest: string;
   /** 고른 취재 방향. 고르지 않고 넘어가면 비어 있다. */
   angle: string;
+  /** 고른 카드에 기획이 정해 둔 인물의 첫 인사. 없으면 주제로 여는 기본 인사를 쓴다(QA 12-03). */
+  opening: string;
   /** 신문에 넣기로 한 아이의 생각. 비어 있으면 넣지 않는다. */
   thought: string;
   /** 저장한 신문을 다시 보는 중이면 자격증 · 저장을 건너뛴다. */
@@ -37,13 +39,13 @@ export type ReporterAction =
   | { type: 'next' | 'issuePass' | 'retakePhoto' | 'openHint' | 'openNote' | 'closeOverlay' | 'writeArticle' | 'finishInterview' | 'backToInterview' | 'generated' }
   | { type: 'pick'; guest: string }
   /** 취재거리 카드(2차 수정안 23-2). 인물과 취재 방향을 한 번에 정하고 인터뷰실로 간다. */
-  | { type: 'pickTopic'; guest: string; angle: string }
+  | { type: 'pickTopic'; guest: string; angle: string; opening?: string }
   | { type: 'photo'; uri: string }
   | { type: 'keepThought'; text: string }
   | { type: 'openSaved'; guest: string; thought: string };
 
 export const initialReporterState: ReporterState = {
-  screen: 'request', passIssued: false, overlay: null, guest: '', angle: '', thought: '', savedView: false, photo: '', retaking: false,
+  screen: 'request', passIssued: false, overlay: null, guest: '', angle: '', opening: '', thought: '', savedView: false, photo: '', retaking: false,
 };
 
 /** 버튼 하나로 넘어가는 화면의 다음 화면. 인터뷰 · 생각 · 기사 만드는 중은 따로 넘긴다. */
@@ -56,7 +58,7 @@ const NEXT_SCREEN: Partial<Record<ReporterScreen, ReporterScreen>> = {
  * 그 화면에서 멈춘 기록은 취재거리 고르기(who)로 돌려 다시 고르게 한다.
  */
 export function restoredReporterState(state: ReporterState): ReporterState {
-  return (state.screen as string) === 'angle' ? { ...state, screen: 'who', guest: '', angle: '' } : state;
+  return (state.screen as string) === 'angle' ? { ...state, screen: 'who', guest: '', angle: '', opening: '' } : state;
 }
 
 export function reporterReducer(state: ReporterState, action: ReporterAction): ReporterState {
@@ -72,7 +74,7 @@ export function reporterReducer(state: ReporterState, action: ReporterAction): R
     case 'photo': return state.screen === 'pass' && action.uri ? { ...state, photo: action.uri, passIssued: true, retaking: false } : state;
     case 'issuePass': return state.screen === 'pass' ? { ...state, passIssued: true, retaking: false } : state;
     case 'retakePhoto': return state.screen === 'pass' && state.passIssued ? { ...state, retaking: true } : state;
-    case 'pickTopic': return state.screen === 'who' && action.guest ? { ...state, guest: action.guest, angle: action.angle.trim(), screen: 'interview' } : state;
+    case 'pickTopic': return state.screen === 'who' && action.guest ? { ...state, guest: action.guest, angle: action.angle.trim(), opening: action.opening?.trim() ?? '', screen: 'interview' } : state;
     case 'next':
       if (state.screen === 'pass' && (!state.passIssued || state.retaking)) return state;
       if (state.savedView && state.screen === 'paper') return state;

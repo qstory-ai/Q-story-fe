@@ -16,6 +16,8 @@ export type StoryCatalogEntry = {
   category: string | null;
   /** 이 이야기가 entitlement로 제한되는지 - false면 (HG처럼) 누구나, 익명이라도 바로 볼 수 있다. */
   requiresEntitlement: boolean;
+  /** 연결된 수업 기록으로 이 보호자가 집에서도 무료로 읽을 수 있는 동화. */
+  homeExperienceAvailable?: boolean;
   /** 아래 넷은 새 서버만 준다. 옛 서버 응답에는 없을 수 있다. */
   author?: string | null;
   keywords?: string[];
@@ -61,13 +63,16 @@ function request<T>(path: string, options: PublicRequestOptions = {}): Promise<T
 export function listStories(options?: PublicRequestOptions): Promise<StoryCatalogEntry[]> {
   // 옵션(취소 신호 등)을 넘긴 호출은 캐시를 거치지 않는다.
   if (options) return request('/v1/stories', options);
-  // 부모 홈·서재·리포트·반 화면이 각자 부르는 카탈로그라 잠깐 함께 쓴다. 응답이 로그인한 계정(이용권)에 따라
-  // 달라질 수 있어 토큰별로 나눈다 - 로그아웃·다른 계정 로그인은 키가 달라 이전 목록을 보지 않는다.
-  return storyCatalogCache.get(currentRequestAuthToken() ?? 'anonymous', () => request('/v1/stories'));
+  const token = currentRequestAuthToken();
+  // QR 연결·수업 종료로 작품별 권한이 즉시 바뀐다. 로그인한 목록은 진행 중 요청만 함께 쓰고,
+  // 다음 화면에 들어갈 때 다시 받는다. 익명 메타데이터만 5분간 재사용한다.
+  const cache = token ? authenticatedCatalogRequests : storyCatalogCache;
+  return cache.get(token ?? 'anonymous', () => request('/v1/stories'));
 }
 
 const STORY_CATALOG_TTL_MS = 5 * 60 * 1000;
 const storyCatalogCache = createPromiseCache<StoryCatalogEntry[]>(STORY_CATALOG_TTL_MS);
+const authenticatedCatalogRequests = createPromiseCache<StoryCatalogEntry[]>(0);
 
 /**
  * GET /v1/stories/{storyId}/report-copy - 이야기의 리포트 문구 팩(report-copy.yaml)만 가져온다.

@@ -61,8 +61,10 @@ export function ParentHomePage() {
   const activityLoading = !completionsDone || !reportsDone;
 
   useRoleGuard(navigate, ['PARENT']);
+  const token = state.status === 'authenticated' ? state.token : null;
 
   useEffect(() => {
+    if (!token) return;
     let cancelled = false;
     listStories()
       .then((list) => {
@@ -77,9 +79,8 @@ export function ParentHomePage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [token]);
 
-  const token = state.status === 'authenticated' ? state.token : null;
   const selectedChildId = selectedChild?.id ?? null;
   const selectedAgeBand = selectedChild?.ageBand ?? null;
 

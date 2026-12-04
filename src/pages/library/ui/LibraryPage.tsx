@@ -120,8 +120,10 @@ export function LibraryPage() {
   const [catalogReload, setCatalogReload] = useState(0);
 
   useRoleGuard(navigate, ['PARENT']);
+  const token = state.status === 'authenticated' ? state.token : null;
 
   useEffect(() => {
+    if (!token) return;
     let cancelled = false;
     listStories()
       .then((stories) => {
@@ -137,9 +139,8 @@ export function LibraryPage() {
     return () => {
       cancelled = true;
     };
-  }, [catalogReload]);
+  }, [catalogReload, token]);
 
-  const token = state.status === 'authenticated' ? state.token : null;
   const selectedChildId = selectedChild?.id ?? null;
   useEffect(() => {
     if (!token) return;
@@ -429,6 +430,9 @@ function BookCard({
           <Text numberOfLines={1} style={{ fontSize: t(20), lineHeight: t(20) * 1.2, fontWeight: '400', color: kidColor.neutral700 }}>
             {byline}
           </Text>
+        ) : null}
+        {auth.status === 'authenticated' && auth.user.role === 'PARENT' && story.homeExperienceAvailable ? (
+          <Text style={{ fontSize: t(16), lineHeight: t(16) * 1.5, fontWeight: '700', color: kidColor.purple500 }}>수업 동화 · 집에서도 무료</Text>
         ) : null}
       </View>
     </Pressable>

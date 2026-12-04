@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { KID_BUDDY_NAME, KidCtaButton, kidAsset, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidCtaButton, kidAsset, useKidScale, useKidViewport } from '@/shared/ui';
 import { CredentialCard } from '@/widgets/credential';
 
 import { reporterArt, type PressCardScript } from '../model/script';
@@ -39,8 +39,9 @@ export function PressCardScreen({
   onPause: () => void;
 }) {
   const { k } = useKidScale();
-  const { width } = useWindowDimensions();
+  const { width, height } = useKidViewport();
   const compact = width < 900;
+  const shortLandscape = !compact && height < 500;
   const buddy = look === 'license' ? (
     <Image
       source={{ uri: kidAsset(reporterArt.buddyReporter) }}
@@ -62,23 +63,27 @@ export function PressCardScreen({
       {/* 제목·카드·안내·버튼을 같은 흐름에 둬 카드가 길어져도 서로 밀어내게 한다. */}
       <ScrollView style={styles.scroll} contentContainerStyle={[
         styles.column,
-        { paddingTop: Math.max(80, k(92)), paddingBottom: Math.max(24, k(64)), paddingHorizontal: 24, gap: Math.max(20, k(24)) },
+        { paddingTop: compact ? 80 : k(92), paddingBottom: Math.max(16, k(40)), paddingHorizontal: 24, gap: Math.max(8, k(16)) },
       ]}>
         <Text accessibilityRole="header" style={[kidText(k, 56, '800'), styles.centerText]}>{script.screenTitle}</Text>
-        <View style={{ width: k(900), maxWidth: '100%', flexShrink: 0 }}>
-          <CredentialCard content={script} theme={THEME[look]} photo={photo} />
-          {!compact ? buddy : null}
-        </View>
-        {script.guide || (compact && buddy) ? (
-          <View style={[styles.guideRow, { width: k(900), maxWidth: '100%', gap: 12 }]}>
-            {compact ? buddy : null}
-            {script.guide ? <Text style={[kidText(k, 26, '700'), styles.centerText, { flexShrink: 1, fontSize: Math.max(16, k(26)), lineHeight: Math.max(24, k(39)) }]}>{script.guide}</Text> : null}
+        <View style={[styles.content, shortLandscape && styles.sideBySide, { gap: shortLandscape ? 32 : Math.max(8, k(16)) }]}>
+          <View style={{ width: k(900), maxWidth: '100%', flexShrink: 0 }}>
+            <CredentialCard content={script} theme={THEME[look]} photo={photo} />
+            {!compact && !shortLandscape ? buddy : null}
           </View>
-        ) : null}
-        {status}
-        <View style={[styles.actions, { gap: k(24) }]}>
-          {secondary}
-          <KidCtaButton label={script.cta} onPress={onNext} disabled={ctaDisabled} />
+          <View style={[styles.details, { gap: Math.max(8, k(16)) }, shortLandscape && { maxWidth: 400 }]}>
+            {script.guide || (compact && buddy) ? (
+              <View style={[styles.guideRow, { width: k(900), maxWidth: '100%', gap: 12 }]}>
+                {compact ? buddy : null}
+                {script.guide ? <Text style={[kidText(k, 26, '700'), styles.centerText, { flexShrink: 1, fontSize: Math.max(16, k(26)), lineHeight: Math.max(24, k(39)) }]}>{script.guide}</Text> : null}
+              </View>
+            ) : null}
+            {status}
+            <View style={[styles.actions, { gap: k(24) }]}>
+              {secondary}
+              <KidCtaButton label={script.cta} onPress={onNext} disabled={ctaDisabled} />
+            </View>
+          </View>
         </View>
       </ScrollView>
     </ReporterShell>
@@ -88,6 +93,9 @@ export function PressCardScreen({
 const styles = StyleSheet.create({
   scroll: { flex: 1, width: '100%' },
   column: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  content: { alignItems: 'center', maxWidth: '100%' },
+  sideBySide: { flexDirection: 'row', flex: 1, justifyContent: 'center' },
+  details: { alignItems: 'center', flexShrink: 1 },
   guideRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', flexShrink: 0, maxWidth: '100%' },
   centerText: { textAlign: 'center' },

@@ -241,6 +241,9 @@ export function StoryDetailPage() {
                       ) : null}
                     </View>
                     <View style={[styles.infoText, { gap: k(53) }]}>
+                      {isParent && story.homeExperienceAvailable ? (
+                        <Text style={[styles.sectionBody, { fontSize: t(25), lineHeight: t(25) * 1.5, fontWeight: '700', color: kidColor.purple500 }]}>수업에서 만난 동화 · 집에서도 무료로 읽어요</Text>
+                      ) : null}
                       {story.description ? (
                         <View style={{ gap: k(6) }}>
                           <Text style={[styles.sectionTitle, { fontSize: t(35), lineHeight: t(35) * 1.7 }]}>어떤 이야기일까?</Text>

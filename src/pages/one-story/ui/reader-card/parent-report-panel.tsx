@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
 import { useTrialSession, type TrialResult } from '@/entities/trial-session';
+import { GUEST_REPORT_LOCK } from '@/shared/config';
 import { ActionButton, storybookTheme } from '@/shared/ui';
 import { SessionCodeNote, type PlayTurn } from '@/entities/play-session';
 import {
@@ -89,20 +90,21 @@ export function ParentReportPanel({
       onPress={() => navigate(afterReadingPath, { state: location.state })}
     />
   ) : null;
-  // 로그인하지 않은 체험은 관심과 생각 분석 칸을 잠그고 가입·로그인으로 잇는다. 반 수업은 해당 없다.
+  // 가입 전 체험(/demo, 랜딩 무료 체험)은 잠금 스위치(GUEST_REPORT_LOCK)가 켜져 있을 때 리포트 상세를 잠근다. 관심과 생각, 대화 카드, 장면 대화 전체는
+  // 가입하면 볼 수 있다고 알리고 여기서 가입·로그인으로 잇는다. 반 수업은 해당 없다.
   const guestLock =
-    !token && !isClassLesson ? (
+    GUEST_REPORT_LOCK && !token && !isClassLesson ? (
       <View style={panel.locked}>
-        <Text style={panel.lockedTitle}>로그인하면 더 자세히 볼 수 있어요</Text>
+        <Text style={panel.lockedTitle}>가입하면 리포트를 모두 볼 수 있어요</Text>
         <Text style={panel.lockedBody}>
-          아이가 한 말을 바탕으로 관심과 생각을 정리하고, 집에서 이어 갈 대화 카드를 만들어 드려요. 방금 읽은 기록도
-          그대로 옮겨져요.
+          아이가 한 말을 바탕으로 관심과 생각을 정리하고, 집에서 이어 갈 대화 카드를 만들어 드려요. 장면마다 나눈 대화도
+          전부 볼 수 있어요. 방금 읽은 기록은 가입하면 그대로 옮겨져요.
         </Text>
         <View style={[panel.actions, isWide && panel.actionsWide]}>
           <View style={panel.action}>
             <ActionButton
               variant="primary"
-              label="회원가입하고 분석 보기"
+              label="회원가입하고 리포트 보기"
               onPress={() => {
                 trackReportAction('signup_click');
                 navigate('/signup?role=parent&next=/reports');

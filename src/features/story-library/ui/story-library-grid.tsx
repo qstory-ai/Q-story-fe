@@ -95,7 +95,7 @@ function subtitleFor(auth: AuthState): string {
     return '모든 이야기가 열려 있어요.';
   }
   if (auth.status === 'authenticated') {
-    return '이용권이 있으면 서재의 모든 이야기를 볼 수 있어요. 지금은 무료 데모 한 편을 먼저 만나보세요.';
+    return '무료 동화와 수업에서 만난 동화를 집에서도 즐겨보세요. 이용권이 있으면 모든 이야기가 열려요.';
   }
   return '무료 데모 한 편을 지금 바로 만나보세요. 로그인하면 서재가 더 넓어져요.';
 }
@@ -107,6 +107,7 @@ function subtitleFor(auth: AuthState): string {
 export function StoryLibraryGrid() {
   const navigate = useNavigate();
   const { state: auth } = useAuth();
+  const token = auth.status === 'authenticated' ? auth.token : null;
   const { width } = useWindowDimensions();
   const columns = width >= 860 ? 3 : width >= 520 ? 2 : 1;
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
@@ -130,7 +131,7 @@ export function StoryLibraryGrid() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [token]);
 
   // auth가 아직 'loading'이면 언락 여부를 확정할 수 없다 - 전부 잠긴 것처럼 그렸다가 한 박자
   // 뒤에 열리는 깜빡임을 피하려고, 카드 자체를 아직 그리지 않는다.

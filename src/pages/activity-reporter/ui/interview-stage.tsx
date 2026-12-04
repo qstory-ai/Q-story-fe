@@ -1,5 +1,5 @@
 import { useRef, type ComponentRef, type ReactNode } from 'react';
-import { Image, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { WorkshopState } from '@/widgets/activity-workshop';
 import {
@@ -11,6 +11,7 @@ import {
   kidAsset,
   kidColor,
   useKidScale,
+  useKidViewport,
   KidSpeechBubble,
   type SpeechBubbleTail,
 } from '@/shared/ui';
@@ -286,7 +287,7 @@ export function InterviewStage(props: InterviewStageProps) {
   const { finishScript, hintScript, interviewScript, noteScript } = useReporterScripts();
   const { guestName, guestArt, guestPortrait, coverUrl, reporter, angle, workshop, partial, notes, overlay, hint, onHome, onPause } = props;
   const { k, border } = useKidScale();
-  const { width } = useWindowDimensions();
+  const { width } = useKidViewport();
   const narrow = width < 720;
   const content = useRef<ComponentRef<typeof ScrollView>>(null);
   const { stage, turns, draft } = workshop;

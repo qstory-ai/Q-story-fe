@@ -181,7 +181,7 @@ export function PillButton({
       style={({ pressed }) => [
         styles.pill,
         {
-          minHeight: k(box.height), minWidth: width ? k(width) : undefined, borderRadius: k(box.height / 2), borderWidth: border(3),
+          minHeight: Math.max(44, k(box.height)), minWidth: width ? k(width) : undefined, borderRadius: Math.max(22, k(box.height / 2)), borderWidth: border(3),
           borderColor: colors.border, backgroundColor: colors.bg, paddingLeft: k(box.left), paddingRight: k(box.right), gap: k(box.gap),
         },
         pressed && styles.pressed,
@@ -191,7 +191,7 @@ export function PillButton({
       <View style={[styles.center, { width: circle, height: circle, borderRadius: circle / 2, backgroundColor: colors.circle }]}>
         <Image source={{ uri: authorAsset(glyph) }} style={{ width: glyphSize, height: glyphSize }} />
       </View>
-      <Text style={aText(k, box.text, '700')}>{label}</Text>
+      <Text style={[aText(k, box.text, '700'), { fontSize: Math.max(14, k(box.text)), lineHeight: Math.max(21, k(box.text * 1.5)) }]}>{label}</Text>
     </Pressable>
   );
 }

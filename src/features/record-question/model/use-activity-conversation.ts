@@ -8,6 +8,7 @@ import {
 import { primeRecorderAudio } from './metering-audio-context';
 import { useAudioRecorderAdapter } from './use-audio-recorder';
 import { useSpeechAutoStop } from './use-speech-auto-stop';
+import { createTranscriptStallTimer } from './transcript-stall';
 import type { RecordingResult } from './types';
 import type { StoryId } from '@/entities/story-runtime';
 import { fetchReplyNarrationWithRetry } from '@/features/narrate-story';
@@ -284,6 +285,19 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
     onSpeechEnd: () => void finishMic(),
     onGiveUp: giveUp,
   });
+  // 소리 크기로 못 끝낼 때의 안전망 - 받아 적는 글이 4초 동안 늘지 않으면 말이 끝난 것으로 본다.
+  // 방 소음을 말소리로 세면 무음 판정이 오지 않아, 표지 첫 마이크처럼 버튼을 눌러야만 끝나던 일이 있었다(QA 12-03).
+  const finishMicRef = useRef(finishMic);
+  useEffect(() => { finishMicRef.current = finishMic; });
+  const listeningNow = state.stage === 'listening' && !state.paused;
+  const stallRef = useRef<ReturnType<typeof createTranscriptStallTimer> | null>(null);
+  useEffect(() => {
+    if (!listeningNow) return;
+    const timer = createTranscriptStallTimer(() => void finishMicRef.current());
+    stallRef.current = timer;
+    return () => { timer.cancel(); if (stallRef.current === timer) stallRef.current = null; };
+  }, [listeningNow]);
+  useEffect(() => { stallRef.current?.update(partial); }, [partial, listeningNow]);
   const pause = () => { cancel(); dispatch({ type: 'pause' }); };
   const stop = () => { cancel(); dispatch({ type: 'stop' }); };
   const type = () => { cancel(); dispatch({ type: 'type' }); };

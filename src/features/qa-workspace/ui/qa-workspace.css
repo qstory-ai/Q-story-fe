@@ -378,3 +378,26 @@
   .qa-issue-detail .qa-preserve { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .qa-shell *, .qa-toolbar * { transition: none !important; } }
+
+/* 개발서버와 운영서버 차이. 접어 두고 요약 한 줄만 보인다. */
+.qa-server-diff { margin: 18px 0 0; padding: 12px 16px; border-radius: 12px; border: 1px solid #e2e5ef; background: white; color: #3f3a52; font-size: 12px; }
+.qa-server-diff > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.qa-server-diff > summary strong { font-size: 13px; color: #2d2550; }
+.qa-server-diff > summary span { color: #6b6380; }
+.qa-diff-note { margin: 10px 0 0; color: #7b728f; font-size: 11px; line-height: 1.6; }
+.qa-diff-repo { margin-top: 14px; }
+.qa-diff-repo h3 { margin: 0; font-size: 13px; color: #2d2550; }
+.qa-diff-heads { margin: 4px 0 0; color: #8a8fa0; font-size: 11px; }
+.qa-diff-heads code { background: #eeedf5; color: #827393; padding: 2px 5px; border-radius: 4px; }
+.qa-diff-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.qa-diff-list li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid #f0eef6; }
+.qa-diff-list a { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; color: #6550c6 !important; }
+.qa-diff-title { min-width: 0; overflow-wrap: anywhere; }
+.qa-diff-list small { color: #8a8fa0; font-size: 11px; white-space: nowrap; }
+.qa-diff-empty { margin: 8px 0 0; color: #668d7d; }
+.qa-diff-prod-only { margin-top: 8px; color: #7b728f; }
+.qa-diff-prod-only > summary { cursor: pointer; font-size: 11px; }
+@media (max-width: 700px) {
+  .qa-diff-list li { grid-template-columns: 56px minmax(0, 1fr); }
+  .qa-diff-list small { grid-column: 2; white-space: normal; }
+}

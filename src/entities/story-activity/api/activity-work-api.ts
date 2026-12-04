@@ -160,7 +160,11 @@ export async function getReporterAngles(storyId: string, selection: string, sign
   return angles.slice(0, 3).map(angle => angle.trim());
 }
 /** 꼬마 기자단 취재거리 카드 한 장(BE reporter-topics, 2차 수정안 23-2). guestId는 인터뷰할 인물의 speakerId다. */
-export type ReporterTopic = { guestId: string; guestName: string; title: string; description: string };
+export type ReporterTopic = {
+  guestId: string; guestName: string; title: string; description: string;
+  /** 기획이 정한 카드에만 있다(QA 12-03). 아이콘 한 글자, 카드 삽화 주소, 인물이 주제로 여는 첫 인사. */
+  icon?: string; imageUrl?: string; opening?: string;
+};
 /**
  * 꼬마 기자단 취재거리. 서버가 책에서 일어난 일 세 개를 고르고 그 일을 아는 인물을 붙인다.
  * AI가 실패하면 서버가 인물마다 기본 카드를 준다. 형식이 맞지 않는 카드는 버린다.
@@ -176,8 +180,15 @@ export function parseReporterTopics(value: unknown): ReporterTopic[] {
   return value.flatMap((item): ReporterTopic[] => {
     if (!item || typeof item !== 'object') return [];
     const row = item as Record<string, unknown>;
-    const topic = { guestId: text(row.guestId), guestName: text(row.guestName), title: text(row.title), description: text(row.description) };
-    return topic.guestId && topic.title ? [topic] : [];
+    const topic: ReporterTopic = { guestId: text(row.guestId), guestName: text(row.guestName), title: text(row.title), description: text(row.description) };
+    if (!topic.guestId || !topic.title) return [];
+    const icon = text(row.icon);
+    const imageUrl = text(row.imageUrl);
+    const opening = text(row.opening);
+    if (icon) topic.icon = icon;
+    if (/^https?:\/\//.test(imageUrl)) topic.imageUrl = imageUrl;
+    if (opening) topic.opening = opening;
+    return [topic];
   }).slice(0, 3);
 }
 /** 동화 작가 재료 카드 값(BE author-recap, 2차 수정안 25-1). 서버가 줄이지 못했으면 null이다. */

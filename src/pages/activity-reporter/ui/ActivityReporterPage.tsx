@@ -147,12 +147,14 @@ function ReporterActivity() {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [recapSource, storyId, state.guest, sessionId]);
 
-  // 첫 인사는 물어볼 거리를 미리 주지 않는 고정 문구다. 예시 질문은 도와줘(힌트)에서만 받는다(2026-12-01 피드백).
-  // 그다음은 인물의 답이 이어서 말을 건다.
+  // 첫 인사는 고른 취재거리로 연다(QA 12-03). 기획이 정한 카드 문구가 있으면 그대로 쓰고, 없으면 주제 이름을 넣은 기본 인사다.
+  // 예시 질문은 도와줘(힌트)에서만 받는다(2026-12-01 피드백). 그다음은 인물의 답이 이어서 말을 건다.
   const needsGreeting = state.screen === 'interview' && workshop.stage === 'ask' && workshop.turns.length === 0 && !workshop.question && Boolean(guestName);
   useEffect(() => {
-    if (needsGreeting) dispatchWorkshop({ type: 'question', text: interviewScript.greeting(guestName, reporter) });
-  }, [needsGreeting, guestName, reporter, interviewScript]);
+    if (!needsGreeting) return;
+    const text = state.opening || (state.angle ? interviewScript.topicGreeting(state.angle, reporter) : interviewScript.greeting(guestName, reporter));
+    dispatchWorkshop({ type: 'question', text });
+  }, [needsGreeting, guestName, reporter, interviewScript, state.opening, state.angle]);
 
   // 인터뷰 화면에서 받아 적은 말은 질문 꼴로 다듬는다(QA 12-02, 마침표가 이상하게 찍히고 물음표가 없었다).
   const interviewing = state.screen === 'interview';
@@ -325,7 +327,7 @@ function ReporterActivity() {
         const name = topic ? topic.guestName || people.find(person => person.id === topic.guestId)?.name : '';
         if (!topic || !name) return;
         dispatchWorkshop({ type: 'topic', topic: `${name} 인터뷰 · 취재 방향: ${topic.title}` });
-        dispatch({ type: 'pickTopic', guest: topic.guestId, angle: topic.title });
+        dispatch({ type: 'pickTopic', guest: topic.guestId, angle: topic.title, opening: topic.opening });
       }} {...chrome} />;
   } else if (state.screen === 'interview') {
     screen = (

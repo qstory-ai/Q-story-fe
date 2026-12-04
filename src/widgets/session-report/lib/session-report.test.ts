@@ -8,6 +8,7 @@ import {
   CLASS_RESULT_DEFAULT,
   askedQuestionGroups,
   depthLabelOf,
+  previewExchanges,
   childReplyPairs,
   childTalkLine,
   childTalkStats,
@@ -203,4 +204,11 @@ test('askedQuestionGroups groups child questions by category and hides level num
 
 test('depthLabelOf only names reason and prediction questions', () => {
   assert.deepEqual([0, 1, 2, 3, 4].map(depthLabelOf), [null, null, null, '왜·어떻게', '만약·앞으로']);
+});
+
+test('가입 전 체험 리포트는 장면 대화를 앞 한 장면만 보여 주고 남은 수를 센다', () => {
+  assert.deepEqual(previewExchanges(['a', 'b', 'c'], true), { visible: ['a'], hiddenCount: 2 });
+  assert.deepEqual(previewExchanges(['a'], true), { visible: ['a'], hiddenCount: 0 });
+  assert.deepEqual(previewExchanges([], true), { visible: [], hiddenCount: 0 });
+  assert.deepEqual(previewExchanges(['a', 'b'], false), { visible: ['a', 'b'], hiddenCount: 0 });
 });

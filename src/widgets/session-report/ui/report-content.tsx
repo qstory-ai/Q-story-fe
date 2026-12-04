@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Image, Text, View } from 'react-native';
 
 import type { ParentReport } from '@/entities/report';
@@ -15,6 +16,8 @@ type ReportContentProps = {
    * 모르는 기록이라 "우리 아이가 한 말"처럼 보이지 않게 문구를 반 기준으로 바꾼다.
    */
   audience?: ReportAudience;
+  /** 가입 전 체험이면 코치 관찰, 오늘 밤 질문, 함께하기 대신 이 잠금 안내를 그린다. */
+  lockedSlot?: ReactNode;
 };
 
 export type ReportAudience = 'child' | 'class';
@@ -80,7 +83,7 @@ function TagCountChips({
  * 부모가 과거 리포트를 다시 볼 때 표시되는 report-history 상세 페이지에서 공유된다 -
  * 둘 다 buildParentReport()로 동일한 방식으로 만들어진 ParentReport를 이 컴포넌트에 전달한다.
  */
-export function ReportContent({ parentReport, isWide, illustrationForAssetId, audience = 'child' }: ReportContentProps) {
+export function ReportContent({ parentReport, isWide, illustrationForAssetId, audience = 'child', lockedSlot }: ReportContentProps) {
   const copy = REPORT_COPY[audience];
   return (
     <>
@@ -198,91 +201,97 @@ export function ReportContent({ parentReport, isWide, illustrationForAssetId, au
         )}
       </View>
 
-      <View style={styles.reportCoachPanel}>
-        <Text style={styles.reportPanelTitle}>AI 질문 코치의 오늘 관찰</Text>
-        <Text style={styles.reportPanelDescription}>{copy.coachBody}</Text>
-        <View style={styles.reportCoachSummary}>
-          <Text style={styles.reportCoachSummaryText}>
-            {parentReport.coachObservation}
-          </Text>
-        </View>
-        {parentReport.coachEvidence.length > 0 && (
-          <View style={styles.reportEvidenceBox}>
-            <Text style={styles.reportFocusLabel}>
-              질문과 선택에서 확인된 근거
+      {lockedSlot ? (
+        lockedSlot
+      ) : (
+        <>
+        <View style={styles.reportCoachPanel}>
+          <Text style={styles.reportPanelTitle}>AI 질문 코치의 오늘 관찰</Text>
+          <Text style={styles.reportPanelDescription}>{copy.coachBody}</Text>
+          <View style={styles.reportCoachSummary}>
+            <Text style={styles.reportCoachSummaryText}>
+              {parentReport.coachObservation}
             </Text>
-            {parentReport.coachEvidence.map((evidence) => (
-              <View key={evidence} style={styles.reportBulletRow}>
+          </View>
+          {parentReport.coachEvidence.length > 0 && (
+            <View style={styles.reportEvidenceBox}>
+              <Text style={styles.reportFocusLabel}>
+                질문과 선택에서 확인된 근거
+              </Text>
+              {parentReport.coachEvidence.map((evidence) => (
+                <View key={evidence} style={styles.reportBulletRow}>
+                  <Text style={styles.reportBulletMark}>•</Text>
+                  <Text style={styles.reportBulletText}>{evidence}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+          <View style={styles.reportFocusBox}>
+            <Text style={styles.reportFocusLabel}>이번 체험에서 보인 접근</Text>
+            {parentReport.coachInterpretations.map((interpretation) => (
+              <View key={interpretation} style={styles.reportBulletRow}>
                 <Text style={styles.reportBulletMark}>•</Text>
-                <Text style={styles.reportBulletText}>{evidence}</Text>
+                <Text style={styles.reportBulletText}>{interpretation}</Text>
               </View>
             ))}
+            <Text style={styles.reportFocusLabel}>관심이 향한 주제</Text>
+            <View style={styles.reportFocusChips}>
+              {parentReport.focusTopics.map((topic) => (
+                <View key={topic} style={styles.reportFocusChip}>
+                  <Text style={styles.reportFocusChipText}>{topic}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={styles.reportFocusNote}>{copy.coachNote}</Text>
+          </View>
+        </View>
+
+        {parentReport.companionChat && parentReport.companionChat.turnCount > 0 && (
+          <View style={styles.reportPanel}>
+            <Text style={styles.reportPanelTitle}>{parentReport.companionChatTitle}</Text>
+            <Text style={styles.reportPanelDescription}>
+              {parentReport.companionChatDescription}
+            </Text>
+            <View style={styles.reportStats}>
+              <View style={styles.reportStatCard}>
+                <Text style={styles.reportStatValue}>
+                  {parentReport.companionChat.turnCount}
+                </Text>
+                <Text style={styles.reportStatLabel}>주고받은 대화</Text>
+              </View>
+            </View>
+            <TagCountChips title="궁금해한 주제" tags={parentReport.companionChat.topics} />
+            <TagCountChips title="드러난 감정" tags={parentReport.companionChat.tones} />
+            <TagCountChips title="관심이 향한 가치" tags={parentReport.companionChat.values} />
           </View>
         )}
-        <View style={styles.reportFocusBox}>
-          <Text style={styles.reportFocusLabel}>이번 체험에서 보인 접근</Text>
-          {parentReport.coachInterpretations.map((interpretation) => (
-            <View key={interpretation} style={styles.reportBulletRow}>
-              <Text style={styles.reportBulletMark}>•</Text>
-              <Text style={styles.reportBulletText}>{interpretation}</Text>
-            </View>
-          ))}
-          <Text style={styles.reportFocusLabel}>관심이 향한 주제</Text>
-          <View style={styles.reportFocusChips}>
-            {parentReport.focusTopics.map((topic) => (
-              <View key={topic} style={styles.reportFocusChip}>
-                <Text style={styles.reportFocusChipText}>{topic}</Text>
+
+        <View style={styles.reportPanel}>
+          <Text style={styles.reportPanelTitle}>오늘 밤 이어갈 질문</Text>
+          <Text style={styles.reportPanelDescription}>{copy.followUpBody}</Text>
+          <View style={styles.reportFollowUpList}>
+            {parentReport.followUpQuestions.map((question, index) => (
+              <View key={question} style={styles.reportFollowUpCard}>
+                <View style={styles.reportFollowUpNumber}>
+                  <Text style={styles.reportFollowUpNumberText}>
+                    {index + 1}
+                  </Text>
+                </View>
+                <Text style={styles.reportFollowUpText}>{question}</Text>
               </View>
             ))}
           </View>
-          <Text style={styles.reportFocusNote}>{copy.coachNote}</Text>
-        </View>
-      </View>
-
-      {parentReport.companionChat && parentReport.companionChat.turnCount > 0 && (
-        <View style={styles.reportPanel}>
-          <Text style={styles.reportPanelTitle}>{parentReport.companionChatTitle}</Text>
-          <Text style={styles.reportPanelDescription}>
-            {parentReport.companionChatDescription}
-          </Text>
-          <View style={styles.reportStats}>
-            <View style={styles.reportStatCard}>
-              <Text style={styles.reportStatValue}>
-                {parentReport.companionChat.turnCount}
-              </Text>
-              <Text style={styles.reportStatLabel}>주고받은 대화</Text>
-            </View>
+          <View style={styles.reportActivity}>
+            <Text style={styles.reportActivityTitle}>
+              {parentReport.togetherActivity.title}
+            </Text>
+            <Text style={styles.reportActivityBody}>
+              {parentReport.togetherActivity.description}
+            </Text>
           </View>
-          <TagCountChips title="궁금해한 주제" tags={parentReport.companionChat.topics} />
-          <TagCountChips title="드러난 감정" tags={parentReport.companionChat.tones} />
-          <TagCountChips title="관심이 향한 가치" tags={parentReport.companionChat.values} />
         </View>
+        </>
       )}
-
-      <View style={styles.reportPanel}>
-        <Text style={styles.reportPanelTitle}>오늘 밤 이어갈 질문</Text>
-        <Text style={styles.reportPanelDescription}>{copy.followUpBody}</Text>
-        <View style={styles.reportFollowUpList}>
-          {parentReport.followUpQuestions.map((question, index) => (
-            <View key={question} style={styles.reportFollowUpCard}>
-              <View style={styles.reportFollowUpNumber}>
-                <Text style={styles.reportFollowUpNumberText}>
-                  {index + 1}
-                </Text>
-              </View>
-              <Text style={styles.reportFollowUpText}>{question}</Text>
-            </View>
-          ))}
-        </View>
-        <View style={styles.reportActivity}>
-          <Text style={styles.reportActivityTitle}>
-            {parentReport.togetherActivity.title}
-          </Text>
-          <Text style={styles.reportActivityBody}>
-            {parentReport.togetherActivity.description}
-          </Text>
-        </View>
-      </View>
     </>
   );
 }

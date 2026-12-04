@@ -1,11 +1,11 @@
 import { useMemo, useReducer } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useActivityParticipant } from '@/features/activity-participant';
 import { useGuideVoice } from '@/features/narrate-story';
 import { useActivityExit, useGoHome } from '@/features/reading-flow';
-import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidBuddyJumpStyle, kidColor, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidAsset, kidBuddyJumpStyle, kidColor, useKidScale, useKidViewport } from '@/shared/ui';
 import { qaPath, useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { primeResponseAudio } from '@/shared/lib';
 
@@ -31,9 +31,9 @@ export function AfterReadingPage() {
   const exit = useActivityExit();
   const goHome = useGoHome(exit.home);
   const { k } = useKidScale();
-  const { width, height } = useWindowDimensions();
+  const { width } = useKidViewport();
   const narrow = width < 700;
-  const compact = narrow || height < 600;
+  const compact = narrow;
   const [state, dispatch] = useReducer(afterReadingReducer, qa, afterReadingQaState);
   useQaCurrentStep('after', state.step === 'pick' ? state.selected ?? 'pick' : state.step);
 

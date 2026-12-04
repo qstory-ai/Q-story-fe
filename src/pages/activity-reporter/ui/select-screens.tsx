@@ -14,7 +14,7 @@ import { CoverArt, PatternBackdrop, ReporterShell, SelectedBadge, hardShadow, ki
  */
 
 type Chrome = { onHome: () => void; onPause: () => void };
-export type TopicCard = { guestId: string; guestName: string; title: string; description: string; art?: string | null; portrait?: GuestPortrait | null };
+export type TopicCard = { guestId: string; guestName: string; title: string; description: string; art?: string | null; portrait?: GuestPortrait | null; icon?: string; imageUrl?: string };
 
 /** 캐릭터 시트 종이색. contain으로 남는 양옆을 그림 바탕과 이어 보이게 채운다. */
 const GUEST_ART_BG = '#F7EFDB';
@@ -72,7 +72,9 @@ export function TopicScreen({ topics, loading, selected, coverUrl, onSelect, onN
           return (
             <SelectCard key={`${topic.guestId}:${topic.title}`} width={520} selected={on}
               label={`${topicScript.tag(topic.guestName)}. ${topic.title}. ${topic.description}`} onPress={() => onSelect(index)}>
-              {topic.portrait
+              {topic.imageUrl
+                ? <CoverArt uri={topic.imageUrl} width={art} height={artHeight} radius={36} label={topic.title} />
+                : topic.portrait
                 ? <CoverArt uri={kidAsset(topic.portrait.card)} width={art} height={artHeight} radius={36} label={topic.guestName} background={kidColor.white} />
                 : topic.art
                   ? <CoverArt uri={kidAsset(topic.art)} width={art} height={artHeight} radius={36} label={topic.guestName} fit="contain" background={GUEST_ART_BG} />
@@ -81,7 +83,7 @@ export function TopicScreen({ topics, loading, selected, coverUrl, onSelect, onN
                 <View style={[styles.tag, { paddingHorizontal: k(20), paddingVertical: k(6), backgroundColor: on ? reporterColor.greenLine : kidColor.neutral400 }]}>
                   <Text style={kidText(k, 24, '800', kidColor.white)}>{topicScript.tag(topic.guestName)}</Text>
                 </View>
-                <Text numberOfLines={1} style={kidText(k, 40, '800', on ? kidColor.neutral900 : kidColor.neutral400)}>{topic.title}</Text>
+                <Text numberOfLines={1} style={kidText(k, 40, '800', on ? kidColor.neutral900 : kidColor.neutral400)}>{topic.icon ? `${topic.icon} ${topic.title}` : topic.title}</Text>
                 <Text numberOfLines={2} style={[kidText(k, 26, '700', on ? kidColor.neutral700 : kidColor.neutral400), { minHeight: k(78) }]}>{topic.description}</Text>
               </View>
             </SelectCard>

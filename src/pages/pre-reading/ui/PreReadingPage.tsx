@@ -290,8 +290,8 @@ function PreReadingActivity() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: kidColor.ivory, overflow: 'hidden' },
-  stage: { flex: 1, width: '100%', alignSelf: 'center' },
+  root: { flex: 1, minHeight: 0, backgroundColor: kidColor.ivory, overflow: 'hidden' },
+  stage: { flex: 1, minHeight: 0, width: '100%', alignSelf: 'center' },
   alternatives: { position: 'absolute', bottom: 16, left: 16, right: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
   chatActions: { width: '100%', gap: 12 },
   draft: { gap: 8 },

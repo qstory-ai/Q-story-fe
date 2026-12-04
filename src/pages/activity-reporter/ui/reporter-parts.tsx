@@ -186,7 +186,7 @@ export function ReporterChoiceButton({
       style={({ pressed }) => [
         styles.row,
         {
-          minHeight: k(72),
+          minHeight: Math.max(44, k(72)),
           borderRadius: 999,
           borderWidth: border(emphasized ? 4 : 3),
           borderColor: emphasized ? kidColor.purple500 : colors.border,
@@ -202,7 +202,7 @@ export function ReporterChoiceButton({
       <View style={[styles.center, { width: dot, height: dot, borderRadius: dot / 2, backgroundColor: colors.dot }]}>
         <KidIcon name={icon} size={k(26.67)} />
       </View>
-      <Text style={[kidText(k, 36, '700'), styles.centerText]}>{label}</Text>
+      <Text style={[kidText(k, 36, '700'), styles.centerText, { fontSize: Math.max(14, k(36)), lineHeight: Math.max(21, k(54)) }]}>{label}</Text>
     </Pressable>
   );
 }

@@ -1,7 +1,7 @@
 import { TrialSessionGate } from '@/features/trial-session';
 import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { StyleSheet } from 'react-native';
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
 
 import { trackAppEntryOnce } from '@/entities/analytics';
 import { AuthProvider } from '@/entities/auth';
@@ -14,7 +14,7 @@ import { SyncDemoCompletionOnAuth } from '@/features/sync-demo-completion';
 import { AdminGate, QaFrame } from '@/features/qa-workspace';
 import { isAdminHost } from '@/shared/qa';
 import { LEGACY_ROUTE_PATHS, legacyRedirectPath } from '@/shared/config';
-import { LoadingState, SafeAreaView, storybookTheme } from '@/shared/ui';
+import { KidViewport, LoadingState, SafeAreaView, storybookTheme } from '@/shared/ui';
 
 import { PrefetchPlayScreen } from './prefetch-play-screen';
 import { UsageTracking } from './usage-tracking';
@@ -105,8 +105,10 @@ function RouteLoadingFallback() {
 function QaActivityRoute() {
   const { activity, storyId } = useParams();
   return <QaFrame key={`${storyId}:${activity}`}>
-    {activity === 'before' ? <PreReadingPage /> : activity === 'after' ? <AfterReadingPage /> : activity === 'author' ? <ActivityAuthorPage />
-      : activity === 'reporter' ? <ActivityReporterPage /> : activity === 'robot' ? <ActivityRobotPage /> : null}
+    <KidViewport embedded>
+      {activity === 'before' ? <PreReadingPage /> : activity === 'after' ? <AfterReadingPage /> : activity === 'author' ? <ActivityAuthorPage />
+        : activity === 'reporter' ? <ActivityReporterPage /> : activity === 'robot' ? <ActivityRobotPage /> : null}
+    </KidViewport>
   </QaFrame>;
 }
 
@@ -205,12 +207,14 @@ export function App() {
             <Route path="/staff/:storyId" element={<StaffStoryPage />} />
             <Route path="/staff/:storyId/scenes/:sceneId" element={<StaffScenePage />} />
             <Route path="/stories/:storyId" element={<StoryDetailPage />} />
-            <Route path="/stories/:storyId/before" element={<TrialSessionGate><PreReadingPage /></TrialSessionGate>} />
             <Route path="/stories/:storyId/play" element={<TrialSessionGate><StoryPlayerRoute /></TrialSessionGate>} />
-            <Route path="/stories/:storyId/after" element={<TrialSessionGate><AfterReadingPage /></TrialSessionGate>} />
-            <Route path="/stories/:storyId/activities/author" element={<TrialSessionGate><ActivityAuthorPage /></TrialSessionGate>} />
-            <Route path="/stories/:storyId/activities/robot" element={<TrialSessionGate><ActivityRobotPage /></TrialSessionGate>} />
-            <Route path="/stories/:storyId/activities/reporter" element={<TrialSessionGate><ActivityReporterPage /></TrialSessionGate>} />
+            <Route element={<KidViewport><Outlet /></KidViewport>}>
+              <Route path="/stories/:storyId/before" element={<TrialSessionGate><PreReadingPage /></TrialSessionGate>} />
+              <Route path="/stories/:storyId/after" element={<TrialSessionGate><AfterReadingPage /></TrialSessionGate>} />
+              <Route path="/stories/:storyId/activities/author" element={<TrialSessionGate><ActivityAuthorPage /></TrialSessionGate>} />
+              <Route path="/stories/:storyId/activities/robot" element={<TrialSessionGate><ActivityRobotPage /></TrialSessionGate>} />
+              <Route path="/stories/:storyId/activities/reporter" element={<TrialSessionGate><ActivityReporterPage /></TrialSessionGate>} />
+            </Route>
             <Route path="/internal/replay" element={<InternalReplayPage />} />
             <Route path="/internal/guardian-contacts" element={<InternalGuardianContactsPage />} />
             <Route path="/internal/ui-kit" element={<InternalUiKitPage />} />

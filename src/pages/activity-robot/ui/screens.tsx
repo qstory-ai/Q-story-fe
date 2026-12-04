@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { CredentialContent } from '@/entities/credential';
 import { useActivityExit } from '@/features/reading-flow';
-import { KID_BUDDY_NAME, KidChoiceButton, KidCtaButton, KidIcon, kidColor, kidModalSurface, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidChoiceButton, KidCtaButton, KidIcon, kidColor, kidModalSurface, useKidScale, useKidViewport } from '@/shared/ui';
 import { CredentialCard } from '@/widgets/credential';
 
 import type { PickCopy } from '@/entities/story-activity';
@@ -16,18 +16,23 @@ import { useRobotCopy } from './robot-copy';
 import { hardShadow, kidType, robotAsset, robotColor, robotIcon } from './tokens';
 
 /** 제목(위 92)과 아래 버튼(아래 90) 사이에 내용을 세로로 쌓는 틀 */
-function TitledColumn({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
+function TitledColumn({ title, children, footer, sideFooter = false }: { title: string; children: ReactNode; footer?: ReactNode; sideFooter?: boolean }) {
   const { k } = useKidScale();
-  const { width, height } = useWindowDimensions();
-  const compact = width < 900 || height < 600;
+  const { width } = useKidViewport();
+  const compact = width < 900;
   return (
-    <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={[styles.column, { paddingTop: compact ? 110 : k(92), paddingBottom: compact ? 32 : k(90), paddingHorizontal: compact ? 16 : 0 }]}>
+    <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={[styles.column, { paddingTop: compact ? 110 : k(92), paddingBottom: compact ? 32 : k(40), paddingHorizontal: compact ? 16 : 0 }]}>
       <Text accessibilityRole="header" style={[styles.title, kidType(k, 56), { paddingHorizontal: compact ? 20 : k(200) }]}>
         {title}
       </Text>
-      {children}
-      <View style={[styles.spacer, { minHeight: 24 }]} />
-      {footer}
+      {sideFooter ? <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 32, paddingHorizontal: 24 }}>
+        <View>{children}</View>
+        <View style={{ maxWidth: 400 }}>{footer}</View>
+      </View> : <>
+        {children}
+        <View style={[styles.spacer, { minHeight: k(12) }]} />
+        {footer}
+      </>}
     </ScrollView>
   );
 }
@@ -103,9 +108,9 @@ export function LabCardScreen({
   lab?: boolean;
 }) {
   const { k, border } = useKidScale();
-  const { width, height } = useWindowDimensions();
+  const { width } = useKidViewport();
   const background = lab ? <CoverBackground image="bg-lab.png" blur={5} /> : <CoverBackground image="bg-room.png" blur={2.5} />;
-  if (width < 900 || height < 600) {
+  if (width < 900) {
     return (
       <View style={[styles.fill, { backgroundColor: robotColor.skyblue50 }]}>
         {background}
@@ -220,7 +225,7 @@ function BlueprintRow({ label, value, size, last }: { label: string; value: stri
 export function GeneratingScreen({ rows }: { rows: GeneratingRow[] }) {
   const { k, border } = useKidScale();
   const copy = useRobotCopy();
-  const compact = useWindowDimensions().width < 900;
+  const compact = useKidViewport().width < 900;
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.skyblue50 }]}>
       <CenteredPattern image="bg-ripple.svg" size={2400}>
@@ -262,7 +267,7 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
 }) {
   const { k, border } = useKidScale();
   const copy = useRobotCopy();
-  const { width, height } = useWindowDimensions();
+  const { width } = useKidViewport();
   const compact = width < 900;
   const [natural, setNatural] = useState(0);
   const [available, setAvailable] = useState(0);
@@ -276,7 +281,7 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
   const downloadButton = onDownload ? <KidChoiceButton key="download" label="PDF로 저장 / 인쇄" icon={robotIcon('icon-bg-download')} tone="white" onPress={onDownload} /> : null;
   const aux = downloadButton ? [...pictureAux, downloadButton] : pictureAux;
   return (
-    <View style={[styles.fill, { height, maxHeight: height, minHeight: 0, backgroundColor: robotColor.skyblue100, paddingTop: Math.max(84, k(92)) }]}>
+    <View style={[styles.fill, { backgroundColor: robotColor.skyblue100, paddingTop: Math.max(84, k(92)) }]}>
       <CoverBackground image="bg-desk.png" />
       <ScrollView onLayout={event => setAvailable(event.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0 }}
         contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingHorizontal: 16 }}>
@@ -349,12 +354,12 @@ export function CertificateScreen({ credential, photo, footer }: {
   credential: CredentialContent; photo?: ReactNode; footer: ReactNode;
 }) {
   const { k } = useKidScale();
-  const { width, height } = useWindowDimensions();
-  const compact = width < 900 || height < 600;
+  const { width, height } = useKidViewport();
+  const compact = width < 900;
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.yellow50 }]}>
       <CenteredPattern image="bg-sunburst-yellow.svg" size={4968.56} />
-      <TitledColumn title={credential.screenTitle} footer={footer}>
+      <TitledColumn title={credential.screenTitle} footer={footer} sideFooter={!compact && height < 500}>
         <View style={{ marginTop: k(47), maxWidth: '100%' }}>
           <CredentialCard content={credential} compact={compact} photo={photo} />
         </View>

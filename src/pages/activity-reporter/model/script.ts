@@ -224,6 +224,8 @@ const interviewBase = {
    * 시안의 「깃발 이야기라면」은 이야기마다 다른 말이라 기본 문구에서는 뺐다. DB 문구로 바꿀 수 있다.
    */
   greeting: (_guest: string, reporter: string) => `안녕, ${reporter}님!\n궁금한 건 뭐든 물어봐!`,
+  /** 고른 취재거리로 여는 첫 인사(QA 12-03). 카드에 기획 문구가 없을 때 쓴다. */
+  topicGreeting: (angle: string, reporter: string) => `안녕, ${reporter}님! 「${angle}」 이야기를 물어보러 왔구나.\n궁금한 건 뭐든 물어봐!`,
   listeningLine: '응응, 듣고 있어…',
   waitingLine: '음… 생각하고 있어…',
   transcribingLine: '받아 적는 중이야…',
@@ -331,6 +333,7 @@ export const REPORTER_COPY = {
   topicTag: '{guest} 인터뷰',
   topicCta: '{guest} 인터뷰하러 가기',
   greeting: '안녕, {reporter}님!\n궁금한 건 뭐든 물어봐!',
+  topicGreeting: '안녕, {reporter}님! 「{angle}」 이야기를 물어보러 왔구나.\n궁금한 건 뭐든 물어봐!',
   questionLabel: '{reporter}의 질문',
   noteTitle: '{reporter}의 취재 노트',
   writingTitle: '기사를 만들고 있어!',
@@ -382,6 +385,7 @@ export function reporterScripts(content: ActivityContent | null | undefined) {
     interviewScript: {
       ...interviewBase,
       greeting: (guest: string, reporter: string) => fill(m.greeting, { guest, reporter }),
+      topicGreeting: (angle: string, reporter: string) => fill(m.topicGreeting, { angle, reporter }),
       questionLabel: (reporter: string) => fill(m.questionLabel, { reporter }),
     },
     noteScript: { ...noteBase, title: (reporter: string) => fill(m.noteTitle, { reporter }) },

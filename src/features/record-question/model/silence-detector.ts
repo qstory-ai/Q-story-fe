@@ -41,6 +41,15 @@ export const DEFAULT_SILENCE_PARAMS: SilenceDetectorParams = {
 
 /** 소음 바닥이 더 조용한 프레임 쪽으로 천천히 내려가는 비율. */
 const FLOOR_DECAY = 0.05;
+/** 이보다 작은 소리는 마이크가 아직 켜지는 중인 무음(0에 가까운 값)으로 보고 소음 바닥 재기에 넣지 않는다. */
+const WARMUP_SILENCE_RMS = 0.001;
+/** 소음 바닥 재기를 이 시간 넘게 미루지는 않는다(정말 조용한 방). */
+const MAX_WARMUP_MS = 1_500;
+/**
+ * 이 시간 동안 한 번도 내려가지 않는 소리는 말이 아니라 소음으로 본다. 말은 음절 사이에 짧게라도 작아진다.
+ * 그 가장 작은 값이 소음 상한의 말소리 기준(maxNoiseFloor × speechToNoiseRatio) 아래일 때만 그렇게 본다.
+ */
+const SUSTAINED_NOISE_MS = 1_500;
 
 export function createSilenceDetector(overrides: Partial<SilenceDetectorParams> = {}) {
   if (qstoryLearningOptions().childSpeech) return createChildSilenceDetector(overrides);
@@ -55,9 +64,31 @@ export function createSilenceDetector(overrides: Partial<SilenceDetectorParams> 
   let lastSpeechAt: number | null = null;
   let heardSpeech = false;
   let stopped = false;
+  let startedAt: number | null = null;
+  // 최근 SUSTAINED_NOISE_MS 동안의 프레임(소리가 내려가지 않고 이어지는지 본다).
+  const recent: LevelFrame[] = [];
 
   function threshold(floor: number) {
     return Math.max(params.minSpeechRms, floor * params.speechToNoiseRatio);
+  }
+
+  /**
+   * 소음 바닥을 너무 낮게 잡아 방 소음을 말로 보고 있으면 바닥을 올리고, 그 소음으로 센 "말했다"를 되돌린다.
+   * 처음 켠 마이크는 앞부분이 무음으로 들어와 바닥이 0 근처로 잡히곤 했다. 그러면 조용한 방 소음도 말로 세서
+   * 아이가 말을 멈춰도 녹음이 끝나지 않았다(QA 12-03 표지 첫 마이크).
+   */
+  function liftFloorOnSustainedNoise(floor: number): number {
+    const first = recent[0];
+    const last = recent[recent.length - 1];
+    if (!first || !last || last.atMs - first.atMs < SUSTAINED_NOISE_MS) return floor;
+    const lowest = Math.min(...recent.map((item) => item.rms));
+    const noiseCeiling = params.maxNoiseFloor * params.speechToNoiseRatio;
+    if (lowest < threshold(floor) || lowest >= noiseCeiling) return floor;
+    heardSpeech = false;
+    runStartAt = null;
+    lastSpeechAt = null;
+    recent.length = 0;
+    return Math.min(params.maxNoiseFloor, lowest);
   }
 
   function push(frame: LevelFrame): SilenceDecision {
@@ -65,7 +96,16 @@ export function createSilenceDetector(overrides: Partial<SilenceDetectorParams> 
     const { atMs, rms } = frame;
     const frameMs = previousAt === null ? 0 : Math.max(0, atMs - previousAt);
     previousAt = atMs;
+    startedAt ??= atMs;
+    // 마이크가 켜지는 동안 들어오는 0에 가까운 앞부분은 건너뛰고, 실제 소리가 들어온 때부터 바닥을 잰다.
+    if (firstAt === null && rms < WARMUP_SILENCE_RMS && atMs - startedAt < MAX_WARMUP_MS) return 'continue';
     firstAt ??= atMs;
+
+    if (noiseFloor !== null) {
+      recent.push(frame);
+      while (recent.length > 1 && atMs - recent[0]!.atMs > SUSTAINED_NOISE_MS) recent.shift();
+      noiseFloor = liftFloorOnSustainedNoise(noiseFloor);
+    }
 
     if (noiseFloor === null) {
       if (atMs - firstAt < params.calibrationMs) {

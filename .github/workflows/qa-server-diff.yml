@@ -1,0 +1,52 @@
+# 개발서버(develop)와 운영서버(main)의 코드 차이를 계산해 qa-server-diff 브랜치에 올린다.
+#
+# QA 페이지(admin·qa 주소)가 raw.githubusercontent.com에서 server-diff.json을 읽어 "개발서버에만 있는 변경"을 보여 준다.
+# FE와 BE를 함께 계산한다. BE 머지는 이 저장소 이벤트가 아니라서 30분마다도 돈다.
+# 계산 방법은 scripts/qa-server-diff.mjs 맨 위 설명을 본다.
+#
+# qa-server-diff 브랜치는 이 JSON 하나만 담는다. Vercel은 main·develop만 배포하고(vercel.json), ci도 main·develop
+# 푸시에서만 돌아서 이 브랜치 푸시로는 배포나 검사가 돌지 않는다.
+name: qa-server-diff
+
+on:
+  push:
+    branches: [main, develop]
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-server-diff
+  cancel-in-progress: true
+
+jobs:
+  diff:
+    name: diff
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          path: fe
+      - name: BE 저장소 받기
+        run: git clone --quiet --no-checkout https://github.com/qstory-ai/Q-story-be.git be
+      - name: 차이 계산
+        run: |
+          set -euo pipefail
+          git -C fe fetch --quiet origin main develop
+          node fe/scripts/qa-server-diff.mjs --repo fe=fe --repo be=be --out server-diff.json
+      - name: qa-server-diff 브랜치에 올리기
+        run: |
+          set -euo pipefail
+          mkdir publish && cd publish
+          git init --quiet -b qa-server-diff
+          cp ../server-diff.json .
+          git add server-diff.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet -m "QA 서버 차이 갱신"
+          git push --quiet --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-server-diff

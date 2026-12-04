@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Copy, Search, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { QaSidebar, QaBuildInfo, QaCheckControl, QaSavedScreens, useQaResource, type QaCheck } from '@/features/qa-workspace';
+import { QaSidebar, QaBuildInfo, QaCheckControl, QaSavedScreens, QaServerDiff, useQaResource, type QaCheck } from '@/features/qa-workspace';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
 import { QA_ACTIVITIES, QA_SERVERS, QA_STATUSES, qaActivityEnabled, qaCheckpointEnabled, qaPath, qaServerForHost, qaServerSwitchUrl, type QaCheckStatus, type QaServer } from '@/shared/qa';
 import { storyQaActivities } from '../model/story-qa';
@@ -66,6 +66,7 @@ export function AdminPage() {
         ? <span key={value} className="qa-server-current" aria-current="true">{QA_SERVERS[value].label}</span>
         : <a key={value} href={qaServerSwitchUrl(value, location.pathname, location.search)} title={`${QA_SERVERS[value].host}에서 같은 화면 열기`}>{QA_SERVERS[value].label}</a>)}</div></header>
       {prod && <div className="qa-server-notice" role="note"><strong>운영서버에서 확인하고 있어요</strong><p>운영 AI가 실제로 답하고, 진행한 기록은 운영 DB에 남아요. QA 주소와 QA 계정 기록은 이용 통계에서 빠져요. 확인 상태도 운영서버에 따로 저장돼요.</p></div>}
+      <QaServerDiff />
       {status === 'loading' && <div className="qa-empty" role="status">책 목록을 불러오고 있어요…</div>}
       {status === 'error' && <div className="qa-empty" role="alert"><p>책 목록을 불러오지 못했어요.</p><button onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>다시 불러오기</button></div>}
       {status === 'ready' && !story && <div className="qa-empty">{QA_SERVERS[server].label}에 등록된 책이 없어요.</div>}

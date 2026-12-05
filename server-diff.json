@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-05T12:47:47.048Z",
+  "repos": [
+    {
+      "id": "fe",
+      "label": "웹 화면(FE)",
+      "github": "qstory-ai/Q-story-fe",
+      "dev": {
+        "branch": "develop",
+        "sha": "58eecd0",
+        "date": "2026-12-04T23:46:15+09:00",
+        "subject": "Merge pull request #318 from qstory-ai/feat/qa-server-diff"
+      },
+      "prod": {
+        "branch": "main",
+        "sha": "0d9c41f",
+        "date": "2026-12-05T00:14:34+09:00",
+        "subject": "Merge pull request #320 from qstory-ai/release/sync-develop-1204"
+      },
+      "devOnly": [
+        {
+          "sha": "4df4ea0",
+          "date": "2026-12-02T21:44:11+09:00",
+          "pr": 253,
+          "title": "관리자 QA: 책·활동·중간 단계 바로가기",
+          "lines": 1,
+          "files": [
+            "vite.config.ts"
+          ]
+        }
+      ],
+      "prodOnly": [
+        {
+          "sha": "c55d476",
+          "date": "2026-12-03T16:52:10+09:00",
+          "pr": 312,
+          "title": "release: QA 도구와 운영 QA 주소, QA 기록 통계 제외 운영 반영",
+          "lines": 1,
+          "files": [
+            "vite.config.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "be",
+      "label": "서버(BE)",
+      "github": "qstory-ai/Q-story-be",
+      "dev": {
+        "branch": "develop",
+        "sha": "c4d06cd",
+        "date": "2026-12-04T16:04:50+09:00",
+        "subject": "fix: 나 대신 좀 자 줘 활동 QA 보완 (#234)"
+      },
+      "prod": {
+        "branch": "main",
+        "sha": "b064a10",
+        "date": "2026-12-05T00:03:31+09:00",
+        "subject": "release: 개발서버 변경 운영 일괄 반영 (#234, #191) (#235)"
+      },
+      "devOnly": [
+        {
+          "sha": "be2fa51",
+          "date": "2026-12-02T23:57:22+09:00",
+          "pr": 192,
+          "title": "feat: QA 버그 제보·체크리스트·개인 화면 저장 API",
+          "lines": 39,
+          "files": [
+            "src/main/resources/db/schema/131-qa-toolkit.sql"
+          ]
+        }
+      ],
+      "prodOnly": []
+    }
+  ]
+}

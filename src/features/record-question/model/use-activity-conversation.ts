@@ -11,7 +11,7 @@ import { useSpeechAutoStop } from './use-speech-auto-stop';
 import { createTranscriptStallTimer } from './transcript-stall';
 import type { RecordingResult } from './types';
 import type { StoryId } from '@/entities/story-runtime';
-import { fetchReplyNarrationWithRetry } from '@/features/narrate-story';
+import { playNarrationInChunks, REPLY_CHUNK_MERGE_CHARS } from '@/features/narrate-story';
 import { STT_STREAMING_ENABLED } from '@/shared/config';
 import { playResponseAudio, primeResponseAudio } from '@/shared/lib';
 import { useQaRuntime } from '@/shared/qa';
@@ -246,12 +246,13 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
       if (reply.audio || voice) {
         const audioController = new AbortController();
         audioRef.current = audioController;
-        // 음성을 미뤘으면 답 글을 먼저 보여 주고 음성은 첫 조각부터 이어서 받는다(음성 합성이 기다림의 대부분이다).
-        const audio = reply.audio ? Promise.resolve(reply.audio)
-          : fetchReplyNarrationWithRetry({ storyId: storyId as StoryId, speakerId: voice ?? '', text: reply.responseText }, audioController.signal);
+        // 음성을 미뤘으면 답 글을 먼저 보여 주고 음성은 문장 조각으로 나눠 받으며 차례로 읽는다(QA 12-07).
         // 음성 재생 실패가 이미 받은 실제 답을 없애거나 다시 전송하게 만들지는 않는다.
-        void audio.then(ready => ready && !audioController.signal.aborted ? playResponseAudio(ready, audioController.signal) : false)
-          .catch(() => undefined);
+        const played = reply.audio
+          ? playResponseAudio(reply.audio, audioController.signal)
+          : playNarrationInChunks({ storyId: storyId as StoryId, speakerId: voice ?? '', text: reply.responseText },
+            audioController.signal, { mergeUpTo: REPLY_CHUNK_MERGE_CHARS });
+        void played.catch(() => undefined);
       }
     } catch (error) {
       if (!controller.signal.aborted) dispatch({

@@ -78,6 +78,7 @@ export function AdminPage() {
           </select></label></div>
           <div className="qa-book-shortcuts">
             {qaActivityEnabled('before', enabled) && <Link className="qa-text-link" state={returnState} to={qaPath(story.storyId, 'before')}>독서 전 활동 시작 <ArrowRight size={14} aria-hidden="true" /></Link>}
+            <Link className="qa-text-link" state={returnState} to={qaPath(story.storyId, 'reading')}>독서 중 플레이어 <ArrowRight size={14} aria-hidden="true" /></Link>
             {qaActivityEnabled('after', enabled) && <Link className="qa-text-link" state={returnState} to={qaPath(story.storyId, 'after', 'pick')}>독후활동 선택 화면 <ArrowRight size={14} aria-hidden="true" /></Link>}
           </div>
         </div>
@@ -92,7 +93,7 @@ export function AdminPage() {
               : activityChecks.some(check => check.status === 'RETEST') ? 'RETEST'
                 : passed === activityPoints.length && activityPoints.length > 0 ? 'PASSED' : 'UNREVIEWED';
             return <button className={`qa-activity-option${!supported ? ' qa-activity-unavailable' : ''}`} key={item.id} aria-pressed={item.id === activity?.id} onClick={() => select({ story: story.storyId, activity: item.id })}>
-              <span className="qa-activity-phase">{item.id === 'before' ? '독서 전' : '독서 후'}</span>
+              <span className="qa-activity-phase">{item.id === 'before' ? '독서 전' : item.id === 'reading' ? '독서 중' : '독서 후'}</span>
               <strong>{item.id === 'before' ? '표지 보고 상상하기' : item.label}</strong>
               <span className="qa-activity-progress">{supported ? <><i className={`qa-dot qa-status-${activityStatus.toLowerCase()}`} aria-hidden="true" />{checks.data ? `통과 ${passed}/${activityPoints.length}` : '상태 불러오는 중'}</> : '다른 책에서 확인'}{supported && checks.data && <span className="qa-sr-only">{QA_STATUSES[activityStatus]}</span>}</span>
             </button>;

@@ -8,4 +8,4 @@ approvals:
   visual: true
   audio: true
   device: false
-notes: 실기기 10회 행렬과 동화 2·3편 dry run 전이므로 CAP-16은 IMPLEMENTING을 유지한다.
+notes: 40쪽판(hg40-v1). 삽화 39장은 2026-12 장면표로 새로 그렸고, 낭독 92줄(장면 82, 큐돌이 도움·채움말 10)은 Gemini TTS로 녹음해 받아 적기로 맞춰 봤다.

@@ -12,7 +12,7 @@ import { useChildren } from '@/entities/child';
 import { pickCopy } from '@/entities/story-activity';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useActivityQuestion } from '@/features/activity-question';
-import { useGuideVoice } from '@/features/narrate-story';
+import { useGuideVoice, useLoadingGuideVoice } from '@/features/narrate-story';
 import { useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
@@ -135,7 +135,12 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     const timer = setTimeout(() => setCappedJob(imageJob), 90_000);
     return () => clearTimeout(timer);
   }, [imageJob]);
-  const making = requesting || (Boolean(imageJob) && cappedJob !== imageJob);
+  const loading = requesting || (Boolean(imageJob) && cappedJob !== imageJob);
+  // 만드는 중 안내는 따로 읽는다. 로딩이 일찍 끝나도 안내를 다 들려준 뒤(최대 10초) 활동지로 넘어간다(QA 12-07).
+  const { showLoading: making } = useLoadingGuideVoice({
+    storyId, speakerId: activityGuideVoice(work.context), text: copy.generatingText.replaceAll('\n', ' '), loading: step === 'sheet' && loading,
+    active: !paused && !help.open && !work.reading && !state.noteOpen,
+  });
   const makingRows = generatingRows(copy.generatingSteps, generatingStep(requesting, work.imageProgress?.stage));
   const picked = pickActivities(pick).find(item => item.id === state.selected);
   const voiceLine = state.noteOpen || step === 'review' ? copy.reviewChipText
@@ -143,7 +148,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     : step === 'intro' ? copy.introText
     : step === 'ask' ? state.prompt
     : step === 'heard' ? state.inputMode === 'VOICE' ? '이렇게 들었어. 맞으면 보내 줘! 틀린 말은 고칠 수 있어.' : '네 로봇에 대한 생각을 적어 줘.'
-    : step === 'sheet' ? making ? copy.generatingText : copy.madeTitle
+    : step === 'sheet' ? making ? '' : copy.madeTitle
     : step === 'confirm' ? copy.confirmText
     : step === 'done' ? `${copy.doneTitle} ${copy.doneText}` : '';
   useGuideVoice({

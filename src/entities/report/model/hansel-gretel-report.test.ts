@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { questionAnchorId } from '@/entities/story-runtime';
-import { hanselGretelStoryPackage as storyPackage } from '@/test-fixtures/hansel-gretel/manifest';
+import { legacyHanselGretelStoryPackage as storyPackage } from '@/test-fixtures/hansel-gretel-legacy/manifest';
 
 import { buildComprehensiveReport } from './comprehensive-report';
 import { HG_COMPANION_CHAT, HG_REPORT_SCENARIOS, HG_REPORT_SESSIONS } from '@/test-fixtures/hansel-gretel/report.fixtures';

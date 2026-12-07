@@ -52,7 +52,7 @@ export function DemoStoryRoute() {
 
   if (state.status === 'ready') {
     return (
-      <LaunchNotificationGate backdrop={STORY_IMAGE_ASSETS_BY_ID.HG?.['home-table']}>
+      <LaunchNotificationGate backdrop={STORY_IMAGE_ASSETS_BY_ID.HG?.['p01-home-table']}>
         <Suspense
           fallback={
             <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.container} accessibilityLiveRegion="polite">

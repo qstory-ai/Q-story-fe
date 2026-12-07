@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { SafeAreaView, ThemeModeProvider } from '@/shared/ui';
@@ -6,8 +6,10 @@ import type { StoryRuntimePackage } from '@/entities/story';
 import type { PlayEntrySource, PlaySetting } from '@/entities/play-session';
 import { CompletionSurveyModal } from '@/features/completion-survey-modal';
 import { StoryReadingGate } from '@/features/reading-flow';
+import { useQaRuntime, useQaSession } from '@/shared/qa';
 
 import { useDialogue, useOneStoryRuntime } from '../model';
+import { qaReaderStep } from '../model/qa';
 import {
   loadTextScale,
   nextTextScale,
@@ -30,6 +32,9 @@ import { styles } from './styles';
 import { TopBar } from './top-bar';
 
 export function OneStoryPage(props: Parameters<typeof StoryReader>[0]) {
+  // QA 작업 공간은 독서 전 활동을 따로 확인하므로 곧장 플레이어를 연다.
+  const qa = useQaSession();
+  if (qa?.activity === 'reading') return <StoryReader {...props} />;
   return <StoryReadingGate storyId={props.storyPackage.storyId}>
     <StoryReader {...props} />
   </StoryReadingGate>;
@@ -74,6 +79,15 @@ function StoryReader({
     illustration,
   } = runtime;
   const { chaptersOpen, setChaptersOpen } = runtime;
+  // QA 작업 공간에서만 지금 어느 단계 화면인지 상단 바에 알린다.
+  const qaReportStep = useQaRuntime()?.reportStep;
+  // QA 상단 도구 막대 아래 남은 칸만 채운다(화면 높이로 고정하면 아래 자막 카드가 잘린다).
+  const qaEmbedded = useQaSession()?.activity === 'reading';
+  const qaSceneId = 'sceneId' in runtime.runtimeState ? String(runtime.runtimeState.sceneId) : null;
+  const qaStep = qaReaderStep(storyPackage.presentation.scenes, runtime.runtimeState.status, qaSceneId);
+  useEffect(() => {
+    if (qaStep) qaReportStep?.(qaStep, `${runtime.runtimeState.status}:${qaSceneId ?? ''}`);
+  }, [qaReportStep, qaStep, qaSceneId, runtime.runtimeState.status]);
   // 홈 버튼 메뉴(player-chrome) - 여는 동안은 대화 음성도 멈춘다.
   const [playerMenuOpen, setPlayerMenuOpen] = useState(false);
   const dialogue = useDialogue({ runtime, paused: runtime.homeMenuVisible || chaptersOpen || playerMenuOpen });
@@ -94,7 +108,7 @@ function StoryReader({
   }, [isClassLesson]);
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={qaEmbedded ? [styles.safeArea, styles.qaEmbedded] : styles.safeArea}>
       {/* 리더 캔버스만 Semantic Dark 범위(data-theme="dark"). 포털로 뜨는 흰 모달·로딩·오류 화면은 범위 밖이라 밝게 남는다. */}
       <ThemeModeProvider mode="dark" style={styles.app}>
         <ReaderTextScaleContext.Provider value={textScaleFactor(textScaleKey)}>

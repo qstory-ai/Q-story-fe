@@ -27,6 +27,7 @@ import {
 } from '@/entities/narration';
 import { narrationUtteranceSlug, type StoryRuntimePackage } from '@/entities/story';
 import { useAuth } from '@/entities/auth';
+import { useQaSession } from '@/shared/qa';
 import { useChildren } from '@/entities/child';
 import { recordStoryCompletion } from '@/entities/story-completion';
 import { readingProgressReport, readingProgressSyncChildId, useReadingProgressSync } from '@/entities/reading-progress';
@@ -174,6 +175,7 @@ export function useOneStoryRuntime(
   const isCompact = height < 480;
   const recorder = useAudioRecorderAdapter();
   const { state: authState } = useAuth();
+  const qaSession = useQaSession();
   const { selectedChild } = useChildren();
   // Q-39: 이 회차의 id(= 상시대화 conversationId, 서버 play_session id). 처음엔 OneStoryPage가 준 id를 쓰고,
   // 처음부터 다시 읽으면 새 id, 이어서 읽으면 저장해 둔 회차 id로 바꿔 대화 기록과 리포트가 한 회차로 이어진다.
@@ -1842,6 +1844,11 @@ export function useOneStoryRuntime(
     await stopNarration();
     if (plan.clearProgress) clearLocalStoryProgress();
     setHomeMenuVisible(false);
+    // QA 작업 공간에서 나가면 QA 목록으로 돌아간다.
+    if (qaSession) {
+      navigate(`/admin?story=${encodeURIComponent(storyPackage.storyId)}&activity=reading`);
+      return;
+    }
     if (plan.externalUrl) {
       const { appStays } = openExternalUrl(plan.externalUrl, Capacitor.isNativePlatform());
       if (!appStays) return;
@@ -1856,6 +1863,7 @@ export function useOneStoryRuntime(
     narrationState.isSpeaking,
     narrationState.source,
     persistCurrentProgress,
+    qaSession,
     questionOutcomes,
     saveExitedSession,
     stopNarration,

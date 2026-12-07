@@ -19,6 +19,7 @@ export const styles = StyleSheet.create({
     maxHeight: '100dvh' as unknown as number,
     backgroundColor: storybookTheme.color.background,
   },
+  qaEmbedded: { height: '100%' as unknown as number, maxHeight: '100%' as unknown as number },
   app: { flex: 1, backgroundColor: storybookTheme.color.background, overflow: 'hidden' },
   imageShade: {
     position: 'absolute',

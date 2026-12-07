@@ -83,6 +83,7 @@ const TutorLessonDetailPage = page(() => import('@/pages/tutor-lesson-detail'), 
 const TutorStudentDetailPage = page(() => import('@/pages/tutor-student-detail'), 'TutorStudentDetailPage');
 const StoryPlayerRoute = page(() => import('@/pages/one-story'), 'StoryPlayerRoute');
 const DemoStoryRoute = page(() => import('@/pages/one-story'), 'DemoStoryRoute');
+const QaStoryPlayer = page(() => import('@/pages/one-story'), 'QaStoryPlayer');
 const PaymentCheckoutPage = page(() => import('@/pages/payment-checkout'), 'PaymentCheckoutPage');
 const PaymentSuccessPage = page(() => import('@/pages/payment-success'), 'PaymentSuccessPage');
 const InternalUiKitPage = page(() => import('@/pages/internal-ui-kit'), 'InternalUiKitPage');
@@ -105,10 +106,10 @@ function RouteLoadingFallback() {
 function QaActivityRoute() {
   const { activity, storyId } = useParams();
   return <QaFrame key={`${storyId}:${activity}`}>
-    <KidViewport embedded>
+    {activity === 'reading' ? <QaStoryPlayer /> : <KidViewport embedded>
       {activity === 'before' ? <PreReadingPage /> : activity === 'after' ? <AfterReadingPage /> : activity === 'author' ? <ActivityAuthorPage />
         : activity === 'reporter' ? <ActivityReporterPage /> : activity === 'robot' ? <ActivityRobotPage /> : null}
-    </KidViewport>
+    </KidViewport>}
   </QaFrame>;
 }
 

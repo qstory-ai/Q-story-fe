@@ -1,4 +1,4 @@
-export type QaActivity = 'before' | 'after' | 'author' | 'reporter' | 'robot';
+export type QaActivity = 'before' | 'reading' | 'after' | 'author' | 'reporter' | 'robot';
 export type QaCheckpoint = { id: string; label: string; sample?: boolean; requires?: 'AUTHOR' | 'REPORTER' | 'ROBOT' };
 export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string; checkpoints: QaCheckpoint[] }[] = [
   { id: 'before', label: '독서 전 활동', description: '표지 보고 상상하기', checkpoints: [
@@ -6,6 +6,10 @@ export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string
     { id: 'heard', label: '글로 대답하기', sample: true }, { id: 'reply', label: '대답을 들은 뒤', sample: true },
     { id: 'closing1', label: '대화 마무리', sample: true }, { id: 'closing2', label: '책 읽기 안내', sample: true },
     { id: 'done', label: '활동 완료', sample: true },
+  ] },
+  { id: 'reading', label: '독서 중 플레이어', description: '낭독, 질문 개입, 마지막 장면', checkpoints: [
+    { id: 'start', label: '읽기 시작 화면' }, { id: 'play', label: '첫 장면 낭독' },
+    { id: 'question', label: '첫 질문이 나오는 장면' }, { id: 'last', label: '마지막 장면' },
   ] },
   { id: 'after', label: '독후활동 고르기', description: '책 읽기 완료 인사와 활동 선택 화면', checkpoints: [
     { id: 'done', label: '책 읽기 완료 인사' }, { id: 'pick', label: '독후활동 선택 화면' },
@@ -52,6 +56,8 @@ export function qaPath(storyId: string, activity: QaActivity, step = qaSelection
 /** Activity context names come from the server. The picker needs at least one after-reading activity. */
 export function qaActivityEnabled(activity: QaActivity, enabled: readonly string[]) {
   if (activity === 'after') return ['AUTHOR', 'REPORTER', 'ROBOT'].some(id => enabled.includes(id));
+  // Every book has a reader. The server does not list it as an activity.
+  if (activity === 'reading') return true;
   return enabled.includes(activity === 'before' ? 'PRE_READING' : activity.toUpperCase());
 }
 

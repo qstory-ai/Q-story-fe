@@ -86,7 +86,8 @@ export function ParentReportPanel({
   const afterReadingAction = afterReadingPath ? (
     <ActionButton
       variant="primary"
-      label={activities.some(activity => activity.activityType !== 'PRE_READING') ? '다른 독서 후 활동 해보기' : '독서 후 활동 하러 가기'}
+      // 독서 후 활동을 하고 돌아온 리포트와 완주만 한 리포트의 하단 구성을 똑같이 둔다(12/07 QA).
+      label="독서 후 활동 하러 가기"
       onPress={() => navigate(afterReadingPath, { state: location.state })}
     />
   ) : null;

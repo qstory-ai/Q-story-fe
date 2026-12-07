@@ -14,7 +14,7 @@ import { activityCardPayload, activityGuideVoice, getAuthorPlan, getAuthorRecap,
 import { useActivityParticipant } from '@/features/activity-participant';
 import { useActivityQuestion } from '@/features/activity-question';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
-import { useGuideVoice } from '@/features/narrate-story';
+import { useGuideVoice, useLoadingGuideVoice } from '@/features/narrate-story';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import {
@@ -190,24 +190,6 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     if (finished && !savedView && hasWork && !initial.work) void finish();
   }, [finished, savedView, hasWork, finish, initial.work]);
 
-  // 그림이 다 되면 잠깐 단계 표시를 보여 준 뒤 25로 넘어간다. "고칠래"로 다시 그린 거면 고친 쪽으로 바로 돌아간다.
-  useEffect(() => {
-    if (phase !== 'drawing' || work.status !== 'ready' || !work.work) return;
-    const timer = setTimeout(() => {
-      const from = fixFromRef.current;
-      fixFromRef.current = null;
-      if (from) {
-        // 다시 그려 쪽 수가 줄었으면 화면에서 그 장면의 마지막 쪽으로 맞춘다(viewPage).
-        setView({ group: from.group, page: from.page });
-        setPhase('view');
-        return;
-      }
-      setViewed([]);
-      setPhase('scenes');
-    }, 700);
-    return () => clearTimeout(timer);
-  }, [phase, work.status, work.work]);
-
   const startPlan = (value: AuthorPlan, again: boolean) => {
     stop();
     setSelection(value.sceneId);
@@ -311,16 +293,41 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     : phase === 'sceneDone' ? author.sceneDoneText
     : phase === 'theme' ? `${author.themeLabel} ${author.themeText}`
     : phase === 'ingredients' ? recap.loading ? '' : `${author.ingredientsTitle} ${ingredientLine} ${author.ingredientsAsk}`
-    : phase === 'drawing' ? work.status === 'error' ? work.error || '그림을 만들지 못했어.' : author.generating
+    : phase === 'drawing' ? work.status === 'error' ? work.error || '그림을 만들지 못했어.' : ''
     : phase === 'scenes' ? `${author.scenesTitle} ${author.scenesText}`
     : phase === 'done' ? `${author.doneTitle} ${doneStatus}`
     : phase === 'credential' ? `${credential.screenTitle} ${credential.guide}` : '';
+  const voiceActive = !state.paused && !notesOpen && !help.open && !work.reading && !savedView
+      && Boolean(context?.activities.includes('AUTHOR'));
+  // 그림을 그리는 동안의 안내는 따로 읽는다. 그림이 일찍 되어도 안내를 다 들려준 뒤(최대 10초) 넘어간다(QA 12-07).
+  const drawingVoice = useLoadingGuideVoice({
+    storyId, speakerId: activityGuideVoice(context), text: author.generating.replaceAll('\n', ' '),
+    lineKey: `${selection}:${state.round}:${author.generating}`,
+    loading: phase === 'drawing' && work.status !== 'ready' && work.status !== 'error', active: voiceActive,
+  });
+  const drawingHolding = drawingVoice.holding;
+  // 그림이 다 되면 잠깐 단계 표시를 보여 준 뒤 25로 넘어간다. "고칠래"로 다시 그린 거면 고친 쪽으로 바로 돌아간다.
+  useEffect(() => {
+    if (phase !== 'drawing' || work.status !== 'ready' || !work.work || drawingHolding) return;
+    const timer = setTimeout(() => {
+      const from = fixFromRef.current;
+      fixFromRef.current = null;
+      if (from) {
+        // 다시 그려 쪽 수가 줄었으면 화면에서 그 장면의 마지막 쪽으로 맞춘다(viewPage).
+        setView({ group: from.group, page: from.page });
+        setPhase('view');
+        return;
+      }
+      setViewed([]);
+      setPhase('scenes');
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [phase, work.status, work.work, drawingHolding]);
   useGuideVoice({
     storyId, speakerId: phase === 'talk' ? questionVoice ?? activityGuideVoice(context) : activityGuideVoice(context),
     text: spoken.replaceAll('\n', ' '),
     lineKey: `${phase}:${selection}:${state.round}:${spoken}`,
-    active: Boolean(spoken) && !state.paused && !notesOpen && !help.open && !work.reading && !savedView
-      && Boolean(context?.activities.includes('AUTHOR')),
+    active: Boolean(spoken) && voiceActive,
   });
   const askAgain = () => { conversation.cancel(); help.close(); setFromPlan(false); dispatch({ type: 'more' }); };
   const askHelp = () => { conversation.cancel(); help.show(); };

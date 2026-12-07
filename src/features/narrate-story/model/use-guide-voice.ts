@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { StoryId } from '@/entities/story-runtime';
-import { fetchReplyNarrationWithRetry } from './line-narration';
-import { playResponseAudio } from '@/shared/lib';
+import { playNarrationInChunks } from './chunked-narration';
 
 /** 음성 받기가 멈춰도 화면이 붙잡히지 않게 기다리는 최대 시간. 지나면 말하기가 끝난 것으로 본다. */
 const MAX_HOLD_MS = 15000;
@@ -28,8 +27,8 @@ export function useGuideVoice({ storyId, speakerId, text, lineKey = text, active
     let started = false;
     setSpeaking(true);
     const release = setTimeout(() => setSpeaking(false), MAX_HOLD_MS);
-    void fetchReplyNarrationWithRetry({ storyId: storyId as StoryId, speakerId, text }, controller.signal)
-      .then(audio => (audio && !controller.signal.aborted ? playResponseAudio(audio, controller.signal, () => { started = true; }) : false))
+    // 120자가 넘는 안내(개요 화면 등)는 한 번에 보내면 서버가 거절해 소리가 나지 않았다. 문장 조각으로 나눠 이어 읽는다.
+    void playNarrationInChunks({ storyId: storyId as StoryId, speakerId, text }, controller.signal, { onStarted: () => { started = true; } })
       .catch(() => false)
       .then(played => {
         clearTimeout(release);

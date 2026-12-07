@@ -1,4 +1,4 @@
-.qa-shell, .qa-toolbar { font-family: Pretendard, sans-serif; color: #25283b; font-size: 15px; line-height: 1.55; }
+.qa-shell, .qa-toolbar { font-family: 'NanumSquareRound', Pretendard, sans-serif; color: #25283b; font-size: 15px; line-height: 1.55; }
 .qa-shell *, .qa-toolbar * { box-sizing: border-box; }
 .qa-shell { background: #f6f7fb; min-height: 100%; width: 100%; }
 .qa-shell a, .qa-toolbar a { color: inherit; text-decoration: none; }

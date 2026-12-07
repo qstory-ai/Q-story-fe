@@ -76,6 +76,8 @@ export type ClassStudentResponse = {
   endReason?: ClassMembershipEndReason | null;
   /** 체험 모드에서 현장에 올린, 아직 보호자가 없는 학생의 보호자 연결 코드(be#131). 다 읽은 태블릿에 QR로 보여 준다. */
   parentClaimCode?: string | null;
+  /** 선생님이 미리 올릴 때 적은 보호자 번호 뒷자리 4자리(be 139). */
+  guardianPhoneLast4?: string | null;
 };
 
 /** 학부모가 "내 아이가 들어가 있는 반" 목록에서 보는 한 줄. */
@@ -326,10 +328,15 @@ export function addClassStudent(
   token: string,
   classId: string,
   name: string,
-  guardian?: { phone: string; consent: boolean } | null,
+  guardian?: { phone: string; consent: boolean } | { phoneLast4: string } | null,
   options?: RequestOptions,
 ): Promise<ClassStudentResponse> {
-  const body = guardian ? { name, guardianPhone: guardian.phone, guardianConsent: guardian.consent } : { name };
+  // phoneLast4만 주면 문자 동의 없이 명단 표시용 뒷자리만 남긴다(be 139).
+  const body = !guardian
+    ? { name }
+    : 'phoneLast4' in guardian
+      ? { name, guardianPhoneLast4: guardian.phoneLast4 }
+      : { name, guardianPhone: guardian.phone, guardianConsent: guardian.consent };
   return request(
     `/v1/classes/${classId}/students`,
     { method: 'POST', body: JSON.stringify(body) },
@@ -431,8 +438,11 @@ export function previewClassByCode(classCode: string, options?: RequestOptions):
   return request(`/v1/classes/by-code/${encodeURIComponent(classCode)}`, { method: 'GET' }, options);
 }
 
-/** 반 명단 중 아직 학부모가 없는 학생(이름만) - 아이 이름이 명단과 다를 때 학부모가 우리 아이를 고른다. */
-export type ClassRosterEntry = { id: string; name: string };
+/**
+ * 반 명단 중 아직 학부모가 없는 학생 - 학부모가 반 코드로 들어와 우리 아이 이름을 누른다. phoneLast4는 선생님이
+ * 미리 올릴 때 적은 보호자 번호 뒷자리(없으면 null)로, 같은 이름을 구분하는 데 쓴다.
+ */
+export type ClassRosterEntry = { id: string; name: string; phoneLast4?: string | null };
 
 export function listClassRosterByCode(classCode: string, options?: RequestOptions): Promise<ClassRosterEntry[]> {
   return request(`/v1/classes/by-code/${encodeURIComponent(classCode)}/roster`, { method: 'GET' }, options);

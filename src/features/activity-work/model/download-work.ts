@@ -23,7 +23,7 @@ export function buildWorkPrintHtml(work: ActivityWork, owner: string): string {
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${escapeHtml(work.title)}</title>
 <style>
 @page { size: A4; margin: 16mm; }
-body { font-family: Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #2b2340; margin: 0; }
+body { font-family: 'NanumSquareRound', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #2b2340; margin: 0; }
 h1 { font-size: 26px; margin: 0 0 4px; }
 .owner { color: #7a6aa8; font-size: 15px; margin: 0 0 18px; }
 img { display: block; width: 100%; max-height: 100mm; object-fit: contain; border-radius: 12px; margin: 0 0 18px; break-inside: avoid; }

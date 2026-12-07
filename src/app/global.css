@@ -2,7 +2,8 @@
 /* 디자인 토큰(Raw → Semantic). 이 파일은 Semantic --color-* 만 쓴다(Raw --purple-500 등 직접 사용 금지 - css-tokens.test.ts). */
 @import '../shared/ui/design-tokens.css';
 
-/* 아이 화면 글꼴(나눔스퀘어라운드, OFL). CSP가 font-src 'self'라 파일을 같이 싣는다. */
+/* 앱 전체 글꼴(나눔스퀘어라운드, OFL). CSP가 font-src 'self'라 파일을 같이 싣는다.
+   Pretendard는 나눔스퀘어라운드에 없는 글자만 채우는 대체 글꼴로 남긴다. */
 @font-face {
   font-family: 'NanumSquareRound';
   src: url('./fonts/NanumSquareRoundR.woff2') format('woff2');
@@ -24,9 +25,9 @@
 
 :root {
   --font-display:
-    'Pretendard Variable', Pretendard, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji,
+    'NanumSquareRound', 'Pretendard Variable', Pretendard, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji,
     Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
-  --font-kid: 'NanumSquareRound', var(--font-display);
+  --font-kid: var(--font-display);
   --focus-ring: var(--color-border-focus);
   --focus-ring-offset: var(--color-bg-secondary);
 }

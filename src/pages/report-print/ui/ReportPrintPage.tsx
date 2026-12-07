@@ -293,7 +293,7 @@ function PrintActivityBlock({ activity, childName }: { activity: PrintActivity; 
 const PRINT_CSS = `
 @page { size: A4; margin: 12mm; }
 .rp-root { min-height: 100vh; background: #f1eee8; padding: 16px; box-sizing: border-box; color: #1d1b18;
-  font-family: Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+  font-family: 'NanumSquareRound', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
 .rp-toolbar { max-width: 210mm; margin: 0 auto 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rp-toolbar-text { flex: 1; min-width: 200px; font-size: 14px; color: #4a453d; }
 .rp-button { border: 0; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 700; cursor: pointer;

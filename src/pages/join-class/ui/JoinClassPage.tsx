@@ -246,7 +246,7 @@ function ChildPicker({
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>어느 아이를 반에 연결할까요?</Text>
-      <Text style={styles.note}>선생님 명단에 있는 이름과 같으면 그 학생과 바로 이어지고, 다르면 명단에서 골라 주세요. 아이가 여럿이면 한 명씩 연결해 주세요.</Text>
+      <Text style={styles.note}>선생님 명단에서 우리 아이 이름을 누르면 그 학생과 이어져요. 아이가 여럿이면 한 명씩 연결해 주세요.</Text>
       <RadioGroup
         accessibilityLabel="반에 연결할 아이"
         value={selected}
@@ -264,17 +264,23 @@ function ChildPicker({
       {children.length > 0 ? (
         <Text style={styles.note}>다른 아이는 마이페이지 &gt; 아이 관리에서 먼저 등록한 뒤 이 링크를 다시 열어 주세요.</Text>
       ) : null}
+      {claim ? (
+        <Text style={styles.note}>체험 때 읽은 기록과 이어져요. 연결하면 그날 리포트를 바로 볼 수 있어요.</Text>
+      ) : (
+        // 선생님이 미리 올린 명단을 먼저 보여 준다. 새 아이면 이름을 누르는 것으로 이름 칸이 채워진다.
+        <RosterStudentPicker
+          classCode={preview.classCode}
+          childName={nameForRoster}
+          onChange={setRosterSelection}
+          onPickName={isNew ? setChildName : undefined}
+        />
+      )}
       {isNew ? (
         <>
           <TextField label="아이 이름 또는 별명" value={childName} onChangeText={setChildName} placeholder="예: 민서" />
           <BirthYearChips value={childBirthYear} onChange={setChildBirthYear} minAge={3} maxAge={12} />
         </>
       ) : null}
-      {claim ? (
-        <Text style={styles.note}>체험 때 읽은 기록과 이어져요. 연결하면 그날 리포트를 바로 볼 수 있어요.</Text>
-      ) : (
-        <RosterStudentPicker classCode={preview.classCode} childName={nameForRoster} onChange={setRosterSelection} />
-      )}
       {error ? <StatusBanner variant="warning" label={error} /> : null}
       <ActionButton
         variant="gold"

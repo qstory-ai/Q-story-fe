@@ -12,34 +12,19 @@ defaultActivity:
   description: 종이에 숲길을 짧게 그리고, 길을 잃었을 때 도움을 받을 수 있는 장소나 사람을 함께 표시해 보세요.
 anchors:
   HG-Q-A:
-    topic: 자꾸 돌아보는 하얀 새 관찰하기
-    focusTopic: 하얀 새의 행동
-    sceneTitle: 하얀 새를 만난 숲
-    reportImageAssetId: white-bird-leads
-    followUpQuestion: 하얀 새가 자꾸 돌아본 건 왜였을 거라고 생각해?
+    topic: 빵 대신 길을 표시할 물건 떠올리기
+    focusTopic: 다른 방법 상상
+    sceneTitle: 사라진 빵 조각
+    reportImageAssetId: birds-eat-breadcrumbs
+    conversationTopic: 새가 먹지 않는 길 표시 방법
+    followUpQuestion: 우리 집에서 길을 표시할 수 있는 물건은 뭐가 있을까?
   HG-Q-B:
-    topic: 처음 가는 집과 처음 만난 사람 알아보기
-    focusTopic: 낯선 친절
-    sceneTitle: 과자집 문 앞
-    reportImageAssetId: old-woman-door
-    conversationTopic: 친절한 사람을 만났을 때도 안전을 확인하는 방법
-    followUpQuestion: 처음 만난 사람이 친절하게 다가오면 누구와 먼저 상의하면 좋을까?
-    activity:
-      title: 3분 함께하기
-      description: 처음 가 보는 곳에 들어가기 전에 무엇을 물어보면 좋을지 서로 하나씩 말해 보세요.
-  HG-Q-C:
-    topic: 들키지 않고 열쇠를 가져올 방법 생각하기
-    focusTopic: 탈출 방법 제안
-    sceneTitle: 부엌에서 열쇠를 가져오는 장면
-    reportImageAssetId: witch-cooking-keys
-    followUpQuestion: 그레텔과 헨젤이 함께 열쇠를 가져오려면 무엇을 먼저 살펴봐야 했을까?
-# 리포트 "생각 전략" 라벨 - route-context.yaml의 action family id마다 하나. 여기 없는 family는
-# 전략 집계에서 빠진다. 이 항목을 통째로 생략한 이야기는 라우트 종류로 전략을 추정한다.
-strategyByFamily:
-  A_OBSERVE_BIRD: 단서를 관찰하고 확인하기
-  A_SPEAK_TO_BIRD: 질문으로 정보 얻기
-  C_WAIT_FOR_WITCH_TURN: 단서를 관찰하고 확인하기
-  C_DISTRACT_AND_TAKE_KEYS: 함께 움직일 방법 정하기
+    topic: 물길 앞의 남매를 돕는 방법 생각하기
+    focusTopic: 돕는 마음
+    sceneTitle: 다시 집으로
+    reportImageAssetId: waterway-obstacle
+    conversationTopic: 어려움에 처한 친구를 돕는 방법
+    followUpQuestion: 친구가 건너기 어려운 곳에 있으면 어떻게 도와줄 수 있을까?
 companionChat:
-  title: 헨젤·그레텔과 나눈 이야기
-  description: 아이가 상시 대화창에서 헨젤과 그레텔에게 물어본 말과 감정을 태그로만 남겼어요 - 원문 발화는 저장하지 않아요.
+  title: 큐돌이와 나눈 이야기
+  description: 아이가 상시 대화창에서 큐돌이에게 물어본 말과 감정을 태그로만 남겼어요 - 원문 발화는 저장하지 않아요.

@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hanselGretelStoryPackage as storyPackage } from '@/test-fixtures/hansel-gretel/manifest';
+// 초대 대사 녹음이 모두 있는 패키지가 필요해서 개편 전 HG 사본으로 본다(새 40쪽판은 아직 녹음 전).
+import { legacyHanselGretelStoryPackage as storyPackage } from '@/test-fixtures/hansel-gretel-legacy/manifest';
 
 import { inviteNeedsLiveNarration, inviteSpeech, questionInviteClipId } from './question-invite-audio';
 
@@ -17,7 +18,7 @@ test('질문 초대 클립은 앵커 앞 묶음의 QUESTION_INVITE 대사다', (
   }
 });
 
-test('헨젤과 그레텔의 질문 초대는 모두 미리 녹음돼 있어 실시간 TTS를 부르지 않는다', () => {
+test('녹음이 있는 질문 초대는 모두 미리 녹음돼 있어 실시간 TTS를 부르지 않는다', () => {
   for (const anchor of storyPackage.manifest.questionAnchors) {
     assert.equal(inviteNeedsLiveNarration(storyPackage, anchor), false, anchor.id);
   }

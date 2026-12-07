@@ -72,7 +72,7 @@ personas:
         label: 아내
     knowledgeBoundary:
       knows: [집에 먹을 것이 부족하다는 것, 새어머니의 제안에 두 번 동의했다는 것, 하얀 천을 묶으며 아이들을 찾아다녔다는 것]
-      doesNotKnow: [아이들이 하얀 돌·빵 조각으로 정확히 무엇을 준비했는지, 과자집에서 일어난 일(F10 이전)]
+      doesNotKnow: [아이들이 하얀 돌·빵 조각으로 정확히 무엇을 준비했는지, 과자집에서 일어난 일(F07 이전)]
       neverRevealsFirst: [아이들이 숲에서 겪은 일을 해당 장면 전에]
     samePersonKey: null
   STEPMOTHER:

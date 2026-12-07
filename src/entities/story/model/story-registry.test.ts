@@ -7,6 +7,11 @@ import {
   hanselGretelStoryPackage,
 } from '@/test-fixtures/hansel-gretel/manifest';
 import {
+  legacyHanselGretelGeneratedContent,
+  legacyHanselGretelPackageData,
+  legacyHanselGretelStoryPackage,
+} from '@/test-fixtures/hansel-gretel-legacy/manifest';
+import {
   loadStoryPackage,
   refetchStoryPackage,
   describeStoryLoadFailure,
@@ -199,33 +204,34 @@ test('runtime package owns manifest, fallback, assets, and report copy', () => {
   assert.equal(storyPackage.storyId, 'HG');
   assert.equal(storyPackage.availability, 'BETA');
 
-  const [anchorA, anchorB, anchorC] = storyPackage.manifest.questionAnchors;
-  // Q-30 최종 원고: 기본 분기 없이 질문만 하면 기본 이야기로 이어 가고, B는 대화만 한다.
-  assert.ok(storyPackage.manifest.questionAnchors.every((anchor) => anchor.defaultFallbackFamilyId === null));
-  assert.equal(anchorB.sceneId, 'HG-F05');
-  assert.deepEqual(anchorB.fallbackFamilyIds, []);
-  assert.deepEqual(anchorA.fallbackFamilyIds, ['A_OBSERVE_BIRD', 'A_SPEAK_TO_BIRD']);
-  assert.deepEqual(anchorC.fallbackFamilyIds, ['C_WAIT_FOR_WITCH_TURN', 'C_DISTRACT_AND_TAKE_KEYS']);
+  // 40쪽 개편: 읽는 중 질문은 둘이고 모두 대화만 한다(행동 분기 없음).
+  const anchors = storyPackage.manifest.questionAnchors;
+  assert.deepEqual(anchors.map((anchor) => [anchor.id, anchor.sceneId]), [
+    ['HG-Q-A', 'HG-F02'],
+    ['HG-Q-B', 'HG-F06'],
+  ]);
+  for (const anchor of anchors) {
+    assert.equal(anchor.defaultFallbackFamilyId, null);
+    assert.deepEqual(anchor.fallbackFamilyIds, []);
+  }
+  assert.deepEqual(storyPackage.manifest.fallbackFamilies, []);
   assert.ok(storyPackage.illustrationForAssetId('old-woman-door'));
-  assert.equal(
-    storyPackage.reportCopy.anchors[anchorB.id]?.sceneTitle,
-    '과자집 문 앞',
-  );
+  assert.equal(storyPackage.reportCopy.anchors['HG-Q-B']?.sceneTitle, '다시 집으로');
 });
 
 test('runtime repairs a stale server plan that offers a family without its prerequisite', () => {
-  // HG 최종 원고에는 선행 조건이 있는 분기가 없어서, 같은 데이터에 선행 조건만 더한 사본으로 검증한다.
-  const gatedPackageData = structuredClone(packageData);
+  // 개편 전 HG(행동 분기 있음) 사본에는 선행 조건이 있는 분기가 없어서, 같은 데이터에 선행 조건만 더한 사본으로 검증한다.
+  const gatedPackageData = structuredClone(legacyHanselGretelPackageData);
   const gatedFamily = gatedPackageData.routeContext.anchors['HG-Q-C'].actionFamilies.find(
     (family) => family.id === 'C_DISTRACT_AND_TAKE_KEYS',
   );
   assert.ok(gatedFamily);
   (gatedFamily as { requiresPriorFamilyIds?: string[] }).requiresPriorFamilyIds = ['A_SPEAK_TO_BIRD'];
   const storyPackage = buildStoryRuntimePackage({
-    generatedContent: generatedContent as Parameters<typeof buildStoryRuntimePackage>[0]['generatedContent'],
+    generatedContent: legacyHanselGretelGeneratedContent as Parameters<typeof buildStoryRuntimePackage>[0]['generatedContent'],
     packageData: gatedPackageData as Parameters<typeof buildStoryRuntimePackage>[0]['packageData'],
-    imageAssets: hanselGretelStoryPackage.imageAssets,
-    audioAssets: hanselGretelStoryPackage.audioAssets,
+    imageAssets: legacyHanselGretelStoryPackage.imageAssets,
+    audioAssets: legacyHanselGretelStoryPackage.audioAssets,
   });
   const plan: RoutePlan = {
     kind: 'route',
@@ -281,7 +287,7 @@ test('loadStoryPackage sends the signed-in token so entitlement-gated stories ar
 });
 
 test('attempt backdrops are declared per question and only the pictures the story actually has are offered', () => {
-  const backdrops = hanselGretelStoryPackage.dialogue.attemptBackdrops;
+  const backdrops = legacyHanselGretelStoryPackage.dialogue.attemptBackdrops;
   assert.deepEqual(
     backdrops['HG-Q-A']?.map((backdrop) => backdrop.id),
     ['a-try-thick-bushes', 'a-try-thorn-brambles', 'a-try-back-to-start'],
@@ -291,7 +297,7 @@ test('attempt backdrops are declared per question and only the pictures the stor
     ['c-try-high-window', 'c-try-locked-door', 'c-try-narrow-chimney'],
   );
   for (const backdrop of [...(backdrops['HG-Q-A'] ?? []), ...(backdrops['HG-Q-C'] ?? [])]) {
-    assert.ok(hanselGretelStoryPackage.imageAssets[backdrop.id], `${backdrop.id} has a picture`);
+    assert.ok(legacyHanselGretelStoryPackage.imageAssets[backdrop.id], `${backdrop.id} has a picture`);
     assert.ok(backdrop.description.length > 0 && backdrop.description.length <= 120);
   }
   // 서버 자산 목록에 아직 없는 그림(올리기 전)은 후보에서 빠진다 - 예전 콘텐츠(선언 없음)면 빈 값이다.
@@ -308,7 +314,7 @@ test('attempt backdrops are declared per question and only the pictures the stor
 test('a fallback whose rejoin target is no longer an anchor is skipped instead of failing the whole story', () => {
   // 운영에서 실제로 난 일: 2026-08-31에 실시간 생성된 LIVE_C_* 분기가 그 뒤 이름이 바뀐 앵커
   // (HG-F07-DEMONSTRATION → HG-F07-KEYS-TAKEN)로 돌아가려 해서 이야기 전체가 열리지 않았다.
-  const staleContent = structuredClone(generatedContent);
+  const staleContent = structuredClone(legacyHanselGretelGeneratedContent);
   const authored = staleContent.fallbacks.find((fallback) => fallback.id === 'C_DISTRACT_AND_TAKE_KEYS');
   assert.ok(authored);
   staleContent.fallbacks.push({
@@ -322,9 +328,9 @@ test('a fallback whose rejoin target is no longer an anchor is skipped instead o
   try {
     const storyPackage = buildStoryRuntimePackage({
       generatedContent: staleContent as Parameters<typeof buildStoryRuntimePackage>[0]['generatedContent'],
-      packageData: packageData as Parameters<typeof buildStoryRuntimePackage>[0]['packageData'],
-      imageAssets: hanselGretelStoryPackage.imageAssets,
-      audioAssets: hanselGretelStoryPackage.audioAssets,
+      packageData: legacyHanselGretelPackageData as Parameters<typeof buildStoryRuntimePackage>[0]['packageData'],
+      imageAssets: legacyHanselGretelStoryPackage.imageAssets,
+      audioAssets: legacyHanselGretelStoryPackage.audioAssets,
     });
     assert.ok(!storyPackage.presentation.fallbacks.some((fallback) => fallback.id === 'LIVE_C_STALE_0'));
     assert.ok(!storyPackage.manifest.fallbackFamilies.some((family) => family.id.includes('LIVE_C_STALE_0')));

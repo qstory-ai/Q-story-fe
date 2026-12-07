@@ -51,9 +51,9 @@ const STYLE_PACK: VisualReferencePack = {
   kind: 'style',
   label: '헨젤과 그레텔 공통 그림책 화풍',
   canonicalAssetIds: [
-    'home-table',
-    'white-bird',
-    'witch-cooking-keys',
+    'p01-home-table',
+    'p12-candy-house-reveal',
+    'p21-witch-cooking-keys',
   ],
   immutableFacts: [
     '가로 16:9 아동 그림책 삽화(스타일 01 - 선명한 인물, 부드러운 회화적 배경)',
@@ -72,9 +72,9 @@ const CHARACTER_PACKS: Record<string, VisualReferencePack> = {
     kind: 'character',
     label: '헨젤',
     canonicalAssetIds: [
-      'first-walk-pebbles',
-      'witch-reveal',
-      'cage-unlock-oven-secured',
+      'p04-first-walk-pebbles',
+      'p17-witch-reveal',
+      'p25-cage-unlock-oven-secured',
     ],
     immutableFacts: [
       '그레텔과 키가 비슷한 8세쯤의 남자아이, 푸른 눈',
@@ -88,9 +88,9 @@ const CHARACTER_PACKS: Record<string, VisualReferencePack> = {
     kind: 'character',
     label: '그레텔',
     canonicalAssetIds: [
-      'white-bird',
-      'gretel-watches-keys',
-      'cage-unlock-oven-secured',
+      'p12-candy-house-reveal',
+      'p19-gretel-watches-keys',
+      'p25-cage-unlock-oven-secured',
     ],
     immutableFacts: [
       '헨젤과 키가 비슷한 8세쯤의 여자아이, 푸른 눈',
@@ -104,9 +104,9 @@ const CHARACTER_PACKS: Record<string, VisualReferencePack> = {
     kind: 'character',
     label: '아버지',
     canonicalAssetIds: [
-      'home-table',
-      'father-runs-home',
-      'home-promise',
+      'p01-home-table',
+      'p36-father-runs-home',
+      'p37-home-promise',
     ],
     immutableFacts: [
       '헝클어진 갈색 머리와 짧은 수염이 있는 지친 나무꾼',
@@ -120,8 +120,7 @@ const CHARACTER_PACKS: Record<string, VisualReferencePack> = {
     kind: 'character',
     label: '새어머니',
     canonicalAssetIds: [
-      'night-plan',
-      'second-night-plan',
+      'p02-night-plan',
     ],
     immutableFacts: [
       '짙은 갈색 머리를 낮게 쪽진 성인 여성',
@@ -135,9 +134,9 @@ const CHARACTER_PACKS: Record<string, VisualReferencePack> = {
     kind: 'character',
     label: '노파·마녀',
     canonicalAssetIds: [
-      'old-woman-door',
-      'witch-reveal',
-      'witch-cooking-keys',
+      'p13-old-woman-door',
+      'p17-witch-reveal',
+      'p21-witch-cooking-keys',
     ],
     immutableFacts: [
       '크림색 머릿수건 아래 회색 머리의 작은 노년 여성 - 할머니와 마녀는 같은 사람',
@@ -151,9 +150,9 @@ const CHARACTER_PACKS: Record<string, VisualReferencePack> = {
     kind: 'character',
     label: '노파·마녀',
     canonicalAssetIds: [
-      'old-woman-door',
-      'witch-reveal',
-      'witch-cooking-keys',
+      'p13-old-woman-door',
+      'p17-witch-reveal',
+      'p21-witch-cooking-keys',
     ],
     immutableFacts: [
       '크림색 머릿수건 아래 회색 머리의 작은 노년 여성 - 할머니와 마녀는 같은 사람',
@@ -167,8 +166,8 @@ const CHARACTER_PACKS: Record<string, VisualReferencePack> = {
     kind: 'character',
     label: '하얀 새',
     canonicalAssetIds: [
-      'white-bird',
-      'white-bird-leads',
+      'p12-candy-house-reveal',
+      'p11-morning-song',
     ],
     immutableFacts: [
       '작고 눈처럼 흰 새',
@@ -181,8 +180,8 @@ const CHARACTER_PACKS: Record<string, VisualReferencePack> = {
     kind: 'character',
     label: '흰 오리',
     canonicalAssetIds: [
-      'waterway-obstacle',
-      'water-return',
+      'p32-waterway-obstacle',
+      'p33-water-return',
     ],
     immutableFacts: [
       '아이 한 명씩만 태울 수 있는 현실적인 크기의 흰 오리',
@@ -194,7 +193,7 @@ const CHARACTER_PACKS: Record<string, VisualReferencePack> = {
     version: '1.0.0',
     kind: 'character',
     label: '빵 부스러기를 먹는 작은 새들',
-    canonicalAssetIds: ['birds-eat-breadcrumbs'],
+    canonicalAssetIds: ['p10-birds-eat-breadcrumbs'],
     immutableFacts: ['숲의 작은 새들이며 하얀 새와 혼동되지 않음'],
   },
 };
@@ -206,9 +205,9 @@ const LOCATION_PACKS: Record<string, VisualReferencePack> = {
     kind: 'location',
     label: '남매의 집',
     canonicalAssetIds: [
-      'home-table',
-      'night-plan',
-      'first-homecoming',
+      'p01-home-table',
+      'p02-night-plan',
+      'p06-moonlit-return',
     ],
     immutableFacts: [
       '가난하지만 현실적인 숲 가장자리 나무집',
@@ -221,9 +220,9 @@ const LOCATION_PACKS: Record<string, VisualReferencePack> = {
     kind: 'location',
     label: '큰 숲',
     canonicalAssetIds: [
-      'first-walk-pebbles',
-      'lost-forest',
-      'white-bird',
+      'p04-first-walk-pebbles',
+      'p09-deep-forest-waiting',
+      'p12-candy-house-reveal',
     ],
     immutableFacts: [
       '높은 침엽수와 굵은 줄기, 흙길과 바위가 반복되는 유럽풍 숲',
@@ -236,9 +235,8 @@ const LOCATION_PACKS: Record<string, VisualReferencePack> = {
     kind: 'location',
     label: '과자집 외부',
     canonicalAssetIds: [
-      'candy-house-reveal',
-      'candy-house-close',
-      'old-woman-door',
+      'p12-candy-house-reveal',
+      'p13-old-woman-door',
     ],
     immutableFacts: [
       '보라·갈색 사탕과 빵으로 지어진 동일한 집 외관',
@@ -252,10 +250,9 @@ const LOCATION_PACKS: Record<string, VisualReferencePack> = {
     kind: 'location',
     label: '과자집 내부',
     canonicalAssetIds: [
-      'candy-house-interior',
-      'candy-house-sleep',
-      'kitchen-door-locked',
-      'witch-cooking-keys',
+      'p15-candy-house-interior',
+      'p16-kitchen-door-locked',
+      'p21-witch-cooking-keys',
     ],
     immutableFacts: [
       '보라·갈색 사탕 질감의 동일한 내부 공간',
@@ -269,8 +266,8 @@ const LOCATION_PACKS: Record<string, VisualReferencePack> = {
     kind: 'location',
     label: '넓은 물길',
     canonicalAssetIds: [
-      'waterway-obstacle',
-      'water-return',
+      'p32-waterway-obstacle',
+      'p33-water-return',
     ],
     immutableFacts: ['다리와 배가 없는 같은 폭의 물길과 양쪽 숲 둑'],
   },
@@ -283,9 +280,8 @@ const PROP_PACKS: Record<string, VisualReferencePack> = {
     kind: 'prop',
     label: '하얀 조약돌',
     canonicalAssetIds: [
-      'pebble-collection',
-      'first-walk-pebbles',
-      'moonlit-return',
+      'p04-first-walk-pebbles',
+      'p06-moonlit-return',
     ],
     immutableFacts: ['작고 둥근 하얀 돌이며 달빛에서만 은은히 반짝임'],
   },
@@ -295,9 +291,8 @@ const PROP_PACKS: Record<string, VisualReferencePack> = {
     kind: 'prop',
     label: '빵과 빵 부스러기',
     canonicalAssetIds: [
-      'morning-bread-plan',
-      'second-walk-breadcrumbs',
-      'birds-eat-breadcrumbs',
+      'p08-second-walk-breadcrumbs',
+      'p10-birds-eat-breadcrumbs',
     ],
     immutableFacts: ['같은 갈색 빵에서 떼어낸 작은 부스러기'],
   },
@@ -307,9 +302,9 @@ const PROP_PACKS: Record<string, VisualReferencePack> = {
     kind: 'prop',
     label: '검은 열쇠·은색 열쇠',
     canonicalAssetIds: [
-      'kitchen-door-locked',
-      'gretel-watches-keys',
-      'witch-cooking-keys',
+      'p16-kitchen-door-locked',
+      'p19-gretel-watches-keys',
+      'p21-witch-cooking-keys',
     ],
     immutableFacts: [
       '작은 은색 열쇠와 큰 검은 열쇠가 한 고리에 달려 있고 색·크기로 구분됨',
@@ -323,9 +318,9 @@ const PROP_PACKS: Record<string, VisualReferencePack> = {
     kind: 'prop',
     label: '높은 검은 쇠창살 감옥',
     canonicalAssetIds: [
-      'witch-reveal',
-      'gretel-whispers-keys',
-      'cage-unlock-oven-secured',
+      'p17-witch-reveal',
+      'p20-gretel-whispers-keys',
+      'p25-cage-unlock-oven-secured',
     ],
     immutableFacts: [
       '헨젤의 머리보다 훨씬 높은 검은 철제 창살과 분명한 잠금장치',
@@ -338,8 +333,8 @@ const PROP_PACKS: Record<string, VisualReferencePack> = {
     kind: 'prop',
     label: '과자집 오븐',
     canonicalAssetIds: [
-      'witch-cooking-keys',
-      'cage-unlock-oven-secured',
+      'p21-witch-cooking-keys',
+      'p25-cage-unlock-oven-secured',
     ],
     immutableFacts: [
       '부엌 뒤쪽의 닫힌 벽난로형 오븐 - 배경 소품일 뿐 감금·위협 장소가 아님',
@@ -351,7 +346,7 @@ const PROP_PACKS: Record<string, VisualReferencePack> = {
     version: '1.0.0',
     kind: 'prop',
     label: '귀환 표시',
-    canonicalAssetIds: ['marked-return-path'],
+    canonicalAssetIds: ['p35-marked-return-path'],
     immutableFacts: ['아버지가 나뭇가지에 묶은 하얀 천 표시를 동일하게 유지'],
   },
 };

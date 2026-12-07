@@ -17,7 +17,7 @@ import {
 import { buildCaptionTrack } from '@/entities/narration';
 import packageData from '../../../content/stories/hansel-gretel/generated/story-package.generated.json';
 
-// 분기 진입 브릿지 대사는 route-context.yaml의 acknowledgementText/bridgeAudioId가 단일 원본이다.
+// 분기 진입 브릿지 대사는 route-context.yaml의 acknowledgementText/bridgeAudioId가 단일 원본이다(40쪽판에는 없음).
 const branchInteractionEntries = Object.values(packageData.routeContext.anchors).flatMap(
   (anchor) =>
     anchor.actionFamilies.map((family) => ({
@@ -27,48 +27,45 @@ const branchInteractionEntries = Object.values(packageData.routeContext.anchors)
 );
 
 const SCENE_ASSETS = [
-  'home-table',
-  'night-plan',
-  'pebble-collection',
-  'first-walk-pebbles',
-  'forest-waiting',
-  'forest-night-waiting',
-  'moonlit-return',
-  'first-homecoming',
-  'second-night-plan',
-  'locked-door-night',
-  'morning-bread-plan',
-  'second-walk-breadcrumbs',
-  'deep-forest-waiting',
-  'birds-eat-breadcrumbs',
-  'lost-forest',
-  'morning-song',
-  'white-bird',
-  'white-bird-leads',
-  'candy-house-reveal',
-  'candy-house-close',
-  'old-woman-door',
-  'candy-house-interior',
-  'candy-house-sleep',
-  'kitchen-door-locked',
-  'witch-reveal',
-  'gretel-watches-keys',
-  'gretel-whispers-keys',
-  'witch-cooking-keys',
-  'wait-and-take-keys',
-  'cage-unlock-oven-secured',
-  'black-key-side-door',
-  'corridor-lock-door',
-  'escape-corridor',
-  'storehouse',
-  'packing-food',
-  'candy-house-exit',
-  'waterway-obstacle',
-  'water-return',
-  'marked-return-path',
-  'father-runs-home',
-  'home-promise',
-  'window-epilogue',
+  'p01-home-table',
+  'p02-night-plan',
+  'p03-night-plan',
+  'p04-first-walk-pebbles',
+  'p05-forest-waiting',
+  'p06-moonlit-return',
+  'p07-locked-door-night',
+  'p08-second-walk-breadcrumbs',
+  'p09-deep-forest-waiting',
+  'p10-birds-eat-breadcrumbs',
+  'p11-morning-song',
+  'p12-candy-house-reveal',
+  'p13-old-woman-door',
+  'p14-old-woman-door',
+  'p15-candy-house-interior',
+  'p16-kitchen-door-locked',
+  'p17-witch-reveal',
+  'p18-witch-reveal',
+  'p19-gretel-watches-keys',
+  'p20-gretel-whispers-keys',
+  'p21-witch-cooking-keys',
+  'p22-witch-cooking-keys',
+  'p23-wait-and-take-keys',
+  'p24-witch-shelf-keys-taken',
+  'p25-cage-unlock-oven-secured',
+  'p26-black-key-side-door',
+  'p27-black-key-side-door',
+  'p28-corridor-lock-door',
+  'p29-escape-corridor',
+  'p30-packing-food',
+  'p31-candy-house-exit',
+  'p32-waterway-obstacle',
+  'p33-water-return',
+  'p34-water-return',
+  'p35-marked-return-path',
+  'p36-father-runs-home',
+  'p37-home-promise',
+  'p38-home-promise',
+  'p39-window-epilogue',
 ];
 
 function utteranceTexts(sceneId: string) {
@@ -81,141 +78,82 @@ function utteranceTexts(sceneId: string) {
     .map((segment) => segment.text);
 }
 
-test('Q-30 final script generates the complete fixed story package', () => {
-  assert.equal(hanselGretelPresentation.scenes.length, 10);
-  assert.equal(hanselGretelPresentation.scenes[0].id, 'HG-F01');
-  assert.equal(hanselGretelPresentation.scenes.at(-1)?.id, 'HG-F10');
+test('40-page renewal generates seven chapters with two conversation-only questions', () => {
+  assert.deepEqual(
+    hanselGretelPresentation.scenes.map((scene) => scene.id),
+    ['HG-F01', 'HG-F02', 'HG-F03', 'HG-F04', 'HG-F05', 'HG-F06', 'HG-F07'],
+  );
   assert.equal(
-    hanselGretelPresentation.scenes.reduce(
-      (total, scene) => total + scene.visuals.length,
-      0,
-    ),
+    hanselGretelPresentation.scenes.reduce((total, scene) => total + scene.visuals.length, 0),
     SCENE_ASSETS.length,
   );
   assert.deepEqual(
     hanselGretelPresentation.scenes.flatMap((scene) => scene.questionSlots),
-    ['A', 'B', 'C'],
+    ['A', 'B'],
   );
-  // A·C에는 준비한 행동 대본이 두 개씩 있고, B는 대화만 한다.
+  // 행동 분기 없이 대화만 하고, 대화가 끝나면 정해 둔 곳에서 이어 읽는다.
+  assert.deepEqual(hanselGretelManifest.fallbackFamilies, []);
+  assert.deepEqual(hanselGretelPresentation.fallbacks, []);
+  // 대화만 하는 질문은 합류 지점 없이 이어 읽는다. A는 2장 끝이라 3장 처음으로 넘어가고(null),
+  // B는 6장 중간이라 초대 바로 다음 대사(오리가 등을 낮추는 쪽)부터 읽는다.
+  assert.deepEqual(hanselGretelManifest.rejoinAnchors, []);
+  const [anchorA, anchorB] = hanselGretelManifest.questionAnchors;
+  assert.equal(anchorA.resumeAudioGroupId, null);
+  assert.ok(anchorB.resumeAudioGroupId);
   assert.deepEqual(
-    hanselGretelManifest.fallbackFamilies.map((family) => family.id),
-    ['A_OBSERVE_BIRD', 'A_SPEAK_TO_BIRD', 'C_WAIT_FOR_WITCH_TURN', 'C_DISTRACT_AND_TAKE_KEYS'],
-  );
-  assert.deepEqual(
-    hanselGretelManifest.rejoinAnchors.map((anchor) => anchor.id),
-    ['HG-F04-CANDY-HOUSE-REVEAL', 'HG-F07-KEYS-TAKEN'],
-  );
-  assert.ok(
-    hanselGretelManifest.questionAnchors.every(
-      (anchor) => anchor.defaultFallbackFamilyId === null,
-    ),
+    hanselGretelManifest.questionAnchors.map((anchor) => [anchor.id, anchor.sceneId, anchor.defaultFallbackFamilyId]),
+    [
+      ['HG-Q-A', 'HG-F02', null],
+      ['HG-Q-B', 'HG-F06', null],
+    ],
   );
 });
 
-test('first question arrives in F04 without stretching the opening', () => {
-  let compactCharacters = 0;
-  let utterances = 0;
-  let firstInteractionScene: string | null = null;
+test('question A closes chapter 2 and question B comes right before the duck helps', () => {
+  const f02 = hanselGretelPresentation.scenes.find((scene) => scene.id === 'HG-F02');
+  const lastUtterance = f02.segments.filter((segment) => segment.kind === 'utterance').at(-1);
+  assert.match(lastUtterance.role, /^QUESTION_INVITE:A/);
 
-  outer: for (const scene of hanselGretelPresentation.scenes) {
-    for (const segment of scene.segments) {
-      if (segment.kind === 'interaction') {
-        firstInteractionScene = scene.id;
-        break outer;
-      }
-      if (segment.kind === 'utterance') {
-        compactCharacters += segment.text.replace(/[\s“”"']/g, '').length;
-        utterances += 1;
-      }
-    }
-  }
-
-  assert.equal(firstInteractionScene, 'HG-F04');
-  // 최종 원고는 누가 제안·동의했는지, 왜 다시 돌을 찾는지처럼 사건의 이유를 살려 이전보다 길다 -
-  // 그 이상 늘어나지 않게 상한을 지킨다.
-  assert.ok(compactCharacters >= 700 && compactCharacters <= 1_100, `${compactCharacters} characters`);
-  assert.ok(utterances >= 35 && utterances <= 75, `${utterances} utterances`);
+  const f06 = utteranceTexts('HG-F06').join(' ');
+  const invite = f06.indexOf('어떻게 도와주고 싶어?');
+  assert.ok(invite > f06.indexOf('큰 흰 오리가 다가왔어요'));
+  assert.ok(invite < f06.indexOf('오리가 등을 낮췄어요'));
 });
 
 test('question invites are fixed lines without the listener name', () => {
   const utterances = hanselGretelPresentation.scenes.flatMap((scene) =>
     scene.segments.filter((segment) => segment.kind === 'utterance'),
   );
-  // 최종 원고의 초대는 이름 없이 그레텔이 바로 묻는다 - 그래서 초대까지 미리 녹음할 수 있다.
   assert.equal(
     utterances.filter((segment) => /\{child_(call|name)\}/.test(segment.text)).length,
     0,
   );
 });
 
-test('the story keeps the causes the final script added and drops the retired events', () => {
-  const all = hanselGretelPresentation.scenes
-    .flatMap((scene) => utteranceTexts(scene.id))
-    .join(' ');
-  // 제안한 사람과 동의한 사람을 나누고, 두 번째 계획을 들은 뒤에 돌을 떠올린다.
-  assert.match(all, /새어머니가 아이들을 숲에 두고 오자고 했어요/);
-  assert.match(all, /끝내 고개를 끄덕였어요/);
-  assert.ok(
-    all.indexOf('이 대화를 들었어요') < all.indexOf('지난번의 하얀 돌을 떠올렸어요'),
-  );
-  for (const retired of [/나뭇가지를 대신 내밀/, /살이 올랐는지/, /오븐/, /설탕 무늬/, /장부/, /깃털/, /도끼/]) {
+test('the two keys open their own doors in order', () => {
+  const f04 = utteranceTexts('HG-F04').join(' ');
+  assert.ok(f04.indexOf('큰 검은 열쇠로 부엌 문을 잠갔어요') < f04.indexOf('작은 은색 열쇠를 썼어요'));
+  const f05 = utteranceTexts('HG-F05').join(' ');
+  assert.ok(f05.indexOf('은색 열쇠를 쇠창살 문에 넣었어요') < f05.indexOf('검은 열쇠로 잠갔어요'));
+  const all = hanselGretelPresentation.scenes.flatMap((scene) => utteranceTexts(scene.id)).join(' ');
+  for (const retired of [/나뭇가지를 대신 내밀/, /살이 올랐는지/, /장부/, /깃털/, /도끼/]) {
     assert.doesNotMatch(all, retired);
   }
 });
 
-test('F06 locks the kitchen door before caging Hansel and shows which key opens which door', () => {
-  const scene = hanselGretelPresentation.scenes.find(
-    (candidate) => candidate.id === 'HG-F06',
-  );
-  assert.ok(scene);
-  assert.deepEqual(
-    scene.visuals.map((visual) => visual.assetId),
-    ['kitchen-door-locked', 'witch-reveal', 'gretel-watches-keys', 'gretel-whispers-keys'],
-  );
-  const narration = utteranceTexts('HG-F06').join(' ');
-  assert.ok(
-    narration.indexOf('큰 검은 열쇠로 잠갔어요') <
-      narration.indexOf('작은 은색 열쇠로 쇠창살 문을 잠갔어요'),
-  );
-  assert.match(narration, /작은 은색 열쇠는 헨젤의 쇠창살 문에,/);
-  assert.match(narration, /큰 검은 열쇠는 복도로 나가는 부엌 문에 썼어요/);
-});
-
-test('question anchors derive curiosity prompts from the tagged final script', () => {
+test('question anchors take their prompts from the tagged script', () => {
   const inviteTexts = hanselGretelPresentation.scenes.flatMap((scene) =>
     scene.segments.flatMap((segment) =>
-      segment.kind === 'utterance' &&
-      segment.role.startsWith('QUESTION_INVITE:')
-        ? [segment.text]
-        : [],
+      segment.kind === 'utterance' && segment.role.startsWith('QUESTION_INVITE:') ? [segment.text] : [],
     ),
   );
-  const prompts = hanselGretelManifest.questionAnchors.map(
-    (anchor) => anchor.prompt,
-  );
-
+  const prompts = hanselGretelManifest.questionAnchors.map((anchor) => anchor.prompt);
   assert.deepEqual(prompts, inviteTexts);
-  assert.ok(
-    hanselGretelManifest.questionAnchors.every(
-      (anchor) => anchor.promptSpeakerId === 'HG-SPK-GUIDE',
-    ),
-  );
   assert.deepEqual(prompts, [
-    '“저 새를 보니 궁금한 게 있어?”',
-    '“남매는 이 집에 처음 왔어. 들어가기 전에 알아보고 싶은 게 있어?”',
-    '“마녀에게 들키지 않고 열쇠를 가져오려면 어떻게 하면 좋을까?”',
+    '“너라면 빵 대신 어떤 걸로 길을 표시했을 것 같아?”',
+    '“남매 앞에 다리도 배도 없는 물길이 있네. 네가 동화 속 남매를 도와준다면 어떻게 도와주고 싶어?”',
   ]);
-  assert.ok(
-    hanselGretelManifest.questionAnchors.every(
-      (anchor) =>
-        anchor.interactionMode === 'curiosity' &&
-        ['question', 'guess', 'warning', 'plan'].every((kind) =>
-          anchor.acceptedInputKinds.includes(
-            kind as (typeof anchor.acceptedInputKinds)[number],
-          ),
-        ),
-    ),
-  );
+  assert.ok(hanselGretelManifest.questionAnchors.every((anchor) => anchor.promptSpeakerId === 'HG-SPK-GUIDE'));
   assert.ok(prompts.every((prompt) => prompt.length <= 85));
 });
 
@@ -230,7 +168,7 @@ test('generated story manifest passes shared contract validation', () => {
   );
 });
 
-test('question-free fixed route reaches F10 complete without a loop', () => {
+test('question-free fixed route reaches F07 complete without a loop', () => {
   let state: StoryRuntimeState = {
     status: 'idle',
     storyId: hanselGretelManifest.storyId,
@@ -275,119 +213,7 @@ test('question-free fixed route reaches F10 complete without a loop', () => {
   assert.ok(steps < 500, 'fixed route exceeded the termination guard');
   assert.equal(state.status, 'complete');
   if (state.status === 'complete') {
-    assert.equal(state.completedSceneId, 'HG-F10');
-  }
-});
-
-test('every fallback resolves to an allowed rejoin with playable content', () => {
-  for (const fallback of hanselGretelManifest.fallbackFamilies) {
-    const presentation =
-      hanselGretelPresentation.fallbackByFamilyId[fallback.id];
-    assert.ok(presentation, `missing presentation for ${fallback.id}`);
-    assert.ok(
-      presentation.segments.some((segment) => segment.kind === 'utterance'),
-      `fallback ${fallback.id} has no utterance`,
-    );
-    assert.ok(
-      hanselGretelManifest.rejoinAnchors.some(
-        (anchor) => anchor.id === fallback.rejoinAnchorId,
-      ),
-      `fallback ${fallback.id} has an orphan rejoin`,
-    );
-  }
-});
-
-test('A and C action scripts show the chosen action and rejoin after the base beat', () => {
-  const fallbackById = Object.fromEntries(
-    hanselGretelPresentation.fallbacks.map((fallback) => [fallback.id, fallback]),
-  );
-  const visualAssetIds = (familyId: string) =>
-    fallbackById[familyId].segments
-      .filter((segment) => segment.kind === 'visual')
-      .map((segment) => segment.assetId);
-
-  // A-1·A-2: 각자의 행동 그림 → 새를 따라가는 그림 → 04-4 과자집 발견.
-  assert.deepEqual(visualAssetIds('A_OBSERVE_BIRD'), ['a-observe-bird-01', 'white-bird-leads']);
-  assert.deepEqual(visualAssetIds('A_SPEAK_TO_BIRD'), ['a-speak-to-bird-01', 'white-bird-leads']);
-  // C-1은 마녀가 선반으로 돌아선 그림, C-2는 헨젤을 보는 마녀 - 둘 다 07-4로 합류한다.
-  assert.deepEqual(visualAssetIds('C_WAIT_FOR_WITCH_TURN'), ['c-wait-for-witch-turn-01']);
-  assert.deepEqual(visualAssetIds('C_DISTRACT_AND_TAKE_KEYS'), ['c-distract-and-take-keys-01']);
-  for (const family of hanselGretelManifest.fallbackFamilies) {
-    assert.equal(
-      family.rejoinAnchorId,
-      family.id.startsWith('A_') ? 'HG-F04-CANDY-HOUSE-REVEAL' : 'HG-F07-KEYS-TAKEN',
-    );
-  }
-
-  // C-1은 07-3 기본 원고와 같은 행동이다(아이 제안으로 실행했는지는 기록에서만 구분한다).
-  const compact = (texts: string[]) => texts.join('').replace(/\s+/g, '');
-  const baseC = hanselGretelPresentation.scenes
-    .find((scene) => scene.id === 'HG-F07')
-    .segments.filter(
-      (segment) => segment.kind === 'utterance' && segment.visualId === 'HG-VIS-F07-02',
-    )
-    .map((segment) => segment.text);
-  const c1 = fallbackById.C_WAIT_FOR_WITCH_TURN.segments
-    .filter((segment) => segment.kind === 'utterance')
-    .map((segment) => segment.text);
-  assert.equal(compact(c1), compact(baseC));
-});
-
-test('C action scripts continue at 07-4 without replaying 07-3 and reach F08', () => {
-  for (const familyId of ['C_WAIT_FOR_WITCH_TURN', 'C_DISTRACT_AND_TAKE_KEYS']) {
-    const family = hanselGretelManifest.fallbackFamilies.find(
-      (candidate) => candidate.id === familyId,
-    );
-    assert.ok(family);
-    let state: StoryRuntimeState = {
-      status: 'playing-response',
-      sceneId: 'HG-F07',
-      anchorId: 'HG-Q-C',
-      questionRound: 1,
-      plan: {
-        kind: 'route',
-        route: 'DIRECT_ACTION',
-        text: '좋아, 열쇠를 가져와 보자.',
-        speakerId: 'HG-SPK-GRETEL',
-        childRelevantMeaning: '들키지 않고 열쇠를 가져온다.',
-        actionFamilyId: familyId,
-        rejoinAt: family.rejoinAnchorId,
-        fallbackFamilyId: familyId,
-        options: [],
-      },
-    };
-    let transition = transitionStoryRuntime(hanselGretelManifest, state, {
-      type: 'RESPONSE_AUDIO_ENDED',
-    });
-    assert.equal(transition.ok, true);
-    if (!transition.ok) return;
-    state = transition.state;
-    assert.equal(state.status, 'playing-fixed');
-
-    const playedTranscripts: string[] = [];
-    let guard = 0;
-    while (state.status === 'playing-fixed' && state.sceneId === 'HG-F07' && guard < 40) {
-      guard += 1;
-      const clip = hanselGretelManifest.audioGroups.find(
-        (group) => group.id === state.audioGroupId,
-      )?.clips[state.clipIndex];
-      assert.ok(clip);
-      playedTranscripts.push(clip.transcript);
-      transition = transitionStoryRuntime(hanselGretelManifest, state, {
-        type: 'AUDIO_ENDED',
-        clipId: clip.id,
-      });
-      assert.equal(transition.ok, true);
-      if (!transition.ok) return;
-      state = transition.state;
-    }
-    assert.equal(playedTranscripts[0], '그레텔은 작은 은색 열쇠로 쇠창살 문을 열었어요.');
-    assert.ok(
-      playedTranscripts.every((text) => !text.includes('선반 안을 뒤적였어요')),
-      `${familyId} must not replay the 07-3 base beat`,
-    );
-    assert.equal(state.status, 'playing-fixed');
-    assert.equal(state.sceneId, 'HG-F08');
+    assert.equal(state.completedSceneId, 'HG-F07');
   }
 });
 
@@ -517,10 +343,17 @@ test('all versioned master illustrations and every fixed narration clip are pack
       'utf8',
     ),
   );
-  assert.equal(
-    narrationMetadata.contentVersion,
-    hanselGretelManifest.contentVersion,
-  );
+  if (narrationMetadata.contentVersion !== hanselGretelManifest.contentVersion) {
+    // 새 원고를 아직 녹음하지 않은 상태. 이때는 release.yaml의 audio 승인이 꺼져 있어야 하고,
+    // assets.json에는 원고와 상관없는 큐돌이 "생각 중" 채움말만 남아 있어야 한다.
+    // 앱은 녹음이 없는 대사를 실시간 TTS로 읽는다.
+    assert.equal(packageData.release.approvals.audio, false, 'narration is not recorded for this content version');
+    assert.deepEqual(
+      [...audioFileBySlug.keys()].filter((slug) => !slug.startsWith('dialogue-thinking-')),
+      [],
+    );
+    return;
+  }
   const expectedFixedClipCount =
     hanselGretelPresentation.scenes.reduce(
       (count, scene) =>
@@ -644,90 +477,13 @@ test('all versioned master illustrations and every fixed narration clip are pack
   );
 });
 
-test('visual continuity follows the final script through the forest and the kitchen escape', () => {
-  const visualById = Object.fromEntries(
-    hanselGretelPresentation.scenes.flatMap((scene) =>
-      scene.visuals.map((visual) => [visual.id, visual]),
-    ),
-  );
+test('visual states chain from one picture to the next across the whole book', () => {
   const visuals = hanselGretelPresentation.scenes.flatMap((scene) => scene.visuals);
-  // 장면 안팎으로 바로 이어지는 그림은 앞 그림의 끝 상태에서 시작한다.
-  for (const [previousId, nextId] of [
-    ['HG-VIS-F02-03', 'HG-VIS-F02-04'],
-    ['HG-VIS-F02-04', 'HG-VIS-F02-05'],
-    ['HG-VIS-F03-03', 'HG-VIS-F03-04'],
-    ['HG-VIS-F03-04', 'HG-VIS-F03-05'],
-    ['HG-VIS-F06-01', 'HG-VIS-F06-02'],
-    ['HG-VIS-F07-01', 'HG-VIS-F07-02'],
-    ['HG-VIS-F07-02', 'HG-VIS-F07-03'],
-    ['HG-VIS-F07-04', 'HG-VIS-F07-05'],
-    ['HG-VIS-F07-06', 'HG-VIS-F08-01'],
-    ['HG-VIS-F08-02', 'HG-VIS-F08-03'],
-  ]) {
-    assert.equal(
-      visualById[previousId].exitState,
-      visualById[nextId].entryState,
-      `${previousId} -> ${nextId}`,
-    );
+  for (let index = 1; index < visuals.length; index += 1) {
+    assert.equal(visuals[index - 1].exitState, visuals[index].entryState, `${visuals[index - 1].id} -> ${visuals[index].id}`);
   }
-  // 02-3은 두 어른이 떠나는 순간, 02-4부터는 어른이 없는 밤 숲이다.
-  assert.ok(visualById['HG-VIS-F02-03'].characters.includes('FATHER'));
-  assert.deepEqual(visualById['HG-VIS-F02-04'].characters, ['HANSEL', 'GRETEL']);
-  assert.equal(visualById['HG-VIS-F02-04'].time, 'night');
-  assert.deepEqual(visualById['HG-VIS-F03-04'].characters, ['HANSEL', 'GRETEL']);
-  assert.equal(visualById['HG-VIS-F03-05'].requiredAction, 'birds-eat-last-crumbs');
-  assert.equal(visualById['HG-VIS-F07-05'].exitState, 'witch-locked-in-kitchen');
-  assert.equal(visualById['HG-VIS-F08-02'].exitState, 'small-bag-packed');
-  assert.equal(visualById['HG-VIS-F08-03'].exitState, 'siblings-outside-candy-house');
-  assert.ok(visuals.every((visual) => !/oven|twig|ledger|evidence|pebble-and-feather/.test(visual.requiredAction)));
-});
-
-test('a dialogue-confirmed action plays its prepared branch and rejoins (Q-31)', () => {
-  const anchor = hanselGretelManifest.questionAnchors.find((candidate) => candidate.id === 'HG-Q-C');
-  const family = hanselGretelManifest.fallbackFamilies.find(
-    (candidate) => candidate.id === 'C_WAIT_FOR_WITCH_TURN',
-  );
-  assert.ok(anchor && family);
-  const awaiting = {
-    status: 'awaiting-question',
-    sceneId: anchor.sceneId,
-    anchorId: anchor.id,
-    questionRound: 1,
-  };
-  const plan = {
-    kind: 'route',
-    route: 'DIRECT_ACTION',
-    childRelevantMeaning: '마녀가 등 돌릴 때까지 기다려',
-    coverageStatus: 'exact',
-    coverageReason: 'dialogue-confirmed',
-    text: family.acknowledgementText,
-    speakerId: anchor.promptSpeakerId,
-    actionFamilyId: family.id,
-    rejoinAt: family.rejoinAnchorId,
-    fallbackFamilyId: family.id,
-    options: [],
-    versions: {
-      modelId: 'dialogue',
-      promptVersion: 'dialogue',
-      storyManifestVersion: hanselGretelManifest.contentVersion,
-      routePolicyVersion: 'dialogue',
-    },
-  };
-  const confirmed = transitionStoryRuntime(hanselGretelManifest, awaiting, { type: 'ACTION_CONFIRMED', plan });
-  assert.equal(confirmed.ok, true);
-  assert.equal(confirmed.state.status, 'playing-response');
-  assert.equal(confirmed.state.plan.actionFamilyId, family.id);
-  assert.deepEqual(confirmed.commands.map((command) => command.type), ['PLAY_RESPONSE']);
-
-  // 다른 지점의 행동이나 DIRECT_ACTION이 아닌 계획은 받지 않는다.
-  const otherFamily = transitionStoryRuntime(hanselGretelManifest, awaiting, {
-    type: 'ACTION_CONFIRMED',
-    plan: { ...plan, actionFamilyId: 'A_OBSERVE_BIRD', fallbackFamilyId: 'A_OBSERVE_BIRD' },
-  });
-  assert.equal(otherFamily.ok, false);
-  const notAction = transitionStoryRuntime(hanselGretelManifest, awaiting, {
-    type: 'ACTION_CONFIRMED',
-    plan: { ...plan, route: 'ANSWER_RESUME' },
-  });
-  assert.equal(notAction.ok, false);
+  const byAsset = Object.fromEntries(visuals.map((visual) => [visual.assetId, visual]));
+  assert.ok(byAsset['p32-waterway-obstacle'].characters.includes('WHITE_DUCK'));
+  assert.ok(byAsset['p36-father-runs-home'].characters.includes('FATHER'));
+  assert.ok(visuals.every((visual) => !/twig|ledger|evidence|pebble-and-feather/.test(visual.requiredAction)));
 });

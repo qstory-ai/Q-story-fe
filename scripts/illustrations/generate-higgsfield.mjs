@@ -12,7 +12,7 @@
 //          [--resolution 2k] [--quality high] [--concurrency 3] [--limit N] [--dry-run]
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, extname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { flag } from './_cli.mjs';
 
@@ -51,7 +51,12 @@ const REF_FILES = {
 };
 const CONTENT_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 
+// 쪽마다 첨부 파일이 정해진 작업(jobs.json refFiles, 2026-12 헨젤과 그레텔 40쪽판 장면 요소)은 그 파일만 붙인다.
+const perJobRefs = selected.every((job) => Array.isArray(job.refFiles));
+const refStem = (file) => `file-${createHash('sha256').update(file).digest('hex').slice(0, 12)}`;
+
 function findRefs() {
+  if (perJobRefs) return new Map(selected.flatMap((job) => job.refFiles.map((file) => [refStem(file), file])));
   if (!refsDir) throw new Error('--refs <dir> is required (character sheets)');
   const files = readdirSync(refsDir).filter((name) => CONTENT_TYPES[extname(name).toLowerCase()]);
   const byStem = new Map(files.map((name) => [name.slice(0, -extname(name).length).toLowerCase(), join(refsDir, name)]));
@@ -118,6 +123,7 @@ async function uploadRefs(byStem, auth) {
 
 /** 장면에 붙일 참고 그림 - 등장인물 시트 먼저, 그다음 배경 참고(최대 16장). */
 function refsFor(job, urls) {
+  if (Array.isArray(job.refFiles)) return job.refFiles.map((file) => ({ stem: refStem(file), url: urls[refStem(file)], name: basename(file) }));
   const stems = [
     ...new Set(job.characters.map((character) => REF_FILES[character]).filter((stem) => stem && urls[stem])),
   ];
@@ -131,7 +137,7 @@ async function runVariant(job, variant, refs, auth, results) {
   const dir = join(workDir, 'images', job.id);
   const file = join(dir, `${variant}.png`);
   if (existsSync(file)) return 'skipped';
-  const refNote = refs.map((ref) => ref.stem).join(', ');
+  const refNote = refs.map((ref) => ref.name ?? ref.stem).join(', ');
   // 같은 장면·같은 프롬프트·같은 참고 그림·같은 후보 번호면 같은 키 - 끊겼다가 다시 보내도 새로 과금되지 않는다.
   const idempotencyKey = createHash('sha256').update(`${job.id}|${variant}|${job.promptHash}|${refNote}`).digest('hex');
   const body = {
@@ -186,8 +192,10 @@ for (const [stem, file] of Object.entries(stateRefs)) {
 console.log(`장면 ${selected.length}개 × 후보 ${variants}장 = 요청 ${selected.length * variants}건 (${resolution}, ${quality})`);
 if (dryRun) {
   for (const job of selected) {
-    const refs = [...new Set(job.characters.map((c) => REF_FILES[c]).filter((s) => s && byStem.has(s)))];
-    console.log(`- ${job.id} [${job.kind}] 참고: ${[...refs, ...[...byStem.keys()].filter((s) => s.startsWith('background-'))].join(', ')} · ${job.prompt.length}자`);
+    const refs = job.refFiles
+      ? job.refFiles.map((file) => basename(file))
+      : [...new Set(job.characters.map((c) => REF_FILES[c]).filter((s) => s && byStem.has(s))), ...[...byStem.keys()].filter((s) => s.startsWith('background-'))];
+    console.log(`- ${job.id} [${job.kind}] 참고: ${refs.join(', ')} · ${job.prompt.length}자`);
   }
   console.log('dry-run - API를 부르지 않았어요');
   process.exit(0);

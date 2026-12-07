@@ -4,1356 +4,6 @@
   "root": "assets/story/hansel-gretel/",
   "assets": [
     {
-      "slug": "a-observe-bird-01",
-      "category": "BRANCH_ART",
-      "familyId": "A_OBSERVE_BIRD",
-      "panel": 1,
-      "file": "illustrations/fb-a-observe-bird-s3.webp",
-      "integrity": "sha256-01J0i+7h0OcxgyfRqjhS9Spuy0HJNodPcZxWVsg2MZI="
-    },
-    {
-      "slug": "a-speak-to-bird-01",
-      "category": "BRANCH_ART",
-      "familyId": "A_SPEAK_TO_BIRD",
-      "panel": 1,
-      "file": "illustrations/fb-a-speak-to-bird-s3.webp",
-      "integrity": "sha256-D7kTFKfpYWweUyYj1vYCo6ketF+C9WNvpw1aiNcrA5w="
-    },
-    {
-      "slug": "c-wait-for-witch-turn-01",
-      "category": "BRANCH_ART",
-      "familyId": "C_WAIT_FOR_WITCH_TURN",
-      "panel": 1,
-      "file": "illustrations/fb-c-wait-for-witch-turn-s3.webp",
-      "integrity": "sha256-shZ+cgQJOKmM9ZtIryd918ogGpPIZm7fsjmG5h360Ds="
-    },
-    {
-      "slug": "c-distract-and-take-keys-01",
-      "category": "BRANCH_ART",
-      "familyId": "C_DISTRACT_AND_TAKE_KEYS",
-      "panel": 1,
-      "file": "illustrations/fb-c-distract-and-take-keys-s4.webp",
-      "integrity": "sha256-LQBhAWsUxYMPjTp3kW9nZZ2kgTT+SWcw/aZVd8TYcJQ="
-    },
-    {
-      "slug": "home-table",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-01-home-table-s2.webp",
-      "integrity": "sha256-K9rj3pj0oiwq3gtW4DK+M6rGhv/H8zNJFHvEVjnGR30="
-    },
-    {
-      "slug": "night-plan",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-02-night-plan-s2.webp",
-      "integrity": "sha256-WE+fZ/Ubwq2izOR9xuJG0u+vPXoSkxdwNBmb5fgzEho="
-    },
-    {
-      "slug": "pebble-collection",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-19-pebble-collection-s2.webp",
-      "integrity": "sha256-OylOBkkVoa1A5PxGAnhIaJg0kcfIV3llbEo+hfhIXqo="
-    },
-    {
-      "slug": "first-walk-pebbles",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-03-first-walk-pebbles-s2.webp",
-      "integrity": "sha256-3pg9dkV51rSJF6y0JtTEllwQp12121VJQ7shJzBN/uw="
-    },
-    {
-      "slug": "forest-waiting",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-20-forest-waiting-s2.webp",
-      "integrity": "sha256-6Jt99Vsx1BvRK8QRkWd39Wu8IeHzriM/7U6D137JIyA="
-    },
-    {
-      "slug": "forest-night-waiting",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-47-forest-night-waiting-s2.webp",
-      "integrity": "sha256-znYFuCET7x9XpKVLUOkg/WtJ+PGXze5NwgZm/+gA5PQ="
-    },
-    {
-      "slug": "moonlit-return",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-04-moonlit-return-s2.webp",
-      "integrity": "sha256-hC6vjJhutMQPGPOzCnMg6Qj28FDkHk5M/AsSbMrBo/o="
-    },
-    {
-      "slug": "first-homecoming",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-21-first-homecoming-s2.webp",
-      "integrity": "sha256-kylySGirwkjPm/Z/+a8efMiArFlv4Fsx+Jq9zvg5dLg="
-    },
-    {
-      "slug": "second-night-plan",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-36-second-night-plan-s2.webp",
-      "integrity": "sha256-HY9CxlOwvgHnWKWjcuPSVy2Hddg1/4ewGAz3NaEAli0="
-    },
-    {
-      "slug": "locked-door-night",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-40-locked-door-night-s2.webp",
-      "integrity": "sha256-ukMcDhmUXBmJSLeN5b5Sow4CZcy84cwMwqZq3oi4/XI="
-    },
-    {
-      "slug": "morning-bread-plan",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-41-morning-bread-plan-s2.webp",
-      "integrity": "sha256-85V8+wQNDZzy7ncf9vix6D+CnYJB2yr5QqpQ6ZvqeNU="
-    },
-    {
-      "slug": "second-walk-breadcrumbs",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-22-second-walk-breadcrumbs-s2.webp",
-      "integrity": "sha256-uVU2VHmR60ujBlxivyWFYP099NJJSpYbKcFeF/yJrcA="
-    },
-    {
-      "slug": "deep-forest-waiting",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-48-deep-forest-waiting-s2.webp",
-      "integrity": "sha256-Ohc+22RgbE+/QiG0L2JLb3cnm8IBeWiUYbSVrTZV0Pc="
-    },
-    {
-      "slug": "birds-eat-breadcrumbs",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-27-birds-eat-breadcrumbs-s3.webp",
-      "integrity": "sha256-JZxuMdSIgt6K+73VZd8q8LONCkfLEikxUydajeg5SgM="
-    },
-    {
-      "slug": "lost-forest",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-06-lost-forest-walking-s2.webp",
-      "integrity": "sha256-CvtiSfQuV26RY+RSXqeJEKs5euPf6AduxZrBmJN3h0c="
-    },
-    {
-      "slug": "morning-song",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-28-morning-song-s2.webp",
-      "integrity": "sha256-RROYtpL4rnjByazfRL9aQnx8EIy/l7IlmXayBadbKyA="
-    },
-    {
-      "slug": "white-bird",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-07-white-bird-s3.webp",
-      "integrity": "sha256-+mO71//cpDeNeeGVL7KV1imgEbDlWc9/CAkg4ZW5V6c="
-    },
-    {
-      "slug": "white-bird-leads",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-29-white-bird-leads-s3.webp",
-      "integrity": "sha256-jEq1Ni81emkgTbvtaD7wboXAdNvMH3kf5tRNTsgwQoc="
-    },
-    {
-      "slug": "candy-house-reveal",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-08-candy-house-reveal-s3.webp",
-      "integrity": "sha256-DS4b9W3+Wb0e1qdrKFOee+vHTz4jk9XfNNihHmKnOJo="
-    },
-    {
-      "slug": "candy-house-close",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-09-candy-house-close-s2.webp",
-      "integrity": "sha256-FhKddnYINqVttc8h0lS25+H2ZqbMcOxHxvx4jy/9ZHE="
-    },
-    {
-      "slug": "old-woman-door",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-10-old-woman-door-s2.webp",
-      "integrity": "sha256-luHpc3HkQkq9MXDlZ37q+BHM+hu20Hbu47PGdZSDifg="
-    },
-    {
-      "slug": "candy-house-interior",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-23-candy-house-interior-s2.webp",
-      "integrity": "sha256-VeXTKFSrqRBh47rnFOpXY7OrJ9IT7X2P1V6VdbN3ppU="
-    },
-    {
-      "slug": "candy-house-sleep",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-23b-candy-house-sleep-s1.webp",
-      "integrity": "sha256-S8Gsl1SyOP5glhnPnZ+nQbe5YJeV8LHp4+qeONQE7rw="
-    },
-    {
-      "slug": "kitchen-door-locked",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-49-kitchen-door-locked-s3.webp",
-      "integrity": "sha256-aCp1igTh5+RmrckSyWtmLEGKB5jar69DPBN/7fqIKSE="
-    },
-    {
-      "slug": "witch-reveal",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-11-witch-reveal-s3.webp",
-      "integrity": "sha256-bjVMhbMVztQoVnUY+G3a0Ztk2fw3qsRlsTR1oYd0K+4="
-    },
-    {
-      "slug": "gretel-watches-keys",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-31-gretel-watches-keys-s4.webp",
-      "integrity": "sha256-2D06U3ijwKtzfxbkjlUCao6dZxvO9v0ODI8AZEOUvvQ="
-    },
-    {
-      "slug": "gretel-whispers-keys",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-50-gretel-whispers-keys-s4.webp",
-      "integrity": "sha256-R2PThJlfbTRa+O8aamysLoc95JBzD2vjUT8d/BujFKA="
-    },
-    {
-      "slug": "witch-cooking-keys",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-51-witch-cooking-keys-s4.webp",
-      "integrity": "sha256-bywfEaJZYgOwUAvjEBLlP6SQeeymbWAoR0fMUEdQDTo="
-    },
-    {
-      "slug": "wait-and-take-keys",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-52-wait-and-take-keys-s4.webp",
-      "integrity": "sha256-PEBM79agxdTq/6Vvksunvo9mFKgfcOvpBAuoOGrwBFA="
-    },
-    {
-      "slug": "cage-unlock-oven-secured",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-45-cage-unlock-oven-secured-s5.webp",
-      "integrity": "sha256-0+Il0+FO/TVulk4AmKh7+Mj1MsAwqMaPNV0hs9Ruqbw="
-    },
-    {
-      "slug": "black-key-side-door",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-46-black-key-side-door-s4.webp",
-      "integrity": "sha256-48QGImcfOEfKeF8/iY/P/E+NvZ+nuAdhwKwu94ZG1DE="
-    },
-    {
-      "slug": "corridor-lock-door",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-53-corridor-lock-door-s3.webp",
-      "integrity": "sha256-/zJz4jzHly1sLen09o9RBBuohoyQ07ZHkCILc7OYevA="
-    },
-    {
-      "slug": "escape-corridor",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-34-escape-corridor-s4.webp",
-      "integrity": "sha256-9sujLNQiojaFn95jDuK7IoFOG73Qjqb3OeBMYmxi4IY="
-    },
-    {
-      "slug": "storehouse",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-16-storehouse-s2.webp",
-      "integrity": "sha256-cAEV3oKWZoHgmLA4lVJHLCmXPqPGzGg3Ig0HxYydGFQ="
-    },
-    {
-      "slug": "packing-food",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-54-packing-food-s2.webp",
-      "integrity": "sha256-kOtluuABpNX6dW4cn2/Mf7cCmbmFQuWz3rWZkzk7xlI="
-    },
-    {
-      "slug": "candy-house-exit",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-35-candy-house-exit-s3.webp",
-      "integrity": "sha256-4FrssH+0mhMm6PzthzmThuEWkmGQxoCTsN7PWFEPIV8="
-    },
-    {
-      "slug": "waterway-obstacle",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-38-waterway-obstacle-s3.webp",
-      "integrity": "sha256-/U0QDxwvPjLlf6NkUOW0HQhgZ3UZ4IVdh+gFCMqwlR4="
-    },
-    {
-      "slug": "water-return",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-17-water-crossing-s2.webp",
-      "integrity": "sha256-94rRw2/GPGxBJnVaYuANGMGDyySbJkRDpxu9wxQ5njU="
-    },
-    {
-      "slug": "marked-return-path",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-24-marked-return-path-s2.webp",
-      "integrity": "sha256-QrfpY3/9IEtHVx354/SDJ2bBTglIl+dyzM7QA0RC0BA="
-    },
-    {
-      "slug": "father-runs-home",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-24b-father-runs-home-s1.webp",
-      "integrity": "sha256-csBV4kJeg+AFRdK9uvN4w3+dDLgj0A4ZLQg/G+Qqdq0="
-    },
-    {
-      "slug": "home-promise",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-18-home-apology-s2.webp",
-      "integrity": "sha256-poA+bRIydkdQYgmAjiGVxgUD8wqLN1Kd/UilTNunOpE="
-    },
-    {
-      "slug": "window-epilogue",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-art-26-window-epilogue-s3.webp",
-      "integrity": "sha256-D6Z96q9+tP6l5AAuWYPPBidQACtwDJzddQon04RuqWs="
-    },
-    {
-      "slug": "a-try-thick-bushes",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-attempt-a-try-thick-bushes-s3.webp",
-      "integrity": "sha256-ti5RWLs5VdhmWs2x+HFPtmOWWtL1RbwHobOBOXXJZAg="
-    },
-    {
-      "slug": "a-try-thorn-brambles",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-attempt-a-try-thorn-brambles-s3.webp",
-      "integrity": "sha256-rxw8TGEuqgPoYv+u8E8eRqmQ628vC3CWBUrmBVsOQg4="
-    },
-    {
-      "slug": "a-try-back-to-start",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-attempt-a-try-back-to-start-s3.webp",
-      "integrity": "sha256-16jWfuxu64Fo7ILT0XL/n8KW/ra+IIqHRCAUUgfpoRw="
-    },
-    {
-      "slug": "c-try-high-window",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-attempt-c-try-high-window-s3.webp",
-      "integrity": "sha256-c+XaPnjaylff1DGBWWdkcaT4MURvVLQrw9P1xxI0N0Q="
-    },
-    {
-      "slug": "c-try-locked-door",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-attempt-c-try-locked-door-s4.webp",
-      "integrity": "sha256-eEgu6P0ERZidEAn+EnQstzFGVGyjaGKCfTBjRRvJV1o="
-    },
-    {
-      "slug": "c-try-narrow-chimney",
-      "category": "SCENE_ART",
-      "file": "illustrations/hg-attempt-c-try-narrow-chimney-s3.webp",
-      "integrity": "sha256-9tvluhm0UkTInevU4XlTRYC8iuXV5QHfEpHARTOwxI4="
-    },
-    {
-      "slug": "f01-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f01-002-56641814df22.mp3",
-      "integrity": "sha256-VmQYFN8iEvFdxUhFIQRKJfNpMkIbu+pFLr1q9lFyoQ0="
-    },
-    {
-      "slug": "f01-003",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f01-003-8c1092bd3e65.mp3",
-      "integrity": "sha256-jBCSvT5lWxpP/OG0mlyQ9DOnfDT9MNKuk0tD+ZehP98="
-    },
-    {
-      "slug": "f01-004",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f01-004-855e4f638014.mp3",
-      "integrity": "sha256-hV5PY4AUAGMPcPVIKsl777oTXFSo95vN1GbXnSPmr2E="
-    },
-    {
-      "slug": "f01-005",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f01-005-4e05b8d931e7.mp3",
-      "integrity": "sha256-TgW42THn48fQRy6lPoPHzGAITAkL0zujyYvG4NSqHCY="
-    },
-    {
-      "slug": "f01-006",
-      "category": "NARRATION",
-      "file": "audio/q32-father-3463172ec626-lv.mp3",
-      "integrity": "sha256-Pd/RJYh05vyE76x14Q3wZhj0PUGJintfqzU4ucfb9eY="
-    },
-    {
-      "slug": "f01-008",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f01-008-62890ad51f9d.mp3",
-      "integrity": "sha256-YokK1R+d1IhlHpixV8wDSXaOmJ1jgSFJz5p/jaQu4Hk="
-    },
-    {
-      "slug": "f01-009",
-      "category": "NARRATION",
-      "file": "audio/q32-father-7a24670cf0e4-lv.mp3",
-      "integrity": "sha256-SpjAYp0DjL2tDmkc5SZddtOMz8fBHADhQcjgiQ8wHc0="
-    },
-    {
-      "slug": "f01-010",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f01-010-dffcc453db94.mp3",
-      "integrity": "sha256-3/zEU9uUNi2+qj7QlUAr/A+Ae2Fr4ciNZnmdH29jM54="
-    },
-    {
-      "slug": "f01-011",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f01-011-e43d9f9f0056.mp3",
-      "integrity": "sha256-5D2fnwBW9wE5cwrcOoBF1kpiwqzsVGeG3B8YuWhUTPQ="
-    },
-    {
-      "slug": "f01-012",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f01-012-9f5081adc8c3.mp3",
-      "integrity": "sha256-n1CBrcjD1wN+ibD35Na9Y134QafnoTb6H3XYrjSNFKA="
-    },
-    {
-      "slug": "f01-013",
-      "category": "NARRATION",
-      "file": "audio/q30-gretel-70fdb9a6d7e3.mp3",
-      "integrity": "sha256-7Yw4712G+hyyOTeaZvJogZI+PGIXHxl7TRIlCuwbAO4="
-    },
-    {
-      "slug": "f01-014",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-f1d0a02bab71.mp3",
-      "integrity": "sha256-1RxTC8iZl758w9Cjx6HvP6bE3sI5c0qxiROduPktBk4="
-    },
-    {
-      "slug": "f01-015",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-4f2c76fb6a3f.mp3",
-      "integrity": "sha256-ZiGaNCAjNVDX7UnfSwOL77OGv3HvAddnvht/wErR5lo="
-    },
-    {
-      "slug": "f02-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f02-002-6f3adc2b68cf.mp3",
-      "integrity": "sha256-bzrcK2jPzR1zt0fRwBg85bHme9RLNYY1uowi4n6P7Vo="
-    },
-    {
-      "slug": "f02-004",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f02-004-c3a894817c34.mp3",
-      "integrity": "sha256-w6iUgXw0Dkt5WOMkOzS7XhIURmcUXKcTLZy34Iub4Oo="
-    },
-    {
-      "slug": "f02-005",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-a95fb0d79147.mp3",
-      "integrity": "sha256-dh2IaB/bVmDT/EsXIMkkoPy/b6uFaBBEfdGCSDul+nY="
-    },
-    {
-      "slug": "f02-007",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f02-007-b1e20bff0885.mp3",
-      "integrity": "sha256-seIL/wiFQMC4upgZCTZC9+jhd4thYhLaGsyp20DqpVk="
-    },
-    {
-      "slug": "f02-009",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f02-009-cb83efe39d4e.mp3",
-      "integrity": "sha256-y4Pv451OlxzGpAARMUyCsmuMbwW803lDBIXdPKBLXaU="
-    },
-    {
-      "slug": "f02-010",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-9ddabb92df00-lv.mp3",
-      "integrity": "sha256-s+FibF4g1CwXC2GlsKu0wYLBUU39ADBxmm1Et8x8Szw="
-    },
-    {
-      "slug": "f02-011",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-ba88a3efff5f.mp3",
-      "integrity": "sha256-ZYBvKCJZPSvZ03RhB0IMwM0mis4cBh52asH4h6qCT8w="
-    },
-    {
-      "slug": "f02-013",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f02-013-e58bdadefe91.mp3",
-      "integrity": "sha256-5Yva3v6RBQCraskpt5RP1lUe1h2nfGEnBfC9kBo1Qfg="
-    },
-    {
-      "slug": "f02-014",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f02-014-26785a338efd.mp3",
-      "integrity": "sha256-JnhaM479X67CIkZUNNpelRqPFwipj/ansFIj1N0PjSE="
-    },
-    {
-      "slug": "f02-016",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f02-016-bd203b41bce2.mp3",
-      "integrity": "sha256-vSA7Qbziz+3K3ggbJwWvAQLbVoOoZCniJr+mijirXv4="
-    },
-    {
-      "slug": "f02-017",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f02-017-a33ed7a5ab82.mp3",
-      "integrity": "sha256-oz7XpauCCWuznNITlE13raxrGOoVDv1GVr82kisAeW8="
-    },
-    {
-      "slug": "f02-019",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f02-019-b449d813679f.mp3",
-      "integrity": "sha256-tEnYE2efSojHQp0H7+E3pxlgrMywj3aG6b/FeKcVqe4="
-    },
-    {
-      "slug": "f02-020",
-      "category": "NARRATION",
-      "file": "audio/q30-stepmother-0cacd471fc9a.mp3",
-      "integrity": "sha256-m1w2f56XvB2XV8T+mLlLnwDdK0ha1//rQw94AiIbnAE="
-    },
-    {
-      "slug": "f02-021",
-      "category": "NARRATION",
-      "file": "audio/q32-father-ba8a2c4235a6-lv.mp3",
-      "integrity": "sha256-5RjwaG0uz0DGJvFrXUFb49agVN8oPyKyFFG4r2YFIek="
-    },
-    {
-      "slug": "f02-022",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f02-022-9e23870212fe.mp3",
-      "integrity": "sha256-niOHAhL+ULUHcIKsfqvdAQ6ZT3VlwtQkaydooL3RkHE="
-    },
-    {
-      "slug": "f02-023",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f02-023-6145081da934.mp3",
-      "integrity": "sha256-YUUIHak0KLlktF16SJYuX4JqODVUbgFj/gELa8ztUJU="
-    },
-    {
-      "slug": "f03-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-002-84c4656f54b0.mp3",
-      "integrity": "sha256-hMRlb1SwFEM3spN7yStRHOq2kXDjZnHl3/hu7NR1MXc="
-    },
-    {
-      "slug": "f03-003",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-003-00b9835d5eda.mp3",
-      "integrity": "sha256-ALmDXV7aJmk3Z+DWLJhjDhA25VKHOBm0hltlFw6qn3s="
-    },
-    {
-      "slug": "f03-004",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-a9861512a863.mp3",
-      "integrity": "sha256-yPmJePq23kY0NB9iMZd3G+42eW2OYEyrsLvq2sbYaVo="
-    },
-    {
-      "slug": "f03-005",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-31c4e7aa2901.mp3",
-      "integrity": "sha256-bPaV5PvjBUZSI73mowYyTLC9E39ciEg/WGH343zWnjs="
-    },
-    {
-      "slug": "f03-007",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-007-b77b7d69d5cb.mp3",
-      "integrity": "sha256-t3t9adXLn+EST0uq+Bx7rasE7u1tXmulvyAxvpCVY7I="
-    },
-    {
-      "slug": "f03-008",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-4384a96925df-lv.mp3",
-      "integrity": "sha256-FROX6d9RuONL2vMSv5m5kMV5SQDwgvfWZPZLruhrTN8="
-    },
-    {
-      "slug": "f03-009",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-bc91f37d3ae8.mp3",
-      "integrity": "sha256-dMx2EHU3kNewZog5rR/JRPGuGpaN5ozgdBzemBHXLsY="
-    },
-    {
-      "slug": "f03-010",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-6f143a959acb.mp3",
-      "integrity": "sha256-VBeu5mlejggdmzEFLXZZbYIypQHtN1DgN3igDE9tXxQ="
-    },
-    {
-      "slug": "f03-012",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-012-06091a5c3596.mp3",
-      "integrity": "sha256-BgkaXDWWeVyy1/OXdAju0dFA8HNbUTpu2g3S6OcOUSo="
-    },
-    {
-      "slug": "f03-013",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-013-7921bffae2da.mp3",
-      "integrity": "sha256-eSG/+uLajZ8BqP4XLJUAYMlLl21f2vWg5R7ZibrMeJ8="
-    },
-    {
-      "slug": "f03-014",
-      "category": "NARRATION",
-      "file": "audio/q33-stepmother-c37ca48a2c91.mp3",
-      "integrity": "sha256-7j2p925p13Z3bQs3kOF/b7u/sF2cR9lJPbTqULsTbvY="
-    },
-    {
-      "slug": "f03-016",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-016-f2c6da730d23.mp3",
-      "integrity": "sha256-8sbacw0j56ZMtM8leZG0QjXgK6GrGotkj1a9mgDu6NA="
-    },
-    {
-      "slug": "f03-017",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-017-f7e9db12e26e.mp3",
-      "integrity": "sha256-9+nbEuJugjSc3WESlZHDgcBKW44U2DpiBJQC9MCrcOo="
-    },
-    {
-      "slug": "f03-019",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-019-4bb2e6a6f4f6.mp3",
-      "integrity": "sha256-S7LmpvT2y6ELInsoge7GUMSRcHy/dVTFs8PJ097lju8="
-    },
-    {
-      "slug": "f03-020",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-020-1f825f6025f6.mp3",
-      "integrity": "sha256-H4JfYCX2UhSEK9lv3E9FuSvViNtMGMm7C8O5v2E7Qu4="
-    },
-    {
-      "slug": "f03-021",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-021-783bbfc69517.mp3",
-      "integrity": "sha256-eDu/xpUXnkPJrTkYwtYFGoNk9CwwZ+WdYgUjXEV6n9A="
-    },
-    {
-      "slug": "f03-022",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-81ff5773090e.mp3",
-      "integrity": "sha256-ucAHgvzgYS92AurBSCajUaXvuKMIYROdN46zQmntq1A="
-    },
-    {
-      "slug": "f03-023",
-      "category": "NARRATION",
-      "file": "audio/q30-gretel-9bfcee88218f.mp3",
-      "integrity": "sha256-HpTaPCuiT+qHh9H9enFVZBgQ/Wqlw5ZCd4TZWM+nl5E="
-    },
-    {
-      "slug": "f03-024",
-      "category": "NARRATION",
-      "file": "audio/q30-gretel-ecc5a289ffbf.mp3",
-      "integrity": "sha256-u1qdGjuw4uMpLagU9hpxGIZn2c1h+JWRbdThnOFKZYc="
-    },
-    {
-      "slug": "f03-026",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-026-e3415191199a.mp3",
-      "integrity": "sha256-40FRkRmatJ+2ertTEUeHQptJsk41lH/jQNLx61P60Js="
-    },
-    {
-      "slug": "f03-027",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-027-df4024a269ea.mp3",
-      "integrity": "sha256-30AkomnqofHPe+bIbno+X34UpPAv0F3PmeM35e0bdW4="
-    },
-    {
-      "slug": "f03-029",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f03-029-bc32e7774cd6.mp3",
-      "integrity": "sha256-vDLnd0zWcD7dmlYyTnAuANSTtzKF3brv+t6tebXr88E="
-    },
-    {
-      "slug": "f04-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f04-002-e6d236eb4554.mp3",
-      "integrity": "sha256-5tI260VUmQg5oUaoyvJtMLQ00whZvRPzIJHVWs2Z10Y="
-    },
-    {
-      "slug": "f04-003",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f04-003-0629940aa36a.mp3",
-      "integrity": "sha256-BimUCqNq+mpg/IYAapBuiTdSqjVh7k7AkqjRu+JV9Ow="
-    },
-    {
-      "slug": "f04-004",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-e234368f5533-lv.mp3",
-      "integrity": "sha256-G6M5A4IFwQqcDooTch8r6u8g77++kJ3InpxlYzF2v4w="
-    },
-    {
-      "slug": "f04-005",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f04-005-2df970af264d.mp3",
-      "integrity": "sha256-LflwryZNRgN2hmfLlqTOdTHv7Zpi9Qsvcsrzu6u2lNM="
-    },
-    {
-      "slug": "f04-008",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f04-008-211ed7c2aaed.mp3",
-      "integrity": "sha256-IR7XwqrtC49i90I5BsuUs0auRc8eFOm5A7q9L3Sen6k="
-    },
-    {
-      "slug": "f04-009",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f04-009-aa0090a3a941.mp3",
-      "integrity": "sha256-qgCQo6lBKffjM8WSG0GEJAu1GnzRiY9UhcpmoV0wfdQ="
-    },
-    {
-      "slug": "f04-010",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f04-010-aa9a456b3166.mp3",
-      "integrity": "sha256-qppFazFm0jhgEaHYnZiXfMj3f9Uzf+mG0Ml0C3QM9vg="
-    },
-    {
-      "slug": "f04-011",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-38ccff28094f.mp3",
-      "integrity": "sha256-aZj3E3WSsiJCQcbKTTiaTcAUQmP7E1QFxo5qVvvwCng="
-    },
-    {
-      "slug": "f04-014",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f04-014-603fbab6a766.mp3",
-      "integrity": "sha256-YD+6tqdmXenlEOL/gWh6MB6tSAu1+S3ZioWHVUD8bM0="
-    },
-    {
-      "slug": "f04-015",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f04-015-8aa8dbe0f616.mp3",
-      "integrity": "sha256-iqjb4PYWg2Z1tGBhfoHxe5U2MV8x1xQkuDyjVUgTLyM="
-    },
-    {
-      "slug": "f04-016",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-f3cf95702461-lv.mp3",
-      "integrity": "sha256-BD/iPJFK7ke8IJ+8huO0Rx8WM9vZpWL+vU3e6p4BxZ8="
-    },
-    {
-      "slug": "f05-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f05-002-539f4d797c8f.mp3",
-      "integrity": "sha256-U59NeXyPFscRj1365x816md335Vf+HoX8KK1amhkIrw="
-    },
-    {
-      "slug": "f05-003",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f05-003-430b2d165ef5.mp3",
-      "integrity": "sha256-QwstFl71EK/KewrT4hXIBRW5G/+dYbBs0Y8hqvd1ddI="
-    },
-    {
-      "slug": "f05-005",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f05-005-c3aabfd0f727.mp3",
-      "integrity": "sha256-w6q/0PcnSQ9YLjD8eEJovu0az4NdADUWmKJZ01c/hpw="
-    },
-    {
-      "slug": "f05-006",
-      "category": "NARRATION",
-      "file": "audio/q32-old_woman-6263b2aff354-lv.mp3",
-      "integrity": "sha256-c5M3Cb2ndb8wG51D5LDVZx8DFl7iVD7ZOyOeiR9qWrs="
-    },
-    {
-      "slug": "f05-007",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-c5171eb4d0cf.mp3",
-      "integrity": "sha256-ew+qJMomD1MQfuGydeYncZJrbYkS7MJfCWKXfkStBD0="
-    },
-    {
-      "slug": "f05-008",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-8f65bda8f444.mp3",
-      "integrity": "sha256-dou8SSv2AtYuE0TDs3sA5LMI/Xjf9PpICc9pZRAVVVE="
-    },
-    {
-      "slug": "f05-009",
-      "category": "NARRATION",
-      "file": "audio/q30-gretel-19801b89cdbe.mp3",
-      "integrity": "sha256-jOHdIUeFXsCRXQ+1IX6eQM9qx6dsq6NDypWc6F9FITM="
-    },
-    {
-      "slug": "f05-010",
-      "category": "NARRATION",
-      "file": "audio/q32-old_woman-b0445202c4be-lv.mp3",
-      "integrity": "sha256-n60XiHVnTqX4Tzb14ea3jueJEOfn+c0pJUeRfoAtkRw="
-    },
-    {
-      "slug": "f05-011",
-      "category": "NARRATION",
-      "file": "audio/q32-old_woman-4c92e6c72ffc-lv.mp3",
-      "integrity": "sha256-OPZq36T20Zq6Vc18PCFvqgdnK5iklqPOIk9FuSM4L1w="
-    },
-    {
-      "slug": "f05-012",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f05-012-394b151f503a.mp3",
-      "integrity": "sha256-OUsVH1A67s4wiZzQ85J1BJh1b0cI8+Wj33zDrjBvBO4="
-    },
-    {
-      "slug": "f05-014",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-9eef52b47189.mp3",
-      "integrity": "sha256-mfk0Rb7tIswtRbqoOVXyzso1joYveINAMrHRl1SFiFw="
-    },
-    {
-      "slug": "f05-015",
-      "category": "NARRATION",
-      "file": "audio/q32-old_woman-0936aac9257e-lv.mp3",
-      "integrity": "sha256-V2VHfO1GdWQbgGQ9gzN0Nw0yPMU8p2kVUGueg5rFmok="
-    },
-    {
-      "slug": "f05-016",
-      "category": "NARRATION",
-      "file": "audio/q32-old_woman-862084e36b10-lv.mp3",
-      "integrity": "sha256-A+XTaZsV5aAO7OqP+vLWGNp5H0VzKWplSC1TfZlNDhw="
-    },
-    {
-      "slug": "f05-019",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f05-019-748c36b60afd.mp3",
-      "integrity": "sha256-dIw2tgr9o0f4+KDrlr9YdlXh/zz96yZxop7lZn9sgFM="
-    },
-    {
-      "slug": "f05-021",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f05-021-3ef929217f60.mp3",
-      "integrity": "sha256-PvkpIX9gY6pVNjK2P5nyXKeHmzTvss2IFSgdgAh1oV0="
-    },
-    {
-      "slug": "f06-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f06-002-a4a4c1b7e9b9.mp3",
-      "integrity": "sha256-pKTBt+m5qCOlTRpQeoXblceXFXOjB13umK5OxNwr2qM="
-    },
-    {
-      "slug": "f06-003",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f06-003-094d2b487a65.mp3",
-      "integrity": "sha256-CU0rSHplRhlTO8O9GaoSHmtoDDvdRqPQYBjnYtDVOK8="
-    },
-    {
-      "slug": "f06-004",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-067daa220ff3.mp3",
-      "integrity": "sha256-91BuF+fjHp1SkPRtPDh3ch8Rjz8zaJZihEsG3ULuDAc="
-    },
-    {
-      "slug": "f06-005",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-7ff8bb57aa9f.mp3",
-      "integrity": "sha256-10wdpy7D4tsWxStUokVAax38vCMr3fp0qdbIeGm/FhA="
-    },
-    {
-      "slug": "f06-007",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f06-007-cc33a3265266.mp3",
-      "integrity": "sha256-zDOjJlJmCKzLq7V3+rXttoKFPscduGicgW3m2ZYWtKU="
-    },
-    {
-      "slug": "f06-008",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f06-008-f65e86ad54a9.mp3",
-      "integrity": "sha256-9l6GrVSpGvKgeQF8GKGy9TMpKCyRrsChtL4ZUJ2wGi4="
-    },
-    {
-      "slug": "f06-009",
-      "category": "NARRATION",
-      "file": "audio/q30-witch-1a4c699cba66.mp3",
-      "integrity": "sha256-IJMGD+Wjnw4Vvhjn6Y/YxsCYysoXUDRssj/W7Gm3RPM="
-    },
-    {
-      "slug": "f06-010",
-      "category": "NARRATION",
-      "file": "audio/q30-witch-308847dd96e4.mp3",
-      "integrity": "sha256-/T0V77BW/Ra5x+v+P5TLXq1tMH924LpPRi1wlLbxSsY="
-    },
-    {
-      "slug": "f06-011",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f06-011-54061248476d.mp3",
-      "integrity": "sha256-VAYSSEdt8cwvo6q0tjyxgySvkQn3zPfgqun9QfOvvyc="
-    },
-    {
-      "slug": "f06-013",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f06-013-2c6874b8a0f4.mp3",
-      "integrity": "sha256-LGh0uKD0q5DTXxI/JjnjI01F6uM1Boqj/HmbxxMrJ6I="
-    },
-    {
-      "slug": "f06-014",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f06-014-af81c8c29ec0.mp3",
-      "integrity": "sha256-r4HIwp7Ax08rLZm0EgrfkrSLk99tn2L1wQVbpt0nw44="
-    },
-    {
-      "slug": "f06-015",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f06-015-d99ddf71f02c.mp3",
-      "integrity": "sha256-2Z3fcfAsJ30Pft+hK8L3sn6feG23ejeTS9bODtcFwwY="
-    },
-    {
-      "slug": "f06-017",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f06-017-e7930232445e.mp3",
-      "integrity": "sha256-55MCMkReFI3lpASo550fo9uun4Zq6tAheRU6TIcHEek="
-    },
-    {
-      "slug": "f06-018",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-7cfc3711d97e-lv.mp3",
-      "integrity": "sha256-+R2/7otcKvjxciuRZZRLY9x40qI4MKjepwY8/8Ukbio="
-    },
-    {
-      "slug": "f06-019",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-868ba71df3bd.mp3",
-      "integrity": "sha256-xO3qvG4dRgrzfy6rWv+oPx6AHAmqi5yo/MyZgp+45VI="
-    },
-    {
-      "slug": "f07-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-002-e388d56b2bf4.mp3",
-      "integrity": "sha256-44jVayv0JXcgKFzkiXIYDDesmP4nX79ZPB/t5CjR8iU="
-    },
-    {
-      "slug": "f07-003",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-003-df788eacf38d.mp3",
-      "integrity": "sha256-33iOrPONCfY8O4/InnB7EY+wT996ZyiubgFpefcg8As="
-    },
-    {
-      "slug": "f07-004",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-004-b84a4c7f5ee0.mp3",
-      "integrity": "sha256-uEpMf17gGQKopNpOc1iwjeVgSlTb0EQyBcLD/+roH/k="
-    },
-    {
-      "slug": "f07-005",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-ea9cc721fb13-lv.mp3",
-      "integrity": "sha256-MhNvEg/MT3QZRAEGq+fXzqlML3RYlitezMb8sgJouhI="
-    },
-    {
-      "slug": "f07-006",
-      "category": "NARRATION",
-      "file": "audio/q30-gretel-a903c8a9c248.mp3",
-      "integrity": "sha256-Blkly+pSENJBxfhWoYxkyFN0fq81xgSz+TKaFGavCuc="
-    },
-    {
-      "slug": "f07-007",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-007-6970097e49d6.mp3",
-      "integrity": "sha256-aXAJfknWbA7k/F+JIVQYxYKtvpylz9jgdrjxFMvy1eI="
-    },
-    {
-      "slug": "f07-010",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-010-3675b8cb9404.mp3",
-      "integrity": "sha256-NnW4y5QExJlcA2cu//EIKrUsRq2g1VKV2IycmN9jvzY="
-    },
-    {
-      "slug": "f07-011",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-011-95a866ad95b7.mp3",
-      "integrity": "sha256-lahmrZW3hygBYzE16j/mKVXSrv0VclQt5dPZUwqdPXI="
-    },
-    {
-      "slug": "f07-012",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-012-2056d9d619d7.mp3",
-      "integrity": "sha256-IFbZ1hnXTVPGDby15VoLhYUqKA8i2ObC1w+6g0saC9k="
-    },
-    {
-      "slug": "f07-015",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-015-a2dfd7f72857.mp3",
-      "integrity": "sha256-ot/X9yhXr3B1It1pTeBjV9cwFgzGmK5mmo/nGKKej6w="
-    },
-    {
-      "slug": "f07-016",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-016-fb1c95f77d97.mp3",
-      "integrity": "sha256-+xyV932XdpNHhB60cCqOOo9u7wywq9phDOM/DhUR4Kk="
-    },
-    {
-      "slug": "f07-017",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-80ccdfe49a1d-lv.mp3",
-      "integrity": "sha256-zGzV0hXfEA2YXiTx9KYI8ek7DXPYBKxNa9OBM2AV3og="
-    },
-    {
-      "slug": "f07-019",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-019-3b318b736b12.mp3",
-      "integrity": "sha256-OzGLc2sS38BG6E/gjyZ9eKrKRgtUawSSuoZTO14mLUY="
-    },
-    {
-      "slug": "f07-020",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-020-2465ac86b4c7.mp3",
-      "integrity": "sha256-JGWshrTHsQM26umxQ2DyOayCMIUK12slH/VjBFBWRcY="
-    },
-    {
-      "slug": "f07-021",
-      "category": "NARRATION",
-      "file": "audio/q30-witch-090de03c62b1.mp3",
-      "integrity": "sha256-GGPks/OtYuc17vtdoeLMYE1aR6MibcvMRNTktGlrcZ8="
-    },
-    {
-      "slug": "f07-023",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-023-de222e553b64.mp3",
-      "integrity": "sha256-3iIuVTtkmN4pH+iIVx0jE2xOVNgKLclw6O3pfzTClEE="
-    },
-    {
-      "slug": "f07-024",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-024-eb40cf26db3d.mp3",
-      "integrity": "sha256-60DPJts9HlFFdEW4dlJdRSgaJ/HWNf3M6G3+RcMjMBA="
-    },
-    {
-      "slug": "f07-026",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f07-026-7784bf45e545.mp3",
-      "integrity": "sha256-d4S/ReVFYAgfK/UwE/ydYlHuqta8V61s8Q8BJGZy+sU="
-    },
-    {
-      "slug": "f08-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f08-002-ea0d6ef583ee.mp3",
-      "integrity": "sha256-6g1u9YPudRDVryBWtbW47kH/LzHvPe+NWqLNM8B8ZW0="
-    },
-    {
-      "slug": "f08-003",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f08-003-742d105e1f45.mp3",
-      "integrity": "sha256-dC0QXh9FH+GksonJjEZo+t9ELhOuV8zd1jygXm1prCY="
-    },
-    {
-      "slug": "f08-004",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-faca29ec7987.mp3",
-      "integrity": "sha256-fh7sQIzfitLiMYMEC1ntD0QQ1p2+73HJQHzpUvgKiA4="
-    },
-    {
-      "slug": "f08-006",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f08-006-f5d0701b6724.mp3",
-      "integrity": "sha256-9dBwG2ckAiaOjF9GmyHrfTxTc49GWUihe3eN0d/YTxc="
-    },
-    {
-      "slug": "f08-007",
-      "category": "NARRATION",
-      "file": "audio/q30-gretel-4327ed5cd766.mp3",
-      "integrity": "sha256-AgEVeutvBMnq0OG2WujDIfTvx2E8U9YQ1VKZ5PGW67Y="
-    },
-    {
-      "slug": "f08-008",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-ff6857539a0f-lv.mp3",
-      "integrity": "sha256-7CDf3m+UY8NRqDvZfKFGUM605ZAlk/kuIXMeI+3VN9s="
-    },
-    {
-      "slug": "f08-010",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f08-010-ae5b389f930e.mp3",
-      "integrity": "sha256-rls4n5MO0IRv25vtZh9yRn2zfKxBvabTmnTjLPvl/jU="
-    },
-    {
-      "slug": "f09-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f09-002-d4672889b499.mp3",
-      "integrity": "sha256-1GcoibSZagSqHRYZ2ngIEY+A3nPq3Fr9ipZY3o7kEwk="
-    },
-    {
-      "slug": "f09-003",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f09-003-0d78f04d50d4.mp3",
-      "integrity": "sha256-DXjwTVDUGI3p0tPkenmN4OWRnuCbKYY0SJNlNuMZfSs="
-    },
-    {
-      "slug": "f09-004",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f09-004-ca5f938468ff.mp3",
-      "integrity": "sha256-yl+ThGj/axtm9o+Vs9pN1stBtHV+wv2Yxe4TxRJu7BI="
-    },
-    {
-      "slug": "f09-006",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-bbb4d149e5dc.mp3",
-      "integrity": "sha256-AYiSOL/DtGVhS2ePBONjmfHGHEFk9TS0bm4d2epPCsk="
-    },
-    {
-      "slug": "f09-007",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-d7c4b005ea3b.mp3",
-      "integrity": "sha256-Rvu1Su5tKFYS/1NBgdNWkQZB0eFKVkg4zbA/8GZ3exE="
-    },
-    {
-      "slug": "f09-008",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f09-008-bafb319b5752.mp3",
-      "integrity": "sha256-uvsxm1dSPhbGgivVDT8MHzGZ9b3fb7DvHeMFo4alNCU="
-    },
-    {
-      "slug": "f09-010",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f09-010-27d4cd25dd93.mp3",
-      "integrity": "sha256-J9TNJd2Tz3eM1+tuCINpUzTqn+AuL8lpXklLJU+7P0E="
-    },
-    {
-      "slug": "f09-011",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-b7b8c26b5c38.mp3",
-      "integrity": "sha256-6ct3Vs7WbCaoG96vgAtowzdnnuChV8aBS3ban/mTdt8="
-    },
-    {
-      "slug": "f09-012",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f09-012-f84d982a71a7.mp3",
-      "integrity": "sha256-+E2YKnGnBjgg2t4voWGWIK9HZ+cCW83ayyJynqEImDQ="
-    },
-    {
-      "slug": "f09-013",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f09-013-f0aaef20c657.mp3",
-      "integrity": "sha256-8KrvIMZX0pDP9wOKrrQx4xb0O+UpPsXxNqmX6uOgi2k="
-    },
-    {
-      "slug": "f10-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f10-002-0e47c3a59b2b.mp3",
-      "integrity": "sha256-DkfDpZsr7ixIM4LLXIsA90Qj4JJtarhR40ECIXVAtsI="
-    },
-    {
-      "slug": "f10-003",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f10-003-604f3ae99e36.mp3",
-      "integrity": "sha256-YE866Z42l/ZPy9bAAg+j5UwsRzl18baH03zRwnX10QA="
-    },
-    {
-      "slug": "f10-005",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f10-005-7a6f91fa62a7.mp3",
-      "integrity": "sha256-em+R+mKn2QxI5r+heVjfgIiIkiH15gz2KU/7tuYmGBU="
-    },
-    {
-      "slug": "f10-006",
-      "category": "NARRATION",
-      "file": "audio/q33-father-cba442cbd5ba.mp3",
-      "integrity": "sha256-Djng7t82Bk24UsXJeuKDluW/1H8gpzW2g3kta9QdFMo="
-    },
-    {
-      "slug": "f10-007",
-      "category": "NARRATION",
-      "file": "audio/q33-father-9b9153d1abc0.mp3",
-      "integrity": "sha256-AzNGYDj1xcMIO+FBzcsw3BKuKWpI0ZSI4wqGbkvkbws="
-    },
-    {
-      "slug": "f10-008",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-5bf02fa84e2a.mp3",
-      "integrity": "sha256-8H69QSFG1b8+3zx81PJn/vt4wLprLwePMa0zD/ALsWg="
-    },
-    {
-      "slug": "f10-009",
-      "category": "NARRATION",
-      "file": "audio/q33-father-388686157993.mp3",
-      "integrity": "sha256-VRedxPrhBCpN9UV/1UAx1rx4qcGd8/Ew2uvyXML3bsM="
-    },
-    {
-      "slug": "f10-010",
-      "category": "NARRATION",
-      "file": "audio/q33-father-978b4f20f946.mp3",
-      "integrity": "sha256-EmgdpbnPg6Q0nG896ILELYdeiE2F+k4bNBfIUQOUv7A="
-    },
-    {
-      "slug": "f10-011",
-      "category": "NARRATION",
-      "file": "audio/q33-father-ed7339681550.mp3",
-      "integrity": "sha256-hFitK6V9vAp9UzmjZbzdEtkS3KHEAqA2blQvrkLAnek="
-    },
-    {
-      "slug": "f10-012",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f10-012-1ae5b5861654.mp3",
-      "integrity": "sha256-GuW1hhZUxwpBRxvJd7aKHOQGneg3IF9QD/+JwUfzIms="
-    },
-    {
-      "slug": "f10-013",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f10-013-85bcfcc2abb0.mp3",
-      "integrity": "sha256-hbz8wquwno0vEql6tKjmB7h8PdGwvQtn4VAQ/CfzLe0="
-    },
-    {
-      "slug": "f10-014",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f10-014-62028843f63c.mp3",
-      "integrity": "sha256-YgKIQ/Y81quMir5gUIZvDpahn4f5hUafzCBXxRxigDc="
-    },
-    {
-      "slug": "f10-016",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f10-016-b6b20043a8ea.mp3",
-      "integrity": "sha256-trIAQ6jqJUsG6qCMiza+21DveYp6P1AxneuPKNCkRHc="
-    },
-    {
-      "slug": "f10-017",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f10-017-9f5a5fe5d2dd.mp3",
-      "integrity": "sha256-n1pf5dLdiFU1NH/zJ+wuH2bIk9iwE3lC8flb54228hI="
-    },
-    {
-      "slug": "f10-018",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-f10-018-e2f011448711.mp3",
-      "integrity": "sha256-4vARRIcREvo8tsMVPIHZ+IcZ/HWzgZpetQ5YgQCVntI="
-    },
-    {
-      "slug": "a-observe-bird-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-a-observe-bird-002-9751828421d1.mp3",
-      "integrity": "sha256-l1GChCHRC9cVnZuc0mUFXfYUH7pcHXYJlLvemsYkao0="
-    },
-    {
-      "slug": "a-observe-bird-003",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-c3c45cea09e6.mp3",
-      "integrity": "sha256-GHvN3TXvCiqIXEGxa6QA2OMSJLceOnQoGZ3kFYRb61Q="
-    },
-    {
-      "slug": "a-observe-bird-005",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-a-observe-bird-005-69b492642d89.mp3",
-      "integrity": "sha256-abSSZC2J8pzWOv+mNrjXWTfUQofmdd0hxq7v07p3Z1k="
-    },
-    {
-      "slug": "a-speak-to-bird-002",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-26948115b271.mp3",
-      "integrity": "sha256-5/gz89bOGzZjfLg11K4xCmhjmm7gn2MHtc/+PLs9fDI="
-    },
-    {
-      "slug": "a-speak-to-bird-003",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-a-speak-to-bird-003-1a6be764c73c.mp3",
-      "integrity": "sha256-GmvnZMc890GT8HdQgn2SAqD9sB70en4oBaDZYbmZHmE="
-    },
-    {
-      "slug": "a-speak-to-bird-004",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-aa3437d25f06.mp3",
-      "integrity": "sha256-KDEEKah3LXcx+kfFAhi/yVaV7NOqv0A2Ks/UWafV4Ow="
-    },
-    {
-      "slug": "a-speak-to-bird-006",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-a-speak-to-bird-006-c05838071fdf.mp3",
-      "integrity": "sha256-wFg4Bx/fGE/EVRnWffsOYVvbCyM5YZjh90dinqSONaI="
-    },
-    {
-      "slug": "c-wait-for-witch-turn-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-c-wait-for-witch-turn-002-7206edc7a4b6.mp3",
-      "integrity": "sha256-cgbtx6S2RxGVRvDggKjj3NZcCMocfskSsJIQxVrW3MI="
-    },
-    {
-      "slug": "c-distract-and-take-keys-002",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-c-distract-and-take-keys-002-ed6091c8f56d.mp3",
-      "integrity": "sha256-7WCRyPVtovJAb8Rlg3JwW8WOlY0jG1BulpM5EgEnUVI="
-    },
-    {
-      "slug": "c-distract-and-take-keys-003",
-      "category": "NARRATION",
-      "file": "audio/q32-gretel-7c4e92990536.mp3",
-      "integrity": "sha256-SkWRRJrlfoWW/9gGPREuLNexQRLnUsfPwv1KHyer9X4="
-    },
-    {
-      "slug": "c-distract-and-take-keys-004",
-      "category": "NARRATION",
-      "file": "audio/q32-hansel-ceb36e99133b.mp3",
-      "integrity": "sha256-osZ8Y1NRdDozGQB1HjJTm3ymFIcnn8hS1J9PN0g6mek="
-    },
-    {
-      "slug": "c-distract-and-take-keys-005",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-c-distract-and-take-keys-005-4bad7d0b32fd.mp3",
-      "integrity": "sha256-S619CzL9muIWcXSocRpTjA+PKRenUJCG3rQNqcF8Sb8="
-    },
-    {
-      "slug": "c-distract-and-take-keys-006",
-      "category": "NARRATION",
-      "file": "audio/q33-witch-fcb8c7d493de.mp3",
-      "integrity": "sha256-8Do8xQpO0xoQbY8QiFN2n0jUEcw+v2ZmOl6mEdD037M="
-    },
-    {
-      "slug": "c-distract-and-take-keys-007",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-c-distract-and-take-keys-007-a6e77e9a731f.mp3",
-      "integrity": "sha256-pud+mnMfvKHw2aHy0GcsIkvhFhhhFxaVwyGyp/rKiAA="
-    },
-    {
-      "slug": "a-observe-bird-bridge",
-      "category": "BRIDGE",
-      "familyId": "A_OBSERVE_BIRD",
-      "file": "audio/q32-gretel-12a7bdb63140.mp3",
-      "integrity": "sha256-7RCFRsb9ceURHzOhakVJ8lIqLzhRV/qen/lhx222E6I="
-    },
-    {
-      "slug": "a-speak-to-bird-bridge",
-      "category": "BRIDGE",
-      "familyId": "A_SPEAK_TO_BIRD",
-      "file": "audio/q32-gretel-c15249fc7bd8.mp3",
-      "integrity": "sha256-dgPCSVwD7a/w4fpAUjk+8NWGjhgTq34+6Ozeb3Gx/9E="
-    },
-    {
-      "slug": "c-wait-for-witch-turn-bridge",
-      "category": "BRIDGE",
-      "familyId": "C_WAIT_FOR_WITCH_TURN",
-      "file": "audio/q32-gretel-0d6e88cbd140.mp3",
-      "integrity": "sha256-AcA+d5lswm16wgx+FgOzD/dslGSjbFp7Uy/0wftb1Vg="
-    },
-    {
-      "slug": "c-distract-and-take-keys-bridge",
-      "category": "BRIDGE",
-      "familyId": "C_DISTRACT_AND_TAKE_KEYS",
-      "file": "audio/q32-gretel-b4f9cbe771ad.mp3",
-      "integrity": "sha256-Gybc53eBUAp/xlkHhyfdIgOnncCPhnhxzbhHCHtyd4c="
-    },
-    {
-      "slug": "dialogue-HG-Q-A-help-1",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-HG-Q-A-help-1-638c68cbb36c.mp3",
-      "integrity": "sha256-Y4xoy7NsprZyEAlqNvyDtX7tJ7oRxEI3Om33w5Qpz8A="
-    },
-    {
-      "slug": "dialogue-HG-Q-A-help-2",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-HG-Q-A-help-2-169d55cf2f4b.mp3",
-      "integrity": "sha256-Fp1Vzy9Ld6PgszpS6I+qFOPASXX2qh+GmnTaI6ByU0g="
-    },
-    {
-      "slug": "dialogue-HG-Q-A-help-3",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-HG-Q-A-help-3-fb7acace52dd.mp3",
-      "integrity": "sha256-+3rKzlLdYfQhUiggJLnDJpmYCSTzRphijGraU0gK1Is="
-    },
-    {
-      "slug": "dialogue-HG-Q-B-help-1",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-HG-Q-B-help-1-e515013d28b9.mp3",
-      "integrity": "sha256-5RUBPSi5nxzzCoMbFOZCyUAxkt3WU2yti7t1gWZrGgQ="
-    },
-    {
-      "slug": "dialogue-HG-Q-B-help-2",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-HG-Q-B-help-2-d39459f0fb16.mp3",
-      "integrity": "sha256-05RZ8PsW7Ba5n4BVoaOHAcrYdYd3BkP16V3NrxIq5IE="
-    },
-    {
-      "slug": "dialogue-HG-Q-B-help-3",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-HG-Q-B-help-3-f2d1089de710.mp3",
-      "integrity": "sha256-8tEInecQIFxE25+flFMS9oNTBU5zUShik8ZoXMwfpTg="
-    },
-    {
-      "slug": "dialogue-HG-Q-B-continue",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-HG-Q-B-continue-89409094962b.mp3",
-      "integrity": "sha256-iUCQlJYrxixRJ/r7DGe+8iMo2Wqpb8Wif6uxc/FqTgs="
-    },
-    {
-      "slug": "dialogue-HG-Q-C-help-1",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-HG-Q-C-help-1-4935a7d3eace.mp3",
-      "integrity": "sha256-STWn0+rO/HfQ3qWE7ypziKGfLWOn7TqQlm/GWCyZXck="
-    },
-    {
-      "slug": "dialogue-HG-Q-C-help-2",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-HG-Q-C-help-2-8f63c104a77a.mp3",
-      "integrity": "sha256-j2PBBKd6+ywXID022CkYEAHBv4wJn+RBce4qNpJ3+nc="
-    },
-    {
-      "slug": "dialogue-HG-Q-C-help-3",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-HG-Q-C-help-3-2d10efb6d1c7.mp3",
-      "integrity": "sha256-LRDvttHH2aRKTUrdxbd4XtqTbeI92XplEImra9vCJLY="
-    },
-    {
-      "slug": "dialogue-HG-Q-C-help-4",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-HG-Q-C-help-4-28cfec53dd8a.mp3",
-      "integrity": "sha256-KM/sU92Kn7V7xb3G1WnUQZPG6c1Qo5QsQddt1lcsl+4="
-    },
-    {
       "slug": "dialogue-thinking-1",
       "category": "NARRATION",
       "file": "audio/qdori-fenrir-dialogue-thinking-1-a6468b003ba9.mp3",
@@ -1376,6 +26,240 @@
       "category": "NARRATION",
       "file": "audio/qdori-fenrir-dialogue-thinking-4-6f967a5b374e.mp3",
       "integrity": "sha256-b5Z6WzdO6pEQCSAeFzrCduQQ3Sbcxzv/nHtBQpsQsXU="
+    },
+    {
+      "slug": "p01-home-table",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p01-home-table-s1.webp",
+      "integrity": "sha256-0Juy5zGk0WlcgBKDVpJFoIV8fdhoaYJ4h6ZEZUDM4yk="
+    },
+    {
+      "slug": "p02-night-plan",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p02-night-plan-s1.webp",
+      "integrity": "sha256-ZfKRwSp3IM4tu5o6Ho/qz5IV81E6+KnIALmcS47lPQQ="
+    },
+    {
+      "slug": "p03-night-plan",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p03-night-plan-s1.webp",
+      "integrity": "sha256-3WRkFINvGJcMAWK6y3wtPZ5QgB/Xf3DLhegI8lW7+lU="
+    },
+    {
+      "slug": "p04-first-walk-pebbles",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p04-first-walk-pebbles-s1.webp",
+      "integrity": "sha256-60f/qqq3bVaIMWGeuyArRpogeKsOnQm5I11SSt3tB7Y="
+    },
+    {
+      "slug": "p05-forest-waiting",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p05-forest-waiting-s1.webp",
+      "integrity": "sha256-UlmUxIDPnp7gzulFXvRGqbEhHOnAgdC+/S7+W5NPx5M="
+    },
+    {
+      "slug": "p06-moonlit-return",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p06-moonlit-return-s1.webp",
+      "integrity": "sha256-O0h4uHBPGyM3M8+QXsxYuuhXQ/AxHuf07qw83N95tjQ="
+    },
+    {
+      "slug": "p07-locked-door-night",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p07-locked-door-night-s1.webp",
+      "integrity": "sha256-hWuvQ/je7j06H2zejkEffxrs2pFBLSJ5hBcT3MDo6yY="
+    },
+    {
+      "slug": "p08-second-walk-breadcrumbs",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p08-second-walk-breadcrumbs-s1.webp",
+      "integrity": "sha256-dNFjxrXCSeNkkQvPE7b2zuUlzctRx5z1Fw7Dc2u0bQ0="
+    },
+    {
+      "slug": "p09-deep-forest-waiting",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p09-deep-forest-waiting-s1.webp",
+      "integrity": "sha256-ZWrfupN/lQlwA3F0K07Y4+ujCXsuY4AJHqQnXxTHgb0="
+    },
+    {
+      "slug": "p10-birds-eat-breadcrumbs",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p10-birds-eat-breadcrumbs-s2.webp",
+      "integrity": "sha256-da3Asus9G3InDjGDbMfElN6OZIsovUobL/LkD0UlXSI="
+    },
+    {
+      "slug": "p11-morning-song",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p11-morning-song-s1.webp",
+      "integrity": "sha256-j8DHHs7H8Yb1Q7o4hfpFaE7JGo+ORKnBKZisX8IfNbg="
+    },
+    {
+      "slug": "p12-candy-house-reveal",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p12-candy-house-reveal-s1.webp",
+      "integrity": "sha256-n1VBv0o+IvOLueEpr5rLnE/c9DY6dyE32e/HILaRW5E="
+    },
+    {
+      "slug": "p13-old-woman-door",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p13-old-woman-door-s1.webp",
+      "integrity": "sha256-pN0g7uj8pH5PF56eTrlvVf1TdIBF0/RcA3YI1VTCL08="
+    },
+    {
+      "slug": "p14-old-woman-door",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p14-old-woman-door-s1.webp",
+      "integrity": "sha256-jDisbe6pknoF4d7OEoZGMdnmGFFm8z2dyVSa5isiwc4="
+    },
+    {
+      "slug": "p15-candy-house-interior",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p15-candy-house-interior-s1.webp",
+      "integrity": "sha256-h8tLwl6RWJB3GFNyzTGdB4id3F5MCvSGBkcl/kuaubE="
+    },
+    {
+      "slug": "p16-kitchen-door-locked",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p16-kitchen-door-locked-s1.webp",
+      "integrity": "sha256-JC4yKAb29qUapqOHaRQDOv2L1cqOFxE9HWI75XJMqOk="
+    },
+    {
+      "slug": "p17-witch-reveal",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p17-witch-reveal-s1.webp",
+      "integrity": "sha256-l4ROsKDG4ommcL8+gBZ5hOHUjAxDoCz6vaij0hnimKY="
+    },
+    {
+      "slug": "p18-witch-reveal",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p18-witch-reveal-s1.webp",
+      "integrity": "sha256-vYTy02UOL5sQkbmHd8Pru6Y7X/IlbgjKLOuqwblOVlg="
+    },
+    {
+      "slug": "p19-gretel-watches-keys",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p19-gretel-watches-keys-s1.webp",
+      "integrity": "sha256-59LBeqS2fm4WW8HYuJ1CG8vMcRZmhizEPfPYs4poEB8="
+    },
+    {
+      "slug": "p20-gretel-whispers-keys",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p20-gretel-whispers-keys-s1.webp",
+      "integrity": "sha256-eGqBSEEKjGSnjh8zNz952+HEfr9/keA4zEDpRM5dX5I="
+    },
+    {
+      "slug": "p21-witch-cooking-keys",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p21-witch-cooking-keys-s1.webp",
+      "integrity": "sha256-EfDdwi3InwOeCgqC6s5pG2gHgScXAJcIryL1f+AW9qY="
+    },
+    {
+      "slug": "p22-witch-cooking-keys",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p22-witch-cooking-keys-s1.webp",
+      "integrity": "sha256-GFV5xD2Kz67fctpc1kot7PKo3iJprq4JI4s1+V9jEq8="
+    },
+    {
+      "slug": "p23-wait-and-take-keys",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p23-wait-and-take-keys-s1.webp",
+      "integrity": "sha256-he6icyqzepxbNjeGGaJOi76crRm6D66TP5T/FmgQON4="
+    },
+    {
+      "slug": "p24-witch-shelf-keys-taken",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p24-witch-shelf-keys-taken-s1.webp",
+      "integrity": "sha256-Kvq87axBo2oRM36/UcpudnVddeKXwiQxD9IWiIBmD94="
+    },
+    {
+      "slug": "p25-cage-unlock-oven-secured",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p25-cage-unlock-oven-secured-s1.webp",
+      "integrity": "sha256-gqLKFjA2Oyyjnlc21mRt3cUj/MpAEEZE2idBdTXy4e8="
+    },
+    {
+      "slug": "p26-black-key-side-door",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p26-black-key-side-door-s1.webp",
+      "integrity": "sha256-+8mNV25HmNS6TU5osdmpHmvLG1JRdf3uVcAtlZVNabY="
+    },
+    {
+      "slug": "p27-black-key-side-door",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p27-black-key-side-door-s1.webp",
+      "integrity": "sha256-YP21Jm1d+aZRSj0nTeT69yd0X9W7aELCmtfDSXQlKsE="
+    },
+    {
+      "slug": "p28-corridor-lock-door",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p28-corridor-lock-door-s1.webp",
+      "integrity": "sha256-8xYF/SvY1dIu6OcIFW9sQbMmDvraB+FAP+GNSnC2D5g="
+    },
+    {
+      "slug": "p29-escape-corridor",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p29-escape-corridor-s1.webp",
+      "integrity": "sha256-9r6ZGKF84S7shn9QoUSfK35kOI9M6BRNKr+JwNDZo4c="
+    },
+    {
+      "slug": "p30-packing-food",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p30-packing-food-s1.webp",
+      "integrity": "sha256-0LLFhxBHgv1Epls/88VvFc8evjp+zTLQDs3MPQeEFBY="
+    },
+    {
+      "slug": "p31-candy-house-exit",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p31-candy-house-exit-s1.webp",
+      "integrity": "sha256-PaIpTNoN0aBkjaaCHXIEnAkVPaVLFJVLLRwXenfqSYY="
+    },
+    {
+      "slug": "p32-waterway-obstacle",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p32-waterway-obstacle-s1.webp",
+      "integrity": "sha256-BNtJpSrrW5hySYM3BPQjFv4EUNsj4QhABqOTz2S5kdU="
+    },
+    {
+      "slug": "p33-water-return",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p33-water-return-s1.webp",
+      "integrity": "sha256-dg5e+KNT9uiqLvMrHDpPqHUojvnK/Rnwwdj/vkSDsC8="
+    },
+    {
+      "slug": "p34-water-return",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p34-water-return-s1.webp",
+      "integrity": "sha256-rsW+eZBxOnJeRw0q0/5wFztyqUeaVXeHO3Xu4Z1Oycg="
+    },
+    {
+      "slug": "p35-marked-return-path",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p35-marked-return-path-s1.webp",
+      "integrity": "sha256-6ZKQm0Dv3ss+lfFW2dXP1R8f3Er71UGiVsITU0O7sAM="
+    },
+    {
+      "slug": "p36-father-runs-home",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p36-father-runs-home-s1.webp",
+      "integrity": "sha256-mPRlaqUizxF9eNp3cxexM7fy8a6WuX2CmnVKkjKMUeQ="
+    },
+    {
+      "slug": "p37-home-promise",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p37-home-promise-s1.webp",
+      "integrity": "sha256-sXAVpR+TCPw/OZoCocA6fyU3NuqTvT+mgR2CtqReTj0="
+    },
+    {
+      "slug": "p38-home-promise",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p38-home-promise-s1.webp",
+      "integrity": "sha256-Hld2x9qlEDD4I4OfMZot6liU9Z7685GNiUjN2AdGgtA="
+    },
+    {
+      "slug": "p39-window-epilogue",
+      "category": "SCENE_ART",
+      "file": "illustrations/hg40-p39-window-epilogue-s1.webp",
+      "integrity": "sha256-QYLJq0JJ5ngzKsA2pejZqBBf2tPbEikprIKnOi06Hys="
     }
   ]
 }

@@ -7,28 +7,4 @@ audio:
   maxPeakDb: 1
   maxPeakSampleRatio: 0.002
   maxSilenceRatio: 0.45
-families:
-  A_OBSERVE_BIRD:
-    slot: A
-    expectedRejoin: HG-F04-CANDY-HOUSE-REVEAL
-    expectedVisualCount: 2
-    requiredNarrativeTerms: [지켜보, 달콤한 냄새, 새가 간 쪽]
-    forbiddenNarrativeTerms: [마녀, 열쇠, 탈출]
-  A_SPEAK_TO_BIRD:
-    slot: A
-    expectedRejoin: HG-F04-CANDY-HOUSE-REVEAL
-    expectedVisualCount: 2
-    requiredNarrativeTerms: [하얀 새야, 짧게 울고, 따라]
-    forbiddenNarrativeTerms: [마녀, 열쇠, 탈출]
-  C_WAIT_FOR_WITCH_TURN:
-    slot: C
-    expectedRejoin: HG-F07-KEYS-TAKEN
-    expectedVisualCount: 1
-    requiredNarrativeTerms: [기다렸, 선반, 열쇠고리]
-    forbiddenNarrativeTerms: [오븐, 화덕, 신호, 철문]
-  C_DISTRACT_AND_TAKE_KEYS:
-    slot: C
-    expectedRejoin: HG-F07-KEYS-TAKEN
-    expectedVisualCount: 1
-    requiredNarrativeTerms: [마녀님, 열쇠고리, 선반]
-    forbiddenNarrativeTerms: [오븐, 화덕, 신호, 철문]
+families: {}

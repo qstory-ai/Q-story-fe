@@ -16,7 +16,7 @@ import {
   hasExperiencedStoryAgency,
   upsertQuestionOutcome,
 } from './parent-report';
-import { hanselGretelStoryPackage } from '@/test-fixtures/hansel-gretel/manifest';
+import { legacyHanselGretelStoryPackage as hanselGretelStoryPackage } from '@/test-fixtures/hansel-gretel-legacy/manifest';
 
 const storyPackage = hanselGretelStoryPackage;
 const reportCopy = storyPackage.reportCopy;

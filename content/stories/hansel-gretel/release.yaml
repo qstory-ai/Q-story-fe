@@ -6,6 +6,6 @@ approvals:
   editorial: true
   safety: true
   visual: true
-  audio: true
+  audio: false
   device: false
-notes: 실기기 10회 행렬과 동화 2·3편 dry run 전이므로 CAP-16은 IMPLEMENTING을 유지한다.
+notes: 40쪽 축약판(hg40-v1). 그림은 기존 삽화를 쪽마다 재사용하고, 새 원고 낭독은 녹음 전이다.

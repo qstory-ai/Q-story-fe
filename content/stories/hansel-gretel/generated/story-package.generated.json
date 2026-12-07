@@ -291,10 +291,10 @@
       "editorial": true,
       "safety": true,
       "visual": true,
-      "audio": false,
+      "audio": true,
       "device": false
     },
-    "notes": "40쪽 축약판(hg40-v1). 그림은 기존 삽화를 쪽마다 재사용하고, 새 원고 낭독은 녹음 전이다."
+    "notes": "40쪽판(hg40-v1). 삽화 39장은 2026-12 장면표로 새로 그렸고, 낭독 92줄(장면 82, 큐돌이 도움·채움말 10)은 Gemini TTS로 녹음해 받아 적기로 맞춰 봤다."
   },
   "evaluation": {
     "storyId": "HG",
@@ -1483,34 +1483,6 @@
   "assetRoot": "assets/story/hansel-gretel/",
   "assets": [
     {
-      "slug": "dialogue-thinking-1",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-thinking-1-a6468b003ba9.mp3",
-      "integrity": "sha256-pkaLADup3sXFQrWVLPIJfRHehnA4e984fYvqMqyLuFA=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/qdori-fenrir-dialogue-thinking-1-a6468b003ba9.mp3"
-    },
-    {
-      "slug": "dialogue-thinking-2",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-thinking-2-7e79dd52a973.mp3",
-      "integrity": "sha256-fnndUqlzJu0s7gMyuIlru+wh5r0c50SUpowvvUs4L34=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/qdori-fenrir-dialogue-thinking-2-7e79dd52a973.mp3"
-    },
-    {
-      "slug": "dialogue-thinking-3",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-thinking-3-e8d597108456.mp3",
-      "integrity": "sha256-6NWXEIRWQRkPUor6+5K/TYxqhortL5uaRlZvbmmUOW8=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/qdori-fenrir-dialogue-thinking-3-e8d597108456.mp3"
-    },
-    {
-      "slug": "dialogue-thinking-4",
-      "category": "NARRATION",
-      "file": "audio/qdori-fenrir-dialogue-thinking-4-6f967a5b374e.mp3",
-      "integrity": "sha256-b5Z6WzdO6pEQCSAeFzrCduQQ3Sbcxzv/nHtBQpsQsXU=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/qdori-fenrir-dialogue-thinking-4-6f967a5b374e.mp3"
-    },
-    {
       "slug": "p01-home-table",
       "category": "SCENE_ART",
       "file": "illustrations/hg40-p01-home-table-s1.webp",
@@ -1782,6 +1754,650 @@
       "file": "illustrations/hg40-p39-window-epilogue-s1.webp",
       "integrity": "sha256-QYLJq0JJ5ngzKsA2pejZqBBf2tPbEikprIKnOi06Hys=",
       "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/hansel-gretel/illustrations/hg40-p39-window-epilogue-s1.webp"
+    },
+    {
+      "slug": "f01-002",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-a013e66cf87a.mp3",
+      "integrity": "sha256-Es7tKD8xEsqyRob7PN3E4eArrL7I5/9DB7H4GSQPDA8=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-a013e66cf87a.mp3"
+    },
+    {
+      "slug": "f01-003",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-21364a884bc0.mp3",
+      "integrity": "sha256-8t0HGVCgUnyzilClGPqF+e1rqMxBQ8ydGnrVFStLO4c=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-21364a884bc0.mp3"
+    },
+    {
+      "slug": "f01-005",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-f7eb4acf4dcf.mp3",
+      "integrity": "sha256-Z/XabrO8w3OS7VJL65oiaveuqc3yKiD73iYX1HfCh8Y=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-f7eb4acf4dcf.mp3"
+    },
+    {
+      "slug": "f01-006",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-37423ba36172.mp3",
+      "integrity": "sha256-DpWVk6X3tgxsrpqpd2tKcC9e/K/sGagKLF2Mu62hQ4A=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-37423ba36172.mp3"
+    },
+    {
+      "slug": "f01-008",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-e6c9155529a1.mp3",
+      "integrity": "sha256-vOuRBVPY2/Pi8pL2H8YhMgP58GXGH9RSTLOCH3QASsE=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-e6c9155529a1.mp3"
+    },
+    {
+      "slug": "f01-009",
+      "category": "NARRATION",
+      "file": "audio/hg-gretel-001d4446352d.mp3",
+      "integrity": "sha256-7eqphjiL5G3vGaoZauBESCcgccHVpwUrSLCnA7dtNZI=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-gretel-001d4446352d.mp3"
+    },
+    {
+      "slug": "f01-010",
+      "category": "NARRATION",
+      "file": "audio/hg-hansel-9fdf69269312.mp3",
+      "integrity": "sha256-JRuQKCnPD8+aPbyhPpTqk1tb2c5iBIcD50BviM8QiFE=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-hansel-9fdf69269312.mp3"
+    },
+    {
+      "slug": "f01-012",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-b21cc2af1123.mp3",
+      "integrity": "sha256-82s9c3OFqmZtMPbEfOxSiFhjKFp6zovURuBUYRpmTiU=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-b21cc2af1123.mp3"
+    },
+    {
+      "slug": "f01-013",
+      "category": "NARRATION",
+      "file": "audio/hg-hansel-2a3e52a613d3.mp3",
+      "integrity": "sha256-OwmP+0gTKUJ+EKBuD51Y+Vc9tCFxCxU1QuKTSuy6g2I=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-hansel-2a3e52a613d3.mp3"
+    },
+    {
+      "slug": "f01-015",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-45be1ba4f341.mp3",
+      "integrity": "sha256-10WL/8gcM36Nee1T2NNwNWw9N6mDZQnN7+lcx2YGEhI=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-45be1ba4f341.mp3"
+    },
+    {
+      "slug": "f01-016",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-ef88d0896333.mp3",
+      "integrity": "sha256-ySQZL+vN2z1i9q82Qe8EaYqca90CLJc9huBVGoZnPGk=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-ef88d0896333.mp3"
+    },
+    {
+      "slug": "f01-018",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-7456c2eb7617.mp3",
+      "integrity": "sha256-IdJxPR6PCIE9IXgFeu90+cy2gOGzpdzdkLcjucW75jw=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-7456c2eb7617.mp3"
+    },
+    {
+      "slug": "f01-019",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-f92709001282.mp3",
+      "integrity": "sha256-B3BBHq9LtiSnhXyC97RPZrW7WsQt6yBYpGSZJnG9fDE=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-f92709001282.mp3"
+    },
+    {
+      "slug": "f02-002",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-90e30372556b.mp3",
+      "integrity": "sha256-gmPNwUZJ86MW3Xn4vgl66TKTorznW4flOaRaJZeBy/U=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-90e30372556b.mp3"
+    },
+    {
+      "slug": "f02-003",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-32f6bb63f15e.mp3",
+      "integrity": "sha256-m57iXP8M1RSiRP0Xnf+TawodZxhF18n5/BkIueItA30=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-32f6bb63f15e.mp3"
+    },
+    {
+      "slug": "f02-005",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-fcbf4ed91c31.mp3",
+      "integrity": "sha256-NTMQqEXmXxt989Pq8USUQjg91o2nOuGvcaKRiyq/7do=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-fcbf4ed91c31.mp3"
+    },
+    {
+      "slug": "f02-006",
+      "category": "NARRATION",
+      "file": "audio/hg-hansel-0f9e97877439.mp3",
+      "integrity": "sha256-cHMLbr/JWzWwRs99GzRCKG9B4LcEEqUcj58kMHgQ6ro=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-hansel-0f9e97877439.mp3"
+    },
+    {
+      "slug": "f02-008",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-c135135f9c6a.mp3",
+      "integrity": "sha256-JlSbO+Rggo1d0nVtcXw+on0F5avKRkZn+GeyGeO2ukU=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-c135135f9c6a.mp3"
+    },
+    {
+      "slug": "f02-009",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-08b9a406ac24.mp3",
+      "integrity": "sha256-xftdt3Sd2mWgFyXrNi7dexNSwvg4C85EI9WwyE0Komk=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-08b9a406ac24.mp3"
+    },
+    {
+      "slug": "f02-011",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-9a5571c3c7a9.mp3",
+      "integrity": "sha256-F7Gt7tv7pH3FMZUsqdyUoCM8r9SZ2o3pqqkOx0gMPcI=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-9a5571c3c7a9.mp3"
+    },
+    {
+      "slug": "f02-012",
+      "category": "NARRATION",
+      "file": "audio/hg-hansel-f3a9973b216f.mp3",
+      "integrity": "sha256-l/6EBcKj8rOhPaHcw+1Iw+E5IweQyFHdDFxrZO7JO0A=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-hansel-f3a9973b216f.mp3"
+    },
+    {
+      "slug": "f02-013",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-61880c07ff1d.mp3",
+      "integrity": "sha256-id89xm53mwxm4q2WzOvQ3U3132BTBKndVlK/JexlGmg=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-61880c07ff1d.mp3"
+    },
+    {
+      "slug": "f03-003",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-5a70cf48e362.mp3",
+      "integrity": "sha256-IbIZhC7NHfYV8F2vR1DK5biB5JBbpg7VorgGn57vcfE=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-5a70cf48e362.mp3"
+    },
+    {
+      "slug": "f03-004",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-9b121e66639f.mp3",
+      "integrity": "sha256-sGk6MrPU8EjW+e24nAcFPy0AMzftRVo6kNT5ZUxB9UU=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-9b121e66639f.mp3"
+    },
+    {
+      "slug": "f03-006",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-10602702b2bd.mp3",
+      "integrity": "sha256-6l49WOCVH5DZUqVo/Eaj9GTBjmWpCR1HAHihmnlWAwE=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-10602702b2bd.mp3"
+    },
+    {
+      "slug": "f03-007",
+      "category": "NARRATION",
+      "file": "audio/hg-gretel-50927869ea15.mp3",
+      "integrity": "sha256-fL2a6B4I6AovbDcCMTueeDw35Juw06F+3xut/p4Nu7E=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-gretel-50927869ea15.mp3"
+    },
+    {
+      "slug": "f03-009",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-5a81156cba8e.mp3",
+      "integrity": "sha256-tyT6DL6aQQxFMQrlBqcWUk6bdQsUyD1bglr089t5t5M=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-5a81156cba8e.mp3"
+    },
+    {
+      "slug": "f03-010",
+      "category": "NARRATION",
+      "file": "audio/hg-old_woman-d43254ba9bac.mp3",
+      "integrity": "sha256-VRB8f2qAAeLgRmXhfqf5TDvbWizAnJFob2K511VOZvE=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-old_woman-d43254ba9bac.mp3"
+    },
+    {
+      "slug": "f03-012",
+      "category": "NARRATION",
+      "file": "audio/hg-hansel-0434c4fbba3e.mp3",
+      "integrity": "sha256-wogjnCRHLVP4ZZ5JYzKEFgjW4RLU/L8bI1MREtb1zeI=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-hansel-0434c4fbba3e.mp3"
+    },
+    {
+      "slug": "f03-013",
+      "category": "NARRATION",
+      "file": "audio/hg-old_woman-a6c87b1d0fa1.mp3",
+      "integrity": "sha256-fPJBApmt5wNKiwNdipBuBjHQCY6zf0ING6NtQ9g0sQM=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-old_woman-a6c87b1d0fa1.mp3"
+    },
+    {
+      "slug": "f03-015",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-973788a8e1f6.mp3",
+      "integrity": "sha256-egBMgtQlnOWr+vhiL5DqgKTmdwhcqFRbe9G/6NowyEg=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-973788a8e1f6.mp3"
+    },
+    {
+      "slug": "f03-016",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-80c6cad1ee1d.mp3",
+      "integrity": "sha256-AqpTFHIzCT+KIfHe+SculQir+Q8WMN0oNjdUp7OREJU=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-80c6cad1ee1d.mp3"
+    },
+    {
+      "slug": "f04-002",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-6a23c0dd952c.mp3",
+      "integrity": "sha256-j9NY8d5Za39pj2Aw5NGvyCsgjRh8pcra3bocBkv5XD8=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-6a23c0dd952c.mp3"
+    },
+    {
+      "slug": "f04-003",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-911eefc19524.mp3",
+      "integrity": "sha256-J89XotyHBWvmBRywzTSM8hC7VuGLefGUe4MwBZzfcMg=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-911eefc19524.mp3"
+    },
+    {
+      "slug": "f04-005",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-4a53fc353982.mp3",
+      "integrity": "sha256-r9I60znjc720QJRGBa0baid/dtOxowuxpZa5EMFlfec=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-4a53fc353982.mp3"
+    },
+    {
+      "slug": "f04-006",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-9b73d8278016.mp3",
+      "integrity": "sha256-skGO64wqpIirhktKcUzpbNiwXlsJiYotT4LG9GdAx3s=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-9b73d8278016.mp3"
+    },
+    {
+      "slug": "f04-008",
+      "category": "NARRATION",
+      "file": "audio/hg-witch-717f4a87f4cb.mp3",
+      "integrity": "sha256-f7ESJ+i6uJ+VTuxBXEJkZCs3J/h6WOkSsZQncIu78wY=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-witch-717f4a87f4cb.mp3"
+    },
+    {
+      "slug": "f04-009",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-b649baffe82e.mp3",
+      "integrity": "sha256-SPuRBeO+Kan8dmy9Yg0CjrkhT5r+te8CSgyMSENuK7I=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-b649baffe82e.mp3"
+    },
+    {
+      "slug": "f04-011",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-4a0a6a49f6d1.mp3",
+      "integrity": "sha256-gban48aDnlrwXac9YtgjK4NEtQfdny4NeOI8Fwr/5gs=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-4a0a6a49f6d1.mp3"
+    },
+    {
+      "slug": "f04-012",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-9dee4fc93686.mp3",
+      "integrity": "sha256-vvTyqgKAKoQtU+X97JHWvejmsexCvjj9X8GsmJrIgyA=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-9dee4fc93686.mp3"
+    },
+    {
+      "slug": "f04-014",
+      "category": "NARRATION",
+      "file": "audio/hg-gretel-566bedd130fe.mp3",
+      "integrity": "sha256-UZfJflxYaP64/3psGrp9cYupw/9d5NsP5JIPd06dXdk=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-gretel-566bedd130fe.mp3"
+    },
+    {
+      "slug": "f04-015",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-9fe71c0983af.mp3",
+      "integrity": "sha256-i8sfD/k3V2jcKdc7gEuUg4BkZETzLUxIn8mROwPed7A=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-9fe71c0983af.mp3"
+    },
+    {
+      "slug": "f05-002",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-c59425d84171.mp3",
+      "integrity": "sha256-N7YcKD+4uj6oyRuMNh56dLKTd4BqUuIH5u8dKTJg+qc=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-c59425d84171.mp3"
+    },
+    {
+      "slug": "f05-003",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-769701c87516.mp3",
+      "integrity": "sha256-zdfdwQXy5gCV3maMyhozuikXq4RpW56dJKQ01xKvNj8=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-769701c87516.mp3"
+    },
+    {
+      "slug": "f05-005",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-f2d5d90e57ae.mp3",
+      "integrity": "sha256-R7eAB2IoCCt9j1rUNkxGN0ecRcyuyC4j7GBrJi1lu1o=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-f2d5d90e57ae.mp3"
+    },
+    {
+      "slug": "f05-006",
+      "category": "NARRATION",
+      "file": "audio/hg-gretel-027f9a45cc80.mp3",
+      "integrity": "sha256-tVmdHlrRaFobULZ3naOAt7TykjZuEyvfLEmjEsMwS1k=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-gretel-027f9a45cc80.mp3"
+    },
+    {
+      "slug": "f05-008",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-5cdd5411c707.mp3",
+      "integrity": "sha256-Ml1096wyTfHC3QZGcjemNQLMczR2hUfKB5+WyhMOllA=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-5cdd5411c707.mp3"
+    },
+    {
+      "slug": "f05-009",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-6ae9adb8b63e.mp3",
+      "integrity": "sha256-PEfrQAr67WRorbGKYOKjC/y5pQ+MDmEr+K2dkVz2N64=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-6ae9adb8b63e.mp3"
+    },
+    {
+      "slug": "f05-011",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-2cc8149de43e.mp3",
+      "integrity": "sha256-aLUR00w/Jyx+nbg7wQxfOuwfDj3fxFsZlWpaP+orsdE=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-2cc8149de43e.mp3"
+    },
+    {
+      "slug": "f05-012",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-447f90d53b7d.mp3",
+      "integrity": "sha256-YlnnvRL4YMlHdct4FALvenytztm8PaUSX6DGAEVRHbI=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-447f90d53b7d.mp3"
+    },
+    {
+      "slug": "f05-014",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-23c4b59adbf8.mp3",
+      "integrity": "sha256-SoVlV5WmrgoMiMMCK3eN9DvW0WAm5uqdvTjy3oRTUR4=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-23c4b59adbf8.mp3"
+    },
+    {
+      "slug": "f05-015",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-5ea46f35dfbe.mp3",
+      "integrity": "sha256-jMKl8SkMnnTJkka/ZwfvhwKpm+cifUbSVbp6P3Y8vzk=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-5ea46f35dfbe.mp3"
+    },
+    {
+      "slug": "f05-017",
+      "category": "NARRATION",
+      "file": "audio/hg-gretel-53a2f370e038.mp3",
+      "integrity": "sha256-oDTjAWkXnzz62NA/we8O1w7Sw8VpCxcbvis0C6BjRPk=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-gretel-53a2f370e038.mp3"
+    },
+    {
+      "slug": "f05-018",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-21c26cf12706.mp3",
+      "integrity": "sha256-RlwcDFV4Kw9wdjWakM/QaHe6rRzKV3QaH0YvFggkj2s=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-21c26cf12706.mp3"
+    },
+    {
+      "slug": "f05-019",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-fed10ec21c27.mp3",
+      "integrity": "sha256-nxH8+WKHt9I41v/JvD9CcnZr+RRk32RbPberSPNz0oQ=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-fed10ec21c27.mp3"
+    },
+    {
+      "slug": "f05-021",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-389dc81841f9.mp3",
+      "integrity": "sha256-mmASWJ2POdbqfTc9ah4UwJL/GlWJ2QmIV3ZvkRnMUN4=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-389dc81841f9.mp3"
+    },
+    {
+      "slug": "f05-022",
+      "category": "NARRATION",
+      "file": "audio/hg-witch-754ffbc39f8d.mp3",
+      "integrity": "sha256-30sUbJ2M6nX8TaMKUiN7IM6uGp5YHozIjjKJw1qOsCY=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-witch-754ffbc39f8d.mp3"
+    },
+    {
+      "slug": "f05-024",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-ce60c2012944.mp3",
+      "integrity": "sha256-TzCGpkuYX2Cjqa5K2du1DodJHBAT9TlJhTnw/VEmIZQ=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-ce60c2012944.mp3"
+    },
+    {
+      "slug": "f05-025",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-9b31e6722d2d.mp3",
+      "integrity": "sha256-pYCDxXXc1RgAg03sm22tqKYJTZiFCBOwhczbJKq/qP0=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-9b31e6722d2d.mp3"
+    },
+    {
+      "slug": "f06-002",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-ac7097c90c8d.mp3",
+      "integrity": "sha256-fF2qdAa/Yo/01fFPWDnZiL06wmOEnrhCf8r4KlFEfvE=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-ac7097c90c8d.mp3"
+    },
+    {
+      "slug": "f06-003",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-b3513fcead24.mp3",
+      "integrity": "sha256-pjxMArxRMYGQLiqzXtZfinSzlosTBK8kf2dLH4BdrZI=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-b3513fcead24.mp3"
+    },
+    {
+      "slug": "f06-005",
+      "category": "NARRATION",
+      "file": "audio/hg-hansel-d128f83fbb39.mp3",
+      "integrity": "sha256-C23W7yzwb9AxcuFOpaQEyff+Ae++F2B1iXXAs706RFM=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-hansel-d128f83fbb39.mp3"
+    },
+    {
+      "slug": "f06-006",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-82b25f3aa8b2.mp3",
+      "integrity": "sha256-uUuAziZyfasKWLlp+q64veCcJMoU3psawuciH2JuPAw=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-82b25f3aa8b2.mp3"
+    },
+    {
+      "slug": "f06-008",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-aa5354c500b1.mp3",
+      "integrity": "sha256-XpnoAbf7iObDcRWGnlHttkEkWB88G2W7mI7JM8fwcVY=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-aa5354c500b1.mp3"
+    },
+    {
+      "slug": "f06-009",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-748ef32431eb.mp3",
+      "integrity": "sha256-1jyyBjOwSMluYr9V8LuIjhkToOdnk+1cn6Bpcr57BHo=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-748ef32431eb.mp3"
+    },
+    {
+      "slug": "f06-011",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-79ad6f5d2522.mp3",
+      "integrity": "sha256-57vy8D7RJMPhr59zfMtGSjd0qgo4j7oalFr4YhGQzi4=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-79ad6f5d2522.mp3"
+    },
+    {
+      "slug": "f06-012",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-8b20bf437edb.mp3",
+      "integrity": "sha256-dV5xDE/j0LjityHfK8UQRuOH3LitKIeR73ENtKMwuUU=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-8b20bf437edb.mp3"
+    },
+    {
+      "slug": "f06-013",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-780955665dbc.mp3",
+      "integrity": "sha256-t0nltTH460RkfDFV1x06AxG1g4ky0nqG6dkc5Ly2IfQ=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-780955665dbc.mp3"
+    },
+    {
+      "slug": "f06-017",
+      "category": "NARRATION",
+      "file": "audio/hg-gretel-adfe597402c7.mp3",
+      "integrity": "sha256-8sUl3dvVoycPQCpRRulSv2LyqZLsnIbFn48ULd5W9hM=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-gretel-adfe597402c7.mp3"
+    },
+    {
+      "slug": "f06-018",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-d6443d5d7340.mp3",
+      "integrity": "sha256-/vbIZ30+KUpt7egZluHYOEjhCOGp12N13lKEjnIIwfU=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-d6443d5d7340.mp3"
+    },
+    {
+      "slug": "f06-020",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-19f9095c902d.mp3",
+      "integrity": "sha256-k6/BjQxkqqxirpvstjX8fV+hRlFkf1MmY6YWgOJYHis=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-19f9095c902d.mp3"
+    },
+    {
+      "slug": "f06-021",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-0388df26c0a3.mp3",
+      "integrity": "sha256-E4dZYq2txko7HwQuxVHl6JGojnsRB644xD6yodDqiOs=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-0388df26c0a3.mp3"
+    },
+    {
+      "slug": "f07-002",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-0de653c22abb.mp3",
+      "integrity": "sha256-4GhlSAdfso+579eHyhgmm7sbohHXSp71FWmVCziiZoY=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-0de653c22abb.mp3"
+    },
+    {
+      "slug": "f07-003",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-fc157c621a4d.mp3",
+      "integrity": "sha256-9SCf4Z3F7/aBB0hoN8cmuQfxcMMqt9a6lM1/IUtZ8uM=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-fc157c621a4d.mp3"
+    },
+    {
+      "slug": "f07-005",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-f79717c6bbac.mp3",
+      "integrity": "sha256-cO9NYCMJqgC+PS9nEmcQr6Nu/Bcy2I2peii6TaZ3qhM=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-f79717c6bbac.mp3"
+    },
+    {
+      "slug": "f07-006",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-ba4d54f00a92.mp3",
+      "integrity": "sha256-vYmaXV6v8ggIYItNf+FJDh6Zu2RjRe/JVjd/UWIsNac=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-ba4d54f00a92.mp3"
+    },
+    {
+      "slug": "f07-008",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-0033e19fca2b.mp3",
+      "integrity": "sha256-l80Y72IiaBheHPQvfN/Og41Ymx0DJ9ugAoz0XP08UqM=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-0033e19fca2b.mp3"
+    },
+    {
+      "slug": "f07-009",
+      "category": "NARRATION",
+      "file": "audio/hg-father-3334333dc09d.mp3",
+      "integrity": "sha256-ZqIi72Ij4n+90Mpv+SiTcMci7ckk+CPUNEFcMIeVR1g=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-father-3334333dc09d.mp3"
+    },
+    {
+      "slug": "f07-011",
+      "category": "NARRATION",
+      "file": "audio/hg-gretel-d44eb9682559.mp3",
+      "integrity": "sha256-n2jXom5YQrf6qa6WUbSBmsWa64pjioFWGAmUVF6zvsI=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-gretel-d44eb9682559.mp3"
+    },
+    {
+      "slug": "f07-012",
+      "category": "NARRATION",
+      "file": "audio/hg-father-052a7354b3a3.mp3",
+      "integrity": "sha256-vRgcI5qBjgLed9TvrQpkWxXWZfx0TvvaDigWVWiRQes=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-father-052a7354b3a3.mp3"
+    },
+    {
+      "slug": "f07-014",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-6b06373e4742.mp3",
+      "integrity": "sha256-cEVD53b51hB8eUG2/zQNKAviXJucHfK0Ajd71ekp0fs=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-6b06373e4742.mp3"
+    },
+    {
+      "slug": "f07-015",
+      "category": "NARRATION",
+      "file": "audio/hg-narrator-738d5d84168d.mp3",
+      "integrity": "sha256-KjDJ86v/+ODLzMlUA6juZXx/62mhVlNzYo6HSDOgSOI=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-narrator-738d5d84168d.mp3"
+    },
+    {
+      "slug": "dialogue-HG-Q-A-help-1",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-c3486004241e.mp3",
+      "integrity": "sha256-8udmWPdDgTB/sAcFh4lgWApEIYntN499yQ4SpL3fqFY=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-c3486004241e.mp3"
+    },
+    {
+      "slug": "dialogue-HG-Q-A-help-2",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-e7d2118e40b6.mp3",
+      "integrity": "sha256-gcOWit+LU6GEOke5ShTh/+Oi6h4J1WXAtxxpLGbGckk=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-e7d2118e40b6.mp3"
+    },
+    {
+      "slug": "dialogue-HG-Q-A-continue",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-d6293294767c.mp3",
+      "integrity": "sha256-yDb2MbT70ySRe1ZY9XP/5+OuLbA5ybvFyJf2b9AzXXM=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-d6293294767c.mp3"
+    },
+    {
+      "slug": "dialogue-HG-Q-B-help-1",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-99b73b92b939.mp3",
+      "integrity": "sha256-vK3+dAiO/cuQmqe9cto53kh8BDa0wG5PhL60HLPLlow=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-99b73b92b939.mp3"
+    },
+    {
+      "slug": "dialogue-HG-Q-B-help-2",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-aee69bc0a8f5.mp3",
+      "integrity": "sha256-YYMvtOnpuXTPUrcZpOJcAg4eldPve/HPsWsZo3PJp00=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-aee69bc0a8f5.mp3"
+    },
+    {
+      "slug": "dialogue-HG-Q-B-continue",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-d707a6b2db99.mp3",
+      "integrity": "sha256-ooVjT23CPunJ66VBXBY9EN05mZnELb9QzkTT91rWGs4=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-d707a6b2db99.mp3"
+    },
+    {
+      "slug": "dialogue-thinking-1",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-c7681d9b7ba5.mp3",
+      "integrity": "sha256-fQvDf0Su6BWeBJ4JKAPC+eY8whkL+4N0Cpkg9CVTYBY=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-c7681d9b7ba5.mp3"
+    },
+    {
+      "slug": "dialogue-thinking-2",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-df3da1ec70b5.mp3",
+      "integrity": "sha256-GqSbuqk1eVnE1znJW8XUKOsQ3LM6GQwBC99ljjGTzDE=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-df3da1ec70b5.mp3"
+    },
+    {
+      "slug": "dialogue-thinking-3",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-9dd68574df6e.mp3",
+      "integrity": "sha256-ZSb0xWnd5qsnOB3wTPBdBceQyEza7jF8+76YGNJ/ynU=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-9dd68574df6e.mp3"
+    },
+    {
+      "slug": "dialogue-thinking-4",
+      "category": "NARRATION",
+      "file": "audio/hg-guide-5acb1696440b.mp3",
+      "integrity": "sha256-silffwejPcwAnquT1hsFv1fhMva0ctQyCFhw1nSdVJM=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/hansel-gretel/audio/hg-guide-5acb1696440b.mp3"
     }
   ],
   "prompt": {
@@ -2371,5 +2987,5 @@
       }
     }
   },
-  "sourceDigest": "f0706146995f5bb8e3155fbaab455965fb90b3b15be6d15553bcf44019bb16d4"
+  "sourceDigest": "e3c8b3becf388f8b14b27623ed04573b7f996871e5b0bba53f8cea82034da0a2"
 }

@@ -6,6 +6,6 @@ approvals:
   editorial: true
   safety: true
   visual: true
-  audio: false
+  audio: true
   device: false
-notes: 40쪽 축약판(hg40-v1). 그림은 기존 삽화를 쪽마다 재사용하고, 새 원고 낭독은 녹음 전이다.
+notes: 40쪽판(hg40-v1). 삽화 39장은 2026-12 장면표로 새로 그렸고, 낭독 92줄(장면 82, 큐돌이 도움·채움말 10)은 Gemini TTS로 녹음해 받아 적기로 맞춰 봤다.

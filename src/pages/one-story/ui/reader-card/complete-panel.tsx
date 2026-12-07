@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ActionButton } from '@/shared/ui';
 import { hasKoreanBatchim } from '@/entities/narration';
 import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
+import { qaPath, useQaSession } from '@/shared/qa';
 
 import { companionForStory } from '../../lib/companion-character';
 import type { OneStoryRuntime } from '../../model';
@@ -33,7 +34,11 @@ export function CompletePanel({ runtime }: { runtime: OneStoryRuntime }) {
   const storyEntry = useStoryEntryQuietly(storyId);
   const noAfterReading = afterReadingKinds(storyEntry)?.length === 0;
   // 방금 읽은 회차 id를 같이 넘겨, 동화작가가 이 회차 대화로 이어 갈 장면을 고르게 한다.
-  const afterReadingPath = !noAfterReading ? `/stories/${encodeURIComponent(storyId)}/after${withReadingSession(location.search, sessionId)}` : null;
+  const qa = useQaSession();
+  const afterReadingPath = noAfterReading ? null
+    // QA 작업 공간에서는 QA 안의 독후활동 고르기로 이어 간다.
+    : qa ? qaPath(storyId, 'after')
+      : `/stories/${encodeURIComponent(storyId)}/after${withReadingSession(location.search, sessionId)}`;
   // 오늘 아이가 한 말 - 끝나는 순간 "내가 한 생각"을 한 번 돌아보게 한다(10/19 QA). 도와줘 버튼 말은 뺀다.
   const childLines = liveTurns
     .filter((turn) => turn.role === 'CHILD' && turn.text && !HELP_LABELS.has(turn.text.trim()))

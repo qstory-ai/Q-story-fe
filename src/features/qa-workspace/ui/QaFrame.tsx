@@ -93,7 +93,7 @@ function QaRun({ storyId, activity, step, scenario, context, restart, children, 
         <label>시작 단계<select aria-label="QA 시작 단계" value={step} onChange={event => move(qaPath(storyId, activity, event.target.value))}>
           {points.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select></label>
-        {activity !== 'after' && <label>오류 상황<select aria-label="오류 상황" value={scenario} onChange={event => changeScenario(event.target.value as QaScenario)}>
+        {qaScenarioStep(activity, step) !== null && <label>오류 상황<select aria-label="오류 상황" value={scenario} onChange={event => changeScenario(event.target.value as QaScenario)}>
           {Object.entries(QA_SCENARIOS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>}
         <button onClick={restart} title={`${selection.checkpoint.label}에서 다시 시작`}><RotateCcw size={15} aria-hidden="true" />시작 단계 다시 열기</button>

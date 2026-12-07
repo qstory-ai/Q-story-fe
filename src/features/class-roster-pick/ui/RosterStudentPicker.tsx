@@ -4,6 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { RadioGroup, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
 import { listClassRosterByCode, type ClassRosterEntry } from '@/entities/auth';
 
+import { rosterEntryLabel } from '../model/roster-label';
+
 /**
  * not-needed: 명단에 같은 이름이 있거나(서버가 이름으로 잇는다) 명단이 비어 있다.
  * loading: 명단을 아직 불러오는 중. pending: 같은 이름이 없어 학부모가 골라야 한다.
@@ -36,17 +38,21 @@ function normalizeName(name: string) {
 }
 
 /**
- * 아이 이름이 선생님 명단과 다를 때(별명, 오타 등) 명단에서 우리 아이를 고르게 한다. 고르지 않고 가입하면 명단에
- * 같은 아이가 한 명 더 생기므로, 같은 이름이 없으면 "명단의 학생" 또는 "명단에 없어요" 중 하나를 꼭 고르게 한다.
+ * 선생님이 미리 올린 반 명단을 보여 주고 학부모가 우리 아이 이름을 눌러 고르게 한다. 같은 이름이 있으면 보호자 번호
+ * 뒷자리로 구분한다. onPickName을 주면(아직 아이 프로필이 없는 학부모) 고른 이름으로 아이 이름 칸을 채운다.
+ * 이름을 직접 적었는데 명단에 딱 한 명 같은 이름이 있으면 서버가 그 학생과 잇는다. 같은 이름이 없거나 여럿이면
+ * "명단의 학생" 또는 "명단에 없어요" 중 하나를 꼭 고르게 한다. 고르지 않고 가입하면 명단에 같은 아이가 한 명 더 생긴다.
  */
 export function RosterStudentPicker({
   classCode,
   childName,
   onChange,
+  onPickName,
 }: {
   classCode: string;
   childName: string;
   onChange: (selection: RosterSelection) => void;
+  onPickName?: (name: string) => void;
 }) {
   const code = classCode.trim().toUpperCase();
   const [roster, setRoster] = useState<RosterLoad | null>(null);
@@ -76,16 +82,19 @@ export function RosterStudentPicker({
   const entries = loaded ? roster.entries : [];
   const wanted = normalizeName(childName);
   const loading = wanted.length > 0 && validCode && !loaded;
-  const needsPick = wanted.length > 0 && entries.length > 0 && !entries.some((entry) => normalizeName(entry.name) === wanted);
+  const sameNameCount = entries.filter((entry) => normalizeName(entry.name) === wanted).length;
+  // 같은 이름이 딱 한 명이면 서버가 이름으로 잇는다. 없거나 둘 이상이면 학부모가 골라야 한다.
+  const needsPick = wanted.length > 0 && entries.length > 0 && sameNameCount !== 1;
   // 다른 아이 이름으로 바뀌었거나 고른 학생이 명단에서 사라졌으면 선택도 없던 것으로 본다.
   const chosen = choice && choice.name === wanted ? choice.value : null;
   const effectiveChoice = chosen === NEW_STUDENT || entries.some((entry) => entry.id === chosen) ? chosen : null;
 
   const selection = useMemo<RosterSelection>(() => {
     if (loading) return { kind: 'loading' };
+    // 명단에서 직접 누른 학생은 같은 이름이 있어도 그 학생과 잇는다.
+    if (effectiveChoice && effectiveChoice !== NEW_STUDENT) return { kind: 'student', id: effectiveChoice };
     if (!needsPick) return { kind: 'not-needed' };
     if (effectiveChoice === NEW_STUDENT) return { kind: 'new' };
-    if (effectiveChoice) return { kind: 'student', id: effectiveChoice };
     return { kind: 'pending' };
   }, [loading, needsPick, effectiveChoice]);
   const selectionKey = selection.kind === 'student' ? `student:${selection.id}` : selection.kind;
@@ -96,20 +105,39 @@ export function RosterStudentPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectionKey]);
 
-  if (!needsPick) return null;
+  if (entries.length === 0) return null;
+
+  function pick(value: string) {
+    const entry = entries.find((candidate) => candidate.id === value);
+    if (entry && onPickName) {
+      // 이름 칸을 명단 이름으로 채우고, 선택은 그 이름에 묶는다.
+      onPickName(entry.name);
+      setChoice({ name: normalizeName(entry.name), value });
+      return;
+    }
+    setChoice({ name: wanted, value });
+  }
+
+  const body =
+    needsPick && sameNameCount > 1
+      ? '같은 이름이 여러 명 있어요. 보호자 번호 뒷자리를 보고 우리 아이를 눌러 주세요.'
+      : needsPick
+        ? '적어 주신 이름이 명단에 없어요. 명단에 다른 이름(별명 등)으로 올라가 있다면 그 이름을 눌러 주세요.'
+        : '선생님이 미리 올린 명단이에요. 우리 아이 이름을 누르면 바로 연결돼요.';
+
   return (
     <View style={styles.box}>
       <Text style={styles.title}>선생님 명단에서 우리 아이를 골라 주세요</Text>
-      <Text style={styles.body}>
-        적어 주신 이름이 명단에 없어요. 명단에 다른 이름(별명 등)으로 올라가 있다면 그 이름을 골라 주세요.
-      </Text>
+      <Text style={styles.body}>{body}</Text>
       <RadioGroup
         accessibilityLabel="선생님 명단에서 우리 아이 고르기"
         value={effectiveChoice}
-        onChange={(value) => setChoice({ name: wanted, value })}
+        onChange={pick}
         options={[
-          ...entries.map((entry) => ({ value: entry.id, label: entry.name })),
-          { value: NEW_STUDENT, label: '명단에 없어요 · 새로 올리기', description: '선생님 명단에 우리 아이가 새로 추가돼요.' },
+          ...entries.map((entry) => ({ value: entry.id, label: rosterEntryLabel(entry) })),
+          ...(needsPick
+            ? [{ value: NEW_STUDENT, label: '명단에 없어요 · 새로 올리기', description: '선생님 명단에 우리 아이가 새로 추가돼요.' }]
+            : []),
         ]}
       />
     </View>

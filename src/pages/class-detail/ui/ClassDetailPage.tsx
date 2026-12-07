@@ -36,6 +36,7 @@ import {
 } from '@/entities/story-completion';
 import { HomeListRow, HomeSection } from '@/features/home-section';
 import { LessonFormModal } from '@/features/lesson-form';
+import { PreRegisterStudentForm } from '@/features/class-roster-add';
 import { HomeroomInvitePanel, InviteCodeCard, classInviteLink, classInviteShareMessage } from '@/features/invite-issue';
 import {
   ArchivedClassBanner,
@@ -427,9 +428,13 @@ export function ClassDetailPage() {
 
             {readOnly && effective.students.length === 0 ? null : (
             <HomeSection title={`학생 ${effective.students.length}명`} layout="list">
+              {/* 아이를 미리 올려 두면 보호자가 반 코드로 들어와 아이 이름을 눌러 잇는다(be 139). 지난 반·지난 담임은 못 올린다. */}
+              {!readOnly && !formerHomeroom ? (
+                <PreRegisterStudentForm token={state.token} classId={effective.classGroup.id} onAdded={reload} />
+              ) : null}
               {effective.students.length === 0 ? (
                 <Text style={styles.emptyText}>
-                  아직 들어온 아이가 없어요. 위 반 초대 링크를 보내면 보호자가 아이를 연결할 때 명단에 자동으로 올라가요. 수업은 명단이 비어 있어도 먼저 만들 수 있어요.
+                  아직 명단에 아이가 없어요. 위에서 아이를 미리 올려 두고 반 초대 링크를 보내면, 보호자가 명단에서 아이 이름을 눌러 연결해요. 보호자가 직접 아이를 적어 들어와도 명단에 올라가요.
                 </Text>
               ) : (
                 effective.students.map((student) => (
@@ -453,6 +458,7 @@ export function ClassDetailPage() {
                           {student.parentDisplayName
                             ? `보호자 ${student.parentDisplayName}${viewer === 'DIRECTOR' && student.parentEmail ? ` · ${student.parentEmail}` : ''}`
                             : '아직 보호자가 들어오지 않았어요'}
+                          {student.guardianPhoneLast4 ? ` · 보호자 번호 뒷자리 ${student.guardianPhoneLast4}` : ''}
                         </Text>
                       </View>
                       <Pill

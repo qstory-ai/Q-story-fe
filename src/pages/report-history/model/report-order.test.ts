@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { newestFirst, showComprehensiveTab } from './report-order';
+import { neighborRecords, newestFirst, showComprehensiveTab } from './report-order';
 
 const r = (id: string, completedAt: string) => ({ id, completedAt });
 
@@ -23,4 +23,13 @@ test('종합 리포트는 두 편 이상일 때만', () => {
   assert.equal(showComprehensiveTab(0), false);
   assert.equal(showComprehensiveTab(1), false);
   assert.equal(showComprehensiveTab(2), true);
+});
+
+test('이전 기록은 더 오래된 것, 다음 기록은 더 최근 것', () => {
+  const records = [r('a', '2026-11-29T00:00:00Z'), r('c', '2026-12-04T00:00:00Z'), r('b', '2026-12-02T00:00:00Z')];
+  const { previous, next } = neighborRecords(records, 'b');
+  assert.equal(previous?.id, 'a');
+  assert.equal(next?.id, 'c');
+  assert.deepEqual(neighborRecords(records, 'c').next, null);
+  assert.deepEqual(neighborRecords(records, 'zz'), { previous: null, next: null });
 });

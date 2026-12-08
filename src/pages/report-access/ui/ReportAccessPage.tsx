@@ -6,7 +6,7 @@ import { useAuth, reportDetailPath, homePathFor } from '@/entities/auth';
 import { BirthYearChips, listChildren, useChildren, type Child } from '@/entities/child';
 import { claimPrintedReport, previewPrintedReport, printedReportPath, validPrintedReportToken, type PrintedReportPreview } from '@/entities/story-completion';
 import { messageForError } from '@/shared/api';
-import { ActionButton, ErrorState, LoadingState, RadioGroup, SafeAreaView, StatusBanner, TextField, storybookTheme } from '@/shared/ui';
+import { ActionButton, ErrorState, LoadingState, RadioGroup, SafeAreaView, StatusBanner, TextField, webColors } from '@/shared/ui';
 
 export function ReportAccessPage() {
   const [params] = useSearchParams();
@@ -122,12 +122,31 @@ function ConnectReport({ token, linkToken }: { token: string; linkToken: string 
   </View>;
 }
 
+// 새 스타일(연한 neutral50 바탕 위 흰 둥근 카드, 보라 강조) - 웹 공통 팔레트(webColors)를 쓴다.
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: storybookTheme.color.background },
-  content: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 40, gap: 18 },
-  eyebrow: { fontSize: 14, color: storybookTheme.color.goldText, fontWeight: '700' },
-  title: { fontSize: 26, fontWeight: '800', color: storybookTheme.color.onContent },
-  card: { gap: 18, paddingVertical: 20 },
-  cardTitle: { fontSize: 20, lineHeight: 29, fontWeight: '700', color: storybookTheme.color.onContent },
-  body: { fontSize: 16, lineHeight: 25, color: storybookTheme.color.onContent },
+  screen: { flex: 1, backgroundColor: webColors.neutral50 },
+  content: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 40, gap: 16 },
+  eyebrow: {
+    alignSelf: 'flex-start',
+    overflow: 'hidden',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '700',
+    color: webColors.purple500,
+    backgroundColor: webColors.purple50,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+  },
+  title: { fontSize: 28, lineHeight: 38, fontWeight: '800', color: webColors.neutral900, marginBottom: 4 },
+  card: {
+    gap: 18,
+    padding: 28,
+    backgroundColor: webColors.white,
+    borderRadius: 32,
+    borderWidth: 2,
+    borderColor: webColors.neutral100,
+  },
+  cardTitle: { fontSize: 22, lineHeight: 32, fontWeight: '800', color: webColors.neutral900 },
+  body: { fontSize: 16, lineHeight: 25, color: webColors.neutral700 },
 });

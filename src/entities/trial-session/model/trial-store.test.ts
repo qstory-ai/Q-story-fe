@@ -1,7 +1,7 @@
 // @ts-nocheck -- Node test runner types are excluded from the application bundle.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadTrials, openTrial, TrialStore, resumableTrialValue } from './trial-store';
+import { claimTrials, loadTrials, openTrial, TrialStore, resumableTrialValue } from './trial-store';
 
 function fixture(send = async () => ({ saved: true })) {
   const values = new Map();
@@ -115,6 +115,31 @@ test('a route remount shares pending uploads instead of overwriting the next act
   } finally {
     release(); globalThis.fetch=originalFetch;
     if(originalStorage) Object.defineProperty(globalThis,'localStorage',originalStorage);
+    else delete globalThis.localStorage;
+  }
+});
+test('claim sends the chosen child only when one was picked', async () => {
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const originalFetch = globalThis.fetch;
+  const sent = [];
+  globalThis.fetch = async (url, init) => { sent.push({ url: String(url), body: JSON.parse(init.body) }); return Response.json({}); };
+  const run = async childId => {
+    const { storage, local } = fixture();
+    storage.setItem('qstory.trials.v1', JSON.stringify([{ ...local, id: `claim-${childId ?? 'none'}` }]));
+    Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+    const claimed = await claimTrials('auth', childId);
+    assert.deepEqual(claimed, [`claim-${childId ?? 'none'}`]);
+    assert.deepEqual(loadTrials(storage), []);
+  };
+  try {
+    await run('child-1');
+    await run(undefined);
+    const claims = sent.filter(row => row.url.endsWith('/claim'));
+    assert.equal(claims[0].body.childId, 'child-1');
+    assert.equal('childId' in claims[1].body, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
     else delete globalThis.localStorage;
   }
 });

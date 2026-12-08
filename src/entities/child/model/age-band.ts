@@ -67,3 +67,25 @@ export function defaultBirthYearForBand(band?: AgeBand | string | null): number 
   const age = match ? Number(match[0]) : 7;
   return year - Math.min(Math.max(age, 4), 12);
 }
+
+/* -------------------------------------------------------------- 직접 입력(PAR-01 시안) */
+
+/** 입력칸에서 숫자만 뽑는다 - "2020년", "7월"처럼 단위를 붙여 적어도 받는다. */
+function digitsOf(text: string): number | null {
+  const digits = text.replace(/[^0-9]/g, '');
+  return digits ? Number(digits) : null;
+}
+
+/** 출생 연도 입력 → 연도. 올해 기준 2~14세 밖이거나 숫자가 아니면 null. */
+export function parseBirthYearInput(text: string, now = new Date()): number | null {
+  const year = digitsOf(text);
+  if (year === null || String(year).length !== 4) return null;
+  const age = now.getFullYear() - year;
+  return age >= 2 && age <= 14 ? year : null;
+}
+
+/** 출생 월 입력 → 1~12. 범위 밖이면 null. */
+export function parseBirthMonthInput(text: string): number | null {
+  const month = digitsOf(text);
+  return month !== null && month >= 1 && month <= 12 ? month : null;
+}

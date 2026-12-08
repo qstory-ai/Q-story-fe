@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, storybookTheme } from '@/shared/ui';
 
@@ -33,11 +33,17 @@ export function ChildAvatar({
           width: diameter,
           height: diameter,
           borderColor: selected ? storybookTheme.color.gold : 'transparent',
-          backgroundColor: `${preset.accent}33`,
+          backgroundColor: preset.tint ?? `${preset.accent}33`,
         },
       ]}
     >
-      <Text style={{ fontSize: EMOJI[size] }}>{preset.emoji}</Text>
+      {preset.image ? (
+        // 시안 동물 그림이 있으면 그림을, 없으면(올빼미) 이모지를 쓴다. 이름은 화면이 따로 읽어 주므로 그림은 장식.
+        <Image source={{ uri: preset.image }} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no"
+          style={{ width: Math.round(diameter * 0.8), height: Math.round(diameter * 0.8) }} />
+      ) : (
+        <Text style={{ fontSize: EMOJI[size] }}>{preset.emoji}</Text>
+      )}
     </View>
   );
 }

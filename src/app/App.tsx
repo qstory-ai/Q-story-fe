@@ -42,6 +42,8 @@ const JoinClassPage = page(() => import('@/pages/join-class'), 'JoinClassPage');
 const SignupPage = page(() => import('@/pages/signup'), 'SignupPage');
 const OrganizationSignupPage = page(() => import('@/pages/organization-signup'), 'OrganizationSignupPage');
 const ParentHomePage = page(() => import('@/pages/parent-home'), 'ParentHomePage');
+const ParentSaveTrialPage = page(() => import('@/pages/parent-save-trial'), 'ParentSaveTrialPage');
+const ParentTrialSavedPage = page(() => import('@/pages/parent-save-trial'), 'ParentTrialSavedPage');
 const MyPage = page(() => import('@/pages/mypage'), 'MyPage');
 const MyPageAccountPage = page(() => import('@/pages/mypage-account'), 'MyPageAccountPage');
 const MyPageSubscriptionPage = page(() => import('@/pages/mypage-subscription'), 'MyPageSubscriptionPage');
@@ -140,9 +142,10 @@ export function App() {
     <AuthProvider>
       <ChildrenProvider>
         <BookmarksProvider>
-          <SyncDemoCompletionOnAuth />
           <PrefetchPlayScreen />
           <BrowserRouter>
+          {/* 체험 기록을 옮길 때 아이 선택(TR-S01)·저장 완료(TR-S03) 화면으로 보내야 해서 라우터 안에 둔다. */}
+          <SyncDemoCompletionOnAuth />
           <UsageTracking />
           <PushNotificationsBridge />
           <PwaInstallPrompt />
@@ -165,6 +168,8 @@ export function App() {
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/organization" element={<OrganizationSignupPage />} />
             <Route path="/parent" element={<ParentHomePage />} />
+            <Route path="/parent/save-trial" element={<ParentSaveTrialPage />} />
+            <Route path="/parent/trial-saved" element={<ParentTrialSavedPage />} />
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/tutor" element={<TutorHomePage />} />
             <Route path="/tutor/library" element={<TutorLibraryPage />} />

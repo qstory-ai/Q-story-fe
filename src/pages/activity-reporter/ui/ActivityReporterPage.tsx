@@ -12,7 +12,7 @@ import { credentialTemplate } from '@/entities/credential';
 import { activityGuideVoice, generateReporterHints, getReporterTopics, summarizeReporterText, type ReporterTopic } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
-import { useGuideVoice } from '@/features/narrate-story';
+import { useGuideVoice, useLoadingGuideVoice } from '@/features/narrate-story';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation, type ActivityConversationAction } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { confirmedTurns, initialWorkshopState, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
@@ -200,13 +200,6 @@ function ReporterActivity() {
     startWriting();
   }, [state.screen, startWriting]);
 
-  // 신문이 오면 단계 표시가 다 찬 것을 잠깐 보여 주고 넘어간다.
-  useEffect(() => {
-    if (state.screen !== 'writing' || work.status !== 'ready') return;
-    const timer = setTimeout(() => dispatch({ type: 'generated' }), 700);
-    return () => clearTimeout(timer);
-  }, [state.screen, work.status]);
-
   // 힌트. 덮개를 열 때마다 이 세션의 인터뷰를 보고 서버가 새로 만든다.
   const [hint, setHint] = useState<HintState>(EMPTY_HINT);
   const hintRequest = useRef<AbortController | null>(null);
@@ -275,9 +268,22 @@ function ReporterActivity() {
     : state.screen === 'request' ? requestScript(title).text
     : state.screen === 'who' ? scripts.topicScript.title
     : greeting ? greeting
-    : state.screen === 'writing' ? work.status === 'error' ? work.error || scripts.writingScript.failed : scripts.writingScript.guide(reporter)
+    : state.screen === 'writing' ? work.status === 'error' ? work.error || scripts.writingScript.failed : ''
     : state.screen === 'license' && license ? `${license.screenTitle} ${license.guide}`
     : state.screen === 'done' ? `${doneScript.title} ${doneScript.guide(reporter, save.status)}` : '';
+  // 신문을 만드는 동안의 안내는 따로 읽는다. 신문이 일찍 와도 안내를 다 들려준 뒤(최대 10초) 넘어간다(QA 12-07).
+  const writingVoice = useLoadingGuideVoice({
+    storyId, speakerId: guideVoice, text: scripts.writingScript.guide(reporter).replaceAll('\n', ' '),
+    loading: state.screen === 'writing' && work.status !== 'ready' && work.status !== 'error',
+    active: !state.overlay && !state.savedView && !workshop.paused && !work.reading,
+  });
+  const writingHolding = writingVoice.holding;
+  // 신문이 오면 단계 표시가 다 찬 것을 잠깐 보여 주고 넘어간다.
+  useEffect(() => {
+    if (state.screen !== 'writing' || work.status !== 'ready' || writingHolding) return;
+    const timer = setTimeout(() => dispatch({ type: 'generated' }), 700);
+    return () => clearTimeout(timer);
+  }, [state.screen, work.status, writingHolding]);
   useGuideVoice({
     storyId, speakerId: greeting && !state.overlay ? state.guest || guideVoice : guideVoice,
     text: voiceLine.replaceAll('\n', ' '), lineKey: `${state.screen}:${state.overlay}:${voiceLine}`,

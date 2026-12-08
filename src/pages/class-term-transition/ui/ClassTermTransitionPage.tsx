@@ -1,22 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import {
-  ActionButton,
   AppNavShell,
-  Card,
   FILTER_CHIP_ROW_GAP,
   FilterChip,
   LoadingState,
   ErrorState,
-  radius,
   SelectField,
-  semanticColors,
-  shadow,
   StatusBanner,
-  storybookTheme,
   SwitchField,
+  WebPillButton,
 } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { useBackOr } from '@/shared/lib';
@@ -45,7 +40,20 @@ import {
   type TermChoices,
   type TermTransitionResult,
 } from '@/entities/class-lifecycle';
-import { HomeSection } from '@/features/home-section';
+import {
+  OrgActions,
+  OrgCard,
+  OrgCardHeading,
+  OrgChip,
+  OrgEmpty,
+  OrgHeader,
+  OrgInfoNote,
+  OrgList,
+  OrgNoticeBox,
+  OrgPage,
+  OrgRow,
+  OrgText,
+} from '@/widgets/org-console';
 
 type LoadState =
   | { requestKey: string; status: 'loading' }
@@ -176,28 +184,32 @@ export function ClassTermTransitionPage() {
     }
   };
 
+  const stepLabel = step === 'choose' ? '1. 학생마다 정하기' : step === 'confirm' ? '2. 확인하기' : '3. 마무리했어요';
+  const stepNumber = step === 'choose' ? 1 : step === 'confirm' ? 2 : 3;
+
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(director.user, navigate, pathname)} onBack={goBack}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <AppNavShell tone="console" items={dashboardNavItems(director.user, navigate, pathname)} onBack={goBack}>
+      <OrgPage maxWidth={1200}>
         {effective.status === 'loading' && <LoadingState label="반 정보를 불러오는 중이에요…" />}
         {effective.status === 'error' && <ErrorState message={effective.message} onRetry={() => setAttempt((n) => n + 1)} />}
         {effective.status === 'ready' && (
           <>
-            <View style={styles.header}>
-              <Text style={styles.eyebrow}>{effective.classGroup.name}</Text>
-              <Text style={styles.title} accessibilityRole="header">학기 마무리</Text>
-              <Text style={styles.stepLabel}>
-                {step === 'choose' ? '1. 학생마다 정하기' : step === 'confirm' ? '2. 확인하기' : '3. 마무리했어요'}
-              </Text>
-            </View>
+            <OrgHeader
+              eyebrow={effective.classGroup.name}
+              title="학기 마무리"
+              subtitle={stepLabel}
+              right={effective.classGroup.archivedAt ? null : <OrgChip icon="calendarDays" label={`${stepNumber} / 3 단계`} />}
+            />
 
             {effective.classGroup.archivedAt ? (
-              <Card variant="surface" style={styles.formCard}>
-                <Text style={styles.body}>이미 지난 반으로 보관한 반이에요. 다시 열어야 학기 마무리를 할 수 있어요.</Text>
-                <ActionButton variant="secondary" label="반 상세로" onPress={() => navigate(detailPath)} />
-              </Card>
+              <OrgCard>
+                <OrgText>이미 지난 반으로 보관한 반이에요. 다시 열어야 학기 마무리를 할 수 있어요.</OrgText>
+                <OrgActions>
+                  <WebPillButton variant="secondary" label="반 상세로" onPress={() => navigate(detailPath)} />
+                </OrgActions>
+              </OrgCard>
             ) : step === 'done' && result ? (
-              <Card variant="surface" style={styles.formCard}>
+              <OrgCard>
                 <StatusBanner variant="success" label="학기 마무리를 마쳤어요." body={termResultSummary(result)} />
                 {result.skipped.length > 0 ? (
                   <StatusBanner
@@ -206,104 +218,114 @@ export function ClassTermTransitionPage() {
                     body={skippedStudentLines(result.skipped, nameById).join('\n')}
                   />
                 ) : null}
-                <Text style={styles.body}>{RECORDS_STAY}</Text>
-                <ActionButton label="반 상세로" onPress={() => navigate(detailPath, { replace: true })} />
-              </Card>
+                <OrgInfoNote text={RECORDS_STAY} />
+                <OrgActions>
+                  <WebPillButton label="반 상세로" arrow onPress={() => navigate(detailPath, { replace: true })} />
+                </OrgActions>
+              </OrgCard>
             ) : students.length === 0 ? (
-              <Card variant="surface" style={styles.formCard}>
-                <Text style={styles.body}>이 반에 지금 학생이 없어요. 더 쓰지 않는 반이면 반 상세의 반 관리에서 바로 지난 반으로 보관할 수 있어요.</Text>
-                <ActionButton variant="secondary" label="반 상세로" onPress={() => navigate(detailPath)} />
-              </Card>
+              <OrgCard>
+                <OrgEmpty text="이 반에 지금 학생이 없어요. 더 쓰지 않는 반이면 반 상세의 반 관리에서 바로 지난 반으로 보관할 수 있어요." />
+                <OrgActions>
+                  <WebPillButton variant="secondary" label="반 상세로" onPress={() => navigate(detailPath)} />
+                </OrgActions>
+              </OrgCard>
             ) : step === 'confirm' ? (
-              <Card variant="surface" style={styles.formCard}>
-                <Text style={styles.sectionTitle}>이렇게 마무리할까요?</Text>
-                {termChoiceSummaryLines(summarizeTermChoices(studentIds, choices, classNameById)).map((line) => (
-                  <Text key={line} style={styles.summaryLine}>· {line}</Text>
-                ))}
-                <Text style={styles.summaryLine}>
-                  · {archiveClass ? '마무리한 뒤 이 반을 지난 반으로 보관해요' : '이 반은 지금 쓰는 반으로 남아요'}
-                </Text>
-                <Text style={styles.body}>{RECORDS_STAY}</Text>
+              <OrgCard>
+                <OrgCardHeading number={2} title="이렇게 마무리할까요?" />
+                <OrgList>
+                  {termChoiceSummaryLines(summarizeTermChoices(studentIds, choices, classNameById)).map((line) => (
+                    <OrgRow key={line} icon="check" title={line} />
+                  ))}
+                  <OrgRow
+                    icon={archiveClass ? 'lock' : 'graduationCap'}
+                    title={archiveClass ? '마무리한 뒤 이 반을 지난 반으로 보관해요' : '이 반은 지금 쓰는 반으로 남아요'}
+                  />
+                </OrgList>
+                <OrgInfoNote text={RECORDS_STAY} />
                 {problem ? <StatusBanner variant="warning" label={problem} /> : null}
-                <View style={styles.actions}>
-                  <ActionButton label={submitting ? '마무리하는 중…' : '학기 마무리하기'} loading={submitting} disabled={submitting} onPress={onSubmit} />
-                  <ActionButton variant="secondary" label="다시 고르기" disabled={submitting} onPress={() => setStep('choose')} />
-                </View>
-              </Card>
+                <OrgActions>
+                  <WebPillButton label={submitting ? '마무리하는 중…' : '학기 마무리하기'} loading={submitting} disabled={submitting} onPress={onSubmit} />
+                  <WebPillButton variant="secondary" label="다시 고르기" disabled={submitting} onPress={() => setStep('choose')} />
+                </OrgActions>
+              </OrgCard>
             ) : (
               <>
-                <Card variant="tinted" style={styles.introCard}>
-                  <Text style={styles.body}>
-                    학생마다 다음 반, 이 반에 그대로, 수료 중 하나를 골라 주세요. 고르지 않은 학생은 이 반에 그대로 남아요.
-                  </Text>
-                  <Text style={styles.muted}>{RECORDS_STAY}</Text>
-                </Card>
+                <OrgNoticeBox title="학생마다 다음 학기를 정해요">
+                  <OrgText>학생마다 다음 반, 이 반에 그대로, 수료 중 하나를 골라 주세요. 고르지 않은 학생은 이 반에 그대로 남아요.</OrgText>
+                  <OrgText muted>{RECORDS_STAY}</OrgText>
+                </OrgNoticeBox>
 
-                <Card variant="surface" style={styles.formCard}>
-                  <Text style={styles.sectionTitle}>한 번에 정하기</Text>
+                <OrgCard>
+                  <OrgCardHeading number={1} title="한 번에 정하기" />
                   {effective.targets.length > 0 ? (
-                    <View style={styles.bulkRow}>
-                      <View style={styles.flex}>
-                        <SelectField
-                          label="모두 이 반으로 옮기기"
-                          placeholder="다음 반을 골라 주세요"
-                          value={bulkTargetId}
-                          onChange={(value) => {
-                            setBulkTargetId(value);
-                            setAll({ action: 'MOVE', targetClassId: value });
-                          }}
-                          options={effective.targets.map((entry) => ({ value: entry.id, label: entry.name }))}
-                        />
-                      </View>
-                    </View>
+                    <SelectField
+                      label="모두 이 반으로 옮기기"
+                      placeholder="다음 반을 골라 주세요"
+                      value={bulkTargetId}
+                      onChange={(value) => {
+                        setBulkTargetId(value);
+                        setAll({ action: 'MOVE', targetClassId: value });
+                      }}
+                      options={effective.targets.map((entry) => ({ value: entry.id, label: entry.name }))}
+                    />
                   ) : (
-                    <Text style={styles.muted}>옮길 수 있는 다른 반이 없어요. 다음 반으로 보내려면 반/학생 관리에서 새 반을 먼저 만들어 주세요.</Text>
+                    <OrgText muted>옮길 수 있는 다른 반이 없어요. 다음 반으로 보내려면 반/학생 관리에서 새 반을 먼저 만들어 주세요.</OrgText>
                   )}
-                  <View style={styles.actions}>
-                    <ActionButton variant="secondary" label="모두 수료" onPress={() => setAll({ action: 'GRADUATE' })} />
-                    <ActionButton variant="secondary" label="모두 그대로" onPress={() => setAll({ action: 'KEEP' })} />
-                  </View>
-                </Card>
+                  <OrgActions>
+                    <WebPillButton variant="secondary" label="모두 수료" onPress={() => setAll({ action: 'GRADUATE' })} />
+                    <WebPillButton variant="secondary" label="모두 그대로" onPress={() => setAll({ action: 'KEEP' })} />
+                  </OrgActions>
+                </OrgCard>
 
-                <HomeSection title={`학생 ${students.length}명`} layout="list">
-                  {students.map((student) => {
-                    const choice = choices[student.id] ?? { action: 'KEEP' };
-                    return (
-                      // 칩·선택 칸이 함께 있어 HomeListRow 대신 같은 모양의 흰 행을 직접 그린다.
-                      <View key={student.id} style={styles.studentRow} accessibilityLabel={`${student.name} 다음 학기`}>
-                        <Text style={styles.rowTitle}>
-                          {student.name} · {student.ageBand}
-                        </Text>
-                        <View style={styles.chips} accessibilityRole="radiogroup">
-                          {ACTIONS.map((action) => (
-                            <FilterChip
-                              key={action}
-                              label={TERM_CHOICE_LABEL[action]}
-                              selected={choice.action === action}
-                              tone="filled"
-                              onPress={() => setChoice(student.id, action)}
-                            />
-                          ))}
-                        </View>
-                        {choice.action === 'MOVE' ? (
-                          effective.targets.length > 0 ? (
-                            <SelectField
-                              label="다음 반"
-                              placeholder="반을 골라 주세요"
-                              value={choice.targetClassId}
-                              onChange={(value) => setTarget(student.id, value)}
-                              options={effective.targets.map((entry) => ({ value: entry.id, label: entry.name }))}
-                            />
-                          ) : (
-                            <Text style={styles.muted}>옮길 수 있는 다른 반이 없어요.</Text>
-                          )
-                        ) : null}
-                      </View>
-                    );
-                  })}
-                </HomeSection>
+                <OrgCard>
+                  <OrgCardHeading number={2} title={`학생 ${students.length}명`} />
+                  <OrgList>
+                    {students.map((student) => {
+                      const choice = choices[student.id] ?? { action: 'KEEP' };
+                      return (
+                        <OrgRow
+                          key={student.id}
+                          icon="user"
+                          title={`${student.name} · ${student.ageBand}`}
+                          accessibilityLabel={`${student.name} 다음 학기`}
+                          selected={choice.action !== 'KEEP'}
+                          trailing={<OrgChip label={TERM_CHOICE_LABEL[choice.action]} tone={choice.action === 'KEEP' ? 'neutral' : 'brand'} />}
+                        >
+                          <View style={styles.rowBody}>
+                            <View style={styles.chips} accessibilityRole="radiogroup">
+                              {ACTIONS.map((action) => (
+                                <FilterChip
+                                  key={action}
+                                  label={TERM_CHOICE_LABEL[action]}
+                                  selected={choice.action === action}
+                                  tone="filled"
+                                  onPress={() => setChoice(student.id, action)}
+                                />
+                              ))}
+                            </View>
+                            {choice.action === 'MOVE' ? (
+                              effective.targets.length > 0 ? (
+                                <SelectField
+                                  label="다음 반"
+                                  placeholder="반을 골라 주세요"
+                                  value={choice.targetClassId}
+                                  onChange={(value) => setTarget(student.id, value)}
+                                  options={effective.targets.map((entry) => ({ value: entry.id, label: entry.name }))}
+                                />
+                              ) : (
+                                <OrgText muted>옮길 수 있는 다른 반이 없어요.</OrgText>
+                              )
+                            ) : null}
+                          </View>
+                        </OrgRow>
+                      );
+                    })}
+                  </OrgList>
+                </OrgCard>
 
-                <Card variant="surface" style={styles.formCard}>
+                <OrgCard>
+                  <OrgCardHeading number={3} title="반 보관" />
                   <SwitchField
                     label="마무리 후 이 반을 지난 반으로 보관"
                     description={
@@ -315,85 +337,23 @@ export function ClassTermTransitionPage() {
                     disabled={!archiveAllowed}
                     onChange={setArchiveWanted}
                   />
-                </Card>
+                </OrgCard>
 
                 {problem ? <StatusBanner variant="warning" label={problem} /> : null}
-                <ActionButton label="다음" onPress={onReview} />
+                <OrgActions style={styles.footer}>
+                  <WebPillButton label="다음" arrow size="lg" onPress={onReview} />
+                </OrgActions>
               </>
             )}
           </>
         )}
-      </ScrollView>
+      </OrgPage>
     </AppNavShell>
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  content: {
-    width: '100%',
-    // 보호자 하위 화면(LibraryPage/ReportHistoryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 20,
-  },
-  header: { gap: storybookTheme.spacing.xs },
-  eyebrow: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.goldText,
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  stepLabel: { fontSize: storybookTheme.type.sm, color: storybookTheme.color.onContentMuted },
-  // 안내 묶음은 옅은 보라(tinted), 고르기·확인 폼은 흰 카드(surface) - 둘 다 보호자 홈 카드와 같은 radius 24.
-  introCard: { borderRadius: radius[24], gap: storybookTheme.spacing.sm },
-  formCard: { borderRadius: radius[24], gap: storybookTheme.spacing.sm },
-  sectionTitle: {
-    fontSize: storybookTheme.type.md,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
-  muted: {
-    fontSize: storybookTheme.type.xs,
-    lineHeight: storybookTheme.type.xs * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardMuted,
-  },
-  summaryLine: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: storybookTheme.spacing.sm },
-  bulkRow: { flexDirection: 'row', gap: storybookTheme.spacing.sm },
-  flex: { flex: 1 },
-  // HomeListRow와 같은 흰 행(radius 16, elevation 1).
-  studentRow: {
-    gap: storybookTheme.spacing.sm,
-    backgroundColor: L.bg.primary,
-    borderRadius: radius[16],
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  rowTitle: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: storybookTheme.spacing.xs, rowGap: FILTER_CHIP_ROW_GAP }, // 칩이 여러 줄로 감길 때 터치 영역(44)이 겹치지 않게
+  rowBody: { gap: 12, paddingHorizontal: 16, paddingBottom: 14 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, rowGap: FILTER_CHIP_ROW_GAP }, // 칩이 여러 줄로 감길 때 터치 영역(44)이 겹치지 않게
+  footer: { justifyContent: 'flex-end' },
 });

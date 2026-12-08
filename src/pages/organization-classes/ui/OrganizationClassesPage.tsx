@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, Card, ErrorState, Icon, LoadingState, radius, semanticColors, shadow, StatusBanner, storybookTheme, TextField } from '@/shared/ui';
+import { AppNavShell, ErrorState, Icon, LoadingState, StatusBanner, TextField, WebPillButton, webColors } from '@/shared/ui';
 import {
   createClass,
   dashboardNavItems,
@@ -15,7 +15,7 @@ import { listOrganizationTutors, type OrganizationTutorLink } from '@/entities/o
 import { createHomeroomInvite } from '@/entities/homeroom-invite';
 import { messageForError } from '@/shared/api';
 import { archivedOnLabel } from '@/entities/class-lifecycle';
-import { HomeListRow, HomeSection } from '@/features/home-section';
+import { OrgCard, OrgCardHeading, OrgChip, OrgColumns, OrgEmpty, OrgHeader, OrgList, OrgNoticeBox, OrgPage, OrgRow } from '@/widgets/org-console';
 
 type LoadState =
   | { status: 'loading' }
@@ -108,140 +108,110 @@ export function OrganizationClassesPage() {
   if (!director) return null;
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(director.user, navigate, pathname)} onBack={() => navigate('/organization')}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">반/학생 관리</Text>
+    <AppNavShell tone="console" items={dashboardNavItems(director.user, navigate, pathname)} onBack={() => navigate('/organization')}>
+      <OrgPage>
+        <OrgHeader
+          eyebrow="관리자"
+          title="반/학생 관리"
+          subtitle="반을 만들고, 반마다 보호자 연결과 담임 선생님을 관리해요."
+          right={load.status === 'ready' ? <OrgChip icon="graduationCap" label={`지금 쓰는 반 ${activeClasses.length}개`} /> : null}
+        />
 
-        <Card variant="surface" style={styles.formCard}>
-          <Text style={styles.sectionTitle}>새 반 만들기</Text>
-          <TextField label="반 이름" value={name} onChangeText={setName} />
-          <Text style={styles.body}>
-            반을 만들면 보호자용 반 초대와 선생님용 담임 초대가 함께 생겨요. 담임 선생님이 초대 링크로 가입하면 바로 이 반 담임으로 연결돼요.
-          </Text>
-          {formError ? <StatusBanner variant="warning" label={formError} /> : null}
-          <ActionButton
-            label={submitting ? '만드는 중…' : '반 만들기'}
-            loading={submitting}
-            onPress={onCreate}
-            disabled={!name.trim() || submitting}
-          />
-        </Card>
-
-        <HomeSection title="등록된 반" layout="list">
-          {load.status === 'loading' ? (
-            <LoadingState compact label="반 목록을 불러오는 중이에요…" />
-          ) : load.status === 'error' ? (
-            <ErrorState message={load.message} onRetry={() => setReloadKey((n) => n + 1)} />
-          ) : activeClasses.length === 0 ? (
-            <Text style={styles.emptyText}>
-              {pastClasses.length > 0 ? '지금 쓰는 반이 없어요. 위 폼으로 새 반을 만들어 보세요.' : '아직 등록된 반이 없어요. 위 폼으로 첫 반을 만들어 보세요.'}
-            </Text>
-          ) : (
-            activeClasses.map((classGroup) => (
-              <HomeListRow
-                key={classGroup.id}
-                icon="graduationCap"
-                label={classGroup.name}
-                meta={`${classGroup.tutorId ? `담임 ${tutorNameById.get(classGroup.tutorId) ?? '배정됨'}` : '담임 초대 대기'} · 반 코드 ${classGroup.joinCode}`}
-                accessibilityLabel={`${classGroup.name} 반 상세 열기`}
-                onPress={() => navigate(ORGANIZATION_PATHS.classDetail(classGroup.id))}
-              />
-            ))
-          )}
-        </HomeSection>
-
-        {pastClasses.length > 0 ? (
-          <View style={styles.pastSection}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: pastOpen }}
-              accessibilityLabel={`지난 반 ${pastClasses.length}개 ${pastOpen ? '접기' : '펼치기'}`}
-              onPress={() => setPastOpen((open) => !open)}
-              style={({ pressed }) => [styles.pastToggle, pressed && styles.pressed]}
-            >
-              <View style={styles.pastToggleBody}>
-                <Text style={styles.sectionTitle}>지난 반 {pastClasses.length}개</Text>
-                <Text style={styles.meta}>보관한 반이에요. 기록과 리포트는 그대로 볼 수 있어요.</Text>
-              </View>
-              <View style={pastOpen ? styles.flipped : undefined}>
-                <Icon name="chevronDown" size={16} color={storybookTheme.color.onContentMuted} />
-              </View>
-            </Pressable>
-            {pastOpen
-              ? pastClasses.map((classGroup) => (
-                  <HomeListRow
-                    key={classGroup.id}
-                    icon="graduationCap"
-                    label={classGroup.name}
-                    meta={`${archivedOnLabel(classGroup.archivedAt)}${classGroup.tutorId ? ` · 담임 ${tutorNameById.get(classGroup.tutorId) ?? '배정됨'}` : ''}`}
-                    accessibilityLabel={`지난 반 ${classGroup.name} 상세 열기`}
-                    onPress={() => navigate(ORGANIZATION_PATHS.classDetail(classGroup.id))}
+        <OrgColumns
+          sideFirst
+          main={
+            <>
+              <OrgCard>
+                <OrgCardHeading number={1} title="등록된 반" />
+                {load.status === 'loading' ? (
+                  <LoadingState compact label="반 목록을 불러오는 중이에요…" />
+                ) : load.status === 'error' ? (
+                  <ErrorState message={load.message} onRetry={() => setReloadKey((n) => n + 1)} />
+                ) : activeClasses.length === 0 ? (
+                  <OrgEmpty
+                    text={pastClasses.length > 0 ? '지금 쓰는 반이 없어요. 위 폼으로 새 반을 만들어 보세요.' : '아직 등록된 반이 없어요. 위 폼으로 첫 반을 만들어 보세요.'}
                   />
-                ))
-              : null}
-          </View>
-        ) : null}
-      </View>
+                ) : (
+                  <OrgList>
+                    {activeClasses.map((classGroup) => (
+                      <OrgRow
+                        key={classGroup.id}
+                        icon="graduationCap"
+                        title={classGroup.name}
+                        meta={`${classGroup.tutorId ? `담임 ${tutorNameById.get(classGroup.tutorId) ?? '배정됨'}` : '담임 초대 대기'} · 반 코드 ${classGroup.joinCode}`}
+                        trailing={classGroup.tutorId ? null : <OrgChip label="담임 초대 대기" tone="warning" />}
+                        accessibilityLabel={`${classGroup.name} 반 상세 열기`}
+                        onPress={() => navigate(ORGANIZATION_PATHS.classDetail(classGroup.id))}
+                      />
+                    ))}
+                  </OrgList>
+                )}
+              </OrgCard>
+
+              {pastClasses.length > 0 ? (
+                <OrgCard>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: pastOpen }}
+                    accessibilityLabel={`지난 반 ${pastClasses.length}개 ${pastOpen ? '접기' : '펼치기'}`}
+                    onPress={() => setPastOpen((open) => !open)}
+                    style={({ pressed }) => [styles.pastToggle, pressed && styles.pressed]}
+                  >
+                    <View style={styles.flex}>
+                      <OrgCardHeading
+                        number={2}
+                        title={`지난 반 ${pastClasses.length}개`}
+                        description="보관한 반이에요. 기록과 리포트는 그대로 볼 수 있어요."
+                      />
+                    </View>
+                    <View style={pastOpen ? styles.flipped : undefined}>
+                      <Icon name="chevronDown" size={20} color={webColors.neutral500} />
+                    </View>
+                  </Pressable>
+                  {pastOpen ? (
+                    <OrgList>
+                      {pastClasses.map((classGroup) => (
+                        <OrgRow
+                          key={classGroup.id}
+                          icon="graduationCap"
+                          title={classGroup.name}
+                          meta={`${archivedOnLabel(classGroup.archivedAt)}${classGroup.tutorId ? ` · 담임 ${tutorNameById.get(classGroup.tutorId) ?? '배정됨'}` : ''}`}
+                          trailing={<OrgChip label="지난 반" tone="neutral" />}
+                          accessibilityLabel={`지난 반 ${classGroup.name} 상세 열기`}
+                          onPress={() => navigate(ORGANIZATION_PATHS.classDetail(classGroup.id))}
+                        />
+                      ))}
+                    </OrgList>
+                  ) : null}
+                </OrgCard>
+              ) : null}
+            </>
+          }
+          side={
+            <OrgCard>
+              <OrgCardHeading icon="plus" title="새 반 만들기" />
+              <TextField label="반 이름" value={name} onChangeText={setName} />
+              <OrgNoticeBox title="담임 초대도 함께 생겨요">
+                반을 만들면 보호자용 반 초대와 선생님용 담임 초대가 함께 생겨요. 담임 선생님이 초대 링크로 가입하면 바로 이 반 담임으로 연결돼요.
+              </OrgNoticeBox>
+              {formError ? <StatusBanner variant="warning" label={formError} /> : null}
+              <WebPillButton
+                label={submitting ? '만드는 중…' : '반 만들기'}
+                loading={submitting}
+                onPress={onCreate}
+                disabled={!name.trim() || submitting}
+              />
+            </OrgCard>
+          }
+        />
+      </OrgPage>
     </AppNavShell>
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    // 보호자 하위 화면(LibraryPage/ReportHistoryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 20,
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  // 폼 묶음 - 공통 Card(surface)에 보호자 홈 카드와 같은 radius 24.
-  formCard: { borderRadius: radius[24], gap: 10 },
-  sectionTitle: {
-    fontSize: storybookTheme.type.md,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.onCardBody,
-  },
-  emptyText: {
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.onContentMuted,
-    paddingHorizontal: 4,
-  },
-  pastSection: { width: '100%', gap: 8 },
-  // HomeListRow와 같은 흰 행 - 펼침 토글이라 화살표 대신 아래 방향 표시.
-  pastToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    minHeight: 44,
-    backgroundColor: L.bg.primary,
-    borderRadius: radius[16],
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
+  pastToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  flex: { flex: 1 },
   pressed: { opacity: 0.85 },
   flipped: { transform: [{ rotate: '180deg' }] },
-  pastToggleBody: { flex: 1, gap: 2 },
-  meta: {
-    fontSize: storybookTheme.type.xs,
-    color: storybookTheme.color.onCardMuted,
-  },
 });

@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
 import { afterSignUpPath } from '../model/after-sign-up';
+import { loginErrorMessage } from '../model/login-error';
 import type { OnboardingRole } from '../model/role-cards';
 import { normalizeWorkPhone, ROLE_SELECT_CARDS, SIGNUP_INTRO, type RoleSelectCard } from '../model/signup-copy';
 
@@ -746,7 +747,7 @@ function SignInStep({
       const response = await login({ loginId: loginId.trim(), password, rememberMe });
       onAuthed(response.token, response.user);
     } catch (failure) {
-      setError(messageForError(failure, '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      setError(loginErrorMessage(failure));
     } finally {
       setSubmitting(false);
     }

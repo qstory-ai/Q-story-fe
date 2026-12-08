@@ -18,9 +18,11 @@ const SAMPLE_REPORT_TOKEN = 'A'.repeat(43);
 
 test('trial proxy permits only creation, checkpoint, claim and owned completion lookup', async () => {
   const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
-  for (const suffix of ['', '/checkpoint', '/claim']) assert.equal(isAllowedRoute('POST', `v1/trial-sessions/${SAMPLE_ID}${suffix}`), true);
+  for (const suffix of ['', '/checkpoint', '/claim', '/guardian-code', '/guardian-code/status', '/guardian-code/verify']) assert.equal(isAllowedRoute('POST', `v1/trial-sessions/${SAMPLE_ID}${suffix}`), true);
   assert.equal(isAllowedRoute('GET', `v1/trial-sessions/for-completion/${SAMPLE_ID}`), true);
   assert.equal(isAllowedRoute('GET', `v1/trial-sessions/${SAMPLE_ID}`), false);
+  assert.equal(isAllowedRoute('GET', `v1/trial-sessions/${SAMPLE_ID}/guardian-code`), false);
+  assert.equal(isAllowedRoute('POST', `v1/trial-sessions/${SAMPLE_ID}/guardian-code/reset`), false);
   assert.equal(isAllowedRoute('GET', 'v1/trial-sessions'), false);
   assert.equal(isAllowedRoute('DELETE', `v1/trial-sessions/${SAMPLE_ID}`), false);
 });

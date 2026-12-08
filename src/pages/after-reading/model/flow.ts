@@ -61,13 +61,16 @@ export function ctaLabel(
   state: AfterReadingState,
   allowed: AllowedActivities = null,
   copy: { doneCta: string } = COPY,
+  titles: Partial<Record<ActivityId, string>> = {},
 ): string {
   if (state.step === 'done') return copy.doneCta;
   const target = activityToStart(state, allowed);
   // 열린 활동이 없으면 버튼은 서재로 돌려보낸다.
   if (!target) return COPY.toLibrary;
-  // 어떤 활동이든 '시작하기'로 맞춘다. 아무것도 안 골랐을 때만 '꼬마 기자단 시작하기'라 헷갈렸다(QA 12-02).
-  return COPY.startCta;
+  // 웹 시안(TR-02)은 고른 활동 이름을 붙여 '작가 되기 시작하기'로 쓴다.
+  // 아무것도 안 골랐을 때 '꼬마 기자단 시작하기'라 헷갈렸으니(QA 12-02) 직접 고른 카드에만 이름을 붙인다.
+  const title = state.selected === target ? titles[target] : undefined;
+  return title ? `${title} ${COPY.startCta}` : COPY.startCta;
 }
 
 export function activityPath(storyId: string, id: ActivityId, search = ''): string {

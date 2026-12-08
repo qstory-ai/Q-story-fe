@@ -103,6 +103,7 @@ export const GA_ROUTE_TEMPLATES: readonly string[] = [
   '/stories/:storyId/play',
   '/stories/:storyId/before',
   '/stories/:storyId/after',
+  '/stories/:storyId/finish',
   '/stories/:storyId/activities/author',
   '/stories/:storyId/activities/robot',
   '/stories/:storyId/activities/reporter',

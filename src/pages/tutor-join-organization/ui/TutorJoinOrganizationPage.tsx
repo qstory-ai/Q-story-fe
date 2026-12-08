@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, Card, radius, TextField, storybookTheme } from '@/shared/ui';
+import { ActionButton, Card, radius, TextField, storybookTheme } from '@/shared/ui';
 import { formatLongDate, isValidInviteCode, normalizeInviteCode } from '@/shared/lib';
-import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
+import { TUTOR_PATHS, useAuth, useRoleGuard } from '@/entities/auth';
 import { previewHomeroomInviteByCode, tutorInviteCodeDestination } from '@/entities/homeroom-invite';
 import {
   listMyOrganizations,
@@ -12,6 +12,13 @@ import {
 } from '@/entities/organization-tutor';
 import { messageForError } from '@/shared/api';
 import { HomeListRow, HomeSection } from '@/features/home-section';
+import {
+  RoleStepBox,
+  RoleStepButton,
+  RoleStepField,
+  RoleStepHeading,
+  RoleStepLayout,
+} from '@/widgets/role-step-layout';
 import { JoinBySearchSection } from './JoinBySearchSection';
 
 type OrgsLoad = { status: 'loading' } | { status: 'ready'; organizations: TutorOrganizationLink[] } | { status: 'error'; message: string };
@@ -23,7 +30,6 @@ type OrgsLoad = { status: 'loading' } | { status: 'ready'; organizations: TutorO
  */
 export function TutorJoinOrganizationPage() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const { state } = useAuth();
   const [codeInput, setCodeInput] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -80,82 +86,105 @@ export function TutorJoinOrganizationPage() {
 
   if (state.status !== 'authenticated') return null;
 
+  // 시안 TUT-S4(선생님 · 기관 소속 연결). 위 카드는 초대 코드, 아래는 기존의 기관 검색·초대 링크·소속 목록.
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/mypage')}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">기관 소속 참여</Text>
-        <Text style={styles.subtitle}>
-          유치원·어린이집을 찾아 소속을 신청하거나, 관리자에게 받은 초대 코드·링크로 참여해요. 담임 초대 코드도 여기에 넣으면 돼요.
-        </Text>
+    <RoleStepLayout
+      eyebrow="선생님 · 기관 소속 연결"
+      title={'초대 코드를\n입력해 주세요'}
+      description="관리자나 담임에게 받은 코드를 입력하세요."
+      onBack={() => navigate('/mypage')}
+      backLabel="마이페이지로"
+      footerAtBottom={false}
+      footer={
+        <>
+          <RoleStepButton
+            label={checking ? '코드 확인 중…' : '연결 내용 확인'}
+            onPress={() => {
+              void goToCode();
+            }}
+            loading={checking}
+            disabled={codeInput.trim().length === 0}
+          />
+          <RoleStepButton
+            label="초대 없이 시작하기"
+            variant="secondary"
+            accessibilityLabel="초대 없이 내 반 만들기"
+            onPress={() => navigate(TUTOR_PATHS.newClass)}
+          />
+        </>
+      }
+      after={
+        <View style={styles.more}>
+          <RoleStepHeading>다른 방법으로 연결하기</RoleStepHeading>
+          <JoinBySearchSection
+            token={state.token}
+            memberOrganizationIds={orgs.status === 'ready' ? orgs.organizations.map((o) => o.organizationId) : []}
+          />
 
-        <JoinBySearchSection
-          token={state.token}
-          memberOrganizationIds={orgs.status === 'ready' ? orgs.organizations.map((o) => o.organizationId) : []}
-        />
-
-        <HomeSection title="초대 코드로 참여" layout="list">
-          <Card variant="surface" elevation={1} style={styles.card}>
-            <TextField
-              label="초대 코드"
-              value={codeInput}
-              onChangeText={(value) => {
-                setCodeInput(value);
-                if (codeError) setCodeError(null);
-              }}
-              placeholder="예: 42QRKM3P"
-              autoCapitalize="characters"
-              errorText={codeError ?? undefined}
-            />
-            <ActionButton
-              label={checking ? '코드 확인 중…' : '코드로 확인하기'}
-              onPress={() => { void goToCode(); }}
-              loading={checking}
-              disabled={checking || codeInput.trim().length === 0}
-            />
-          </Card>
-        </HomeSection>
-
-        <HomeSection title="초대 링크로 참여" layout="list">
-          <Card variant="surface" elevation={1} style={styles.card}>
-            <TextField
-              label="초대 링크 또는 토큰"
-              value={inviteInput}
-              onChangeText={(value) => {
-                setInviteInput(value);
-                if (inviteError) setInviteError(null);
-              }}
-              placeholder="https://... 또는 토큰 문자열"
-              errorText={inviteError ?? undefined}
-            />
-            <ActionButton
-              label="링크로 확인하기"
-              variant="secondaryFull"
-              onPress={goToLink}
-              disabled={inviteInput.trim().length === 0}
-            />
-          </Card>
-        </HomeSection>
-
-        <HomeSection title="지금 소속된 기관" layout="list">
-          {orgs.status === 'loading' ? (
-            <View style={styles.centerBox}><ActivityIndicator color={storybookTheme.color.primary} /></View>
-          ) : orgs.status === 'error' ? (
-            <Text style={[styles.body, styles.errorText]}>{orgs.message}</Text>
-          ) : orgs.organizations.length === 0 ? (
-            <Text style={styles.body}>아직 소속된 기관이 없어요. 위에서 기관을 찾아 신청하거나 코드·링크로 참여해 보세요.</Text>
-          ) : (
-            orgs.organizations.map((organization) => (
-              <HomeListRow
-                key={organization.id}
-                icon="graduationCap"
-                label={organization.organizationName}
-                meta={`합류: ${formatLongDate(organization.joinedAt)}`}
+          <HomeSection title="초대 링크로 참여" layout="list">
+            <Card variant="surface" elevation={1} style={styles.card}>
+              <TextField
+                label="초대 링크 또는 토큰"
+                value={inviteInput}
+                onChangeText={(value) => {
+                  setInviteInput(value);
+                  if (inviteError) setInviteError(null);
+                }}
+                placeholder="https://... 또는 토큰 문자열"
+                errorText={inviteError ?? undefined}
               />
-            ))
-          )}
-        </HomeSection>
-      </View>
-    </AppNavShell>
+              <ActionButton
+                label="링크로 확인하기"
+                variant="secondaryFull"
+                onPress={goToLink}
+                disabled={inviteInput.trim().length === 0}
+              />
+            </Card>
+          </HomeSection>
+
+          <HomeSection title="지금 소속된 기관" layout="list">
+            {orgs.status === 'loading' ? (
+              <View style={styles.centerBox}><ActivityIndicator color={storybookTheme.color.primary} /></View>
+            ) : orgs.status === 'error' ? (
+              <Text style={[styles.body, styles.errorText]}>{orgs.message}</Text>
+            ) : orgs.organizations.length === 0 ? (
+              <Text style={styles.body}>아직 소속된 기관이 없어요. 위에서 기관을 찾아 신청하거나 코드·링크로 참여해 보세요.</Text>
+            ) : (
+              orgs.organizations.map((organization) => (
+                <HomeListRow
+                  key={organization.id}
+                  icon="graduationCap"
+                  label={organization.organizationName}
+                  meta={`합류: ${formatLongDate(organization.joinedAt)}`}
+                />
+              ))
+            )}
+          </HomeSection>
+        </View>
+      }
+    >
+      <RoleStepHeading>기관 연결</RoleStepHeading>
+      <RoleStepField
+        label="기관·담임 초대 코드"
+        required
+        value={codeInput}
+        onChangeText={(value) => {
+          setCodeInput(value);
+          if (codeError) setCodeError(null);
+        }}
+        placeholder="받은 초대 코드 입력"
+        autoCapitalize="characters"
+        errorText={codeError ?? undefined}
+        onSubmitEditing={() => {
+          void goToCode();
+        }}
+      />
+      <RoleStepBox
+        variant="note"
+        title="연결 전에 확인할 내용"
+        body="연결할 기관과 반, 공유되는 기록의 범위를 확인한 뒤 연결을 확정해요."
+      />
+    </RoleStepLayout>
   );
 }
 
@@ -177,22 +206,7 @@ function extractOrgInviteToken(raw: string): string | null {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 20,
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  subtitle: { fontSize: storybookTheme.type.sm, color: storybookTheme.color.onContentMuted },
+  more: { gap: 20, marginTop: 28 },
   // 보호자 화면과 같은 흰 폼 카드(radius 24).
   card: { borderRadius: radius[24], gap: 12 },
   body: {

@@ -39,6 +39,8 @@ export type OrganizationProfile = {
     address: string | null;
     establishmentType: string | null;
   } | null;
+  /** 원장이 등록할 때 적은 기관 유형 문구. 예전 서버 응답에는 없을 수 있다. */
+  institutionType?: string | null;
 };
 
 export type JoinRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELED';

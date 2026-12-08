@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import { ActionButton, Card, ErrorState, LoadingState, radius, semanticColors, shadow, StatusBanner, storybookTheme } from '@/shared/ui';
+import { ErrorState, LoadingState, StatusBanner, WebPillButton } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
-import { HomeSection } from '@/features/home-section';
 import { InstitutionSearch } from '@/features/institution-search';
 import {
   INSTITUTION_KIND_LABEL,
@@ -17,6 +16,7 @@ import {
   type PublicInstitution,
 } from '@/entities/public-institution';
 import { formatMonthDay } from '@/shared/lib';
+import { OrgCard, OrgCardHeading, OrgChip, OrgEmpty, OrgList, OrgNoticeBox, OrgRow, OrgSmallButton, OrgText } from '@/widgets/org-console';
 
 type Load =
   | { status: 'loading' }
@@ -96,16 +96,18 @@ export function JoinRequestsSection({
 
   if (load.status === 'loading') {
     return (
-      <HomeSection title="소속 신청" layout="list">
+      <OrgCard>
+        <OrgCardHeading icon="users" title="소속 신청" />
         <LoadingState compact label="소속 신청을 불러오는 중이에요…" />
-      </HomeSection>
+      </OrgCard>
     );
   }
   if (load.status === 'error') {
     return (
-      <HomeSection title="소속 신청" layout="list">
+      <OrgCard>
+        <OrgCardHeading icon="users" title="소속 신청" />
         <ErrorState message={load.message} onRetry={() => setReloadKey((n) => n + 1)} />
-      </HomeSection>
+      </OrgCard>
     );
   }
 
@@ -113,52 +115,56 @@ export function JoinRequestsSection({
   const pickedTaken = picked?.registered === true && picked.organizationId !== organizationId;
 
   return (
-    <HomeSection title={`소속 신청${load.requests.length > 0 ? ` ${load.requests.length}건` : ''}`} layout="list">
+    <OrgCard>
+      <OrgCardHeading
+        icon="users"
+        title={`소속 신청${load.requests.length > 0 ? ` ${load.requests.length}건` : ''}`}
+        right={linked ? <OrgChip icon="check" tone="success" label="목록 연결됨" /> : null}
+      />
       {actionError ? <StatusBanner variant="warning" label={actionError} /> : null}
       {load.requests.length === 0 ? (
-        <Text style={styles.emptyText}>
-          {linked
+        <OrgEmpty
+          text={linked
             ? '아직 기다리는 신청이 없어요. 선생님이 기관을 검색해 신청하면 여기에 보여요.'
             : '선생님이 검색해서 신청하려면 먼저 우리 기관을 유치원·어린이집 목록과 연결해 주세요.'}
-        </Text>
+        />
       ) : (
-        load.requests.map((request) => (
-          // 수락·거절 버튼이 함께 있어 HomeListRow 대신 같은 모양의 흰 행을 직접 그린다.
-          <View key={request.id} style={styles.requestRow}>
-            <View style={styles.requestInfo}>
-              <Text style={styles.requestName}>{request.tutorDisplayName}</Text>
-              {request.tutorEmail ? <Text style={styles.meta}>{request.tutorEmail}</Text> : null}
-              <Text style={styles.meta}>신청: {formatMonthDay(request.createdAt)}</Text>
-            </View>
-            <View style={styles.requestActions}>
-              <ActionButton
-                label="수락"
-                size="sm"
-                onPress={() => { void decide(request, true); }}
-                loading={busyId === request.id}
-                disabled={busyId !== null}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${request.tutorDisplayName} 소속 신청 거절`}
-                onPress={() => { void decide(request, false); }}
-                disabled={busyId !== null}
-                style={({ pressed }) => [styles.rejectButton, pressed && styles.pressed]}
-              >
-                <Text style={styles.rejectLabel}>거절</Text>
-              </Pressable>
-            </View>
-          </View>
-        ))
+        <OrgList>
+          {load.requests.map((request) => (
+            <OrgRow
+              key={request.id}
+              icon="user"
+              title={request.tutorDisplayName}
+              meta={`${request.tutorEmail ? `${request.tutorEmail} · ` : ''}신청: ${formatMonthDay(request.createdAt)}`}
+              actions={
+                <>
+                  <OrgSmallButton
+                    variant="primary"
+                    label="수락"
+                    onPress={() => { void decide(request, true); }}
+                    loading={busyId === request.id}
+                    disabled={busyId !== null}
+                  />
+                  <OrgSmallButton
+                    variant="danger"
+                    label="거절"
+                    accessibilityLabel={`${request.tutorDisplayName} 소속 신청 거절`}
+                    onPress={() => { void decide(request, false); }}
+                    disabled={busyId !== null}
+                  />
+                </>
+              }
+            />
+          ))}
+        </OrgList>
       )}
 
       {linked ? (
-        <Text style={styles.linkedText}>
+        <OrgText muted>
           목록 연결: {linked.name}({INSTITUTION_KIND_LABEL[linked.kind]}){linked.address ? ` · ${linked.address}` : ''}
-        </Text>
+        </OrgText>
       ) : (
-        <Card variant="surface" style={styles.linkBox}>
-          <Text style={styles.linkTitle}>우리 기관을 목록과 연결하기</Text>
+        <OrgNoticeBox title="우리 기관을 목록과 연결하기" style={styles.linkBox}>
           <InstitutionSearch
             token={token}
             selectedId={picked?.id ?? null}
@@ -168,70 +174,19 @@ export function JoinRequestsSection({
           {pickedTaken ? (
             <StatusBanner variant="warning" label="이미 다른 기관이 연결한 곳이에요." />
           ) : null}
-          <ActionButton
+          <WebPillButton
+            variant="secondary"
             label={picked ? `${picked.name}과 연결하기` : '연결할 기관을 골라 주세요'}
-            variant="secondaryFull"
             onPress={() => { void link(); }}
             loading={linking}
             disabled={!picked || pickedTaken || linking}
           />
-        </Card>
+        </OrgNoticeBox>
       )}
-    </HomeSection>
+    </OrgCard>
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  emptyText: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-    paddingHorizontal: 4,
-  },
-  // HomeListRow와 같은 흰 행(radius 16, elevation 1). 좁은 화면에서는 버튼이 아래로 감긴다.
-  requestRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: storybookTheme.spacing.sm,
-    backgroundColor: L.bg.primary,
-    borderRadius: radius[16],
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  requestInfo: { flexGrow: 1, flexShrink: 1, minWidth: 160, gap: 2 },
-  requestName: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContent,
-  },
-  meta: { fontSize: storybookTheme.type.xs, color: storybookTheme.color.onContentMuted },
-  linkedText: { fontSize: storybookTheme.type.xs, color: storybookTheme.color.onContentMuted, paddingHorizontal: 4 },
-  requestActions: { flexDirection: 'row', alignItems: 'center', gap: storybookTheme.spacing.sm },
-  rejectButton: {
-    paddingHorizontal: storybookTheme.spacing.ms,
-    paddingVertical: storybookTheme.spacing.sm,
-    borderRadius: storybookTheme.radius.pill,
-    borderWidth: 1,
-    borderColor: storybookTheme.color.error,
-  },
-  rejectLabel: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.error,
-  },
-  pressed: { opacity: 0.8 },
-  // 목록 연결 폼 - 공통 Card(surface)에 보호자 홈 카드와 같은 radius 24.
-  linkBox: { borderRadius: radius[24], gap: storybookTheme.spacing.sm },
-  linkTitle: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
+  linkBox: { gap: 12 },
 });

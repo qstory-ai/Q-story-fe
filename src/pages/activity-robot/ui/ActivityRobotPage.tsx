@@ -15,7 +15,7 @@ import { useActivityQuestion } from '@/features/activity-question';
 import { useGuideVoice, useLoadingGuideVoice } from '@/features/narrate-story';
 import { useActivityConversation } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
-import { KidChoiceButton, KidCircleButton, KidCtaButton, KidScope, KidTopBar, kidColor } from '@/shared/ui';
+import { KidChoiceButton, KidCtaButton, KidScope, KidWebIconButton, KidWebTopBar, kidColor } from '@/shared/ui';
 import { useCredentialPhoto } from '@/widgets/credential';
 
 import { activityPath, canSpeak, generatingRows, generatingStep, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
@@ -215,8 +215,8 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       {step === 'done' ? <DoneScreen onLibrary={goLibrary} /> : null}
 
       {/* 홈 버튼 하나만 둔다. 활동 중에는 바로 나가지 않고 이어하기/마치기 덮개를 띄운다. 예전엔 홈(바로 나감)과 일시정지(덮개)가 따로 있어 겹쳤다(QA 12-02). */}
-      <KidTopBar
-        left={<KidCircleButton icon="home" label={exit.home.label} onPress={() => {
+      <KidWebTopBar
+        left={<KidWebIconButton icon="home" label={exit.home.label} onPress={() => {
           if (['pick', 'intro', 'saved', 'done'].includes(step)) { leaveHome(); return; }
           work.pause(); conversation.pause(); help.close();
         }} />}

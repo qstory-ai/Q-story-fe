@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useActivityExit } from '@/features/reading-flow';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { KidCircleButton, KidIcon, KidScope, KidTopBar, kidAsset, kidColor, useKidScale } from '@/shared/ui';
+import { KidIcon, KidScope, KidWebIconButton, KidWebTopBar, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 /** 꼬마 기자단 화면들이 같이 쓰는 작은 부품. 치수는 모두 1920×1080 시안 값이다. */
 
@@ -133,10 +133,10 @@ export function ReporterShell({
           {footer}
         </View>
       ) : null}
-      <KidTopBar
+      <KidWebTopBar
         // 홈 버튼 하나만 둔다. 활동 중에는 onPause로 이어 하기 / 나가기 덮개를 띄우고, 덮개가 없는 화면(onPause 없음)은 바로 나간다.
         // 예전엔 홈(바로 나감)과 일시정지(덮개)가 따로 있어 차이를 알기 어려웠다(QA 12-02).
-        left={<KidCircleButton icon="home" label={exit.home.label} onPress={onPause ?? onHome} />}
+        left={<KidWebIconButton icon="home" label={exit.home.label} onPress={onPause ?? onHome} />}
       />
       {overlay}
     </KidScope>

@@ -1,21 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
-import {
-  ErrorState,
-  KidBottomNav,
-  KidChoiceButton,
-  KidScope,
-  LoadingState,
-  kidAsset,
-  kidColor,
-  semanticColors,
-  useKidScale,
-  type KidNavKey,
-} from '@/shared/ui';
+import { AppNavShell, ErrorState, Icon, LoadingState, WebPillButton, kidAsset, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
-import { useAuth, useRoleGuard, type AuthState } from '@/entities/auth';
+import { dashboardNavItems, useAuth, useRoleGuard, type AuthState } from '@/entities/auth';
 import { listStories, unlockStateFor, type StoryCatalogEntry } from '@/entities/story';
 import { startFromLibraryCard, storyPlayPath } from '@/features/story-library';
 import { ChildPickerModal } from '@/features/child-selector';
@@ -26,6 +15,7 @@ import { loadLocalStoryProgress, progressForSelectedChild, type LocalStoryProgre
 import { mergeReadingShelves, useChildReadingProgress } from '@/entities/reading-progress';
 import { listCredentials, type IssuedCredential } from '@/entities/credential';
 import { CredentialMiniCard } from '@/widgets/credential';
+import { DASHBOARD_CONTENT_PADDING, DashCard, DashCover, DashHeading, DashNote, dashText, useDashboardWidth } from '@/widgets/parent-dashboard-kit';
 
 import { applyQuery, bylineFor, pickForTab, sortStories, type LibrarySort, type LibraryTab } from '../model/library-list';
 
@@ -39,22 +29,18 @@ const TABS: ReadonlyArray<{ value: LibraryTab; label: string }> = [
   { value: 'read', label: '읽기 완료' },
 ];
 
-const NAV_PATH: Record<KidNavKey, string> = { home: '/parent', library: '/library', my: '/mypage' };
-
 const SORTS: ReadonlyArray<{ value: LibrarySort; label: string; icon: string }> = [
   { value: 'popular', label: '인기순', icon: 'popular' },
   { value: 'latest', label: '최신순', icon: 'latest' },
 ];
 
 /**
- * 정렬 토글(피그마 2차 수정안 sort/정렬 토글 1333:2623). 높이 56 · 세그먼트 48.
- * 고른 쪽은 보라 채움과 흰 글자, 나머지는 투명 바탕에 Neutral 600 글자다. 아이콘도 색이 다른 그림을 바꿔 끼운다.
+ * 정렬 토글. 리포트 탭 구분 버튼(PAR-10A)과 같은 알약 모양이다.
+ * 고른 쪽은 보라 채움과 흰 글자, 나머지는 투명 바탕에 회색 글자. 아이콘도 색이 다른 그림을 바꿔 끼운다.
  */
 function SortToggle({ value, onChange }: { value: LibrarySort; onChange: (next: LibrarySort) => void }) {
-  const { k, border } = useKidScale();
-  const t = (px: number) => Math.max(13, k(px));
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="정렬" style={[styles.sortToggle, { borderRadius: k(28), borderWidth: border(3), padding: k(4), gap: k(4) }]}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="정렬" style={styles.segment}>
       {SORTS.map((entry) => {
         const selected = entry.value === value;
         return (
@@ -64,25 +50,10 @@ function SortToggle({ value, onChange }: { value: LibrarySort; onChange: (next: 
             accessibilityLabel={entry.label}
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(entry.value)}
-            style={[
-              styles.sortSegment,
-              {
-                minHeight: Math.max(40, k(48)),
-                borderRadius: k(24),
-                paddingLeft: k(20),
-                paddingRight: k(24),
-                gap: k(8),
-                backgroundColor: selected ? kidColor.purple500 : 'transparent',
-              },
-            ]}
+            style={[styles.segmentItem, selected && styles.segmentItemActive]}
           >
-            <Image
-              source={{ uri: kidAsset(`library/sort-${entry.icon}-${selected ? 'on' : 'off'}.svg`) }}
-              style={{ width: Math.max(16, k(24)), height: Math.max(16, k(24)) }}
-            />
-            <Text style={{ fontSize: t(22), lineHeight: t(28), fontWeight: '700', color: selected ? kidColor.white : semanticColors.light.text.tertiary }}>
-              {entry.label}
-            </Text>
+            <Image source={{ uri: kidAsset(`library/sort-${entry.icon}-${selected ? 'on' : 'off'}.svg`) }} style={styles.sortIcon} />
+            <Text style={[styles.segmentLabel, selected && styles.segmentLabelActive]}>{entry.label}</Text>
           </Pressable>
         );
       })}
@@ -91,20 +62,20 @@ function SortToggle({ value, onChange }: { value: LibrarySort; onChange: (next: 
 }
 
 /**
- * 서재(피그마 「수정안」 서재 01 1188:1755, 2차 수정안 정렬 토글 1333:4682 · 1333:4735). 흰 바탕에 제목 · 검색 · 밑줄 탭 세 개 · 책 카드 · 하단 내비.
+ * 서재. 보호자 대시보드(리포트 탭 PAR-10A)와 같은 모양으로 옮겼다. 왼쪽 내비(AppNavShell) 옆에 흰 카드 셋 - 제목·검색, 자격증, 탭·정렬·책 격자.
+ * 예전 하단 내비(홈·서재·마이)는 AppNavShell 내비가 같은 길을 맡는다.
  * 탭마다 자료가 다르다.
  *   - 전체: listStories() 카탈로그
  *   - 읽는 중: 이 기기의 LocalStoryProgress 하나에 고른 아이의 서버 진행을 더한 것
  *   - 읽기 완료: listStoryCompletions() 를 storyId로 묶어 카탈로그와 맞춘 것에 서버 진행의 완독을 더한 것
  * 서버 진행을 못 받으면 예전처럼 기기 기록과 완주 기록만 쓴다.
- * 목록은 정렬 토글(인기순·최신순)을 따른다. 서버가 정렬 값을 아직 안 주어서 지금은 둘 다 가나다순과 같다. 치수는 1920×1080 시안 값을 useKidScale로 줄인다.
+ * 목록은 정렬 토글(인기순·최신순)을 따른다. 서버가 정렬 값을 아직 안 주어서 지금은 둘 다 가나다순과 같다.
  */
 export function LibraryPage() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { state } = useAuth();
-  const { k, border } = useKidScale();
-  // 작은 화면에서 글자가 읽을 수 없게 줄지 않도록 바닥을 둔다.
-  const t = (px: number) => Math.max(13, k(px));
+  const { width, onLayout } = useDashboardWidth();
   const { selectedChild, children: myChildren } = useChildren();
 
   const [catalog, setCatalog] = useState<CatalogLoad>({ status: 'loading' });
@@ -180,7 +151,7 @@ export function LibraryPage() {
 
   if (state.status !== 'authenticated') return null;
 
-  const side = k(90);
+  const compact = width < 640;
   const searching = query.trim().length > 0;
   const emptyCaption = searching
     ? '검색에 맞는 이야기가 없어요.'
@@ -189,115 +160,89 @@ export function LibraryPage() {
       : tab === 'read'
         ? '아직 끝까지 읽은 이야기가 없어요.'
         : '이야기가 없어요.';
+  // 카드 안쪽 여백과 테두리(1.5 x 2)를 뺀 폭.
+  const gridInner = width - (compact ? 40 : 72) - 4;
+  const columns = gridInner >= 1300 ? 6 : gridInner >= 1040 ? 5 : gridInner >= 820 ? 4 : gridInner >= 520 ? 3 : 2;
+  const cardWidth = Math.floor((gridInner - GRID_GAP * (columns - 1)) / columns);
 
   return (
-    <KidScope style={styles.root}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={{ paddingHorizontal: side, paddingTop: k(85), paddingBottom: k(80) + k(136) + k(40) }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={[styles.headRow, { gap: k(24), rowGap: k(16) }]}>
-          <Text accessibilityRole="header" style={[styles.title, { fontSize: t(40), lineHeight: t(40) * 1.7 }]}>
-            서재
-          </Text>
-          <View
-            style={[
-              styles.search,
-              { width: k(593), minWidth: 200, height: Math.max(40, k(70)), borderWidth: border(2), paddingLeft: k(32), paddingRight: k(20), gap: k(12) },
-            ]}
-          >
+    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)}>
+      <View style={styles.content} onLayout={onLayout}>
+        <DashCard style={[styles.headCard, compact && styles.cardCompact]}>
+          <View style={styles.headText}>
+            <Text accessibilityRole="header" style={styles.title}>
+              서재
+            </Text>
+            <Text style={styles.subtitle}>아이와 함께 읽을 이야기를 골라 보세요.</Text>
+          </View>
+          <View style={[styles.search, compact && styles.searchCompact]}>
             <TextInput
               value={query}
               onChangeText={setQuery}
               placeholder="단이와 두두의 모험을 함께 따라가봐요."
-              placeholderTextColor={kidColor.neutral400}
+              placeholderTextColor={C.neutral500}
               accessibilityLabel="이야기 검색"
-              style={[styles.searchInput, { fontSize: t(20) } as never]}
+              style={styles.searchInput}
             />
-            <Image source={{ uri: kidAsset('search.svg') }} style={{ width: k(47.84) * 0.7, height: k(44.52) * 0.7 }} resizeMode="contain" />
+            <Icon name="search" size={22} color={C.neutral500} />
           </View>
-        </View>
+        </DashCard>
 
-        {selectedChildId ? <CredentialShelf key={selectedChildId} childId={selectedChildId} childName={selectedChild?.name ?? null} /> : null}
+        {selectedChildId ? (
+          <CredentialShelf key={selectedChildId} childId={selectedChildId} childName={selectedChild?.name ?? null} compact={compact} />
+        ) : null}
 
-        <View accessibilityRole="tablist" style={[styles.tabs, { marginTop: k(52) }]}>
-          {TABS.map((entry) => {
-            const selected = entry.value === tab;
-            return (
-              <Pressable
-                key={entry.value}
-                accessibilityRole="tab"
-                accessibilityLabel={entry.label}
-                accessibilityState={{ selected }}
-                onPress={() => setTab(entry.value)}
-                style={[
-                  styles.tab,
-                  {
-                    minHeight: Math.max(44, k(58)),
-                    borderBottomWidth: selected ? border(3) : border(2),
-                    borderBottomColor: selected ? kidColor.purple500 : kidColor.neutral200,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    fontSize: t(20),
-                    lineHeight: t(20) * 1.7,
-                    fontWeight: selected ? '800' : '400',
-                    color: selected ? kidColor.neutral900 : kidColor.neutral500,
-                  }}
-                >
-                  {entry.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={[styles.sortRow, { marginTop: k(25), marginBottom: k(24) }]}>
-          <SortToggle value={sort} onChange={setSort} />
-        </View>
-
-        {catalog.status === 'loading' ? (
-          <LoadingState label="이야기를 불러오는 중이에요…" />
-        ) : catalog.status === 'error' ? (
-          <ErrorState message={catalog.message} onRetry={() => setCatalogReload((n) => n + 1)} />
-        ) : visible.length === 0 ? (
-          <View style={[styles.empty, { gap: k(28), paddingVertical: k(80) }]}>
-            <Text style={{ fontSize: t(25), lineHeight: t(25) * 1.5, fontWeight: '700', color: kidColor.neutral700, textAlign: 'center' }}>
-              {emptyCaption}
-            </Text>
-            {searching ? (
-              <KidChoiceButton label="검색 지우기" tone="white" onPress={() => setQuery('')} />
-            ) : tab !== 'all' ? (
-              <KidChoiceButton label="전체 이야기 보기" tone="white" onPress={() => setTab('all')} />
-            ) : null}
+        <DashCard style={compact && styles.cardCompact}>
+          <View style={styles.toolbar}>
+            <View accessibilityRole="tablist" style={styles.segment}>
+              {TABS.map((entry) => {
+                const selected = entry.value === tab;
+                return (
+                  <Pressable
+                    key={entry.value}
+                    accessibilityRole="tab"
+                    accessibilityLabel={entry.label}
+                    accessibilityState={{ selected }}
+                    onPress={() => setTab(entry.value)}
+                    style={[styles.segmentItem, selected && styles.segmentItemActive]}
+                  >
+                    <Text style={[styles.segmentLabel, selected && styles.segmentLabelActive]}>{entry.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <SortToggle value={sort} onChange={setSort} />
           </View>
-        ) : (
-          <View style={[styles.grid, { columnGap: k(82.5), rowGap: k(40) }]}>
-            {visible.map((story) => (
-              <BookCard
-                key={story.storyId}
-                story={story}
-                auth={state}
-                myChildren={myChildren}
-                progress={progress}
-                onNavigate={navigate}
-                onPickChild={setPickerStoryId}
-              />
-            ))}
-          </View>
-        )}
-      </ScrollView>
 
-      <View style={[styles.navLayer, { bottom: k(80) }]} pointerEvents="box-none">
-        <KidBottomNav
-          active="library"
-          onSelect={(key) => {
-            if (key !== 'library') navigate(NAV_PATH[key]);
-          }}
-        />
+          {catalog.status === 'loading' ? (
+            <LoadingState label="이야기를 불러오는 중이에요…" />
+          ) : catalog.status === 'error' ? (
+            <ErrorState message={catalog.message} onRetry={() => setCatalogReload((n) => n + 1)} />
+          ) : visible.length === 0 ? (
+            <DashNote title={emptyCaption}>
+              {searching ? (
+                <WebPillButton label="검색 지우기" variant="secondary" onPress={() => setQuery('')} style={styles.emptyAction} />
+              ) : tab !== 'all' ? (
+                <WebPillButton label="전체 이야기 보기" variant="secondary" onPress={() => setTab('all')} style={styles.emptyAction} />
+              ) : null}
+            </DashNote>
+          ) : (
+            <View style={styles.grid}>
+              {visible.map((story) => (
+                <BookCard
+                  key={story.storyId}
+                  story={story}
+                  width={cardWidth}
+                  auth={state}
+                  myChildren={myChildren}
+                  progress={progress}
+                  onNavigate={navigate}
+                  onPickChild={setPickerStoryId}
+                />
+              ))}
+            </View>
+          )}
+        </DashCard>
       </View>
 
       <ChildPickerModal
@@ -310,17 +255,17 @@ export function LibraryPage() {
           if (storyId) navigate(storyPlayPath(storyId, { childId: child.id, resume: progress?.storyId === storyId && progress.childId === child.id }));
         }}
       />
-    </KidScope>
+    </AppNavShell>
   );
 }
+
+const GRID_GAP = 20;
 
 /**
  * 고른 아이의 자격증 모음. 활동을 마치면 서버가 발급해 둔 카드를 최근 순으로 가로로 늘어놓는다.
  * 못 불러와도 책 목록은 그대로 보이게 이 칸만 안내 글로 바꾼다.
  */
-function CredentialShelf({ childId, childName }: { childId: string; childName: string | null }) {
-  const { k } = useKidScale();
-  const t = (px: number) => Math.max(13, k(px));
+function CredentialShelf({ childId, childName, compact }: { childId: string; childName: string | null; compact: boolean }) {
   const [load, setLoad] = useState<CredentialsLoad>({ status: 'loading' });
   const [reload, setReload] = useState(0);
 
@@ -335,18 +280,15 @@ function CredentialShelf({ childId, childName }: { childId: string; childName: s
     return () => controller.abort();
   }, [childId, reload]);
 
-  const caption = (text: string) => (
-    <Text style={{ fontSize: t(18), lineHeight: t(18) * 1.6, color: kidColor.neutral500 }}>{text}</Text>
-  );
+  const caption = (text: string) => <Text style={styles.caption}>{text}</Text>;
 
   return (
-    <View style={{ marginTop: k(52), gap: k(16) }}>
-      <View style={styles.shelfHead}>
-        <Text accessibilityRole="header" style={{ fontSize: t(28), lineHeight: t(28) * 1.5, fontWeight: '700', color: kidColor.neutral900 }}>
-          {childName ? `${childName}의 자격증` : '내 자격증'}
-        </Text>
-        {load.status === 'ready' && load.credentials.length > 0 ? caption(`${load.credentials.length}개`) : null}
-      </View>
+    <DashCard style={[styles.shelfCard, compact && styles.cardCompact]}>
+      <DashHeading
+        icon="sparkles"
+        title={childName ? `${childName}의 자격증` : '내 자격증'}
+        right={load.status === 'ready' && load.credentials.length > 0 ? caption(`${load.credentials.length}개`) : undefined}
+      />
       {load.status === 'loading' ? (
         caption('자격증을 불러오는 중이에요…')
       ) : load.status === 'error' ? (
@@ -365,13 +307,14 @@ function CredentialShelf({ childId, childName }: { childId: string; childName: s
           ))}
         </ScrollView>
       )}
-    </View>
+    </DashCard>
   );
 }
 
-/** 책 카드(282×440, 테두리 2, radius 12). 표지 210×288 아래에 제목과 저자(없으면 갈래). */
+/** 책 카드. 흰 카드 안에 세로 표지(210:288)와 제목, 저자(없으면 갈래). 폭은 격자 열 수에 맞춘다. */
 function BookCard({
   story,
+  width,
   auth,
   myChildren,
   progress,
@@ -379,18 +322,17 @@ function BookCard({
   onPickChild,
 }: {
   story: StoryCatalogEntry;
+  width: number;
   auth: AuthState;
   myChildren: readonly Child[];
   progress: LocalStoryProgress | null;
   onNavigate: (path: string) => void;
   onPickChild: (storyId: string) => void;
 }) {
-  const { k, border } = useKidScale();
-  const t = (px: number) => Math.max(13, k(px));
   const locked = unlockStateFor(story, auth) === 'locked';
-  const lockSize = k(38.3);
   // 저자 자리. 서버가 저자를 주기 전까지는 갈래가 들어간다.
   const byline = bylineFor(story);
+  const coverWidth = width - 32;
   return (
     <Pressable
       accessibilityRole="button"
@@ -402,37 +344,27 @@ function BookCard({
         if (decision.kind === 'navigate') onNavigate(decision.path);
         else onPickChild(story.storyId);
       }}
-      style={({ pressed }) => [
-        styles.card,
-        { width: k(282), minHeight: k(440), borderWidth: border(2), borderRadius: k(12), paddingTop: k(43), paddingHorizontal: k(36), paddingBottom: k(20), gap: k(18) },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}
     >
-      <View style={[styles.cover, { width: k(210), height: k(288), borderRadius: k(30.855) }]}>
-        {story.coverImageUrl ? (
-          <Image source={{ uri: story.coverImageUrl }} resizeMode="cover" style={styles.fill} accessibilityLabel={`${story.title} 표지 그림`} />
-        ) : null}
+      <View>
+        <DashCover uri={story.coverImageUrl} width={coverWidth} height={Math.round((coverWidth * 288) / 210)} radius={20} label={`${story.title} 표지 그림`} />
         {locked ? (
-          <View style={{ position: 'absolute', right: k(10), top: k(10), width: lockSize, height: lockSize }}>
-            <Image source={{ uri: kidAsset('library/chapter-lock-ring.svg') }} style={styles.fill} />
-            <Image
-              source={{ uri: kidAsset('library/lock.png') }}
-              style={{ position: 'absolute', left: k(6.02), top: k(5.87), width: k(26.266), height: k(26.266) }}
-            />
+          <View style={styles.lock}>
+            <Icon name="lock" size={16} color={C.white} />
           </View>
         ) : null}
       </View>
-      <View style={{ gap: k(5), alignSelf: 'stretch' }}>
-        <Text numberOfLines={1} style={{ fontSize: t(25), lineHeight: t(25) * 1.2, fontWeight: '700', color: kidColor.neutral900 }}>
+      <View style={styles.cardText}>
+        <Text numberOfLines={1} style={styles.cardTitle}>
           {story.title}
         </Text>
         {byline ? (
-          <Text numberOfLines={1} style={{ fontSize: t(20), lineHeight: t(20) * 1.2, fontWeight: '400', color: kidColor.neutral700 }}>
+          <Text numberOfLines={1} style={styles.cardByline}>
             {byline}
           </Text>
         ) : null}
         {auth.status === 'authenticated' && auth.user.role === 'PARENT' && story.homeExperienceAvailable ? (
-          <Text style={{ fontSize: t(16), lineHeight: t(16) * 1.5, fontWeight: '700', color: kidColor.purple500 }}>수업 동화 · 집에서도 무료</Text>
+          <Text style={styles.cardHome}>수업 동화 · 집에서도 무료</Text>
         ) : null}
       </View>
     </Pressable>
@@ -440,30 +372,63 @@ function BookCard({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: kidColor.white },
-  scroll: { flex: 1 },
-  fill: { width: '100%', height: '100%' },
-  headRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontWeight: '700', color: kidColor.neutral900 },
+  content: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 1640,
+    alignSelf: 'center',
+    paddingHorizontal: DASHBOARD_CONTENT_PADDING,
+    paddingTop: 24,
+    paddingBottom: 48,
+    gap: 20,
+  },
+  cardCompact: { padding: 20, gap: 18, borderRadius: 24 },
+  headCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 20, paddingVertical: 32 },
+  headText: { gap: 6, flexShrink: 1 },
+  title: { ...dashText.h4, color: C.neutral900 },
+  subtitle: { ...dashText.sub, color: C.neutral700 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 1,
+    width: 520,
+    maxWidth: '100%',
+    minHeight: 56,
+    gap: 12,
     borderRadius: 999,
-    borderColor: kidColor.neutral200,
-    backgroundColor: kidColor.white,
+    borderWidth: 1.5,
+    borderColor: C.neutral200,
+    backgroundColor: C.neutral50,
+    paddingLeft: 24,
+    paddingRight: 20,
   },
-  searchInput: { flex: 1, minWidth: 0, height: '100%', fontWeight: '400', color: kidColor.neutral900, outlineStyle: 'none' } as never,
-  tabs: { flexDirection: 'row' },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  sortRow: { flexDirection: 'row', justifyContent: 'flex-end' },
-  sortToggle: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: kidColor.white, borderColor: kidColor.neutral200 },
-  sortSegment: { flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  card: { alignItems: 'center', backgroundColor: kidColor.white, borderColor: kidColor.neutral200 },
-  cover: { overflow: 'hidden', backgroundColor: '#f3f0f7' },
+  searchCompact: { width: '100%' },
+  searchInput: { flex: 1, minWidth: 0, height: 52, ...dashText.bodySRegular, fontSize: 16, color: C.neutral900, outlineStyle: 'none' } as never,
+  shelfCard: { gap: 16 },
+  caption: { ...dashText.sub, color: C.neutral500 },
+  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  segment: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: 999, backgroundColor: C.neutral100 },
+  segmentItem: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, borderRadius: 999, paddingHorizontal: 20 },
+  segmentItemActive: { backgroundColor: C.purple500 },
+  segmentLabel: { ...dashText.bodyS, fontSize: 16, color: C.neutral700 },
+  segmentLabelActive: { color: C.white },
+  sortIcon: { width: 18, height: 18 },
+  emptyAction: { marginTop: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
+  card: { gap: 14, padding: 16, borderRadius: 24, borderWidth: 1.5, borderColor: C.neutral200, backgroundColor: C.white },
+  cardText: { gap: 4 },
+  cardTitle: { ...dashText.bodyS, color: C.neutral900 },
+  cardByline: { ...dashText.caption, color: C.neutral500 },
+  cardHome: { ...dashText.caption, fontWeight: '700', color: C.purple500 },
+  lock: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(39,34,45,0.55)',
+  },
   pressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
-  empty: { alignItems: 'center' },
-  shelfHead: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
-  navLayer: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });

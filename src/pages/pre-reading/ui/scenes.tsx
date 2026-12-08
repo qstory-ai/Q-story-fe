@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { KID_BUDDY_NAME, KidCtaButton, KidMicButton, KidSpeechBubble, kidAsset, kidBuddyJumpStyle, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidMicButton, KidPillButton, KidSpeechBubble, kidAsset, kidBuddyJumpStyle, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 /**
  * 독서 전 활동 장면(피그마 「수정안」 독서 전01~10, 1189:2373 등).
@@ -161,7 +161,7 @@ export function TitleScene({
       </View>
       <View style={[styles.cta, { gap: Math.min(k(40), scene.height * 0.04) }, portrait && { marginTop: 'auto' }]}>
         {portrait ? null : guidePill}
-        <KidCtaButton label={ctaLabel} onPress={onCta} />
+        <KidPillButton label={ctaLabel} tone="purple" arrow onPress={onCta} />
       </View>
     </View>
   );

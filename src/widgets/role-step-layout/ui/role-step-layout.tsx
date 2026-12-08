@@ -264,7 +264,7 @@ export function RoleStepLoading({ label }: { label: string }) {
 /** 카드 안 오류 문구. */
 export function RoleStepError({ message }: { message: string }) {
   return (
-    <Text style={styles.error} accessibilityRole="alert">
+    <Text style={styles.error} role="alert" aria-live="assertive">
       {message}
     </Text>
   );

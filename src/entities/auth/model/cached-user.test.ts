@@ -90,6 +90,12 @@ test('읽으면 빠진 값은 비운 UserSummary로 돌려준다', () => {
   });
 });
 
+test('전체 무료 개방 값(freeAccess)도 저장해 다시 열 때 가격 안내가 잠깐 보이지 않게 한다', () => {
+  const { cache } = caches();
+  cache.write(remembered, { ...USER, freeAccess: true });
+  assert.equal(cache.read(remembered)?.freeAccess, true);
+});
+
 test('토큰과 같은 저장소에 둔다 - 로그인 유지가 아니면 sessionStorage', () => {
   const { local, session, cache } = caches();
   cache.write(remembered, USER);

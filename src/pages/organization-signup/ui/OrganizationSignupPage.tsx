@@ -20,12 +20,13 @@ import {
   createOrganization,
   dashboardNavItems,
   fetchEntitlement,
+  isFreeAccess,
   useAuth,
   type EntitlementResponse,
   type UserSummary,
 } from '@/entities/auth';
 import { messageForError } from '@/shared/api';
-import { BETA_OPEN_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
+import { BETA_OPEN_ACCESS_NOTICE, FREE_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
 import { InstitutionSearch } from '@/features/institution-search';
 import { HomeGreetingCard, HomeListRow, HomeSection, timeOfDayGreeting } from '@/features/home-section';
 import { listStories, unlockStateFor, type StoryCatalogEntry } from '@/entities/story';
@@ -383,10 +384,12 @@ function ClassManagementStep({
           {entitlement ? (
             <View style={styles.entitlementBanner}>
               <StatusBanner
-                variant={entitlement.grantsAccess || user.grantsAccess ? 'info' : 'warning'}
+                variant={isFreeAccess(user) || entitlement.grantsAccess || user.grantsAccess ? 'info' : 'warning'}
                 label={subscriptionStatusLabel(entitlement.subscriptionStatus)}
                 body={
-                  entitlement.grantsAccess
+                  isFreeAccess(user)
+                    ? FREE_ACCESS_NOTICE
+                    : entitlement.grantsAccess
                     ? undefined
                     : user.grantsAccess
                     ? BETA_OPEN_ACCESS_NOTICE

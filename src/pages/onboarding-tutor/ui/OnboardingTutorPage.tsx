@@ -1,41 +1,52 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import {
-  ActionButton,
-  AuthLink,
-  AuthScreen,
-  authText,
-  enterFadeUp,
-  Radio,
-  selectableCardStyle,
-  StatusBanner,
-  storybookTheme,
-  TextField,
-} from '@/shared/ui';
-import { normalizeInviteCode, isValidInviteCode } from '@/shared/lib';
+import { normalizeInviteCode, isValidInviteCode, useBackOr, withParticle } from '@/shared/lib';
+import { messageForError } from '@/shared/api';
 import { hasCompletedOnboarding, homePathFor, markOnboardingDone, useAuth } from '@/entities/auth';
 import { previewHomeroomInviteByCode, tutorInviteCodeDestination } from '@/entities/homeroom-invite';
+import { createTutorClass, type TutorClass } from '@/entities/tutor';
+import {
+  RoleStepBox,
+  RoleStepButton,
+  RoleStepError,
+  RoleStepField,
+  RoleStepHeading,
+  RoleStepLayout,
+} from '@/widgets/role-step-layout';
 
-type Choice = 'independent' | 'organization';
+type Step = 'choose' | 'create' | 'ready' | 'code';
+const STEPS: readonly Step[] = ['choose', 'create', 'ready', 'code'];
 
 /**
- * IA "선생님 온보딩" - 회원가입 성공 직후 자동 진입. IA의 두 스텝(선생님 정보/소속 설정) 중
- * 이름·프로필 이미지는 signup 폼에서 이미 받았으므로 소속 설정만 다룬다. 개인 활동은 곧바로
- * 완료, 기관 참여는 코드 입력 → /org-invite/code/:code로 위임한다(그 페이지가 미리보기 +
- * 수락을 처리). 관리자에게 받은 코드가 담임 초대 코드면 /homeroom-invite로 보낸다.
+ * IA "선생님 온보딩" - 회원가입 성공 직후 자동 진입. 이름·프로필 이미지는 signup 폼에서 이미 받았으므로
+ * 활동 방식만 고른다(시안 웹사이트 08 · 선생님 시작과 첫 반 만들기).
+ *
+ *   - choose(TUT-S1): 초대 없이 시작 / 초대 코드로 시작 / 나중에.
+ *   - create(TUT-S2): 기관 없이 내 반을 만든다.
+ *   - ready(TUT-S3): 만든 반과 다음 할 일(동화 둘러보기 · 기관 연결하기).
+ *   - code(TUT-S4): 기관·담임 초대 코드 입력. 확인은 /org-invite/code/:code(TUT-S5)로 넘긴다 -
+ *     그 페이지가 미리보기와 수락을 맡는다. 담임 초대 코드면 /homeroom-invite로 보낸다.
+ *
+ * 단계는 ?step= 에 둬서 브라우저 뒤로 가기가 이전 단계로 돌아가게 한다.
  */
 export function OnboardingTutorPage() {
   const navigate = useNavigate();
+  const goBackOut = useBackOr('/');
   const { state } = useAuth();
-  const [choice, setChoice] = useState<Choice>('independent');
-  const [code, setCode] = useState('');
-  const [codeError, setCodeError] = useState<string | null>(null);
-  const [checking, setChecking] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const rawStep = params.get('step');
+  const requestedStep: Step = STEPS.includes(rawStep as Step) ? (rawStep as Step) : 'choose';
+
+  const [createdClass, setCreatedClass] = useState<TutorClass | null>(null);
+  // 반을 만들면 온보딩 완료로 남기는데, 그 순간 아래 effect가 홈으로 보내면 TUT-S3를 못 본다.
+  const finishedHere = useRef(false);
+
+  // ready는 방금 만든 반이 있어야 보인다 - 새로고침 등으로 잃으면 처음 단계로.
+  const step: Step = requestedStep === 'ready' && !createdClass ? 'choose' : requestedStep;
 
   useEffect(() => {
-    if (state.status === 'loading') return;
+    if (state.status === 'loading' || finishedHere.current) return;
     if (state.status !== 'authenticated' || state.user.role !== 'TUTOR') {
       navigate('/', { replace: true });
     } else if (hasCompletedOnboarding('tutor', state.user.id)) {
@@ -43,20 +54,187 @@ export function OnboardingTutorPage() {
     }
   }, [state, navigate]);
 
-  function markDone() {
-    if (state.status !== 'authenticated') return;
-    markOnboardingDone('tutor', state.user.id);
+  if (state.status !== 'authenticated') return null;
+  const user = state.user;
+
+  function go(next: Step, options?: { replace?: boolean }) {
+    setParams(next === 'choose' ? {} : { step: next }, { replace: options?.replace });
   }
 
-  async function finish() {
-    if (state.status !== 'authenticated') return;
-    if (choice === 'independent') {
-      markDone();
-      navigate(homePathFor(state.user), { replace: true });
-      return;
+  function finishLater() {
+    markOnboardingDone('tutor', user.id);
+    navigate(homePathFor(user), { replace: true });
+  }
+
+  if (step === 'create') {
+    return (
+      <CreateClassStep
+        token={state.token}
+        onBack={() => go('choose')}
+        onLater={finishLater}
+        onCreated={(created) => {
+          finishedHere.current = true;
+          markOnboardingDone('tutor', user.id);
+          setCreatedClass(created);
+          go('ready', { replace: true });
+        }}
+      />
+    );
+  }
+
+  if (step === 'ready' && createdClass) {
+    return (
+      <RoleStepLayout
+        eyebrow="선생님 · 내 반"
+        title={`${withParticle(createdClass.name, '이/가')}\n준비됐어요`}
+        description="선생님 계정으로 만든 반입니다. 아이 정보를 등록하기 전에도 수업을 미리 준비할 수 있어요."
+        onBack={() => navigate(homePathFor(user), { replace: true })}
+        backLabel="선생님 홈으로"
+        footer={
+          <>
+            <RoleStepButton label="동화 둘러보기" onPress={() => navigate('/tutor/library')} />
+            <RoleStepButton label="기관 연결하기" variant="secondary" onPress={() => navigate('/tutor/join-organization')} />
+          </>
+        }
+      >
+        {/* 방금 만든 반이라 아이·수업 수는 0이다. */}
+        <RoleStepBox
+          variant="note"
+          title={createdClass.targetAge ? `${createdClass.name} · ${createdClass.targetAge}` : createdClass.name}
+          body="등록된 아이 0명 · 준비된 수업 0개"
+        />
+        <RoleStepBox
+          variant="summary"
+          border="neutral"
+          title="첫 독서 수업을 준비해 볼까요?"
+          body="동화를 먼저 살펴보고, 수업에서 나눌 질문이나 활동을 골라 보세요."
+        />
+        <RoleStepBox
+          variant="note"
+          title="기관 초대 코드를 받았나요?"
+          body="기관 연결은 별도로 진행할 수 있어요. 내 반에 적용되는 공유 범위는 연결할 때 확인합니다."
+        />
+      </RoleStepLayout>
+    );
+  }
+
+  if (step === 'code') {
+    return <InviteCodeStep onBack={() => go('choose')} onWithoutInvite={() => go('create')} />;
+  }
+
+  return (
+    <RoleStepLayout
+      eyebrow="선생님 · 가입 2단계"
+      title={'어떻게\n시작할까요?'}
+      description="유치원에 소속돼 있어도, 선생님이 먼저 자기 반에서 시작할 수 있어요."
+      onBack={goBackOut}
+      footerAtBottom={false}
+      footer={
+        <RoleStepButton
+          label="나중에 설정할게요"
+          variant="secondary"
+          accessibilityLabel="온보딩 나중에 하기"
+          onPress={finishLater}
+        />
+      }
+    >
+      <RoleStepBox
+        variant="choice"
+        title="우리 반에서 먼저 써볼래요"
+        body="기관에서 받은 초대 코드가 없어도 첫 반을 만들고 수업을 준비할 수 있어요."
+      >
+        <RoleStepButton label="초대 없이 시작하기" onPress={() => go('create')} />
+      </RoleStepBox>
+      <RoleStepBox
+        variant="choice"
+        title="기관·담임 초대를 받았어요"
+        body="받은 초대 코드를 입력해 기관 소속을 연결할 수 있어요."
+      >
+        <RoleStepButton label="초대 코드로 시작하기" onPress={() => go('code')} />
+      </RoleStepBox>
+    </RoleStepLayout>
+  );
+}
+
+/* -------------------------------------------------------------- steps */
+
+function CreateClassStep({
+  token,
+  onBack,
+  onLater,
+  onCreated,
+}: {
+  token: string;
+  onBack: () => void;
+  onLater: () => void;
+  onCreated: (created: TutorClass) => void;
+}) {
+  const [name, setName] = useState('');
+  // 대상 연령은 선택. 비우면 보내지 않는다.
+  const [ageBand, setAgeBand] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit() {
+    if (!name.trim() || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      // 기관 없이 선생님 계정의 반으로 만든다(초대 없이 시작).
+      const targetAge = ageBand.trim();
+      const created = await createTutorClass(token, {
+        name: name.trim(),
+        ...(targetAge ? { targetAge } : {}),
+      });
+      onCreated(created);
+    } catch (failure: unknown) {
+      setError(messageForError(failure, '반을 만들지 못했어요.'));
+      setSubmitting(false);
     }
-    // 기관 참여 - 코드 검증 후 org-invite 흐름으로 위임한다. 완료 표시는 수락이 성공했을 때 그 화면이 남긴다 -
-    // 여기서 미리 남기면 코드가 틀려 뒤로 돌아왔을 때 온보딩으로 다시 들어올 수 없었다.
+  }
+
+  return (
+    <RoleStepLayout
+      eyebrow="선생님 · 우리 반에서 먼저 써보기"
+      title={'첫 반을\n만들어 주세요'}
+      description="반만 먼저 만들어 수업을 준비할 수 있어요. 아이 정보는 보호자 동의를 받은 뒤 추가해 주세요."
+      onBack={onBack}
+      footer={
+        <>
+          <RoleStepButton
+            label={submitting ? '만드는 중…' : '반 만들기'}
+            onPress={() => {
+              void submit();
+            }}
+            loading={submitting}
+            disabled={!name.trim()}
+          />
+          <RoleStepButton label="나중에 할게요" variant="secondary" onPress={onLater} />
+        </>
+      }
+    >
+      <RoleStepHeading>반 기본 정보</RoleStepHeading>
+      <RoleStepField label="반 이름" required value={name} onChangeText={setName} placeholder="예: 햇살반" maxLength={60} />
+      <RoleStepField label="대상 연령 (선택)" value={ageBand} onChangeText={setAgeBand} placeholder="예: 만 5세" maxLength={20} />
+      <RoleStepBox
+        variant="note"
+        title="추후 기관 연결이 가능합니다."
+        body="지금 만든 반은 선생님 계정에서 관리해요. 초대 코드를 받으면 기관 소속 연결을 별도로 시작할 수 있어요."
+      />
+      {error ? <RoleStepError message={error} /> : null}
+    </RoleStepLayout>
+  );
+}
+
+function InviteCodeStep({ onBack, onWithoutInvite }: { onBack: () => void; onWithoutInvite: () => void }) {
+  const navigate = useNavigate();
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  // 완료 표시는 수락이 성공했을 때 그 화면이 남긴다 - 여기서 미리 남기면 코드가 틀려 뒤로 돌아왔을 때
+  // 온보딩으로 다시 들어올 수 없었다.
+  async function confirm() {
     setCodeError(null);
     const normalized = normalizeInviteCode(code);
     if (!isValidInviteCode(normalized)) {
@@ -69,109 +247,48 @@ export function OnboardingTutorPage() {
     navigate(destination);
   }
 
-  if (state.status !== 'authenticated') return null;
-
   return (
-    // 작은 화면에서 코드 입력·안내까지 잘리지 않게 AuthScreen이 스크롤한다.
-    <AuthScreen>
-      <View style={styles.content}>
-        <Text style={authText.eyebrow}>소속 설정</Text>
-        <Text style={authText.title} accessibilityRole="header">
-          어떻게 활동하시나요?
-        </Text>
-        <Text style={authText.lead}>
-          지금 결정하지 않아도 돼요. 기관 소속은 나중에 마이페이지 &gt; 소속에서 추가할 수 있어요.
-        </Text>
-
-        <View style={styles.choiceList} accessibilityRole="radiogroup" accessibilityLabel="활동 방식">
-          <ChoiceCard
-            selected={choice === 'independent'}
-            title="개인으로 활동해요"
-            body="어떤 기관에도 소속되지 않고, 직접 학생과 보호자를 관리해요."
-            onPress={() => setChoice('independent')}
-          />
-          <ChoiceCard
-            selected={choice === 'organization'}
-            title="기관에 소속돼 있어요"
-            body="관리자에게 받은 기관 초대나 담임 초대 코드를 입력해 소속을 완성해요."
-            onPress={() => setChoice('organization')}
-          />
-        </View>
-
-        {choice === 'organization' ? (
-          <TextField
-            label="초대 코드(기관·담임)"
-            value={code}
-            onChangeText={(value) => {
-              setCode(value);
-              if (codeError) setCodeError(null);
+    <RoleStepLayout
+      eyebrow="선생님 · 기관 소속 연결"
+      title={'초대 코드를\n입력해 주세요'}
+      description="관리자나 담임에게 받은 코드를 입력하세요."
+      onBack={onBack}
+      footerAtBottom={false}
+      footer={
+        <>
+          <RoleStepButton
+            label={checking ? '코드 확인 중…' : '연결 내용 확인'}
+            onPress={() => {
+              void confirm();
             }}
-            placeholder="예: 42QRKM3P"
-            autoCapitalize="characters"
-            errorText={codeError ?? undefined}
+            loading={checking}
+            disabled={code.trim().length === 0}
           />
-        ) : null}
-
-        {choice === 'independent' ? (
-          <StatusBanner
-            label="개인 선생님으로 시작해요"
-            body="나중에 기관 초대를 받으면 마이페이지의 '기관 참여'에서 코드를 입력할 수 있어요."
-          />
-        ) : null}
-
-        <ActionButton
-          variant="gold"
-          label={choice === 'independent' ? '개인으로 시작하기' : '코드로 소속 완성하기'}
-          onPress={() => { void finish(); }}
-          loading={checking}
-          disabled={choice === 'organization' && code.trim().length === 0}
-        />
-
-        {/* 소속 설정 한 단계뿐이라 진행 표시(예전 2칸)는 두지 않는다(Q-35). */}
-        <AuthLink
-          accessibilityRole="button"
-          accessibilityLabel="온보딩 나중에 하기"
-          label="나중에 할게요"
-          onPress={() => {
-            markDone();
-            navigate(homePathFor(state.user), { replace: true });
-          }}
-        />
-      </View>
-    </AuthScreen>
+          <RoleStepButton label="초대 없이 시작하기" variant="secondary" onPress={onWithoutInvite} />
+        </>
+      }
+    >
+      <RoleStepHeading>기관 연결</RoleStepHeading>
+      <RoleStepField
+        label="기관·담임 초대 코드"
+        required
+        value={code}
+        onChangeText={(value) => {
+          setCode(value);
+          if (codeError) setCodeError(null);
+        }}
+        placeholder="받은 초대 코드 입력"
+        autoCapitalize="characters"
+        errorText={codeError ?? undefined}
+        onSubmitEditing={() => {
+          void confirm();
+        }}
+      />
+      <RoleStepBox
+        variant="note"
+        title="연결 전에 확인할 내용"
+        body="연결할 기관과 반, 공유되는 기록의 범위를 확인한 뒤 연결을 확정해요."
+      />
+    </RoleStepLayout>
   );
 }
-
-/* -------------------------------------------------------------- helpers */
-
-function ChoiceCard({
-  selected,
-  title,
-  body,
-  onPress,
-}: {
-  selected: boolean;
-  title: string;
-  body: string;
-  onPress: () => void;
-}) {
-  // 카드 전체를 눌러도 고른다 - 표시·라벨은 공용 Radio, 설명은 그 아래(라디오 폭만큼 들여서).
-  return (
-    <Pressable accessible={false} onPress={onPress} style={({ pressed }) => selectableCardStyle(selected, pressed)}>
-      <Radio selected={selected} onSelect={onPress} label={title} />
-      <Text style={styles.choiceBody}>{body}</Text>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  content: { gap: storybookTheme.spacing.ms, ...enterFadeUp },
-  choiceList: { marginTop: 12, gap: 10 },
-  choiceBody: {
-    fontSize: storybookTheme.type.xs,
-    lineHeight: storybookTheme.type.xs * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-    // Radio 원(22) + 간격(10)만큼 들여 라벨과 줄을 맞춘다.
-    marginLeft: 32,
-  },
-});

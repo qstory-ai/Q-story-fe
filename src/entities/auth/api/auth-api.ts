@@ -246,8 +246,15 @@ export function createOrganization(
   /**
    * guardianConsentAck - "원아의 보호자 동의를 받아 이용해요" 확인(필수). 없으면 서버가 400 CONSENT_REQUIRED.
    * publicInstitutionId - 공공 기관 목록에서 고른 유치원·어린이집(있으면 서버가 그 이름으로 등록). 이때도 확인은 필수.
+   * institutionType - 기관 유형 문구(선택, 40자까지). 이 필드를 모르는 예전 서버는 무시한다.
    */
-  input: { name: string; guardianConsentAck: boolean; consentVersion: string; publicInstitutionId?: string | null },
+  input: {
+    name: string;
+    guardianConsentAck: boolean;
+    consentVersion: string;
+    publicInstitutionId?: string | null;
+    institutionType?: string;
+  },
   options?: RequestOptions,
 ): Promise<AuthResponse> {
   return request('/v1/organizations', { method: 'POST', body: JSON.stringify(input) }, { ...options, token });

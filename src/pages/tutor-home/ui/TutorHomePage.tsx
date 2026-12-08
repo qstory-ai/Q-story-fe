@@ -6,19 +6,20 @@ import { ActionButton, AppNavShell, BrandLockup, Card, EmptyState, ErrorState, I
 import { messageForError } from '@/shared/api';
 import { NotificationBell } from '@/features/notification-center';
 import { TUTOR_PATHS, dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
-import { listTutorStudents, type TutorStudent } from '@/entities/tutor';
+import { listTutorClasses, listTutorStudents, type TutorStudent } from '@/entities/tutor';
 import { listLessons, type Lesson } from '@/entities/lesson';
 import { listStories, unlockStateFor, type StoryCatalogEntry } from '@/entities/story';
 import { storyDestination } from '@/features/story-library';
 import { MonthCalendar } from '@/features/month-calendar';
 import { HomeGreetingCard, HomeHeroCard, HomeListRow, HomeSection, timeOfDayGreeting } from '@/features/home-section';
 import { teacherTitle } from '@/shared/lib';
+import { RoleStepBox, RoleStepButton, RoleStepLayout } from '@/widgets/role-step-layout';
 
 import { countToday, formatLessonTime as formatTime, lessonWhen, pickNextLesson } from '../model/next-lesson';
 
 type LoadState =
   | { status: 'loading' }
-  | { status: 'ready'; students: TutorStudent[]; lessons: Lesson[] }
+  | { status: 'ready'; students: TutorStudent[]; lessons: Lesson[]; classCount: number | null }
   | { status: 'error'; message: string };
 
 /**
@@ -48,9 +49,14 @@ export function TutorHomePage() {
     let cancelled = false;
     // 상태 필터 없이 전부 - 캘린더는 SCHEDULED만 아니라 IN_PROGRESS/COMPLETED도 dot으로
     // 표시해 지난 수업 참조가 되게 한다.
-    Promise.all([listTutorStudents(token), listLessons(token)])
-      .then(([students, lessons]) => {
-        if (!cancelled) setLoad({ status: 'ready', students, lessons });
+    // 반 목록은 "반 없음" 화면(TUT-S0)을 고르는 데만 쓴다. 실패하면 null로 두고 기존 홈을 보인다.
+    const classCount = listTutorClasses(token).then(
+      (classes) => classes.length,
+      () => null,
+    );
+    Promise.all([listTutorStudents(token), listLessons(token), classCount])
+      .then(([students, lessons, classes]) => {
+        if (!cancelled) setLoad({ status: 'ready', students, lessons, classCount: classes });
       })
       .catch((error: unknown) => {
         if (!cancelled) {
@@ -101,6 +107,35 @@ export function TutorHomePage() {
   const isFirstVisit = load.status === 'ready' && load.lessons.length === 0 && load.students.length === 0;
 
   if (state.status !== 'authenticated') return null;
+
+  // 시안 TUT-S0(선생님 홈 · 반 없음). 반도 아이도 수업도 없을 때만 - 반을 하나라도 만들었으면 기존 홈.
+  if (isFirstVisit && load.status === 'ready' && load.classCount === 0) {
+    return (
+      <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)}>
+        <RoleStepLayout
+          eyebrow="선생님 · 홈"
+          title={'첫 반을\n준비해 볼까요?'}
+          description="초대가 없어도 선생님 계정으로 바로 시작할 수 있어요."
+          footer={
+            <>
+              <RoleStepButton label="내 반 만들기" onPress={() => navigate(TUTOR_PATHS.newClass)} />
+              <RoleStepButton
+                label="기관 연결하기"
+                variant="secondary"
+                onPress={() => navigate('/tutor/join-organization')}
+              />
+            </>
+          }
+        >
+          <RoleStepBox
+            variant="summary"
+            title="아직 만든 반이 없어요"
+            body="첫 반을 만들거나, 초대 코드가 있다면 기관 소속을 연결할 수 있어요."
+          />
+        </RoleStepLayout>
+      </AppNavShell>
+    );
+  }
 
   const greetingBody = isFirstVisit
     ? '반을 만들고 초대 링크를 보호자에게 보내면 아이들이 명단에 들어와요. 1:1 과외도 아이 한 명짜리 반으로 시작해요.'

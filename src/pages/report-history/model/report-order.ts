@@ -12,3 +12,14 @@ export const COMPREHENSIVE_MIN_SESSIONS = 2;
 export function showComprehensiveTab(sessionCount: number): boolean {
   return sessionCount >= COMPREHENSIVE_MIN_SESSIONS;
 }
+
+/** 리포트 상세(PAR-11) 아래 이전·다음 기록 - 같은 아이의 기록을 시간순으로 늘어놓고 앞뒤를 고른다. */
+export function neighborRecords<T extends { id: string; completedAt: string }>(
+  records: readonly T[],
+  currentId: string,
+): { previous: T | null; next: T | null } {
+  const ordered = newestFirst(records);
+  const index = ordered.findIndex((record) => record.id === currentId);
+  if (index < 0) return { previous: null, next: null };
+  return { previous: ordered[index + 1] ?? null, next: ordered[index - 1] ?? null };
+}

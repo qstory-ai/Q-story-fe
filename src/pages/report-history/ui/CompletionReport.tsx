@@ -1,14 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
 import { ActionButton, ErrorState, LoadingState, storybookTheme } from '@/shared/ui';
 import { buildParentReport, type ParentReport } from '@/entities/report';
-import { refetchStoryPackage, type StoryRuntimePackage } from '@/entities/story';
+import { listStories, refetchStoryPackage, type StoryRuntimePackage } from '@/entities/story';
 import {
   ReportHeader,
   ReportBody,
+  ReportDocument,
+  ReportSideBox,
+  ReportSideButton,
+  ReportSideItem,
+  ReportSideLinks,
+  formatMonthDay,
+  formatMonthDayWeek,
+  readingSentence,
+  reportPalette as RP,
+  reportType as RT,
   TeacherNoteEditor,
+  useStoryCover,
   readAgainChoice,
   useCompletionDetail,
   useReadingActivitiesState,
@@ -16,12 +27,13 @@ import {
   type ReportViewSource,
   type SessionReportView,
 } from '@/widgets/session-report';
-import { reportPrintPath, useAuth } from '@/entities/auth';
-import { getStoryCompletion, type StoryCompletionDetail } from '@/entities/story-completion';
+import { reportPrintPath, reportsPathFor, useAuth } from '@/entities/auth';
+import { getStoryCompletion, listStoryCompletions, type StoryCompletionDetail, type StoryCompletionSummary } from '@/entities/story-completion';
 import { SessionCodeNote } from '@/entities/play-session';
 import { messageForError } from '@/shared/api';
 import { teacherTitle } from '@/shared/lib';
 import { storyPlayPath } from '@/features/story-library';
+import { neighborRecords } from '../model/report-order';
 
 type LoadState =
   | { requestKey: string; status: 'loading' }
@@ -114,6 +126,41 @@ export function CompletionReport({
     />
   ) : null;
   const isTutor = authState.status === 'authenticated' && authState.user.role === 'TUTOR';
+  const reportData = {
+    sessionKind: detail.sessionKind,
+    childName: detail.linkedChildren?.find((child) => child.id === detail.childId)?.name ?? null,
+    className: detail.className,
+    tutorDisplayName: detail.tutorDisplayName,
+    completedAt: detail.completedAt,
+    endStatus: detail.endStatus ?? 'COMPLETED',
+    readFromSceneId: detail.readFromSceneId,
+    readThroughSceneId: detail.readThroughSceneId,
+    turns: detail.turns ?? [],
+    outcomes: detail.outcomes,
+    analysis: detail.analysis ?? (detail.turns && detail.turnsAvailable !== false ? null : { status: 'SKIPPED' as const, observations: [], cards: [], commonScenes: [] }),
+    turnsAvailable: Boolean(detail.turns) && detail.turnsAvailable !== false,
+    teacherNote: detail.teacherNote,
+    durationSeconds: detail.durationSeconds,
+  };
+  if (view === 'home' && isParent) {
+    return (
+      <HomeReport
+        token={token}
+        detail={detail}
+        data={reportData}
+        parentReport={effectiveLoad.parentReport}
+        storyPackage={effectiveLoad.storyPackage}
+        activityState={activityState}
+        onAction={trackReportAction}
+        onRetryAnalysis={() => void polled.retry()}
+        reportsPath={authState.status === 'authenticated' ? reportsPathFor(authState.user) : '/reports'}
+        onReadAgain={(childId) => {
+          trackReportAction('reread_click');
+          navigate(storyPlayPath(detail.storyId, { childId, from: 'report' }));
+        }}
+      />
+    );
+  }
   return (
     <View style={styles.body}>
       <SessionHeader detail={detail} storyTitle={effectiveLoad.parentReport.storyTitle} />
@@ -126,21 +173,7 @@ export function CompletionReport({
         storyPackage={effectiveLoad.storyPackage}
         isWide={isWide}
         view={view}
-        data={{
-          sessionKind: detail.sessionKind,
-          className: detail.className,
-          tutorDisplayName: detail.tutorDisplayName,
-          completedAt: detail.completedAt,
-          endStatus: detail.endStatus ?? 'COMPLETED',
-          readFromSceneId: detail.readFromSceneId,
-          readThroughSceneId: detail.readThroughSceneId,
-          turns: detail.turns ?? [],
-          outcomes: detail.outcomes,
-          analysis: detail.analysis ?? (detail.turns && detail.turnsAvailable !== false ? null : { status: 'SKIPPED', observations: [], cards: [], commonScenes: [] }),
-          turnsAvailable: Boolean(detail.turns) && detail.turnsAvailable !== false,
-          teacherNote: detail.teacherNote,
-          durationSeconds: detail.durationSeconds,
-        }}
+        data={reportData}
         onRetryAnalysis={() => void polled.retry()}
         onAction={trackReportAction}
         teacherNoteSlot={
@@ -157,6 +190,170 @@ export function CompletionReport({
       />
       <SessionCodeNote code={detail.sessionCode} sessionId={detail.sessionId} />
     </View>
+  );
+}
+
+type ActivityState = ReturnType<typeof useReadingActivitiesState>;
+
+/**
+ * PAR-11 우리 아이 리포트 - 저장된 가정·개별 수업 기록을 보호자 리포트 문서로 보여 준다.
+ * 사이드바 보관 상자에 목록으로 돌아가기·다시 읽기·인쇄를 두고, 아래에 같은 아이의 이전·다음 기록을 잇는다.
+ */
+function HomeReport({
+  token,
+  detail,
+  data,
+  parentReport,
+  storyPackage,
+  activityState,
+  onAction,
+  onRetryAnalysis,
+  reportsPath,
+  onReadAgain,
+}: {
+  token: string;
+  detail: StoryCompletionDetail;
+  data: ComponentProps<typeof ReportDocument>['data'];
+  parentReport: ParentReport;
+  storyPackage: StoryRuntimePackage;
+  activityState: ActivityState;
+  onAction: ComponentProps<typeof ReportDocument>['onAction'];
+  onRetryAnalysis: () => void;
+  reportsPath: string;
+  onReadAgain: (childId: string | null) => void;
+}) {
+  const navigate = useNavigate();
+  const cover = useStoryCover(storyPackage);
+  const neighbors = useNeighborRecords(token, detail);
+  const choice = readAgainChoice(detail.linkedChildren);
+  const day = formatMonthDay(detail.completedAt);
+  const results = activityState.activities.filter((activity) => activity.activityType !== 'PRE_READING');
+  const scrollToJourney = () => {
+    if (typeof document !== 'undefined') document.getElementById('report-section-journey')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const subline = [
+    data.childName,
+    parentReport.storyTitle,
+    readingSentence({
+      storyPackage,
+      endStatus: data.endStatus,
+      readFromSceneId: data.readFromSceneId,
+      readThroughSceneId: data.readThroughSceneId,
+      activities: activityState.activities,
+    }),
+  ].filter(Boolean).join(' · ');
+  const sideBox = (
+    <ReportSideBox
+      saved
+      title={data.childName ? `${data.childName}의 독서 기록에 보관했어요` : '독서 기록에 보관했어요'}
+      body="리포트와 활동 결과물은 독서 기록에 모여 있어요. 언제든 다시 열어 볼 수 있어요."
+    >
+      <ReportSideItem icon="report" label={`${day} 독서 리포트`} />
+      {results.map((activity) => (
+        <ReportSideItem key={activity.id} icon="sparkles" label={activity.title} action="보기 >" onPress={scrollToJourney} />
+      ))}
+      <ReportSideButton label="리포트 목록으로 돌아가기" icon="back" onPress={() => navigate(reportsPath)} />
+      {choice.kind === 'pick' ? null : (
+        <ReportSideButton
+          label="이 이야기 다시 읽기"
+          icon="replay"
+          kind="outline"
+          onPress={() => onReadAgain(choice.kind === 'one' ? choice.childId : detail.childId)}
+        />
+      )}
+      <ReportSideLinks links={[{ label: 'PDF로 저장 · 인쇄', onPress: () => navigate(reportPrintPath({ ids: [detail.id] })) }]} />
+    </ReportSideBox>
+  );
+  return (
+    <ReportDocument
+      variant="saved"
+      kindChip="우리 아이 리포트"
+      heading={`${day} 독서 리포트`}
+      subline={subline}
+      data={data}
+      storyPackage={storyPackage}
+      summary={parentReport}
+      cover={cover}
+      activities={activityState.activities}
+      activityStatus={activityState.status}
+      onRetryActivities={activityState.retry}
+      onAction={onAction}
+      onRetryAnalysis={onRetryAnalysis}
+      sideBox={sideBox}
+      topBar={
+        <View style={styles.topBar}>
+          <Pressable accessibilityRole="link" onPress={() => navigate(reportsPath)} hitSlop={6} style={styles.topBack}>
+            <Text style={styles.topBackText}>‹  리포트 목록</Text>
+          </Pressable>
+          <Text style={styles.crumb} numberOfLines={1}>{`리포트 › 독서 기록 › ${day}`}</Text>
+        </View>
+      }
+      footer={
+        <View style={styles.footer}>
+          {choice.kind === 'pick' ? <ReadAgainButtons detail={detail} onOpen={onReadAgain} /> : null}
+          <View style={styles.neighbors}>
+            <NeighborCard direction="previous" record={neighbors.previous} titles={neighbors.titles} onOpen={(id) => navigate(`/reports/${id}`)} />
+            <NeighborCard direction="next" record={neighbors.next} titles={neighbors.titles} onOpen={(id) => navigate(`/reports/${id}`)} />
+          </View>
+          <SessionCodeNote code={detail.sessionCode} sessionId={detail.sessionId} />
+        </View>
+      }
+    />
+  );
+}
+
+/** 같은 아이의 기록 목록에서 앞뒤 기록 - 목록을 못 받으면 두 칸 모두 비워 둔다. */
+function useNeighborRecords(token: string, detail: StoryCompletionDetail) {
+  const [records, setRecords] = useState<StoryCompletionSummary[]>([]);
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelled = false;
+    listStoryCompletions(token, detail.childId ? { childId: detail.childId } : undefined)
+      .then((list) => {
+        if (!cancelled) setRecords(list.filter((record) => record.sessionKind === detail.sessionKind || record.sessionKind !== 'CLASS'));
+      })
+      .catch(() => {
+        if (!cancelled) setRecords([]);
+      });
+    listStories()
+      .then((stories) => {
+        if (!cancelled) setTitles(Object.fromEntries(stories.map((story) => [story.storyId, story.title])));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [token, detail.childId, detail.sessionKind]);
+  return { ...neighborRecords(records, detail.id), titles };
+}
+
+function NeighborCard({ direction, record, titles, onOpen }: {
+  direction: 'previous' | 'next';
+  record: StoryCompletionSummary | null;
+  titles: Record<string, string>;
+  onOpen: (id: string) => void;
+}) {
+  const previous = direction === 'previous';
+  const label = previous ? '이전 기록' : '다음 기록';
+  if (!record) {
+    return (
+      <View style={[styles.neighbor, styles.neighborEmpty, !previous && styles.neighborRight]}>
+        <Text style={styles.neighborLabelMuted}>{label}</Text>
+        <Text style={styles.neighborTitleMuted}>{previous ? '가장 처음 기록이에요' : '가장 최근 기록이에요'}</Text>
+      </View>
+    );
+  }
+  const title = [formatMonthDayWeek(record.completedAt), titles[record.storyId]].filter(Boolean).join(' · ');
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${label} ${title}`}
+      onPress={() => onOpen(record.id)}
+      style={({ pressed }) => [styles.neighbor, !previous && styles.neighborRight, pressed && { opacity: 0.85 }]}
+    >
+      <Text style={styles.neighborLabel}>{previous ? `‹  ${label}` : `${label}  ›`}</Text>
+      <Text style={styles.neighborTitle} numberOfLines={1}>{title}</Text>
+    </Pressable>
   );
 }
 
@@ -253,7 +450,31 @@ const styles = StyleSheet.create({
     fontSize: storybookTheme.type.sm,
     color: storybookTheme.color.onCardBody,
   },
-  body: { gap: 16 },
+  // 선생님·반 수업 보기는 예전 폭을 지킨다. 보호자 리포트 문서(PAR-11)만 넓게 쓴다.
+  body: { gap: 16, width: '100%', maxWidth: storybookTheme.layout.wideMaxWidth, alignSelf: 'center' },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  topBack: { minHeight: 32, justifyContent: 'center' },
+  topBackText: { ...RT.bodyS, fontSize: 16, color: RP.neutral700 },
+  crumb: { ...RT.caption, fontWeight: '400', color: RP.neutral500, flexShrink: 1 },
+  footer: { gap: 16 },
+  neighbors: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  neighbor: {
+    flexGrow: 1,
+    flexBasis: 280,
+    gap: 4,
+    backgroundColor: RP.white,
+    borderWidth: 2,
+    borderColor: RP.neutral100,
+    borderRadius: 24,
+    paddingHorizontal: 28,
+    paddingVertical: 22,
+  },
+  neighborEmpty: { backgroundColor: RP.neutral50 },
+  neighborRight: { alignItems: 'flex-end' },
+  neighborLabel: { ...RT.caption, fontWeight: '400', color: RP.purple500 },
+  neighborTitle: { ...RT.bodyS, color: RP.neutral900 },
+  neighborLabelMuted: { ...RT.caption, fontWeight: '400', color: RP.neutral500 },
+  neighborTitleMuted: { ...RT.bodyS, fontWeight: '400', color: RP.neutral500 },
   printRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   readAgain: { gap: storybookTheme.spacing.sm },
   readAgainChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: storybookTheme.spacing.sm },

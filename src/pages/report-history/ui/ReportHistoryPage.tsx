@@ -1,33 +1,47 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { AppNavShell, EmptyState, ErrorState, HexagonStatChart, Icon, LoadingState, Pill, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
+import { AppNavShell, ErrorState, Icon, LoadingState, type IconName } from '@/shared/ui';
 import { dashboardNavItems, homePathFor, libraryPathFor, listClassMemberships, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { ChildSelector } from '@/features/child-selector';
-import { MonthCalendar } from '@/features/month-calendar';
+import { storyPlayPath } from '@/features/story-library';
 import { fetchStoryReportCopy, listStories, type StoryReportCopy } from '@/entities/story';
+import { listStoryActivities, type StoryActivityRecord } from '@/entities/story-activity';
 import { messageForError } from '@/shared/api';
-import { formatReportDuration } from '@/widgets/session-report';
+import { formatMonthDay, reportPalette as RP, reportType as RT, webOnly } from '@/widgets/session-report';
 import { buildComprehensiveReport, buildRecentApproachTrend, type ComprehensiveReport, type RecentApproachTrend, type ReportCopyByStoryId } from '@/entities/report';
 import {
   completedOnly,
-  EXITED_BADGE_LABEL,
-  isExitedSession,
   listRecentStoryCompletions,
   listStoryCompletions,
   type StoryCompletionDetail,
   type StoryCompletionSummary,
 } from '@/entities/story-completion';
-import { listParentTutorReports, tutorReportSource, type TutorReportSummary } from '@/entities/tutor';
-import { teacherTitle } from '@/shared/lib';
+import { listParentTutorReports, type TutorReportSummary } from '@/entities/tutor';
+import { countWord, groupByStory, readingSummary } from '../model/report-home';
 import { newestFirst, showComprehensiveTab } from '../model/report-order';
+import { HomeCard, OutlineButton } from './report-home-parts';
+import {
+  ByStoryView,
+  CalendarView,
+  ClassView,
+  ComprehensiveSection,
+  EmptyBlock,
+  groupTutorReports,
+  type StoryLookup,
+} from './report-home-views';
 
 /** 종합 리포트에 넘길 최근 회차 수 - listRecentStoryCompletions()가 outcomes를 함께 실어 오는 유일한 경로. */
 const COMPREHENSIVE_LIMIT = 20;
 /** 트렌드 카드가 내려다보는 최근 회차 수 - 1~2회로는 "반복"이라 부르기 애매해 최소 2회 겹쳐야 표시한다. */
 const RECENT_TREND_LIMIT = 5;
+/** 이보다 넓으면 사이드바를 본문 왼쪽에 둔다. */
+const SIDEBAR_BREAKPOINT = 1080;
+const SIDEBAR_WIDTH = 300;
+const SIDEBAR_GAP = 34;
+const DAY = 24 * 60 * 60 * 1000;
 
 /**
  * 종합/트렌드 카드의 "생각 전략"은 이야기마다 전략 표(reportCopy.strategyByFamily)가 달라서, 최근
@@ -42,8 +56,8 @@ async function loadReportCopies(storyIds: readonly string[]): Promise<ReportCopy
   return Object.fromEntries(unique.map((storyId, index) => [storyId, copies[index]]));
 }
 
-/** 우리 아이 리포트(집에서 읽은 기록) 안의 보기 - 리포트 목록(기본: 달력 + 지난 리포트 최신순) / 종합(두 편 이상일 때만). */
-type Tab = 'by-story' | 'comprehensive';
+/** 우리 아이 리포트(집에서 읽은 기록) 안의 보기 - 독서 기록(달력 + 지난 리포트) / 작품별 / 종합. */
+type Tab = 'records' | 'by-story' | 'comprehensive';
 /** 리포트 탭의 큰 구분 - 우리 아이 개별 리포트와 반·수업 리포트를 섞지 않는다. */
 type Section = 'child' | 'class';
 
@@ -53,6 +67,8 @@ type LoadState =
       status: 'ready';
       completions: StoryCompletionSummary[];
       titleByStoryId: Record<string, string>;
+      coverByStoryId: Record<string, string>;
+      recentDetailed: StoryCompletionDetail[];
       recentTrend: RecentApproachTrend | null;
       comprehensive: ComprehensiveReport;
       comprehensiveSessionCount: number;
@@ -62,24 +78,16 @@ type LoadState =
     }
   | { status: 'error'; message: string };
 
-const COMPLETED_AT_FORMAT = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-
-function formatCompletedAt(iso: string) {
-  return COMPLETED_AT_FORMAT.format(new Date(iso));
-}
-
 /**
- * IA "[3] 리포트 > 개인 리포트" 화면:
- *  - 리포트 목록(기본): 달력과 지난 리포트 목록(최신순)만 둔다. 리포트 본문은 누르면 상세 화면에서 연다 -
- *    가장 최근 리포트를 탭에 통째로 펼치던 것은 목록을 찾기 어렵게 해 뺐다(PM 피드백).
- *  - 종합: buildComprehensiveReport()의 네 축(질문 · 관심 · 생각 · 변화)을 카드로 렌더. 마친 이야기가
- *    두 편 이상일 때만 탭이 나타난다 - 한 편이면 그 리포트와 같은 내용이라서.
+ * IA "[3] 리포트" 화면(시안 PAR-10A~E). 왼쪽 사이드바(아이 고르기 · 보기 목록 · 요약)와 오른쪽 본문으로 나눈다.
+ *  - 독서 기록(기본, 10A): 독서 달력과 고른 날 카드, 지난 리포트 목록(최신순). 리포트 본문은 상세 화면에서 연다.
+ *  - 작품별(10B): 이야기마다 회차별 리포트와 그 이야기의 독후 활동 결과물.
+ *  - 종합(10C): buildComprehensiveReport()의 네 축을 시안 순서(한눈에 · 관심 · 생각 · 작품)로. 두 편 이상일 때만 채운다.
+ *  - 반·수업 리포트(10D): 반별 · 선생님별 묶음. 가정에서 읽은 기록과 섞지 않는다.
+ *  - 기록이 없으면(10E) 서재로 안내한다.
  *
  * <p>아이 선택은 보호자 홈과 같은 전역 선택(ChildrenProvider)을 쓴다 - 여기서 고른 아이가 홈에도
  * 이어진다. "전체 아이"(아이 지정 안 된 이전 기록 포함)만 이 화면 전용 보기다.
- *
- * <p>연결된 선생님이 보낸 수업 리포트가 하나 이상이면 세 번째 "수업 리포트" 탭이 나타난다.
- * 가정에서 직접 읽은 기록(종합/작품별)과 수업에서 진행한 기록을 섞지 않는 IA 원칙을 따른다.
  */
 export function ReportHistoryPage() {
   const navigate = useNavigate();
@@ -87,13 +95,14 @@ export function ReportHistoryPage() {
   const { state } = useAuth();
   const { load: childrenLoad, children, selectedChild } = useChildren();
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
-  const [tab, setTab] = useState<Tab>('by-story');
+  const [tab, setTab] = useState<Tab>('records');
   // 고르기 전에는(null) 집에서 읽은 기록이 없고 수업·체험 리포트만 있으면 그쪽을 먼저 연다 - 빈 탭부터 보이지 않게.
   const [sectionChoice, setSection] = useState<Section | null>(null);
   // "전체 아이" 보기 - 끄면 전역 선택 아이 기준. 아이가 없으면(selectedChild null) 자연히 전체.
   const [showAllChildren, setShowAllChildren] = useState(false);
   const childFilterId = showAllChildren ? null : selectedChild?.id ?? null;
   const [reloadKey, setReloadKey] = useState(0);
+  const [width, setWidth] = useState(0);
   useEffect(() => {
     const refresh = () => setReloadKey(value => value + 1);
     window.addEventListener('qstory:trial-claimed', refresh);
@@ -138,6 +147,8 @@ export function ReportHistoryPage() {
           status: 'ready',
           completions,
           titleByStoryId: Object.fromEntries(stories.map((story) => [story.storyId, story.title])),
+          coverByStoryId: Object.fromEntries(stories.filter((story) => story.coverImageUrl).map((story) => [story.storyId, story.coverImageUrl as string])),
+          recentDetailed,
           recentTrend:
             recentDetailed.length >= 2
               ? buildRecentApproachTrend(recentDetailed.slice(0, RECENT_TREND_LIMIT), reportCopyByStoryId)
@@ -160,6 +171,26 @@ export function ReportHistoryPage() {
     };
   }, [token, childrenLoading, childFilterId, reloadKey]);
 
+  // 독후 활동 결과물(작품별 · 종합 04 · 상태 칩). 부가 정보라 실패하면 빈 목록으로 두고 기록 목록은 그대로 보여 준다.
+  const activityChildIds = useMemo(
+    () => (childFilterId ? [childFilterId] : children.map((child) => child.id)),
+    [childFilterId, children],
+  );
+  const activityKey = `${token ?? ''}:${activityChildIds.join(',')}:${reloadKey}`;
+  // 아이를 바꾸면 이전 아이 결과물이 잠깐 섞이지 않게, 불러온 기준(key)이 같을 때만 쓴다.
+  const [activityLoad, setActivityLoad] = useState<{ key: string; items: StoryActivityRecord[] }>({ key: '', items: [] });
+  useEffect(() => {
+    if (!token || activityChildIds.length === 0) return undefined;
+    let cancelled = false;
+    Promise.all(activityChildIds.map((childId) => listStoryActivities(token, childId).catch(() => [] as StoryActivityRecord[])))
+      .then((groups) => {
+        if (!cancelled) setActivityLoad({ key: activityKey, items: groups.flat() });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, activityChildIds, activityKey]);
+  const activities = activityLoad.key === activityKey ? activityLoad.items : [];
 
   if (!canView) return null;
   // 반에 연결된 아이가 있거나 수업 리포트가 하나라도 있으면 "반·수업 리포트"를 따로 보여 준다.
@@ -168,635 +199,292 @@ export function ReportHistoryPage() {
     sectionChoice ??
     (showClassSection && load.status === 'ready' && load.completions.length === 0 && load.tutorReports.length > 0 ? 'class' : 'child');
   const hasComprehensive = load.status === 'ready' && showComprehensiveTab(load.comprehensiveSessionCount);
-  const activeTab: Tab = hasComprehensive ? tab : 'by-story';
+  const sideBySide = width >= SIDEBAR_BREAKPOINT;
+  const mainWidth = sideBySide ? width - SIDEBAR_WIDTH - SIDEBAR_GAP : width;
+  const wideMain = mainWidth >= 860;
+  const childName = showAllChildren ? null : selectedChild?.name ?? null;
+  const goLibrary = () => navigate(state.status === 'authenticated' ? libraryPathFor(state.user) : '/');
+  const openReport = (id: string) => navigate(`/reports/${id}`);
 
-  return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate(homePathFor(state.user))}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">리포트</Text>
-        <Text style={styles.subtitle}>
-          {section === 'child'
-            ? '집에서 우리 아이와 읽은 기록이에요. 날짜나 목록에서 리포트를 눌러 열어 보세요.'
-            : '유치원·선생님과 함께 읽은 수업 기록이에요. 반별로 모아 보여 드려요.'}
-        </Text>
+  const ready = load.status === 'ready' ? load : null;
+  const stories: StoryLookup = {
+    title: (storyId) => ready?.titleByStoryId[storyId] ?? storyId,
+    cover: (storyId) => ready?.coverByStoryId[storyId] ?? null,
+  };
+  const records = ready ? ready.completions : [];
+  const summary = readingSummary(records, activities);
+  const storyCount = groupByStory(records).length;
+  const recentRecords = newestFirst(records).slice(0, COMPREHENSIVE_LIMIT);
+  const recentStart = recentRecords.length > 0 ? Date.parse(recentRecords[recentRecords.length - 1].completedAt) - DAY : 0;
+  const recentActivities = activities.filter((activity) => Date.parse(activity.createdAt) >= recentStart);
+  const classGroups = ready ? groupTutorReports(ready.tutorReports) : [];
+  const comprehensiveHeader = section === 'child' && tab === 'comprehensive' && hasComprehensive;
 
-        {showClassSection ? (
-          <View style={styles.sectionRow} accessibilityRole="tablist">
-            <SectionButton label="우리 아이 리포트" active={section === 'child'} onPress={() => setSection('child')} />
-            <SectionButton label="반·수업 리포트" active={section === 'class'} onPress={() => setSection('class')} />
-          </View>
-        ) : null}
-
-        {section === 'child' && children.length > 0 ? (
+  const sidebar = (
+    <View style={[styles.sidebar, sideBySide && styles.sidebarWide, webOnly(sideBySide ? { position: 'sticky', top: 24 } : {})]}>
+      {children.length > 0 ? (
+        <HomeCard style={styles.sideCard}>
           <ChildSelector
-            showAdd={false}
+            greeting="누구의 리포트를 볼까요?"
             allOption={{ label: '전체 아이', selected: showAllChildren, onPress: () => setShowAllChildren(true) }}
             onSelect={() => setShowAllChildren(false)}
           />
-        ) : null}
+          {section === 'child' && childFilterId ? (
+            <Text style={styles.filterNote}>
+              선택된 아이로 진행한 기록만 표시 중이에요. 아이 프로필이 지정되지 않은 이전 기록은 &lsquo;전체 아이&rsquo;에서 볼 수 있어요.
+            </Text>
+          ) : null}
+        </HomeCard>
+      ) : null}
 
-        {section === 'child' && childFilterId ? (
-          <Text style={styles.filterNote}>
-            선택된 아이로 진행한 기록만 표시 중이에요. 아이 프로필이 지정되지 않은 이전 기록은 &lsquo;전체 아이&rsquo;에서 볼 수 있어요.
+      {ready ? (
+        <HomeCard style={styles.navCard}>
+          <View accessibilityRole="tablist" style={styles.nav}>
+            {section === 'child' ? (
+              <>
+                <NavItem icon="calendarDays" label="독서 기록" count={`${summary.readCount}회`} active={tab === 'records'} onPress={() => setTab('records')} />
+                <NavItem icon="book" label="작품별" count={`${storyCount}편`} active={tab === 'by-story'} onPress={() => setTab('by-story')} />
+                <NavItem
+                  icon="sparkles"
+                  label="종합 리포트"
+                  count={ready.comprehensiveSessionCount > 0 ? `최근 ${ready.comprehensiveSessionCount}회` : '0회'}
+                  active={tab === 'comprehensive'}
+                  onPress={() => setTab('comprehensive')}
+                />
+              </>
+            ) : classGroups.length > 0 ? (
+              classGroups.map((group, index) => (
+                <NavItem
+                  key={group.key}
+                  icon="users"
+                  label={group.title}
+                  count={`${group.reports.length}개 수업`}
+                  active={false}
+                  onPress={() => {
+                    if (typeof document !== 'undefined') document.getElementById(`class-group-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                />
+              ))
+            ) : (
+              <Text style={styles.filterNote}>아직 연결된 반 수업 기록이 없어요.</Text>
+            )}
+          </View>
+        </HomeCard>
+      ) : null}
+
+      {ready && section === 'child' && summary.readCount > 0 ? (
+        <View style={styles.summary}>
+          <Text style={styles.summaryTitle}>{childName ? `${childName}의 독서 기록` : '우리 아이 독서 기록'}</Text>
+          <Text style={styles.summaryBody}>
+            {`${formatMonthDay(summary.firstAt)}부터 ${countWord(summary.readCount)}의 이야기를 함께 읽었어요.`}
           </Text>
-        ) : null}
+          <View style={styles.summaryStats}>
+            <SummaryStat value={`${summary.readCount}회`} label="독서" color={RP.purple500} />
+            <SummaryStat value={`${summary.completedCount}회`} label="본편 완료" color={RP.sky600} />
+            <SummaryStat value={`${summary.resultCount}개`} label="결과물" color={RP.green600} />
+          </View>
+        </View>
+      ) : null}
 
-        {section === 'child' && hasComprehensive ? (
-          <View style={styles.tabRow} accessibilityRole="tablist">
-            <TabButton label="리포트 목록" active={tab === 'by-story'} onPress={() => setTab('by-story')} />
-            <TabButton label="종합 리포트" active={tab === 'comprehensive'} onPress={() => setTab('comprehensive')} />
+      {ready && section === 'class' ? (
+        <View style={styles.summary}>
+          <Text style={styles.summaryTitle}>다른 반도 연결할 수 있어요</Text>
+          <Text style={styles.summaryBody}>선생님께 받은 반 코드를 입력하면 그 반의 수업 리포트가 여기에 모여요.</Text>
+          <OutlineButton label="반 코드로 연결하기" icon="plus" onPress={() => navigate('/mypage/classes')} />
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const header = (
+    <HomeCard style={styles.header}>
+      <View style={[styles.headerRow, !wideMain && styles.headerStack]}>
+        <View style={styles.headerText}>
+          {comprehensiveHeader && summary.firstAt ? (
+            <View style={styles.headerChip}>
+              <Text style={styles.headerChipText}>
+                {`최근 ${recentRecords.length}회 · ${formatMonthDay(recentRecords[recentRecords.length - 1]?.completedAt)} - ${formatMonthDay(recentRecords[0]?.completedAt)}`}
+              </Text>
+            </View>
+          ) : null}
+          <Text style={styles.title} accessibilityRole="header">{comprehensiveHeader ? '종합 리포트' : '리포트'}</Text>
+          <Text style={styles.subtitle}>
+            {section === 'class'
+              ? '선생님과 함께 읽은 수업 기록이에요. 연결된 반별로 모아 보여 드려요.'
+              : comprehensiveHeader
+                ? `최근 ${recentRecords.length}회의 독서 기록을 모아, 여러 번 나타난 관심과 새롭게 보인 생각을 정리했어요.`
+                : tab === 'by-story'
+                  ? '집에서 우리 아이와 읽은 기록이에요. 작품별로 회차 리포트와 결과물을 모아 볼 수 있어요.'
+                  : '집에서 우리 아이와 읽은 기록이에요. 날짜나 목록에서 리포트를 눌러 열어 보세요.'}
+          </Text>
+        </View>
+        {showClassSection ? (
+          <View style={styles.segment} accessibilityRole="tablist">
+            <SegmentButton icon="home" label="우리 아이 리포트" active={section === 'child'} onPress={() => setSection('child')} />
+            <SegmentButton icon="users" label="반·수업 리포트" active={section === 'class'} onPress={() => setSection('class')} />
           </View>
         ) : null}
+      </View>
+    </HomeCard>
+  );
 
-        {load.status === 'loading' && <LoadingState label="리포트를 불러오는 중이에요…" />}
+  let body: ReactNode = null;
+  if (load.status === 'loading') body = <LoadingState label="리포트를 불러오는 중이에요…" />;
+  else if (load.status === 'error') body = <ErrorState message={load.message} onRetry={() => setReloadKey((n) => n + 1)} />;
+  else if (section === 'class') body = <ClassView groups={classGroups} stories={stories} wide={wideMain} onOpen={openReport} />;
+  else if (records.length === 0) {
+    body = (
+      <HomeCard>
+        <EmptyBlock
+          title={childName ? `아직 ${childName}의 독서 기록이 없어요` : '아직 독서 기록이 없어요'}
+          body="첫 이야기를 읽으면 날짜별 리포트와 활동 결과물이 여기에 차곡차곡 쌓여요."
+          cta={{ label: '서재에서 첫 동화 고르기', onPress: goLibrary }}
+        />
+      </HomeCard>
+    );
+  } else if (tab === 'by-story') {
+    body = (
+      <ByStoryView
+        records={records}
+        activities={activities}
+        stories={stories}
+        wide={wideMain}
+        onOpen={openReport}
+        onReread={(storyId) => navigate(storyPlayPath(storyId, { childId: childFilterId, from: 'report' }))}
+      />
+    );
+  } else if (tab === 'comprehensive') {
+    body = hasComprehensive ? (
+      <ComprehensiveSection
+        report={load.comprehensive}
+        recentTrend={load.recentTrend}
+        records={recentRecords}
+        activities={recentActivities}
+        stories={stories}
+        wide={wideMain}
+        onOpen={openReport}
+        onShowWorks={() => setTab('by-story')}
+      />
+    ) : (
+      <HomeCard>
+        <EmptyBlock
+          title="종합 리포트가 아직 없어요"
+          body="종합 리포트에 담을 이야기가 아직 없어요. 이야기를 두세 편 마치면 요약이 채워져요."
+          cta={{ label: '이야기 읽으러 가기', onPress: goLibrary }}
+        />
+      </HomeCard>
+    );
+  } else {
+    body = (
+      <CalendarView
+        records={records}
+        details={load.recentDetailed}
+        activities={activities}
+        stories={stories}
+        wide={wideMain}
+        onOpen={openReport}
+      />
+    );
+  }
 
-        {load.status === 'error' && (
-          <ErrorState message={load.message} onRetry={() => setReloadKey((n) => n + 1)} />
-        )}
-
-        {load.status === 'ready' && section === 'child' && activeTab === 'comprehensive' && (
-          <ComprehensiveView
-            report={load.comprehensive}
-            sessionCount={load.comprehensiveSessionCount}
-            recentTrend={load.recentTrend}
-            emptyMessage="종합 리포트에 담을 이야기가 아직 없어요. 이야기를 두세 편 마치면 요약이 채워져요."
-            onGoHome={() => navigate(state.status === 'authenticated' ? libraryPathFor(state.user) : '/')}
-          />
-        )}
-
-        {load.status === 'ready' && section === 'child' && activeTab === 'by-story' && (
-          <ReportListView
-            completions={load.completions}
-            titleByStoryId={load.titleByStoryId}
-            emptyMessage="아직 마친 이야기가 없어요. 이야기를 끝까지 읽으면 여기에 기록이 남아요."
-            onOpen={(completionId) => navigate(`/reports/${completionId}`)}
-            onGoLibrary={() => navigate(state.status === 'authenticated' ? libraryPathFor(state.user) : '/')}
-          />
-        )}
-
-        {load.status === 'ready' && section === 'class' && (
-          <TutorReportView
-            reports={load.tutorReports}
-            titleByStoryId={load.titleByStoryId}
-            onOpen={(reportId) => navigate(`/reports/${reportId}`)}
-          />
-        )}
+  return (
+    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate(homePathFor(state.user))}>
+      <View style={styles.content} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width - CONTENT_PADDING * 2)}>
+        <View style={[styles.layout, sideBySide && styles.layoutWide]}>
+          {sidebar}
+          <View style={styles.main}>
+            {header}
+            {body}
+          </View>
+        </View>
       </View>
     </AppNavShell>
   );
 }
 
-/**
- * 리포트 목록(기본 보기) - 달력과 지난 리포트 목록(최신순)만. 리포트를 누르면 상세 화면에서 본문 전체를 연다.
- * 달력은 가장 최근 기록 날에서 열고, 날짜를 누르면 그날 읽은 리포트가 달력 아래에 나온다.
- */
-function ReportListView({
-  completions,
-  titleByStoryId,
-  emptyMessage,
-  onOpen,
-  onGoLibrary,
-}: {
-  completions: StoryCompletionSummary[];
-  titleByStoryId: Record<string, string>;
-  emptyMessage: string;
-  onOpen: (completionId: string) => void;
-  onGoLibrary: () => void;
-}) {
-  const sorted = newestFirst(completions);
-  const latest = sorted[0];
-  if (!latest) {
-    return (
-      <EmptyState
-        title="아직 리포트가 없어요"
-        body={emptyMessage}
-        cta={{ label: '이야기 읽으러 가기', onPress: onGoLibrary }}
-      />
-    );
-  }
-  const row = (completion: StoryCompletionSummary) => (
-    <Pressable
-      key={completion.id}
-      onPress={() => onOpen(completion.id)}
-      accessibilityRole="button"
-      accessibilityLabel={`${titleByStoryId[completion.storyId] ?? completion.storyId} 리포트 열기`}
-      style={({ pressed }) => [styles.reportRow, pressed && styles.reportRowPressed]}
-    >
-      <View style={styles.reportRowIcon}>
-        <Icon name="sparkles" size={16} color={storybookTheme.color.gold} />
-      </View>
-      <View style={styles.reportRowText}>
-        <Text style={styles.reportRowLabel} numberOfLines={1}>{titleByStoryId[completion.storyId] ?? completion.storyId}</Text>
-        <Text style={styles.reportRowMeta}>
-          {formatCompletedAt(completion.completedAt)} · {formatReportDuration(completion.durationSeconds)}
-        </Text>
-      </View>
-      {isExitedSession(completion) ? <Pill label={EXITED_BADGE_LABEL} tone="onLight" /> : null}
-      <Icon name="chevronRight" size={16} color={storybookTheme.color.onContentMuted} />
-    </Pressable>
-  );
-  return (
-    <>
-      <View style={styles.calendarCard}>
-        <MonthCalendar
-          items={sorted.map((completion) => ({ id: completion.id, date: new Date(completion.completedAt), completion }))}
-          initialDate={new Date(latest.completedAt)}
-          emptyDayMessage="이 날에는 리포트가 없어요. 점이 있는 날을 눌러 보세요."
-          renderItem={(item) => row(item.completion)}
-        />
-      </View>
-      <Text style={styles.groupHeading} accessibilityRole="header">
-        지난 리포트 {sorted.length}개 · 최신순
-      </Text>
-      {sorted.map(row)}
-    </>
-  );
-}
-
-function TutorReportView({
-  reports,
-  titleByStoryId,
-  onOpen,
-}: {
-  reports: TutorReportSummary[];
-  titleByStoryId: Record<string, string>;
-  onOpen: (reportId: string) => void;
-}) {
-  if (reports.length === 0) {
-    return (
-      <EmptyState
-        title="아직 도착한 반 리포트가 없어요"
-        body="반 수업이 끝나면 우리 반이 읽은 동화와 나눈 이야기가 여기에 도착해요."
-      />
-    );
-  }
-
-  return (
-    <>
-      <Text style={styles.classReportNote}>
-        반 수업은 반 전체가 함께 읽은 기록이라 우리 아이 한 명의 말로 나누지 않았어요. 리포트를 열면 같은 동화를 집에서 다시 플레이할 수 있어요.
-      </Text>
-      {groupTutorReports(reports).map((group) => (
-        <View key={group.key} style={styles.reportGroup}>
-          <Text style={styles.sectionEyebrow}>{group.eyebrow}</Text>
-          <Text style={styles.sectionTitle}>{group.title}</Text>
-          {group.reports.map((report) => (
-            <Pressable
-              key={report.id}
-              onPress={() => onOpen(report.id)}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.reportRow, pressed && styles.reportRowPressed]}
-            >
-              <View style={styles.reportRowIcon}>
-                <Icon name="users" size={16} color={storybookTheme.color.gold} />
-              </View>
-              <View style={styles.reportRowText}>
-                <Text style={styles.reportRowLabel} numberOfLines={1}>{titleByStoryId[report.storyId] ?? report.storyId}</Text>
-                <Text style={styles.classReportTeacher}>{tutorReportSource(report)}</Text>
-                <Text style={styles.reportRowMeta}>
-                  {formatCompletedAt(report.completedAt)} · {formatReportDuration(report.durationSeconds)}
-                </Text>
-              </View>
-              <Icon name="chevronRight" size={16} color={storybookTheme.color.onContentMuted} />
-            </Pressable>
-          ))}
-        </View>
-      ))}
-    </>
-  );
-}
-
-/* -------------------------------------------------------------- comprehensive */
-
-function ComprehensiveView({
-  report,
-  sessionCount,
-  recentTrend,
-  emptyMessage,
-  onGoHome,
-}: {
-  report: ComprehensiveReport;
-  sessionCount: number;
-  recentTrend: RecentApproachTrend | null;
-  emptyMessage: string;
-  onGoHome: () => void;
-}) {
-  if (sessionCount === 0) {
-    return (
-      <EmptyState
-        title="종합 리포트가 아직 없어요"
-        body={emptyMessage}
-        cta={{ label: '이야기 읽으러 가기', onPress: onGoHome }}
-      />
-    );
-  }
-
-  return (
-    <>
-      <HexStatCard report={report} />
-      <QuestionCard report={report} sessionCount={sessionCount} />
-      <InterestCard report={report} />
-      <ThoughtCard report={report} recentTrend={recentTrend} />
-      <GrowthCard report={report} />
-    </>
-  );
-}
-
-function HexStatCard({ report }: { report: ComprehensiveReport }) {
-  return (
-    <View style={styles.reportCard}>
-      <Text style={styles.sectionEyebrow}>종합 스탯</Text>
-      <Text style={styles.sectionTitle}>네 축을 여섯 갈래로 풀어본 요즘 흐름</Text>
-      <View style={styles.hexRow}>
-        <HexagonStatChart data={report.hexStats} />
-      </View>
-    </View>
-  );
-}
-
-function QuestionCard({ report, sessionCount }: { report: ComprehensiveReport; sessionCount: number }) {
-  const q = report.question;
-  return (
-    <View style={styles.reportCard}>
-      <Text style={styles.sectionEyebrow}>질문 분석</Text>
-      <Text style={styles.sectionTitle}>
-        최근 {sessionCount}편에서 {q.totalQuestions}번 질문했어요.
-      </Text>
-      <Text style={styles.sectionBody}>
-        한 편당 평균 {q.averagePerSession}번의 질문을 했어요.
-      </Text>
-      {q.byType.length > 0 ? (
-        <View style={styles.miniList}>
-          {q.byType.slice(0, 4).map((row) => (
-            <MiniRow key={row.label} label={row.label} count={row.count} />
-          ))}
-        </View>
-      ) : (
-        <Text style={styles.sectionMuted}>
-          아직 질문을 만들지 않고 이야기를 감상만 한 편이 대부분이에요.
-        </Text>
-      )}
-    </View>
-  );
-}
-
-function InterestCard({ report }: { report: ComprehensiveReport }) {
-  const i = report.interest;
-  return (
-    <View style={styles.reportCard}>
-      <Text style={styles.sectionEyebrow}>관심 분석</Text>
-      <Text style={styles.sectionTitle}>아이가 자주 표현한 궁금증</Text>
-      {i.topExpressions.length > 0 ? (
-        <View style={styles.miniList}>
-          {i.topExpressions.map((entry) => (
-            <MiniRow key={entry.text} label={`‘${entry.text}’`} count={entry.count} />
-          ))}
-        </View>
-      ) : i.recentExpressions.length > 0 ? (
-        <>
-          <Text style={styles.sectionBody}>
-            아직 반복되는 표현은 없지만, 최근에 이런 궁금증을 남겼어요.
-          </Text>
-          <View style={styles.miniList}>
-            {i.recentExpressions.slice(0, 3).map((text, index) => (
-              <Text key={`${text}-${index}`} style={styles.quoteItem}>· ‘{text}’</Text>
-            ))}
-          </View>
-        </>
-      ) : (
-        <Text style={styles.sectionMuted}>
-          아직 아이가 표현한 궁금증이 쌓이지 않았어요.
-        </Text>
-      )}
-    </View>
-  );
-}
-
-function ThoughtCard({
-  report,
-  recentTrend,
-}: {
-  report: ComprehensiveReport;
-  recentTrend: RecentApproachTrend | null;
-}) {
-  const t = report.thought;
-  return (
-    <View style={styles.reportCard}>
-      <Text style={styles.sectionEyebrow}>생각 분석</Text>
-      {recentTrend?.repeatedApproach ? (
-        <>
-          <Text style={styles.sectionTitle}>
-            요즘 자주 쓰는 접근: ‘{recentTrend.repeatedApproach.label}’
-          </Text>
-          <Text style={styles.sectionBody}>
-            최근 {recentTrend.sessionCount}편에서 이 방법을 {recentTrend.repeatedApproach.count}번
-            골랐어요. 성격이나 발달을 판단하는 진단은 아니고 최근 흐름이에요.
-          </Text>
-        </>
-      ) : (
-        <Text style={styles.sectionTitle}>
-          여러 방식으로 이야기에 다가서고 있어요.
-        </Text>
-      )}
-      {t.strategies.length > 0 ? (
-        <View style={styles.miniList}>
-          {t.strategies.slice(0, 4).map((row) => (
-            <MiniRow key={row.label} label={row.label} count={row.count} />
-          ))}
-        </View>
-      ) : (
-        <Text style={styles.sectionMuted}>
-          이번 기록에는 특정 전략이 반복해서 나타나지 않았어요.
-        </Text>
-      )}
-    </View>
-  );
-}
-
-function GrowthCard({ report }: { report: ComprehensiveReport }) {
-  const g = report.growth;
-  return (
-    <View style={styles.reportCard}>
-      <Text style={styles.sectionEyebrow}>변화·성장 기록</Text>
-      {!g ? (
-        <Text style={styles.sectionMuted}>
-          아직 변화 흐름을 보여주기엔 이야기가 부족해요. 네 편 이상 마치면 여기에서 흐름이 보여요.
-        </Text>
-      ) : g.broadening === true ? (
-        <>
-          <Text style={styles.sectionTitle}>
-            요즘 접근이 다양해지고 있어요.
-          </Text>
-          <Text style={styles.sectionBody}>
-            앞의 {g.early.sessionCount}편은 {g.early.diversity}가지 접근이었고, 최근{' '}
-            {g.recent.sessionCount}편은 {g.recent.diversity}가지로 넓어졌어요.
-          </Text>
-        </>
-      ) : g.broadening === false ? (
-        <>
-          <Text style={styles.sectionTitle}>
-            요즘은 한두 가지 방법에 집중하고 있어요.
-          </Text>
-          <Text style={styles.sectionBody}>
-            앞의 {g.early.sessionCount}편은 {g.early.diversity}가지 접근이었고, 최근{' '}
-            {g.recent.sessionCount}편은 {g.recent.diversity}가지로 좁혀졌어요.
-          </Text>
-        </>
-      ) : (
-        <>
-          <Text style={styles.sectionTitle}>
-            앞과 최근의 접근 다양성이 비슷하게 유지되고 있어요.
-          </Text>
-          <Text style={styles.sectionBody}>
-            앞의 {g.early.sessionCount}편과 최근 {g.recent.sessionCount}편 모두 {g.recent.diversity}가지
-            정도의 방법을 오갔어요.
-          </Text>
-        </>
-      )}
-    </View>
-  );
-}
-
-function MiniRow({ label, count }: { label: string; count: number }) {
-  return (
-    <View style={styles.miniRow}>
-      <Text style={styles.miniRowLabel} numberOfLines={2}>{label}</Text>
-      <Text style={styles.miniRowCount}>{count}회</Text>
-    </View>
-  );
-}
-
-/* -------------------------------------------------------------- tabs UI */
-
-type TutorReportGroup = { key: string; eyebrow: string; title: string; reports: TutorReportSummary[] };
-
-/** 반 수업은 반별로, 선생님 개별 수업은 선생님별로 묶는다. 목록이 최신순이라 가장 최근에 수업한 묶음이 먼저 온다. */
-function groupTutorReports(reports: TutorReportSummary[]): TutorReportGroup[] {
-  const groups = new Map<string, TutorReportGroup>();
-  for (const report of reports) {
-    const isClass = report.sessionKind === 'CLASS';
-    const key = isClass
-      ? `class:${report.organizationName ?? ''}:${report.className ?? ''}`
-      : `tutor:${report.tutorDisplayName}`;
-    let group = groups.get(key);
-    if (!group) {
-      group = isClass
-        ? { key, eyebrow: report.organizationName ?? '반 수업', title: report.className ?? '반 수업', reports: [] }
-        : { key, eyebrow: '선생님 개별 수업', title: `${teacherTitle(report.tutorDisplayName)}`, reports: [] };
-      groups.set(key, group);
-    }
-    group.reports.push(report);
-  }
-  return [...groups.values()];
-}
-
-function SectionButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+function NavItem({ icon, label, count, active, onPress }: { icon: IconName; label: string; count: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="tab"
       aria-selected={active}
       onPress={onPress}
-      style={({ pressed }) => [styles.section, active && styles.sectionActive, pressed && styles.tabPressed]}
+      style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && styles.pressed]}
     >
-      <Text style={[styles.sectionLabel, active && styles.sectionLabelActive]}>{label}</Text>
+      <Icon name={icon} size={17} color={active ? RP.purple500 : RP.neutral700} />
+      <Text style={[styles.navLabel, active && styles.navActiveText]} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.navCount, active && styles.navActiveText]}>{count}</Text>
     </Pressable>
   );
 }
 
-function TabButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+function SegmentButton({ icon, label, active, onPress }: { icon: IconName; label: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="tab"
       aria-selected={active}
       onPress={onPress}
-      style={({ pressed }) => [styles.tab, active && styles.tabActive, pressed && styles.tabPressed]}
+      style={({ pressed }) => [styles.segmentItem, active && styles.segmentActive, pressed && styles.pressed]}
     >
-      <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{label}</Text>
+      <Icon name={icon} size={16} color={active ? RP.white : RP.neutral700} />
+      <Text style={[styles.segmentLabel, active && styles.segmentLabelActive]}>{label}</Text>
     </Pressable>
   );
 }
 
-const L = semanticColors.light;
+function SummaryStat({ value, label, color }: { value: string; label: string; color: string }) {
+  return (
+    <View style={styles.summaryStat}>
+      <Text style={[styles.summaryValue, { color }]}>{value}</Text>
+      <Text style={styles.summaryLabel}>{label}</Text>
+    </View>
+  );
+}
+
+const CONTENT_PADDING = 24;
 
 const styles = StyleSheet.create({
   content: {
     flex: 1,
     width: '100%',
-    // 사이드바 레이아웃을 공유하는 형제 탭(ParentHomePage/LibraryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
+    maxWidth: 1640,
     alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 16,
+    paddingHorizontal: CONTENT_PADDING,
+    paddingTop: 24,
+    paddingBottom: 48,
   },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  subtitle: {
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.onContentMuted,
-  },
-  tabRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 4 },
-  sectionRow: {
-    flexDirection: 'row',
-    borderRadius: radius[16],
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    backgroundColor: L.bg.primary,
-    padding: 4,
-    gap: 4,
-    ...shadow(1),
-  },
-  section: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    borderRadius: radius[12],
-  },
-  sectionActive: { backgroundColor: storybookTheme.color.primary },
-  sectionLabel: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardBody,
-  },
-  sectionLabelActive: { color: storybookTheme.color.background },
-  reportGroup: { gap: 8, marginTop: 8 },
-  groupHeading: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContentMuted,
-    marginTop: 4,
-  },
-  // 보호자 홈과 같은 흰 카드(radius 24, 옅은 테두리·그림자).
-  calendarCard: {
-    borderRadius: radius[24],
-    backgroundColor: L.bg.primary,
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    padding: 16,
-    ...shadow(1),
-  },
-  // 보호자 홈 "최근 리포트" 행(HomeListRow)과 같은 흰 행 - 동그란 아이콘 + 제목·보조 문구 + 화살표.
-  reportRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: L.bg.primary,
-    borderRadius: radius[16],
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
-  },
-  reportRowPressed: { opacity: 0.85 },
-  reportRowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: L.bg.brandSubtle,
-  },
-  reportRowText: { flex: 1, minWidth: 0, gap: 2 },
-  reportRowLabel: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContent,
-  },
-  reportRowMeta: {
-    fontSize: storybookTheme.type.xs,
-    lineHeight: storybookTheme.type.xs * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-  },
-  filterNote: {
-    fontSize: storybookTheme.type.xs,
-    color: storybookTheme.color.onContentMuted,
-    marginTop: -6,
-  },
-  classReportNote: {
-    fontSize: storybookTheme.type.xs,
-    lineHeight: storybookTheme.type.xs * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-  },
-  tab: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: storybookTheme.radius.pill,
-    borderWidth: 1,
-    borderColor: storybookTheme.color.contentPanelBorder,
-  },
-  tabActive: { backgroundColor: storybookTheme.color.accentFill, borderColor: storybookTheme.color.accentFill },
-  tabPressed: { opacity: 0.85 },
-  tabLabel: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContentMuted,
-  },
-  tabLabelActive: { color: storybookTheme.color.onAccentFill },
-  reportCard: {
-    borderRadius: radius[24],
-    backgroundColor: L.bg.primary,
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    padding: storybookTheme.spacing.ml,
-    gap: 8,
-    ...shadow(1),
-  },
-  hexRow: { alignItems: 'center', marginTop: 4 },
-  classReportTeacher: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.semibold,
-    color: storybookTheme.color.onCardBody,
-  },
-  sectionEyebrow: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.semibold,
-    color: storybookTheme.color.onContentMuted,
-  },
-  sectionTitle: {
-    fontSize: storybookTheme.type.md,
-    lineHeight: storybookTheme.type.md * storybookTheme.lineHeight.normal,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  sectionBody: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
-  sectionMuted: {
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.onCardMuted,
-  },
-  miniList: { marginTop: 4, gap: 6 },
-  miniRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 6,
-    borderTopWidth: 1,
-    borderTopColor: storybookTheme.color.pillBorder,
-    gap: 10,
-  },
-  miniRowLabel: {
-    flex: 1,
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.onCardBody,
-  },
-  miniRowCount: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.goldText,
-  },
-  quoteItem: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
+  layout: { gap: 20 },
+  layoutWide: { flexDirection: 'row', alignItems: 'flex-start', gap: SIDEBAR_GAP },
+  sidebar: { gap: 18 },
+  sidebarWide: { width: SIDEBAR_WIDTH },
+  sideCard: { padding: 20, gap: 10 },
+  navCard: { padding: 12, gap: 0 },
+  nav: { gap: 4 },
+  navItem: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderRadius: 14, paddingHorizontal: 14 },
+  navItemActive: { backgroundColor: RP.purple50 },
+  navLabel: { ...RT.bodySRegular, fontSize: 15, color: RP.neutral800, flex: 1, minWidth: 0 },
+  navCount: { ...RT.caption, fontSize: 13, fontWeight: '400', color: RP.neutral500 },
+  navActiveText: { color: RP.purple500 },
+  filterNote: { ...RT.caption, fontSize: 13, lineHeight: 19, fontWeight: '400', color: RP.neutral500 },
+  summary: { backgroundColor: RP.purple50, borderRadius: 28, padding: 20, gap: 12 },
+  summaryTitle: { ...RT.bodyS, fontWeight: '400', color: RP.neutral900 },
+  summaryBody: { ...RT.caption, fontSize: 14, lineHeight: 22, fontWeight: '400', color: RP.neutral700 },
+  summaryStats: { flexDirection: 'row', gap: 8 },
+  summaryStat: { flex: 1, backgroundColor: RP.white, borderRadius: 16, paddingVertical: 14, alignItems: 'center', gap: 4 },
+  summaryValue: { ...RT.bodyM, fontWeight: '400' },
+  summaryLabel: { ...RT.caption, fontSize: 12, fontWeight: '400', color: RP.neutral500 },
+  main: { flex: 1, minWidth: 0, gap: 20 },
+  header: { paddingVertical: 32 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 24 },
+  headerStack: { flexDirection: 'column', alignItems: 'flex-start' },
+  headerText: { flex: 1, minWidth: 0, gap: 8, alignItems: 'flex-start' },
+  headerChip: { backgroundColor: RP.purple500, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  headerChipText: { ...RT.caption, fontSize: 13, fontWeight: '400', color: RP.white },
+  title: { ...RT.h4, fontWeight: '400', color: RP.neutral900 },
+  subtitle: { ...RT.caption, fontSize: 15, lineHeight: 22, fontWeight: '400', color: RP.neutral700 },
+  segment: { flexDirection: 'row', backgroundColor: RP.neutral100, borderRadius: 999, padding: 5, gap: 4 },
+  segmentItem: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 999, paddingHorizontal: 18 },
+  segmentActive: { backgroundColor: RP.purple500 },
+  segmentLabel: { ...RT.caption, fontSize: 15, fontWeight: '400', color: RP.neutral700 },
+  segmentLabelActive: { color: RP.white, fontWeight: '700' },
+  pressed: { opacity: 0.85 },
 });

@@ -53,6 +53,10 @@ export type TutorReportSummary = {
   sessionKind: 'CLASS' | 'TUTOR';
   className: string | null;
   organizationName: string | null;
+  /** 이 회차에 참여한 학생 수(be 2026-12-08). 옛 서버 응답에는 없다. */
+  participantCount?: number;
+  /** COMPLETED | EXITED. 옛 서버 응답에는 없다. */
+  endStatus?: 'COMPLETED' | 'EXITED' | null;
 };
 
 /** 수업 리포트 목록 한 줄의 출처 - "햇님반 수업 · 김선생 선생님" / "김선생 선생님 · 민서". */

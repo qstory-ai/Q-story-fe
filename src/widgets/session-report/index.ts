@@ -16,4 +16,17 @@ export { reportViewSourceFrom, type ReportViewSource } from './lib/report-tracki
 export { formatReportDuration } from './lib/format-report-duration';
 export { ReadingActivities } from './ui/reading-activities';
 export { loadReadingActivities, useReadingActivities, useReadingActivitiesState } from './model/use-reading-activities';
-export { toReadingActivity, selectReadingActivities, type ActivitySource, type ReadingActivity } from './lib/reading-activities';
+export { toReadingActivity, selectReadingActivities, ACTIVITY_LABEL, type ActivitySource, type ReadingActivity } from './lib/reading-activities';
+export { ReportDocument, type ReportDocumentProps } from './ui/report-document';
+export { RP as reportPalette, RT as reportType, reportAsset, webOnly } from './ui/report-palette';
+export { useStoryCover } from './model/use-story-cover';
+export {
+  formatReportDate,
+  formatMonthDay,
+  formatMonthDayWeek,
+  formatClock,
+  formatMinutes,
+  readingSentence,
+  askedCount,
+} from './lib/report-document';
+export { ReportSideBox, ReportSideItem, ReportSideButton, ReportSideLinks } from './ui/report-side-box';

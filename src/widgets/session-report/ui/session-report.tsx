@@ -62,7 +62,7 @@ export type SessionReportData = {
  */
 export type SessionReportView = 'home' | 'teacher' | 'class-parent';
 
-const FOLLOW_UP_LABEL: Record<ReportFollowUp['type'], string> = {
+export const FOLLOW_UP_LABEL: Record<ReportFollowUp['type'], string> = {
   RECALL: '이야기 돌아보기',
   REASON: '이유 살펴보기',
   POSSIBILITY: '다른 가능성',
@@ -370,7 +370,7 @@ export function SessionReport({
   );
 }
 
-function SavedQuestions({ summary, pending }: { summary?: ParentReport; pending?: boolean }) {
+export function SavedQuestions({ summary, pending }: { summary?: ParentReport; pending?: boolean }) {
   if (!summary?.questionRecords.length) return <Text style={sr.empty}>{pending ? '질문을 정리하고 있어요. 아래 대화 전체에서 아이가 한 말을 먼저 볼 수 있어요.' : '저장된 질문과 선택 요약이 없어요. 이야기를 따라 읽은 기록은 그대로 남아 있어요.'}</Text>;
   return <>
     <Text style={sr.muted}>질문과 선택의 뜻을 정리한 요약이에요. 아이가 한 말 그대로는 대화 전체에서 확인할 수 있어요.</Text>
@@ -711,7 +711,7 @@ function ObservationItem({
 }
 
 /** 분석 상태 안내 - 기다리는 중·실패(다시 시도)·생략. 완료면 아무것도 그리지 않는다. */
-function AnalysisState({
+export function AnalysisState({
   analysis,
   onRetry,
   personal,

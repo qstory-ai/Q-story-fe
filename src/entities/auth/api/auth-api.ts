@@ -105,8 +105,19 @@ function request<T>(path: string, init: RequestInit, options: RequestOptions = {
   return requestJson(AuthApiError, path, init, { baseUrl: apiBaseUrl, ...options });
 }
 
+/**
+ * workPhone: 기관 관리자 가입의 업무용 전화번호(선택, 숫자만). 서버가 아직 모르는 필드여도 무시하고 가입은 된다
+ * (Jackson 기본값 - 모르는 필드는 버린다).
+ */
 export function signupOrganizationOwner(
-  input: { loginId: string; email: string; password: string; displayName: string; consents: ConsentPayload },
+  input: {
+    loginId: string;
+    email: string;
+    password: string;
+    displayName: string;
+    consents: ConsentPayload;
+    workPhone?: string | null;
+  },
   options?: RequestOptions,
 ): Promise<AuthResponse> {
   return request('/v1/auth/signup/organization', { method: 'POST', body: JSON.stringify(input) }, options);

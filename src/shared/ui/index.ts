@@ -7,6 +7,7 @@ export * from './icon';
 export * from './hexagon-stat-chart';
 export * from './brand-lockup';
 export * from './auth-screen';
+export * from './auth-kit';
 export * from './card';
 export * from './filter-chip';
 export * from './pill';

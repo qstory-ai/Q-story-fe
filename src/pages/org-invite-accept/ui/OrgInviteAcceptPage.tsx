@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { ActionButton, SafeAreaView, storybookTheme } from '@/shared/ui';
 import { homePathFor, markOnboardingDone, useAuth } from '@/entities/auth';
 import { messageForError } from '@/shared/api';
 import {
@@ -12,6 +10,13 @@ import {
   previewOrganizationTutorInviteByCode,
   type OrganizationTutorInvitePreview,
 } from '@/entities/organization-tutor';
+import {
+  RoleStepBox,
+  RoleStepButton,
+  RoleStepError,
+  RoleStepLayout,
+  RoleStepLoading,
+} from '@/widgets/role-step-layout';
 
 type Stage = 'loading' | 'preview' | 'error' | 'success';
 
@@ -96,101 +101,93 @@ export function OrgInviteAcceptPage() {
     }
   }, [identifier, isCodeFlow, state, navigate, location.pathname, refresh]);
 
+  const homePath = state.status === 'authenticated' ? homePathFor(state.user) : '/';
+  // 코드를 다시 넣는 곳 - 선생님이면 기관 소속 연결(TUT-S4), 아니면 처음 화면.
+  const reenterPath =
+    state.status === 'authenticated' && state.user.role === 'TUTOR' ? '/tutor/join-organization' : '/';
+
+  if (effectiveStage === 'loading') {
+    return (
+      <RoleStepLayout
+        eyebrow="선생님 · 기관 연결"
+        title={'기관 연결을\n확인해 주세요'}
+        onBack={() => navigate(reenterPath)}
+        backLabel="초대 코드 다시 입력"
+      >
+        <RoleStepLoading label="초대 내용을 확인하는 중이에요" />
+      </RoleStepLayout>
+    );
+  }
+
+  if (effectiveStage === 'error') {
+    return (
+      <RoleStepLayout
+        eyebrow="선생님 · 기관 연결"
+        title={'초대를 확인하지\n못했어요'}
+        description="받은 초대 코드나 링크를 다시 확인해 주세요."
+        onBack={() => navigate(reenterPath)}
+        backLabel="초대 코드 다시 입력"
+        footer={
+          <>
+            <RoleStepButton label="초대 코드 다시 입력" onPress={() => navigate(reenterPath)} />
+            <RoleStepButton label="홈으로" variant="secondary" onPress={() => navigate(homePath)} />
+          </>
+        }
+      >
+        <RoleStepError message={effectiveErrorMessage ?? '초대 링크 또는 코드가 올바르지 않아요.'} />
+      </RoleStepLayout>
+    );
+  }
+
+  if (effectiveStage === 'success') {
+    return (
+      <RoleStepLayout
+        eyebrow="선생님 · 연결 완료"
+        title="기관과 연결됐어요"
+        description="기관에 연결된 상태에서도 직접 만든 반은 선생님 계정에서 그대로 관리할 수 있어요."
+        onBack={() => navigate(homePath)}
+        backLabel="선생님 홈으로"
+        footer={<RoleStepButton label="선생님 홈으로" onPress={() => navigate(homePath)} />}
+      >
+        <RoleStepBox variant="summary" title="연결된 기관" body={`${preview?.organizationName ?? ''} · 선생님`} />
+      </RoleStepLayout>
+    );
+  }
+
+  // preview(TUT-S5)
+  const organizationName = preview?.organizationName ?? '';
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
-      <View style={styles.content}>
-        {effectiveStage === 'loading' && (
-          <View style={styles.centerBox}><ActivityIndicator color={storybookTheme.color.primary} /></View>
-        )}
-
-        {effectiveStage === 'error' && (
-          <View style={styles.centerBox}>
-            <Text style={styles.errorText}>{effectiveErrorMessage}</Text>
-            <ActionButton
-              variant="secondary"
-              label="홈으로"
-              onPress={() => navigate(state.status === 'authenticated' ? homePathFor(state.user) : '/')}
-            />
-          </View>
-        )}
-
-        {effectiveStage === 'preview' && preview && (
-          <>
-            <Text style={styles.eyebrow}>기관 소속 초대</Text>
-            <Text style={styles.title} accessibilityRole="header">
-              {preview.organizationName}
-              {'\n'}선생님으로 함께하시겠어요?
-            </Text>
-            <Text style={styles.body}>
-              수락하면 이 기관의 관리자에게 선생님으로 등록돼요. 계정과 학생 데이터는 그대로 유지되고,
-              소속 해제가 필요하면 관리자에게 요청해 주세요.
-            </Text>
-            {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
-            <ActionButton
-              variant="gold"
-              label={
-                state.status !== 'authenticated'
-                  ? '선생님으로 가입하고 수락'
-                  : submitting ? '수락하는 중…' : '수락'
-              }
-              onPress={onAccept}
-              loading={submitting}
-            />
-          </>
-        )}
-
-        {effectiveStage === 'success' && (
-          <>
-            <Text style={styles.eyebrow}>연결 완료</Text>
-            <Text style={styles.title} accessibilityRole="header">기관 소속이 완료됐어요</Text>
-            <Text style={styles.body}>
-              이제 이 기관의 관리자가 선생님의 소속을 확인할 수 있어요. 홈으로 돌아가 수업을 계속해 주세요.
-            </Text>
-            <ActionButton
-              variant="gold"
-              label="홈으로"
-              onPress={() => navigate(state.status === 'authenticated' ? homePathFor(state.user) : '/')}
-            />
-          </>
-        )}
-      </View>
-    </SafeAreaView>
+    <RoleStepLayout
+      eyebrow="선생님 · 기관 연결"
+      title={'기관 연결을\n확인해 주세요'}
+      description="기관 소속 연결을 완료하기 전에 적용되는 범위를 확인해 주세요."
+      onBack={() => navigate(reenterPath)}
+      backLabel="초대 코드 다시 입력"
+      footer={
+        <>
+          <RoleStepButton
+            label={
+              state.status !== 'authenticated'
+                ? '선생님으로 가입하고 수락'
+                : submitting ? '연결하는 중…' : '기관 연결 완료'
+            }
+            onPress={() => {
+              void onAccept();
+            }}
+            loading={submitting}
+          />
+          <RoleStepButton label="초대 코드 다시 입력" variant="secondary" onPress={() => navigate(reenterPath)} />
+        </>
+      }
+    >
+      <RoleStepBox variant="summary" title="연결할 기관과 초대 역할" body={`${organizationName} · 선생님`} />
+      {/* 시안 둘째 문장("기관에서 함께 볼 반과 기록은 연결 후 직접 선택")은 반 공유 범위 기능이 아직 없어 지금 동작대로 적었다. */}
+      <RoleStepBox
+        variant="summary"
+        title="기존에 만든 내 반"
+        body="내 반의 기록은 그대로 관리돼요. 직접 만든 반은 기관에 자동으로 공유되지 않아요."
+      />
+      {errorMessage ? <RoleStepError message={errorMessage} /> : null}
+    </RoleStepLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: storybookTheme.color.background },
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    gap: storybookTheme.spacing.ms,
-    paddingHorizontal: storybookTheme.spacing.xl,
-    paddingVertical: storybookTheme.spacing.xxl,
-    maxWidth: storybookTheme.layout.contentMaxWidth,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  centerBox: { alignItems: 'center', paddingVertical: storybookTheme.spacing.xxl, gap: storybookTheme.spacing.ms },
-  eyebrow: {
-    color: storybookTheme.color.goldText,
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.bold,
-  },
-  title: {
-    color: storybookTheme.color.onContent,
-    fontSize: storybookTheme.type.lg,
-    lineHeight: storybookTheme.type.lg * storybookTheme.lineHeight.tight,
-    letterSpacing: storybookTheme.type.lg * storybookTheme.tracking.heading,
-    fontWeight: storybookTheme.type.weight.bold,
-  },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-  },
-  errorText: {
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.error,
-    textAlign: 'center',
-  },
-});

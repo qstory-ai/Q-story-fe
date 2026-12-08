@@ -23,8 +23,6 @@ import {
   useAuthScale,
 } from '@/shared/ui';
 import {
-  CONSENT_VERSION,
-  createOrganization,
   homePathFor,
   isPasswordLongEnough,
   previewClassByCode,
@@ -48,8 +46,6 @@ import {
   type TermsConsentState,
 } from '@/features/terms-consent';
 import { SocialLoginButtons } from '@/features/oauth-login';
-import { InstitutionSearch } from '@/features/institution-search';
-import type { PublicInstitution } from '@/entities/public-institution';
 
 const L = semanticColors.light;
 
@@ -315,10 +311,8 @@ function SignUpStep({
   // 두면 끄는 클릭이 한 번 더 든다(Q-36).
   const [hasClass, setHasClass] = useState(Boolean(initialClassCode));
   const [classCode, setClassCode] = useState(initialClassCode ?? '');
-  const [orgName, setOrgName] = useState('');
-  // 원장 가입: 공공데이터 유치원·어린이집 목록에서 고른 기관(고르면 기관 이름을 채운다, 이름을 고치면 고른 것을 푼다).
-  const [orgInstitution, setOrgInstitution] = useState<PublicInstitution | null>(null);
-  const [orgSearchOpen, setOrgSearchOpen] = useState(false);
+  // 가입 폼 안의 작은 단계(0 기본 정보, 1 로그인 정보, 2 약관 동의). 한 화면에 칸이 너무 많아 나눴다.
+  const [formStep, setFormStep] = useState(0);
   const [loginId, setLoginId] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -333,8 +327,6 @@ function SignUpStep({
   const [terms, setTerms] = useState<TermsConsentState>(EMPTY_TERMS_CONSENT);
   // 보호자 가입의 선택 항목 - 가입 뒤 계정의 화면 녹화 결정으로 남긴다(체크 안 함도 결정).
   const [allowRecording, setAllowRecording] = useState(false);
-  // 기관 가입의 필수 확인 - 기관을 만들 때 기관 단위로 남긴다(A5).
-  const [orgGuardianAck, setOrgGuardianAck] = useState(false);
   const termsValid = termsConsentIsValid(terms, role);
 
   // 가입 폼을 연 것과 끝낸 것(Q-40 UT) - 가입·연결에서 막히는 지점을 본다.
@@ -352,7 +344,6 @@ function SignUpStep({
   // 반 코드로 가입하면 계정만 먼저 만들고, 아이 프로필을 만든 뒤 반 연결 화면(/join?code=)에서 그 아이를 고른다 -
   // 아이 이름·출생연도를 여기서 따로 적지 않는다.
   const useJoinFlow = role === 'PARENT' && hasClass;
-  const showOrgNameField = role === 'DIRECTOR';
   // 입력을 시작한 뒤에만 인라인으로 지적한다 - 빈 필드에 처음부터 빨간 글씨를 띄우진 않는다.
   const emailInvalid = email.trim().length > 0 && !EMAIL_PATTERN.test(email.trim());
   const passwordTooShort = password.length > 0 && !isPasswordLongEnough(password);
@@ -360,17 +351,9 @@ function SignUpStep({
   const normalizedWorkPhone = role === 'DIRECTOR' ? normalizeWorkPhone(workPhone) : null;
   const workPhoneInvalid = normalizedWorkPhone === undefined;
 
-  const canSubmit =
-    Boolean(loginId.trim()) &&
-    Boolean(email.trim()) &&
-    !emailInvalid &&
-    isPasswordLongEnough(password) &&
-    passwordConfirm === password &&
-    Boolean(displayName.trim()) &&
-    termsValid &&
-    !workPhoneInvalid &&
-    (useJoinFlow ? classCode.trim().length > 0 : true) &&
-    (showOrgNameField ? orgName.trim().length > 0 && orgGuardianAck : true);
+  const basicsDone = Boolean(displayName.trim()) && Boolean(email.trim()) && !emailInvalid && !workPhoneInvalid;
+  const loginDone = Boolean(loginId.trim()) && isPasswordLongEnough(password) && passwordConfirm === password;
+  const canSubmit = basicsDone && loginDone && termsValid && (useJoinFlow ? classCode.trim().length > 0 : true);
 
   const onSubmit = useCallback(async () => {
     setError(null);
@@ -384,22 +367,11 @@ function SignUpStep({
         consents: toConsentPayload(terms),
       };
       if (role === 'DIRECTOR') {
-        // 계정 생성 직후 같은 화면에서 받은 기관명으로 바로 기관을 만든다.
+        // 시안 순서대로 계정만 만든다. 기관 이름·유형·운영자 권한 확인은 다음 단계인 기관 등록 화면
+        // (/organization, ORG-S1~S3)에서 받는다. 기관이 없는 관리자의 홈이 그 화면이다.
         const signupResponse = await signupOrganizationOwner({ ...input, workPhone: normalizedWorkPhone ?? null });
         trackSignupCompleted('password', false);
-        try {
-          const orgResponse = await createOrganization(signupResponse.token, {
-            name: orgName.trim(),
-            guardianConsentAck: orgGuardianAck,
-            consentVersion: CONSENT_VERSION,
-            publicInstitutionId: orgInstitution?.id ?? null,
-          });
-          onAuthed(orgResponse.token, orgResponse.user);
-        } catch {
-          // 계정은 이미 만들어졌다 - 기관 등록만 실패(예: 그사이 다른 원장님이 같은 기관을 등록)했으면
-          // 로그인된 채로 기관 등록 화면(/organization)에서 다시 고르게 한다.
-          onAuthed(signupResponse.token, signupResponse.user);
-        }
+        onAuthed(signupResponse.token, signupResponse.user);
         return;
       }
       // 반 코드가 틀렸으면 계정을 만들기 전에 알린다.
@@ -444,9 +416,6 @@ function SignUpStep({
     classCode,
     initialClassCode,
     trackSignupCompleted,
-    orgName,
-    orgInstitution,
-    orgGuardianAck,
     loginId,
     email,
     password,
@@ -458,7 +427,15 @@ function SignUpStep({
   ]);
 
   const fieldGap = px(26);
-  const noteStyle = [styles.note, { fontSize: font(17, 13) }];
+  const stepTitles = [role === 'DIRECTOR' ? '담당자 정보' : '기본 정보', '로그인 정보', '약관 동의'];
+  const lastStep = stepTitles.length - 1;
+  const stepDone = [basicsDone, loginDone];
+  const goStep = useCallback((next: number) => {
+    setError(null);
+    setFormStep(next);
+    // 좁은 화면에서는 카드가 길어 아래에 머물 수 있다 - 단계가 바뀌면 맨 위부터 보이게 한다.
+    if (typeof window !== 'undefined') window.scrollTo?.({ top: 0 });
+  }, []);
 
   const introBlock = (
     <View style={[styles.intro, wide ? { width: px(468) } : null, { gap: px(22) }]}>
@@ -498,9 +475,29 @@ function SignUpStep({
     </View>
   );
 
+  // 카드 맨 위 "1 / 3 기본 정보"와 세 칸 막대. 지금 어디쯤인지 보여 준다.
+  const progressHeader = (
+    <View style={{ gap: px(14) }}>
+      <View style={[styles.progressBar, { gap: px(8) }]} aria-hidden>
+        {stepTitles.map((title, index) => (
+          <View
+            key={title}
+            style={[styles.progressSeg, { height: Math.max(4, px(6)), borderRadius: px(6) }, index <= formStep && styles.progressSegOn]}
+          />
+        ))}
+      </View>
+      <View style={[styles.stepRow, { gap: px(12) }]}>
+        <Text style={[styles.progressCount, { fontSize: font(18, 13) }]}>{`${formStep + 1} / ${stepTitles.length}`}</Text>
+        <Text accessibilityRole="header" aria-level={2} style={[styles.progressTitle, { fontSize: font(28, 19) }]}>
+          {stepTitles[formStep]}
+        </Text>
+      </View>
+    </View>
+  );
+
   // autoComplete는 react-native-web이 DOM autocomplete로 그대로 넘긴다 - 브라우저/비밀번호
   // 관리자가 새 비밀번호 제안과 자동 저장을 제대로 하려면 이 힌트가 있어야 한다.
-  const accountFields = (
+  const basicsFields = (
     <View style={{ gap: fieldGap }}>
       <AuthField
         size="md"
@@ -523,6 +520,24 @@ function SignUpStep({
         hint="비밀번호를 잊었을 때 이 주소로 안내 메일을 보내요"
         errorText={emailInvalid ? '이메일 형식을 확인해 주세요.' : undefined}
       />
+      {role === 'DIRECTOR' ? (
+        <AuthField
+          size="md"
+          label="업무용 전화번호"
+          value={workPhone}
+          onChangeText={setWorkPhone}
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          placeholder="010-0000-0000"
+          hint="업무상 필요한 경우에만 입력해 주세요"
+          errorText={workPhoneInvalid ? '전화번호를 확인해 주세요. (예: 02-1234-5678)' : undefined}
+        />
+      ) : null}
+    </View>
+  );
+
+  const loginFields = (
+    <View style={{ gap: fieldGap }}>
       <AuthField
         size="md"
         required
@@ -557,87 +572,57 @@ function SignUpStep({
         errorText={passwordMismatch ? '비밀번호가 서로 달라요.' : undefined}
       />
       <AuthCheck checked={showPassword} onChange={setShowPassword} label="비밀번호 보기" boxPx={28.8} labelPx={18} />
-      {role === 'DIRECTOR' ? (
-        <AuthField
-          size="md"
-          label="업무용 전화번호"
-          value={workPhone}
-          onChangeText={setWorkPhone}
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          placeholder="010-0000-0000"
-          hint="업무상 필요한 경우에만 입력해 주세요"
-          errorText={workPhoneInvalid ? '전화번호를 확인해 주세요. (예: 02-1234-5678)' : undefined}
-        />
-      ) : null}
     </View>
   );
 
-  const roleFields =
+  // 시안처럼 약관 위에 둔다. 보호자는 반 코드(선택), 선생님은 초대 코드를 다음 단계에서 받는다는 안내.
+  const roleExtra =
     role === 'PARENT' && !reportEntry ? (
       <View style={[styles.extraBox, { gap: px(14), padding: px(20), borderRadius: px(24) }]}>
-        <AuthCheck checked={hasClass} onChange={setHasClass} label="우리 아이 반이 있어요" boxPx={28.8} labelPx={18} />
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={hasClass}
+          hitSlop={6}
+          onPress={() => setHasClass((value) => !value)}
+          style={styles.classCodeToggle}
+        >
+          <Text style={[styles.classCodeToggleText, { fontSize: font(18, 14) }]}>
+            {hasClass ? '반 코드 없이 가입할게요' : '+ 선생님께 받은 반 코드가 있어요 (선택)'}
+          </Text>
+        </Pressable>
         {hasClass ? (
-          <>
-            <AuthField
-              size="md"
-              required
-              label="반 코드"
-              value={classCode}
-              onChangeText={setClassCode}
-              autoCapitalize="characters"
-              placeholder="선생님께 받은 코드"
-              hint="가입하고 아이 프로필을 만들면 이 반에 연결할 아이를 고를 수 있어요."
-            />
-          </>
-        ) : (
-          <Text style={noteStyle}>반 코드 없이 보호자 계정만 만들어요.</Text>
-        )}
+          <AuthField
+            size="md"
+            required
+            label="반 코드"
+            value={classCode}
+            onChangeText={setClassCode}
+            autoCapitalize="characters"
+            placeholder="반 코드 6자리"
+            hint="가입하고 아이 프로필을 만들면 이 반에 연결할 아이를 고를 수 있어요."
+          />
+        ) : null}
+      </View>
+    ) : role === 'TUTOR' ? (
+      <View style={[styles.infoNote, { gap: px(10), padding: px(18), borderRadius: px(20) }]}>
+        <Text style={[styles.infoIcon, { fontSize: font(18, 14) }]}>ⓘ</Text>
+        <Text style={[styles.infoText, { fontSize: font(17, 13) }]}>기관·담임 초대 코드는 다음 단계에서 입력해요.</Text>
       </View>
     ) : role === 'DIRECTOR' ? (
-      <View style={[styles.extraBox, { gap: px(14), padding: px(20), borderRadius: px(24) }]}>
-        <AuthField
-          size="md"
-          required
-          label="기관 이름"
-          value={orgName}
-          onChangeText={(value) => {
-            setOrgName(value);
-            if (orgInstitution && value.trim() !== orgInstitution.name) setOrgInstitution(null);
-          }}
-          placeholder="예: 무지개 유치원"
-        />
-        {orgInstitution ? (
-          <Text style={noteStyle}>
-            유치원·어린이집 목록에서 고른 기관이에요{orgInstitution.address ? ` (${orgInstitution.address})` : ''}.
-          </Text>
-        ) : null}
-        {orgSearchOpen ? (
-          <InstitutionSearch
-            token={null}
-            selectedId={orgInstitution?.id ?? null}
-            onSelect={(institution) => {
-              setOrgInstitution(institution);
-              setOrgName(institution.name);
-              setOrgSearchOpen(false);
-            }}
-          />
-        ) : (
-          <View style={styles.alignStart}>
-            <AuthInlineLink accessibilityRole="button" label="유치원·어린이집 목록에서 찾기" onPress={() => setOrgSearchOpen(true)} sizePx={18} />
-          </View>
-        )}
+      <View style={[styles.infoNote, { gap: px(10), padding: px(18), borderRadius: px(20) }]}>
+        <Text style={[styles.infoIcon, { fontSize: font(18, 14) }]}>ⓘ</Text>
+        <Text style={[styles.infoText, { fontSize: font(17, 13) }]}>기관 이름과 운영자 확인은 다음 단계에서 입력해요.</Text>
       </View>
     ) : null;
 
   const consentAndSubmit = (
     <View style={{ gap: px(24) }}>
+      {roleExtra}
       <TermsConsentWeb
         value={terms}
         onChange={setTerms}
         role={role}
         recording={role === 'PARENT' ? { checked: allowRecording, onChange: setAllowRecording } : undefined}
-        orgGuardianAck={role === 'DIRECTOR' ? { checked: orgGuardianAck, onChange: setOrgGuardianAck } : undefined}
         onOpenDoc={(kind) => {
           if (typeof window !== 'undefined') {
             window.alert?.(
@@ -649,7 +634,10 @@ function SignUpStep({
         }}
       />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
-      <AuthButton label="가입하기" arrow onPress={onSubmit} loading={submitting} disabled={!canSubmit} labelPx={22} heightPx={66} />
+      <View style={[styles.stepNav, { gap: px(14) }]}>
+        <StepBackButton onPress={() => goStep(formStep - 1)} />
+        <AuthButton label="가입하기" arrow onPress={onSubmit} loading={submitting} disabled={!canSubmit} labelPx={22} heightPx={66} />
+      </View>
       {/* 소셜 가입은 반 코드를 싣지 못해 아이가 반에 연결되지 않는다 - 그 경로에서는 숨긴다. */}
       {!initialClassCode && (
         <SocialLoginButtons
@@ -667,6 +655,19 @@ function SignUpStep({
     </View>
   );
 
+  const stepBody =
+    formStep === lastStep ? (
+      consentAndSubmit
+    ) : (
+      <View style={[styles.stepBody, { gap: px(32) }]}>
+        {formStep === 0 ? basicsFields : loginFields}
+        <View style={[styles.stepNav, styles.stepNavBottom, { gap: px(14) }]}>
+          {formStep > 0 ? <StepBackButton onPress={() => goStep(formStep - 1)} /> : null}
+          <AuthButton label="다음" arrow onPress={() => goStep(formStep + 1)} disabled={!stepDone[formStep]} labelPx={22} heightPx={66} />
+        </View>
+      </View>
+    );
+
   return (
     <AuthPage tone="brand">
       <View
@@ -680,7 +681,10 @@ function SignUpStep({
         ]}
       >
         <View style={wide ? [styles.roundBackFloat, { top: Math.max(16, px(72)), left: Math.max(16, px(72)) }] : styles.alignSelfStart}>
-          <AuthRoundBack onPress={onBack} label="역할 다시 고르기" />
+          <AuthRoundBack
+            onPress={formStep > 0 ? () => goStep(formStep - 1) : onBack}
+            label={formStep > 0 ? '이전 단계' : '역할 다시 고르기'}
+          />
         </View>
         <View
           style={[
@@ -692,29 +696,38 @@ function SignUpStep({
           <View
             style={[
               styles.formCard,
-              wide ? { width: px(999) } : styles.formCardNarrow,
-              { padding: wide ? px(46) : Math.max(20, px(46)), borderRadius: px(44) },
+              wide ? { width: Math.max(560, px(760)) } : styles.formCardNarrow,
+              { padding: wide ? px(46) : Math.max(20, px(46)), borderRadius: px(44), gap: px(32) },
+              // 넓은 화면은 시안 카드 높이를 잡아 단계마다 카드 크기가 출렁이지 않게 한다.
+              wide ? { minHeight: px(758) } : null,
             ]}
           >
-            {wide ? (
-              <View style={[styles.formColumns, { gap: px(44) }]}>
-                <View style={[styles.formColumn, { gap: fieldGap }]}>
-                  {accountFields}
-                  {roleFields}
-                </View>
-                <View style={styles.formColumn}>{consentAndSubmit}</View>
-              </View>
-            ) : (
-              <View style={{ gap: fieldGap }}>
-                {accountFields}
-                {roleFields}
-                {consentAndSubmit}
-              </View>
-            )}
+            {progressHeader}
+            <View style={styles.stepBody}>{stepBody}</View>
           </View>
         </View>
       </View>
     </AuthPage>
+  );
+}
+
+/** 가입 단계의 "이전" 버튼. 보라 버튼 옆에 두는 흰 알약 버튼이다. */
+function StepBackButton({ onPress }: { onPress: () => void }) {
+  const { px, font } = useAuthScale();
+  const height = Math.max(48, px(66));
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="이전"
+      onPress={onPress}
+      style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
+        styles.backPill,
+        { height, borderRadius: height / 2, paddingHorizontal: Math.max(20, px(32)) },
+        (hovered || pressed) && styles.backPillHover,
+      ]}
+    >
+      <Text style={[styles.backPillLabel, { fontSize: font(22, 16) }]}>이전</Text>
+    </Pressable>
   );
 }
 
@@ -867,10 +880,23 @@ const styles = StyleSheet.create({
   stepLabelOn: { color: authColors.text, fontWeight: '700' },
   formCard: { backgroundColor: authColors.surface, borderWidth: 1.2, borderColor: authColors.borderStrong },
   formCardNarrow: { width: '100%' },
-  formColumns: { flexDirection: 'row', alignItems: 'flex-start' },
-  formColumn: { flex: 1, minWidth: 0 },
+  progressBar: { flexDirection: 'row' },
+  progressSeg: { flex: 1, backgroundColor: authColors.border },
+  progressSegOn: { backgroundColor: authColors.brand },
+  progressCount: { color: authColors.link, fontWeight: '700' },
+  progressTitle: { color: authColors.text, fontWeight: '700' },
+  stepBody: { flexGrow: 1 },
+  stepNavBottom: { marginTop: 'auto' },
+  stepNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' },
+  backPill: { alignItems: 'center', justifyContent: 'center', backgroundColor: authColors.surface, borderWidth: 1.2, borderColor: authColors.border },
+  backPillHover: { backgroundColor: authColors.brandSoft },
+  backPillLabel: { color: authColors.textSecondary, fontWeight: '700' },
+  classCodeToggle: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  classCodeToggleText: { color: authColors.link, fontWeight: '700' },
+  infoNote: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: authColors.brandSoft },
+  infoIcon: { color: authColors.link, fontWeight: '700' },
+  infoText: { flex: 1, color: authColors.textSecondary },
   extraBox: { backgroundColor: L.bg.secondary },
-  note: { color: authColors.textMuted },
   alignStart: { alignItems: 'flex-start' },
   signIn: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, ...enterFadeUp },
   signInCard: { borderWidth: 1.2, borderColor: authColors.border, backgroundColor: authColors.surface },

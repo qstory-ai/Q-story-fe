@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { RadioGroup, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
+import { RadioGroup, TextField, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
 import { listClassRosterByCode, type ClassRosterEntry } from '@/entities/auth';
 
 import { rosterEntryLabel } from '../model/roster-label';
@@ -9,17 +9,19 @@ import { rosterEntryLabel } from '../model/roster-label';
 /**
  * not-needed: 명단에 같은 이름이 있거나(서버가 이름으로 잇는다) 명단이 비어 있다.
  * loading: 명단을 아직 불러오는 중. pending: 같은 이름이 없어 학부모가 골라야 한다.
- * student: 명단의 이 학생과 잇는다. new: 명단에 없는 아이로 새로 올린다.
+ * student: 명단의 이 학생과 잇는다. 선생님이 보호자 번호 뒷자리를 적어 둔 학생이면(needsPhoneLast4) 보호자가
+ * 넣은 4자리(phoneLast4)를 함께 보내고 서버가 비교한다(be 148). new: 명단에 없는 아이로 새로 올린다.
  */
 export type RosterSelection =
   | { kind: 'not-needed' }
   | { kind: 'loading' }
   | { kind: 'pending' }
-  | { kind: 'student'; id: string }
+  | { kind: 'student'; id: string; needsPhoneLast4: boolean; phoneLast4: string }
   | { kind: 'new' };
 
 /** 명단을 확인하는 중이거나 골라야 하는데 아직 안 골랐으면 가입·연결 버튼을 막는다. */
 export function rosterSelectionBlocksSubmit(selection: RosterSelection): boolean {
+  if (selection.kind === 'student') return selection.needsPhoneLast4 && !/^\d{4}$/.test(selection.phoneLast4);
   return selection.kind === 'loading' || selection.kind === 'pending';
 }
 
@@ -57,6 +59,7 @@ export function RosterStudentPicker({
   const code = classCode.trim().toUpperCase();
   const [roster, setRoster] = useState<RosterLoad | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
+  const [phone, setPhone] = useState<{ id: string; value: string } | null>(null);
   const validCode = CLASS_CODE_PATTERN.test(code);
 
   useEffect(() => {
@@ -89,15 +92,21 @@ export function RosterStudentPicker({
   const chosen = choice && choice.name === wanted ? choice.value : null;
   const effectiveChoice = chosen === NEW_STUDENT || entries.some((entry) => entry.id === chosen) ? chosen : null;
 
+  const chosenEntry = entries.find((entry) => entry.id === effectiveChoice) ?? null;
+  const needsPhoneLast4 = chosenEntry?.hasPhoneLast4 === true;
+  const phoneLast4 = chosenEntry && phone?.id === chosenEntry.id ? phone.value : '';
+
   const selection = useMemo<RosterSelection>(() => {
     if (loading) return { kind: 'loading' };
     // 명단에서 직접 누른 학생은 같은 이름이 있어도 그 학생과 잇는다.
-    if (effectiveChoice && effectiveChoice !== NEW_STUDENT) return { kind: 'student', id: effectiveChoice };
+    if (effectiveChoice && effectiveChoice !== NEW_STUDENT) {
+      return { kind: 'student', id: effectiveChoice, needsPhoneLast4, phoneLast4 };
+    }
     if (!needsPick) return { kind: 'not-needed' };
     if (effectiveChoice === NEW_STUDENT) return { kind: 'new' };
     return { kind: 'pending' };
-  }, [loading, needsPick, effectiveChoice]);
-  const selectionKey = selection.kind === 'student' ? `student:${selection.id}` : selection.kind;
+  }, [loading, needsPick, effectiveChoice, needsPhoneLast4, phoneLast4]);
+  const selectionKey = selection.kind === 'student' ? `student:${selection.id}:${selection.phoneLast4}` : selection.kind;
 
   useEffect(() => {
     onChange(selection);
@@ -120,7 +129,7 @@ export function RosterStudentPicker({
 
   const body =
     needsPick && sameNameCount > 1
-      ? '같은 이름이 여러 명 있어요. 보호자 번호 뒷자리를 보고 우리 아이를 눌러 주세요.'
+      ? '같은 이름이 여러 명 있어요. 출석 번호를 보고 우리 아이를 눌러 주세요.'
       : needsPick
         ? '적어 주신 이름이 명단에 없어요. 명단에 다른 이름(별명 등)으로 올라가 있다면 그 이름을 눌러 주세요.'
         : '선생님이 미리 올린 명단이에요. 우리 아이 이름을 누르면 바로 연결돼요.';
@@ -134,12 +143,24 @@ export function RosterStudentPicker({
         value={effectiveChoice}
         onChange={pick}
         options={[
-          ...entries.map((entry) => ({ value: entry.id, label: rosterEntryLabel(entry) })),
+          ...entries.map((entry, index) => ({ value: entry.id, label: rosterEntryLabel(entry, index + 1) })),
           ...(needsPick
             ? [{ value: NEW_STUDENT, label: '명단에 없어요 · 새로 올리기', description: '선생님 명단에 우리 아이가 새로 추가돼요.' }]
             : []),
         ]}
       />
+      {chosenEntry && needsPhoneLast4 ? (
+        <TextField
+          label="보호자 연락처 뒤 4자리"
+          description="선생님이 적어 둔 번호와 같으면 우리 아이와 연결돼요."
+          value={phoneLast4}
+          onChangeText={(text) => setPhone({ id: chosenEntry.id, value: text.replace(/\D/g, '').slice(0, 4) })}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          maxLength={4}
+          placeholder="예: 1234"
+        />
+      ) : null}
     </View>
   );
 }

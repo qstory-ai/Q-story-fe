@@ -86,7 +86,7 @@ export function ParentSaveTrialPage() {
           </View>
         </WebCard>
       ) : null}
-      {error ? <Text accessibilityRole="alert" style={[text.bodyS, styles.error]}>{error}</Text> : null}
+      {error ? <Text role="alert" aria-live="assertive" style={[text.bodyS, styles.error]}>{error}</Text> : null}
       <View style={styles.buttons}>
         <WebPillButton variant="secondary" label="나중에 연결할게요" onPress={later} disabled={Boolean(busyId)} />
       </View>

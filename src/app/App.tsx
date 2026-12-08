@@ -39,6 +39,7 @@ const ReportPrintPage = page(() => import('@/pages/report-print'), 'ReportPrintP
 const ReportAccessPage = page(() => import('@/pages/report-access'), 'ReportAccessPage');
 const TutorClassGroupNewPage = page(() => import('@/pages/tutor-class-group'), 'TutorClassGroupNewPage');
 const JoinClassPage = page(() => import('@/pages/join-class'), 'JoinClassPage');
+const ClassSetupPage = page(() => import('@/pages/class-setup'), 'ClassSetupPage');
 const SignupPage = page(() => import('@/pages/signup'), 'SignupPage');
 const OrganizationSignupPage = page(() => import('@/pages/organization-signup'), 'OrganizationSignupPage');
 const ParentHomePage = page(() => import('@/pages/parent-home'), 'ParentHomePage');
@@ -171,6 +172,7 @@ export function App() {
             <Route path="/tutor/classes" element={<TutorStudentsPage />} />
             <Route path="/tutor/classes/new" element={<TutorClassGroupNewPage />} />
             <Route path="/tutor/classes/:classId" element={<ClassDetailPage />} />
+            <Route path="/tutor/classes/:classId/setup" element={<ClassSetupPage />} />
             <Route path="/tutor/classes/:classId/kiosk" element={<ClassKioskPage />} />
             <Route path="/tutor/classes/:classId/kiosk/done/:studentId" element={<ClassKioskDonePage />} />
             <Route path="/print/reports" element={<ReportPrintPage />} />
@@ -183,6 +185,7 @@ export function App() {
             <Route path="/organization/classes" element={<OrganizationClassesPage />} />
             <Route path="/organization/classes/:classId" element={<ClassDetailPage />} />
             <Route path="/organization/classes/:classId/students/:studentId" element={<OrganizationStudentDetailPage />} />
+            <Route path="/organization/classes/:classId/setup" element={<ClassSetupPage />} />
             <Route path="/organization/classes/:classId/term" element={<ClassTermTransitionPage />} />
             <Route path="/organization/reports" element={<OrganizationReportPage />} />
             <Route path="/organization/subscription" element={<OrganizationSubscriptionPage />} />

@@ -129,7 +129,7 @@ export function ReportDocument(props: ReportDocumentProps) {
               <Pressable
                 key={section.id}
                 accessibilityRole="link"
-                aria-current={active ? 'true' : undefined}
+                aria-current={active ? 'location' : undefined}
                 onPress={() => scrollTo(section.id)}
                 style={({ pressed }) => [s.tocItem, active && s.tocItemActive, pressed && s.pressed]}
               >

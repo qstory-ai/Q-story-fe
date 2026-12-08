@@ -17,6 +17,7 @@ import { EXITED_BADGE_LABEL, isExitedSession, type StoryCompletionSummary } from
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
 import { LessonPlaySettingPicker, type PlaySetting } from '@/entities/play-session';
 import { LessonFormModal } from '@/features/lesson-form';
+import { ReportListCard, ReportListChip, ReportListNote, ReportListRow } from '@/widgets/session-report';
 import { HomeListRow, HomeSection } from '@/features/home-section';
 
 import { initialPlaySetting } from '../lib/initial-play-setting';
@@ -255,9 +256,9 @@ export function TutorLessonDetailPage() {
               </Card>
             </HomeSection>
 
-            <HomeSection title={`리포트 ${effective.completions.length}건`} layout="list">
+            <ReportListCard title={`리포트 ${effective.completions.length}건`}>
               {effective.completions.length === 0 ? (
-                <Text style={styles.helper}>아직 이 수업에서 끝까지 들은 이야기가 없어요. 위 "수업 시작"으로 진행하면 기록이 남고, 연결된 보호자께 리포트가 전달돼요.</Text>
+                <ReportListNote text={'아직 이 수업에서 끝까지 들은 이야기가 없어요. 위 "수업 시작"으로 진행하면 기록이 남고, 연결된 보호자께 리포트가 전달돼요.'} />
               ) : (
                 effective.completions.map((completion) => {
                   const student = effective.lesson.students.find((candidate) => candidate.id === completion.tutorStudentId);
@@ -266,19 +267,20 @@ export function TutorLessonDetailPage() {
                     completion.sessionKind === 'CLASS'
                       ? `반 수업 · ${completion.participantCount}명 참여`
                       : (student?.name ?? '학생 미지정');
+                  const exited = isExitedSession(completion);
                   return (
-                    <HomeListRow
+                    <ReportListRow
                       key={completion.id}
-                      icon="report"
-                      label={who}
+                      role="link"
+                      title={who}
                       meta={`${story?.title ?? completion.storyId} · ${formatLongDateTime(completion.completedAt)}`}
-                      trailing={<Pill label={isExitedSession(completion) ? EXITED_BADGE_LABEL : '완주'} tone={isExitedSession(completion) ? 'onLight' : 'onCard'} />}
+                      chips={<ReportListChip label={exited ? EXITED_BADGE_LABEL : '완주'} tone={exited ? 'orange' : 'purple'} />}
                       onPress={() => navigate(`/reports/${completion.id}`)}
                     />
                   );
                 })
               )}
-            </HomeSection>
+            </ReportListCard>
 
             {transitionError ? <StatusBanner variant="warning" label={transitionError} /> : null}
 

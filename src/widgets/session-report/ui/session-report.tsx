@@ -31,6 +31,7 @@ import {
 import type { SessionReportAction } from '../lib/report-tracking';
 import { formatReportDuration } from '../lib/format-report-duration';
 import { styles } from './styles';
+import { RP, RT, webOnly } from './report-palette';
 import { AttemptPictures } from './attempt-pictures';
 
 export type { SessionReportAction };
@@ -69,6 +70,33 @@ export const FOLLOW_UP_LABEL: Record<ReportFollowUp['type'], string> = {
   EXPERIENCE: '자기 경험',
   LOOK_TOGETHER: '함께 살펴보기',
 };
+
+export type LessonReportSection = { key: string; no: string; id: string; title: string };
+
+/**
+ * 선생님·반 수업 리포트의 번호 구역 - 본문 Section 번호와 문서 목차가 같은 목록을 쓴다.
+ * 가정 기록(home)은 번호 없이 예전 순서를 그대로 둔다.
+ */
+export function lessonReportSections(view: SessionReportView, data: Pick<SessionReportData, 'teacherNote'>): LessonReportSection[] {
+  const items: { key: string; title: string }[] =
+    view === 'teacher'
+      ? [
+          { key: 'basic', title: '기본 정보' },
+          { key: 'content', title: '수업 내용' },
+          { key: 'note', title: '교사 메모' },
+          { key: 'next', title: '다음 행동' },
+          { key: 'talk', title: '보호자에게 가는 대화 거리' },
+        ]
+      : view === 'class-parent'
+        ? [
+            { key: 'story', title: '오늘 기관에서 읽은 이야기' },
+            { key: 'progress', title: '실제로 진행된 이야기' },
+            ...(data.teacherNote?.forParents ? [{ key: 'note', title: '선생님 한마디' }] : []),
+            { key: 'talk', title: '집에서 나눌 대화 거리' },
+          ]
+        : [];
+  return items.map((item, index) => ({ ...item, no: String(index + 1).padStart(2, '0'), id: `lesson-report-${item.key}` }));
+}
 
 function formatDate(value: string | null | undefined) {
   const date = value ? new Date(value) : new Date();
@@ -120,13 +148,19 @@ export function SessionReport({
   const changes = storyChanges(storyPackage, data.turns, data.outcomes);
   const range = readRangeLabel(storyPackage, data.readFromSceneId, data.readThroughSceneId, data.endStatus);
   const title = storyPackage.reportCopy.storyTitle;
+  const numbered = lessonReportSections(view, data);
+  /** 번호 구역의 배지·목차 자리. */
+  const at = (key: string) => {
+    const section = numbered.find((item) => item.key === key);
+    return section ? { no: section.no, id: section.id } : {};
+  };
 
   if (view === 'teacher') {
     const rows = classSceneRows(storyPackage, data.turns);
     const skipped = skippedInviteScenes(storyPackage, data.turns);
     return (
       <View style={sr.stack}>
-        <Section title="기본 정보">
+        <Section title="기본 정보" {...at('basic')}>
           <Text style={sr.body}>
             {[formatDate(data.completedAt), data.className, title, range].filter(Boolean).join(' · ')}
           </Text>
@@ -136,6 +170,7 @@ export function SessionReport({
           })()}
         </Section>
         <Section
+          {...at('content')}
           title="수업 내용"
           description={
             data.sessionKind === 'CLASS'
@@ -157,8 +192,8 @@ export function SessionReport({
           )}
         </Section>
         <AttemptPictures turns={data.turns} storyPackage={storyPackage} />
-        <Section title="교사 메모">{teacherNoteSlot ?? <TeacherNoteView note={data.teacherNote} showInternal />}</Section>
-        <Section title="다음 행동">
+        <Section title="교사 메모" {...at('note')}>{teacherNoteSlot ?? <TeacherNoteView note={data.teacherNote} showInternal />}</Section>
+        <Section title="다음 행동" {...at('next')}>
           <Text style={sr.body}>
             {skipped.length > 0
               ? `건너뛴 질문: ${skipped.join(', ')}. 다음 수업에서 이어 볼 수 있어요.`
@@ -167,7 +202,7 @@ export function SessionReport({
           </Text>
         </Section>
         {/* 보호자 리포트와 같은 대화 거리 - 선생님도 보호자에게 무엇이 가는지 알고 다음 수업에 이어 쓸 수 있게(10/19 QA). */}
-        <Section title="보호자에게 가는 대화 거리">
+        <Section title="보호자에게 가는 대화 거리" {...at('talk')}>
           <AnalysisState analysis={data.analysis} onRetry={retryAnalysis} personal={false} />
           <TalkCards analysis={data.analysis} storyPackage={storyPackage} isWide={isWide} />
         </Section>
@@ -178,20 +213,21 @@ export function SessionReport({
   if (view === 'class-parent') {
     return (
       <View style={sr.stack}>
-        <Section title="오늘 기관에서 읽은 이야기">
+        <Section title="오늘 기관에서 읽은 이야기" {...at('story')}>
           <Text style={sr.body}>
             {[formatDate(data.completedAt), data.className, title, range].filter(Boolean).join(' · ')}
           </Text>
         </Section>
-        <Section title="실제로 진행된 이야기">
+        <Section title="실제로 진행된 이야기" {...at('progress')}>
           <ProgressedStory storyPackage={storyPackage} turns={data.turns} changes={changes} isWide={isWide} />
         </Section>
         {data.teacherNote?.forParents ? (
-          <Section title="선생님 한마디">
+          <Section title="선생님 한마디" {...at('note')}>
             <Text style={sr.memo}>{data.teacherNote.forParents}</Text>
           </Section>
         ) : null}
         <Section
+          {...at('talk')}
           title="집에서 나눌 대화 거리"
           description="반 수업에서 나온 말은 우리 아이 말인지 알 수 없어 넣지 않았어요. 실제로 읽은 장면으로만 만들었어요."
         >
@@ -381,11 +417,28 @@ export function SavedQuestions({ summary, pending }: { summary?: ParentReport; p
   </>;
 }
 
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+function Section({ title, description, children, no, id }: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+  /** 수업 리포트 문서의 번호 배지("01") - 있으면 PAR-11 보호자 리포트처럼 번호와 제목을 한 줄에 둔다. */
+  no?: string;
+  /** 목차에서 내려갈 자리(nativeID). */
+  id?: string;
+}) {
   const { width } = useWindowDimensions();
   return (
-    <View style={[styles.reportPanel, width < 640 && sr.panelNarrow]}>
-      <Text style={styles.reportPanelTitle} accessibilityRole="header">{title}</Text>
+    <View nativeID={id} style={[styles.reportPanel, width < 640 && sr.panelNarrow, id ? webOnly({ scrollMarginTop: 24 }) : null]}>
+      {no ? (
+        <View style={sr.sectionHead}>
+          <View style={sr.sectionNo}>
+            <Text style={sr.sectionNoText}>{no}</Text>
+          </View>
+          <Text style={[styles.reportPanelTitle, sr.sectionTitle]} accessibilityRole="header">{title}</Text>
+        </View>
+      ) : (
+        <Text style={styles.reportPanelTitle} accessibilityRole="header">{title}</Text>
+      )}
       {description ? <Text style={styles.reportPanelDescription}>{description}</Text> : null}
       <View style={sr.sectionBody}>{children}</View>
     </View>
@@ -641,7 +694,7 @@ function SceneDialogueSheet({
             hitSlop={8}
             style={({ pressed }) => [sr.closeButton, pressed && sr.pressed]}
           >
-            <Icon name="close" size={22} color={storybookTheme.color.onCardTitle} />
+            <Icon name="close" size={22} color={RP.neutral900} />
           </Pressable>
         </View>
         <ScrollView style={sr.sheetScroll} contentContainerStyle={sr.sheetLines}>
@@ -723,7 +776,7 @@ export function AnalysisState({
   if (!analysis || analysis.status === 'PENDING') {
     return (
       <View style={sr.tagRow}>
-        <ActivityIndicator size="small" color={storybookTheme.color.onCardMuted} />
+        <ActivityIndicator size="small" color={RP.neutral500} />
         <Text style={sr.muted}>{personal ? '아이 말을 살펴보는 중이에요. 기본 기록은 위에서 먼저 볼 수 있어요.' : '대화 거리를 만드는 중이에요.'}</Text>
       </View>
     );
@@ -884,32 +937,36 @@ export function TeacherNoteView({ note, showInternal }: { note: TeacherNote | nu
   );
 }
 
-// 아이 줄은 보라(키 컬러), 등장인물 줄은 하늘색(info) - 하늘색 바탕 위 글자는 Skyblue 700이 4.5:1에 못 미쳐 Neutral 700.
-const CHILD_TINT = storybookTheme.semantic.brand.secondary;
-const CHILD_RULE = storybookTheme.color.gold;
-const CHILD_LABEL = storybookTheme.color.goldText;
-const CHARACTER_TINT = storybookTheme.status.info.background;
-const CHARACTER_RULE = storybookTheme.status.info.rule;
-const TAG_BACKGROUND = storybookTheme.status.info.background;
-const TAG_TEXT = storybookTheme.color.onCardBody;
+// 아이 줄은 보라(키 컬러), 등장인물 줄은 하늘색 - 리포트 팔레트(RP)를 쓴다. 하늘색 바탕 위 글자는 Neutral 700.
+const CHILD_TINT = RP.purple50;
+const CHILD_RULE = RP.purple500;
+const CHILD_LABEL = RP.purple500;
+const CHARACTER_TINT = RP.sky50;
+const CHARACTER_RULE = RP.sky300;
+const TAG_BACKGROUND = RP.neutral100;
+const TAG_TEXT = RP.neutral700;
 // '열기'·'이유 보기' 같은 눌리는 글자 - 본문 회색과 구분되는 보라(흰 바탕 6.94:1).
-const ACCENT = storybookTheme.color.goldText;
-const LEAD_BACKGROUND = storybookTheme.color.accentSoft;
-const LEAD_BORDER = storybookTheme.color.accentSoftBorder;
+const ACCENT = RP.purple500;
+const LEAD_BACKGROUND = RP.yellow50;
+const LEAD_BORDER = RP.yellow200;
 
 // 보호자가 태블릿으로 읽는 화면 - 본문 16px·줄간격 26px을 기준으로 두고, 보조 글도 14px 밑으로 내리지 않는다.
 const sr = StyleSheet.create({
-  stack: { gap: 18 },
-  lead: { color: storybookTheme.color.onCardTitle, fontSize: 17, lineHeight: 26, fontWeight: storybookTheme.type.weight.semibold },
+  stack: { gap: 24 },
+  lead: { color: RP.neutral900, fontSize: 17, lineHeight: 26, fontWeight: storybookTheme.type.weight.semibold },
   askedGroup: { gap: 8 },
-  askedLabel: { color: storybookTheme.color.onCardMuted, fontSize: storybookTheme.type.sm, lineHeight: 20, fontWeight: storybookTheme.type.weight.bold },
-  panelNarrow: { padding: 20, borderRadius: 22 },
+  askedLabel: { color: RP.neutral500, fontSize: storybookTheme.type.sm, lineHeight: 20, fontWeight: storybookTheme.type.weight.bold },
+  panelNarrow: { padding: 24, borderRadius: 24 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  sectionNo: { width: 40, height: 40, borderRadius: 20, backgroundColor: RP.neutral800, alignItems: 'center', justifyContent: 'center' },
+  sectionNoText: { ...RT.caption, color: RP.white },
+  sectionTitle: { flexShrink: 1 },
   sectionBody: { gap: 16, marginTop: 6 },
-  body: { color: storybookTheme.color.onCardBody, fontSize: storybookTheme.type.md, lineHeight: 26 },
-  strong: { color: storybookTheme.color.onCardTitle, fontSize: storybookTheme.type.md, lineHeight: 26, fontWeight: storybookTheme.type.weight.bold },
-  muted: { color: storybookTheme.color.onCardMuted, fontSize: storybookTheme.type.sm, lineHeight: 21 },
-  empty: { color: storybookTheme.color.onCardMuted, fontSize: storybookTheme.type.md, lineHeight: 26 },
-  memo: { color: storybookTheme.color.onCardBody, fontSize: storybookTheme.type.md, lineHeight: 26 },
+  body: { color: RP.neutral800, fontSize: storybookTheme.type.md, lineHeight: 26 },
+  strong: { color: RP.neutral900, fontSize: storybookTheme.type.md, lineHeight: 26, fontWeight: storybookTheme.type.weight.bold },
+  muted: { color: RP.neutral500, fontSize: storybookTheme.type.sm, lineHeight: 21 },
+  empty: { color: RP.neutral500, fontSize: storybookTheme.type.md, lineHeight: 26 },
+  memo: { color: RP.neutral800, fontSize: storybookTheme.type.md, lineHeight: 26 },
   memoBox: { gap: 8 },
   pressed: { opacity: 0.85 },
   tag: { alignSelf: 'flex-start', borderRadius: 999, backgroundColor: TAG_BACKGROUND, paddingHorizontal: 10, paddingVertical: 3 },
@@ -922,17 +979,17 @@ const sr = StyleSheet.create({
   sceneCard: {
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: storybookTheme.color.surfaceCardBorder,
-    backgroundColor: storybookTheme.color.background,
+    borderColor: RP.neutral200,
+    backgroundColor: RP.neutral50,
     padding: 14,
     gap: 14,
   },
   sceneCardWide: { flexDirection: 'row', alignItems: 'flex-start', padding: 18, gap: 20 },
   sceneCardHover: { borderColor: CHARACTER_RULE },
-  sceneImage: { width: '100%', aspectRatio: 16 / 10, borderRadius: 12, backgroundColor: storybookTheme.color.imagePlaceholder },
+  sceneImage: { width: '100%', aspectRatio: 16 / 10, borderRadius: 12, backgroundColor: RP.neutral100 },
   sceneImageWide: { width: 220 },
   sceneBody: { flex: 1, minWidth: 0, gap: 12 },
-  sceneTitle: { color: storybookTheme.color.onCardTitle, fontSize: 17, lineHeight: 24, fontWeight: storybookTheme.type.weight.bold },
+  sceneTitle: { color: RP.neutral900, fontSize: 17, lineHeight: 24, fontWeight: storybookTheme.type.weight.bold },
   pair: { gap: 6 },
   openRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   openText: { color: ACCENT, fontSize: storybookTheme.type.sm, lineHeight: 20, fontWeight: storybookTheme.type.weight.bold },
@@ -944,16 +1001,16 @@ const sr = StyleSheet.create({
   who: { fontSize: storybookTheme.type.sm, lineHeight: 18, fontWeight: storybookTheme.type.weight.bold },
   childWho: { color: CHILD_LABEL },
   characterWho: { color: TAG_TEXT },
-  lineText: { color: storybookTheme.color.onCardTitle, fontSize: storybookTheme.type.md, lineHeight: 25 },
+  lineText: { color: RP.neutral900, fontSize: storybookTheme.type.md, lineHeight: 25 },
   lineTextLarge: { fontSize: 18, lineHeight: 29 },
   systemRow: { alignItems: 'center', paddingVertical: 2 },
   systemText: {
-    color: storybookTheme.color.onCardMuted,
+    color: RP.neutral500,
     fontSize: storybookTheme.type.sm,
     lineHeight: 20,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: storybookTheme.color.surfaceCardBorder,
+    borderColor: RP.neutral200,
     paddingHorizontal: 12,
     paddingVertical: 3,
     textAlign: 'center',
@@ -988,18 +1045,18 @@ const sr = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: storybookTheme.color.surfaceCardBorder,
+    borderBottomColor: RP.neutral200,
   },
-  sheetThumb: { width: 88, aspectRatio: 16 / 10, borderRadius: 10, backgroundColor: storybookTheme.color.imagePlaceholder },
+  sheetThumb: { width: 88, aspectRatio: 16 / 10, borderRadius: 10, backgroundColor: RP.neutral100 },
   sheetHeading: { flex: 1, minWidth: 0, gap: 2 },
-  sheetEyebrow: { color: storybookTheme.color.onCardMuted, fontSize: storybookTheme.type.sm, fontWeight: storybookTheme.type.weight.semibold },
-  sheetTitle: { color: storybookTheme.color.onCardTitle, fontSize: 20, lineHeight: 27, fontWeight: storybookTheme.type.weight.bold },
+  sheetEyebrow: { color: RP.neutral500, fontSize: storybookTheme.type.sm, fontWeight: storybookTheme.type.weight.semibold },
+  sheetTitle: { color: RP.neutral900, fontSize: 20, lineHeight: 27, fontWeight: storybookTheme.type.weight.bold },
   closeButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: TAG_BACKGROUND },
   sheetScroll: { flexGrow: 0 },
   sheetLines: { padding: 20, gap: 12 },
 
   // ③ 바뀐 이야기·반 수업 진행
-  thumb: { width: '100%', aspectRatio: 16 / 10, borderRadius: 12, backgroundColor: storybookTheme.color.imagePlaceholder },
+  thumb: { width: '100%', aspectRatio: 16 / 10, borderRadius: 12, backgroundColor: RP.neutral100 },
   thumbWide: { width: 200 },
   change: { gap: 12 },
   changeWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
@@ -1007,10 +1064,10 @@ const sr = StyleSheet.create({
 
   // ④ 관심과 생각
   observation: { borderLeftWidth: 4, borderLeftColor: TAG_TEXT, paddingLeft: 16, paddingVertical: 2, gap: 10 },
-  observationText: { color: storybookTheme.color.onCardTitle, fontSize: 17, lineHeight: 26, fontWeight: storybookTheme.type.weight.bold },
+  observationText: { color: RP.neutral900, fontSize: 17, lineHeight: 26, fontWeight: storybookTheme.type.weight.bold },
   evidence: { gap: 4 },
-  evidenceLabel: { color: storybookTheme.color.onCardMuted, fontSize: storybookTheme.type.sm, fontWeight: storybookTheme.type.weight.semibold },
-  evidenceQuote: { color: storybookTheme.color.onCardBody, fontSize: storybookTheme.type.md, lineHeight: 25 },
+  evidenceLabel: { color: RP.neutral500, fontSize: storybookTheme.type.sm, fontWeight: storybookTheme.type.weight.semibold },
+  evidenceQuote: { color: RP.neutral800, fontSize: storybookTheme.type.md, lineHeight: 25 },
   reasonToggle: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -1036,48 +1093,48 @@ const sr = StyleSheet.create({
   card: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: storybookTheme.color.surfaceCardBorder,
-    backgroundColor: storybookTheme.color.background,
+    borderColor: RP.neutral200,
+    backgroundColor: RP.neutral50,
     padding: 18,
     gap: 12,
   },
   cardWide: { flexBasis: '48%', flexGrow: 1 },
   cardNarrow: { padding: 14 },
-  commonCard: { backgroundColor: storybookTheme.color.surfaceCard },
-  cardEyebrow: { color: storybookTheme.color.onCardMuted, fontSize: storybookTheme.type.sm, lineHeight: 20 },
-  cardHeadline: { color: storybookTheme.color.onCardTitle, fontSize: 17, lineHeight: 26, fontWeight: storybookTheme.type.weight.bold },
+  commonCard: { backgroundColor: RP.white },
+  cardEyebrow: { color: RP.neutral500, fontSize: storybookTheme.type.sm, lineHeight: 20 },
+  cardHeadline: { color: RP.neutral900, fontSize: 17, lineHeight: 26, fontWeight: storybookTheme.type.weight.bold },
   say: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, gap: 4 },
   sayLead: { backgroundColor: LEAD_BACKGROUND, borderWidth: 1, borderColor: LEAD_BORDER },
   saySoft: { backgroundColor: CHARACTER_TINT },
   sayLabel: { color: TAG_TEXT, fontSize: storybookTheme.type.sm, fontWeight: storybookTheme.type.weight.bold },
-  sayLabelLead: { color: storybookTheme.color.goldText },
-  sayText: { color: storybookTheme.color.onCardBody, fontSize: storybookTheme.type.md, lineHeight: 26 },
-  sayTextLead: { color: storybookTheme.color.onCardTitle, fontWeight: storybookTheme.type.weight.semibold },
+  sayLabelLead: { color: RP.purple500 },
+  sayText: { color: RP.neutral800, fontSize: storybookTheme.type.md, lineHeight: 26 },
+  sayTextLead: { color: RP.neutral900, fontWeight: storybookTheme.type.weight.semibold },
   followUps: { gap: 14, marginTop: 2 },
-  followUpsLabel: { color: storybookTheme.color.onCardMuted, fontSize: storybookTheme.type.sm, fontWeight: storybookTheme.type.weight.semibold },
+  followUpsLabel: { color: RP.neutral500, fontSize: storybookTheme.type.sm, fontWeight: storybookTheme.type.weight.semibold },
   followUp: { gap: 6 },
-  followUpText: { color: storybookTheme.color.onCardBody, fontSize: storybookTheme.type.md, lineHeight: 26 },
+  followUpText: { color: RP.neutral800, fontSize: storybookTheme.type.md, lineHeight: 26 },
 
   // 선생님 표
-  tableHead: { paddingBottom: 8, borderBottomWidth: 2, borderBottomColor: storybookTheme.color.surfaceCardBorder },
-  tableHeadText: { color: storybookTheme.color.onCardMuted, fontSize: storybookTheme.type.sm, lineHeight: 20, fontWeight: storybookTheme.type.weight.bold },
-  tableRow: { gap: 10, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: storybookTheme.color.surfaceCardBorder },
+  tableHead: { paddingBottom: 8, borderBottomWidth: 2, borderBottomColor: RP.neutral200 },
+  tableHeadText: { color: RP.neutral500, fontSize: storybookTheme.type.sm, lineHeight: 20, fontWeight: storybookTheme.type.weight.bold },
+  tableRow: { gap: 10, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: RP.neutral200 },
   tableRowWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
   tableRowLast: { borderBottomWidth: 0 },
-  tableScene: { color: storybookTheme.color.onCardTitle, fontSize: storybookTheme.type.md, lineHeight: 24, fontWeight: storybookTheme.type.weight.bold },
+  tableScene: { color: RP.neutral900, fontSize: storybookTheme.type.md, lineHeight: 24, fontWeight: storybookTheme.type.weight.bold },
   tableSceneCol: { width: 150, flexShrink: 0 },
   tableTalkCol: { flex: 2, minWidth: 0 },
   tableResultCol: { flex: 1, minWidth: 0 },
   tableCell: { gap: 6 },
-  tableLabel: { color: storybookTheme.color.onCardMuted, fontSize: storybookTheme.type.sm, lineHeight: 20, fontWeight: storybookTheme.type.weight.semibold },
+  tableLabel: { color: RP.neutral500, fontSize: storybookTheme.type.sm, lineHeight: 20, fontWeight: storybookTheme.type.weight.semibold },
   tableLine: { borderLeftWidth: 3, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7, gap: 2 },
-  tableLineText: { color: storybookTheme.color.onCardTitle, fontSize: storybookTheme.type.md, lineHeight: 24 },
+  tableLineText: { color: RP.neutral900, fontSize: storybookTheme.type.md, lineHeight: 24 },
   tableNarration: {
-    color: storybookTheme.color.onCardMuted,
+    color: RP.neutral500,
     fontSize: storybookTheme.type.sm,
     lineHeight: 22,
     fontStyle: 'italic',
     paddingHorizontal: 15,
   },
-  tableResult: { color: storybookTheme.color.onCardBody, fontSize: storybookTheme.type.md, lineHeight: 25 },
+  tableResult: { color: RP.neutral800, fontSize: storybookTheme.type.md, lineHeight: 25 },
 });

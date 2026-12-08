@@ -2,6 +2,8 @@ import { StyleSheet } from 'react-native';
 
 import { radius, shadow, storybookTheme } from '@/shared/ui';
 
+import { RP, RT } from './report-palette';
+
 // 회차 리포트(SessionReport·ReportContent) 전용 스타일 - pages/one-story/ui/styles.ts에서 옮겼다.
 // 라운드·그림자는 토큰 스케일(radius 16·24, Elevation 2·3)로 맞췄다. 리더 톤 글자색(reader*)은 Figma 변수가 아니라 아직 theme 값.
 export const styles = StyleSheet.create({
@@ -65,25 +67,17 @@ export const styles = StyleSheet.create({
     fontSize: storybookTheme.type.sm,
     fontWeight: storybookTheme.type.weight.semibold,
   },
+  // 리포트 개편(PAR-11 · 11B)의 흰 구역 카드 - 옅은 테두리, 큰 반지름, 그림자 없음.
   reportPanel: {
-    borderRadius: radius[24],
-    backgroundColor: storybookTheme.color.surfaceWhite,
-    padding: 28,
-    gap: 12,
-    ...shadow(2),
+    borderRadius: 32,
+    borderWidth: 2,
+    borderColor: RP.neutral100,
+    backgroundColor: RP.white,
+    padding: 44,
+    gap: 16,
   },
-  // 리포트에서 4번(질문/코치 관찰/오늘 밤 질문 등) 반복되는 제목이라 xl이 아니라 lg로 둔다.
-  reportPanelTitle: {
-    color: storybookTheme.color.readerBodyStrong,
-    fontSize: storybookTheme.type.lg,
-    lineHeight: 28,
-    fontWeight: storybookTheme.type.weight.bold,
-  },
-  reportPanelDescription: {
-    color: storybookTheme.color.readerBodyMuted,
-    fontSize: storybookTheme.type.sm,
-    lineHeight: 22,
-  },
+  reportPanelTitle: { ...RT.h4, color: RP.neutral900 },
+  reportPanelDescription: { ...RT.bodySRegular, fontSize: 15, lineHeight: 23, color: RP.neutral500 },
   reportQuestionList: { gap: 18, marginTop: 8 },
   reportQuestionCard: {
     borderRadius: storybookTheme.radius.card,

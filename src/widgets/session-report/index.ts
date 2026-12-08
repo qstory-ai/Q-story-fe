@@ -7,7 +7,10 @@ export {
   type SessionReportAction,
   type SessionReportData,
   type SessionReportView,
+  lessonReportSections,
+  type LessonReportSection,
 } from './ui/session-report';
+export { LessonReportDocument, type LessonReportDocumentProps } from './ui/lesson-report-document';
 export { TeacherNoteEditor } from './ui/teacher-note-editor';
 export { useCompletionDetail } from './model/use-completion-detail';
 export { useReportTracking } from './model/use-report-tracking';
@@ -30,3 +33,12 @@ export {
   askedCount,
 } from './lib/report-document';
 export { ReportSideBox, ReportSideItem, ReportSideButton, ReportSideLinks } from './ui/report-side-box';
+export {
+  ReportListHead,
+  ReportListCard,
+  ReportListRow,
+  ReportListChip,
+  ReportListNote,
+  ReportListExtra,
+  type ReportChipTone,
+} from './ui/report-list-parts';

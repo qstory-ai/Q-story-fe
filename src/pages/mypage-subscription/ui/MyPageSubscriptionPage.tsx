@@ -1,26 +1,23 @@
-import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useNavigate } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, storybookTheme } from '@/shared/ui';
-import { dashboardNavItems, isFreeAccess, useAuth } from '@/entities/auth';
+import { ErrorState, LoadingState, StatusBanner, webColors as C } from '@/shared/ui';
+import { messageForError } from '@/shared/api';
+import { isFreeAccess, useAuth } from '@/entities/auth';
+import { getPaymentHistory, type PaymentHistoryItem } from '@/entities/payment';
 import { BETA_OPEN_ACCESS_NOTICE, FREE_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
-import {
-  BillingGuidanceCard,
-  PaymentHistorySection,
-  SubscriptionPageTitle,
-  SubscriptionStatusCard,
-  subscriptionPageStyles as styles,
-} from '@/features/subscription-overview';
+import { billingGuidance, formatLongDate, formatWon, paymentStatusLabel, receiptLink } from '@/features/subscription-overview';
+import { MT, MyButton, MyCard, MyCardHeading, MyChip, MyPageFrame, myText } from '@/widgets/mypage-layout';
 
 /**
- * 보호자 이용권. 기관 이용권(OrganizationSubscriptionPage)과 같은 구조(상태 카드 → 결제 안내 → 결제 내역)를
- * features/subscription-overview로 공유한다. 선생님·관리자는 결제하지 않으므로 상태와 베타 안내만 본다.
+ * 보호자 이용권. 기관 이용권(OrganizationSubscriptionPage)과 같은 순서(상태 카드 → 결제 안내 → 결제 내역)를
+ * 마이페이지 새 틀(리포트 탭과 같은 흰 카드)로 보인다. 문구와 계산은 features/subscription-overview의 lib를 그대로 쓴다.
+ * 선생님·관리자는 결제하지 않으므로 상태와 베타 안내만 본다.
  * 전체 무료 개방(isFreeAccess) 중에는 결제 버튼과 결제 안내를 숨기고 무료 안내만 보인다. 지난 결제 내역은 그대로 둔다.
  */
 export function MyPageSubscriptionPage() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const { state } = useAuth();
 
   useEffect(() => {
@@ -31,41 +28,159 @@ export function MyPageSubscriptionPage() {
   const { user, token } = state;
   const isParent = user.role === 'PARENT';
   const free = isFreeAccess(user);
+  const banner = free
+    ? { label: FREE_ACCESS_NOTICE, variant: 'info' as const }
+    : user.grantsAccess
+      ? { label: '지금 모든 이야기를 이용할 수 있어요.', variant: 'info' as const }
+      : { label: '지금은 무료 이야기만 이용할 수 있어요.', variant: 'warning' as const };
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)} onBack={() => navigate('/mypage')}>
-      <View style={[styles.content, layoutStyles.content]}>
-        <SubscriptionPageTitle />
-        <SubscriptionStatusCard
-          statusLabel={subscriptionStatusLabel(user.subscriptionStatus)}
-          banner={free
-            ? { label: FREE_ACCESS_NOTICE, variant: 'info' }
-            : user.grantsAccess
-            ? { label: '지금 모든 이야기를 이용할 수 있어요.', variant: 'info' }
-            : { label: '지금은 무료 이야기만 이용할 수 있어요.', variant: 'warning' }}
-          expiresAt={user.subscriptionExpiresAt}
-        >
+    <MyPageFrame
+      user={user}
+      layout={{ kind: 'menu', active: 'subscription' }}
+      title="이용권"
+      subtitle={free ? FREE_ACCESS_NOTICE : '지금 이용권 상태와 지난 결제 내역을 확인할 수 있어요.'}
+      onBack={() => navigate('/mypage')}
+    >
+      <MyCard>
+        <MyCardHeading
+          icon="calendarDays"
+          title="이용권 상태"
+          right={<MyChip label={subscriptionStatusLabel(user.subscriptionStatus)} tone={user.grantsAccess ? 'solid' : 'neutral'} />}
+        />
+        <StatusBanner label={banner.label} variant={banner.variant} />
+        {user.subscriptionExpiresAt ? (
+          <View style={styles.expiry}>
+            <Text style={myText.muted}>이용권 만료일</Text>
+            <Text style={styles.expiryValue}>{formatLongDate(user.subscriptionExpiresAt)}</Text>
+          </View>
+        ) : null}
+        <View style={styles.actions}>
           {free ? null : isParent ? (
-            <ActionButton label={user.grantsAccess ? '이용권 연장하기' : '이용권 결제하기'} onPress={() => navigate('/payment/checkout?target=PARENT')} />
+            <MyButton arrow label={user.grantsAccess ? '이용권 연장하기' : '이용권 결제하기'} onPress={() => navigate('/payment/checkout?target=PARENT')} />
           ) : (
-            <Text style={styles.note}>{user.grantsAccess ? BETA_OPEN_ACCESS_NOTICE : '이용권은 관리자에게 문의해 주세요.'}</Text>
+            <Text style={myText.body}>{user.grantsAccess ? BETA_OPEN_ACCESS_NOTICE : '이용권은 관리자에게 문의해 주세요.'}</Text>
           )}
           {user.role === 'DIRECTOR' ? (
-            <ActionButton variant="secondaryFull" label="기관 이용권 보기" onPress={() => navigate('/organization/subscription')} />
+            <MyButton variant="outline" label="기관 이용권 보기" onPress={() => navigate('/organization/subscription')} />
           ) : null}
-        </SubscriptionStatusCard>
-        {isParent ? (
-          <>
-            {free ? null : <BillingGuidanceCard onContactSupport={() => navigate('/mypage/support')} />}
-            <PaymentHistorySection token={token} emptyLabel="아직 결제한 이용권이 없어요." />
-          </>
-        ) : null}
-      </View>
-    </AppNavShell>
+        </View>
+      </MyCard>
+
+      {isParent && !free ? (
+        <MyCard>
+          <MyCardHeading icon="report" title="결제 안내" />
+          <View style={styles.lines}>
+            {billingGuidance().map((line) => (
+              <Text key={line} style={myText.body}>{line}</Text>
+            ))}
+          </View>
+          <MyButton variant="soft" icon="chat" label="고객지원" onPress={() => navigate('/mypage/support')} />
+        </MyCard>
+      ) : null}
+
+      {isParent ? <PaymentHistoryCard token={token} emptyLabel="아직 결제한 이용권이 없어요." /> : null}
+    </MyPageFrame>
   );
 }
 
-// 공유 subscriptionPageStyles는 폼 폭이라, 기관 이용권 화면처럼 보호자 하위 화면 폭으로 넓힌다.
-const layoutStyles = StyleSheet.create({
-  content: { maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth, gap: 20 },
+type HistoryState =
+  | { status: 'loading' }
+  | { status: 'ready'; items: PaymentHistoryItem[] }
+  | { status: 'error'; message: string };
+
+/** 결제 내역 - 보호자 본인 결제(BE가 역할로 범위를 정한다). 기관 화면의 PaymentHistorySection과 같은 호출·문구다. */
+function PaymentHistoryCard({ token, emptyLabel }: { token: string; emptyLabel: string }) {
+  const [load, setLoad] = useState<HistoryState>({ status: 'loading' });
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPaymentHistory(token)
+      .then((items) => { if (!cancelled) setLoad({ status: 'ready', items }); })
+      .catch((error: unknown) => {
+        if (!cancelled) setLoad({ status: 'error', message: messageForError(error, '결제 내역을 불러오지 못했어요.') });
+      });
+    return () => { cancelled = true; };
+  }, [token, reloadKey]);
+
+  return (
+    <MyCard>
+      <MyCardHeading
+        icon="book"
+        title="결제 내역"
+        right={load.status === 'ready' && load.items.length > 0 ? <Text style={myText.muted}>{`${load.items.length}건`}</Text> : undefined}
+      />
+      {load.status === 'loading' ? <LoadingState compact label="결제 내역을 불러오는 중이에요…" /> : null}
+      {load.status === 'error' ? (
+        <ErrorState
+          message={load.message}
+          onRetry={() => {
+            setLoad({ status: 'loading' });
+            setReloadKey((n) => n + 1);
+          }}
+        />
+      ) : null}
+      {load.status === 'ready' && load.items.length === 0 ? <Text style={myText.muted}>{emptyLabel}</Text> : null}
+      {load.status === 'ready' && load.items.length > 0 ? (
+        <View style={styles.history}>
+          {load.items.map((item) => <PaymentRow key={item.orderId} item={item} />)}
+        </View>
+      ) : null}
+    </MyCard>
+  );
+}
+
+function PaymentRow({ item }: { item: PaymentHistoryItem }) {
+  const receipt = receiptLink(item);
+  return (
+    <View style={styles.paymentRow}>
+      <View style={styles.paymentText}>
+        <Text style={styles.paymentTitle} numberOfLines={2}>{item.orderName}</Text>
+        <Text style={myText.muted}>
+          {item.paidAt ? formatLongDate(item.paidAt) : '날짜 없음'} · {paymentStatusLabel(item.status)}
+        </Text>
+        {item.accessExpiresAt ? <Text style={myText.muted}>이용 기간 · {formatLongDate(item.accessExpiresAt)}까지</Text> : null}
+      </View>
+      <View style={styles.paymentRight}>
+        <Text style={styles.paymentAmount}>{formatWon(item.amount)}</Text>
+        {receipt ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`${item.orderName} 영수증 보기`}
+            onPress={() => { void Linking.openURL(receipt).catch(() => undefined); }}
+            hitSlop={8}
+            style={({ pressed }) => [styles.receipt, pressed && styles.pressed]}
+          >
+            <Text style={styles.receiptText}>영수증</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  expiry: { gap: 4 },
+  expiryValue: { ...MT.bodyMBold, color: C.neutral900 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  lines: { gap: 6 },
+  history: { gap: 10 },
+  paymentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    borderWidth: 1.5,
+    borderColor: C.neutral200,
+    borderRadius: 16,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+  },
+  paymentText: { flex: 1, minWidth: 0, gap: 4 },
+  paymentTitle: { ...MT.bodySBold, color: C.neutral900 },
+  paymentRight: { alignItems: 'flex-end', gap: 6 },
+  paymentAmount: { ...MT.bodySBold, color: C.neutral900 },
+  receipt: { minHeight: 32, justifyContent: 'center' },
+  receiptText: { ...MT.caption, fontWeight: '700', color: C.purple500, textDecorationLine: 'underline' },
+  pressed: { opacity: 0.7 },
 });

@@ -3,7 +3,7 @@ import { useActivityExit } from '@/features/reading-flow';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
-  KID_BUDDY_NAME, KidChoiceButton, KidCircleButton, KidScope, KidTag, KidTopBar, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale,
+  KID_BUDDY_NAME, KidChoiceButton, KidScope, KidTag, KidWebIconButton, KidWebTopBar, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale,
 } from '@/shared/ui';
 
 /** kidColor에 없는 시안 색. 동화작가 2차 시안은 분홍이 주색이다. */
@@ -99,10 +99,10 @@ export function AuthorShell({
       ) : null}
       {children}
       {footer ? <View pointerEvents="box-none" style={[styles.footer, { bottom: k(90) }]}>{footer}</View> : null}
-      <KidTopBar
+      <KidWebTopBar
         // 홈 버튼 하나만 둔다. 활동 중에는 onPause로 이어 하기 / 나가기 덮개를 띄우고, 덮개가 없는 화면(onPause 없음)은 바로 나간다.
         // 예전엔 홈(바로 나감)과 일시정지(덮개)가 따로 있어 차이를 알기 어려웠다(QA 12-02).
-        left={<KidCircleButton icon="home" label={exit.home.label} onPress={onPause ?? onHome} />}
+        left={<KidWebIconButton icon="home" label={exit.home.label} onPress={onPause ?? onHome} />}
         center={chip ? <TopChip label={chip} /> : <View />}
       />
       {overlay}
@@ -110,12 +110,12 @@ export function AuthorShell({
   );
 }
 
-/** 상단 가운데 칩(높이 72, 보라 바탕, ExtraBold 28). */
+/** 상단 가운데 칩(웹 시안 TR-A02: 높이 64.8, 보라 바탕, ExtraBold 25). */
 export function TopChip({ label }: { label: string }) {
   const { k, border } = useKidScale();
   return (
-    <View style={[styles.chip, { height: k(72), marginTop: k(8), borderRadius: k(36), borderWidth: border(3), paddingHorizontal: k(32) }]}>
-      <Text style={aText(k, 28, '800', kidColor.white)}>{label}</Text>
+    <View style={[styles.chip, { height: k(64.8), marginTop: k(7.2), borderRadius: k(32.4), borderWidth: border(3), paddingHorizontal: k(28.8) }]}>
+      <Text style={aText(k, 25, '800', kidColor.white)}>{label}</Text>
     </View>
   );
 }

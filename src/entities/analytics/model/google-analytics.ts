@@ -49,6 +49,8 @@ export const GA_ROUTE_TEMPLATES: readonly string[] = [
   '/signup',
   '/organization',
   '/parent',
+  '/parent/save-trial',
+  '/parent/trial-saved',
   '/library',
   '/tutor',
   '/tutor/library',

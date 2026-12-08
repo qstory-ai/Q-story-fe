@@ -1,8 +1,12 @@
 import { apiBaseUrl } from '@/shared/config';
 import { requestJson, type PublicRequestOptions } from '@/shared/api';
 
+/** 오늘 누가 체험했는지(FB-01). be 142부터 저장된다. 그 전 서버는 모르는 필드라 무시한다. */
+export type SurveyExperiencedBy = 'CHILD' | 'GUARDIAN_ONLY';
+
 export type CompletionSurveySubmission = {
   storyId: string;
+  experiencedBy?: SurveyExperiencedBy;
   childAgeBand: string;
   childEngagement: number;
   inputUnderstanding: string;

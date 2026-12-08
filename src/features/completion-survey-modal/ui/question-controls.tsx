@@ -1,90 +1,84 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { TextField, storybookTheme } from '@/shared/ui';
+import { Icon, WebCard, useWebScale, webColors } from '@/shared/ui';
 
 import { OTHER_CHOICE } from '../model/use-completion-survey';
 
 /**
- * 설문 문항 한 칸 - 왼쪽에 번호 동그라미, 오른쪽에 질문과 답. 문항마다 칸을 나눠(10/24 QA: 문항 구분이 안 됨) 번호로
- * 어디까지 왔는지 보이게 한다.
+ * 설문 문항 한 장 - 웹사이트 개편 시안 FB-02(1656:2801)의 흰 카드. 제목(H4) 아래에 답을 한 줄씩 쌓는다.
+ * 번호 동그라미는 시안에 없어 화면에는 그리지 않고 스크린리더에만 "n번 문항"으로 읽어 준다.
  */
 export function QuestionBlock({
   number,
   label,
+  description,
   hint,
   errorText,
   children,
 }: {
-  number: number;
+  number?: number;
   label: string;
+  /** 제목 아래 설명(인터뷰 카드). */
+  description?: string;
   /** 질문 아래 작은 안내(예: "모두 골라 주세요", "선택"). */
   hint?: string;
   errorText?: string;
   children: ReactNode;
 }) {
-  // 휴대폰 세로는 칸 안쪽 여백을 줄여 답 칸 폭을 넓힌다.
-  const narrow = useWindowDimensions().width < 480;
+  const { text, s } = useWebScale();
   return (
-    <View style={[styles.block, narrow && styles.blockNarrow, errorText ? styles.blockError : null]}>
-      <View style={styles.numberBadge}>
-        <Text style={styles.numberText}>{number}</Text>
+    <WebCard error={Boolean(errorText)} style={{ gap: Math.round(8 * Math.max(s, 0.8)) }}>
+      <View accessibilityLabel={number ? `${number}번 문항` : undefined} style={styles.labelGroup}>
+        <Text style={[text.h4, styles.label]} accessibilityRole="header">{label}</Text>
+        {description ? <Text style={[text.bodyM, styles.description]}>{description}</Text> : null}
+        {hint ? <Text style={[text.bodyS, styles.hint]}>{hint}</Text> : null}
       </View>
-      <View style={styles.blockBody}>
-        <View style={styles.labelGroup}>
-          <Text style={styles.label}>{label}</Text>
-          {hint ? <Text style={styles.hint}>{hint}</Text> : null}
-        </View>
-        {children}
-        {errorText ? <Text style={styles.errorText}>{errorText}</Text> : null}
-      </View>
-    </View>
+      {children}
+      {errorText ? <Text style={[text.bodyS, styles.errorText]}>{errorText}</Text> : null}
+    </WebCard>
   );
 }
 
-// 선택지가 이보다 길면 칩 대신 한 줄씩 고르는 목록으로 - 긴 문장 칩이 줄바꿈되며 뒤섞여 안 읽혔다.
-const LIST_OPTION_LENGTH = 12;
-const useList = (options: string[]) => options.some((option) => option.length > LIST_OPTION_LENGTH);
-// 이보다 짧은 선택지만 있으면 두 줄 배치 - 긴 문장을 반 폭에 넣으면 줄바꿈돼 오히려 안 읽힌다.
-const GRID_OPTION_LENGTH = 20;
-
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      aria-selected={selected}
-      onPress={onPress}
-      style={[styles.chip, selected && styles.chipActive]}
-    >
-      <Text style={[styles.chipText, selected && styles.chipTextActive]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function OptionRow({
+/** 고르는 한 줄 - 하나만 고르면 동그라미(radio-on/off), 여러 개면 네모 체크. */
+export function OptionRow({
   label,
   selected,
-  multiple,
-  grid,
+  multiple = false,
+  tinted = false,
   onPress,
 }: {
   label: string;
   selected: boolean;
-  multiple: boolean;
-  grid: boolean;
+  multiple?: boolean;
+  /** 아직 아무것도 안 고른 첫 질문(FB-01)은 줄 바탕을 옅은 보라로 둔다. */
+  tinted?: boolean;
   onPress: () => void;
 }) {
+  const { text, s } = useWebScale();
+  const k = Math.max(s, 0.8);
+  const mark = Math.round(21.6 * k);
   return (
     <Pressable
       accessibilityRole={multiple ? 'checkbox' : 'radio'}
       aria-checked={selected}
+      accessibilityLabel={label}
       onPress={onPress}
-      style={[styles.row, grid && styles.rowInGrid, selected && styles.rowActive]}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.row,
+        { paddingHorizontal: Math.round(16 * k), paddingVertical: Math.round(8 * k), minHeight: 44 },
+        (tinted || hovered || pressed) && styles.rowTinted,
+        selected && styles.rowActive,
+      ]}
     >
-      <View style={[multiple ? styles.checkbox : styles.radio, selected && styles.markActive]}>
-        {selected ? <View style={multiple ? styles.checkboxDot : styles.radioDot} /> : null}
-      </View>
-      <Text style={[styles.rowText, selected && styles.rowTextActive]}>{label}</Text>
+      {multiple ? (
+        <View style={[styles.checkbox, { width: mark, height: mark }, selected && styles.checkboxOn]}>
+          {selected ? <Icon name="check" size={Math.round(16 * k)} color={webColors.white} strokeWidth={3} /> : null}
+        </View>
+      ) : (
+        <Image source={{ uri: selected ? '/guardian/radio-on.svg' : '/guardian/radio-off.svg' }} style={{ width: mark, height: mark }} />
+      )}
+      <Text style={[text.bodyM, styles.rowText, selected && styles.rowTextActive]}>{label}</Text>
     </Pressable>
   );
 }
@@ -100,29 +94,33 @@ function Options({
   onPress: (option: string) => void;
   multiple: boolean;
 }) {
-  if (useList(options)) {
-    const grid = options.length > 4 && options.every((option) => option.length <= GRID_OPTION_LENGTH);
-    return (
-      <View style={[styles.rowList, grid && styles.rowGrid]}>
-        {options.map((option) => (
-          <OptionRow
-            grid={grid}
-            key={option}
-            label={option}
-            selected={isSelected(option)}
-            multiple={multiple}
-            onPress={() => onPress(option)}
-          />
-        ))}
-      </View>
-    );
-  }
   return (
-    <View style={styles.chipRow}>
+    <View accessibilityRole={multiple ? undefined : 'radiogroup'} style={styles.rowList}>
       {options.map((option) => (
-        <Chip key={option} label={option} selected={isSelected(option)} onPress={() => onPress(option)} />
+        <OptionRow key={option} label={option} selected={isSelected(option)} multiple={multiple} onPress={() => onPress(option)} />
       ))}
     </View>
+  );
+}
+
+/** 시안 입력칸 - 한 줄(기타·전화번호)과 여러 줄(자유 서술) 둘 다. */
+export function SurveyInput({ multiline = false, invalid = false, ...props }: TextInputProps & { invalid?: boolean }) {
+  const { text, s } = useWebScale();
+  const k = Math.max(s, 0.8);
+  return (
+    <TextInput
+      {...props}
+      multiline={multiline}
+      placeholderTextColor={webColors.neutral500}
+      style={[
+        styles.input,
+        text.bodyM,
+        multiline
+          ? { minHeight: Math.round(124.8 * k), padding: Math.round(20 * k), borderRadius: 16, textAlignVertical: 'top' }
+          : { minHeight: 52, paddingHorizontal: Math.round(16 * k), borderRadius: 8 },
+        invalid && styles.inputInvalid,
+      ]}
+    />
   );
 }
 
@@ -153,7 +151,7 @@ export function SingleChoiceQuestion({
     <QuestionBlock number={number} label={label} errorText={errorText}>
       <Options options={all} isSelected={(option) => value === option} onPress={onChange} multiple={false} />
       {allowOther && value === OTHER_CHOICE ? (
-        <TextField label="직접 입력" value={otherValue ?? ''} onChangeText={onOtherChange} placeholder="자유롭게 적어주세요" />
+        <SurveyInput accessibilityLabel={`${label} 직접 입력`} value={otherValue ?? ''} onChangeText={onOtherChange} placeholder="자유롭게 적어주세요" />
       ) : null}
     </QuestionBlock>
   );
@@ -176,7 +174,7 @@ export function MultiChoiceQuestion({
     <QuestionBlock number={number} label={label} hint="해당하는 것을 모두 골라 주세요" errorText={errorText}>
       <Options options={all} isSelected={(option) => values.includes(option)} onPress={onToggle} multiple />
       {allowOther && values.includes(OTHER_CHOICE) ? (
-        <TextField label="직접 입력" value={otherValue ?? ''} onChangeText={onOtherChange} placeholder="자유롭게 적어주세요" />
+        <SurveyInput accessibilityLabel={`${label} 직접 입력`} value={otherValue ?? ''} onChangeText={onOtherChange} placeholder="자유롭게 적어주세요" />
       ) : null}
     </QuestionBlock>
   );
@@ -200,24 +198,26 @@ export function ScaleQuestion({
   onChange: (value: number) => void;
   errorText?: string;
 }) {
+  const { text } = useWebScale();
   return (
     <QuestionBlock number={number} label={label} errorText={errorText}>
-      <View style={styles.scaleRow}>
+      <View accessibilityRole="radiogroup" style={styles.scaleRow}>
         {[1, 2, 3, 4, 5].map((score) => (
           <Pressable
             key={score}
-            accessibilityRole="button"
-            aria-selected={value === score}
+            accessibilityRole="radio"
+            aria-checked={value === score}
+            accessibilityLabel={`${score}점`}
             onPress={() => onChange(score)}
-            style={[styles.scaleDot, value === score && styles.scaleDotActive]}
+            style={[styles.scaleDot, value === score && styles.rowActive]}
           >
-            <Text style={[styles.scaleDotText, value === score && styles.scaleDotTextActive]}>{score}</Text>
+            <Text style={[text.bodyMBold, styles.scaleText, value === score && styles.rowTextActive]}>{score}</Text>
           </Pressable>
         ))}
       </View>
       <View style={styles.scaleCaptionRow}>
-        <Text style={styles.scaleCaption}>{minLabel}</Text>
-        <Text style={[styles.scaleCaption, styles.scaleCaptionEnd]}>{maxLabel}</Text>
+        <Text style={[text.bodyS, styles.hint]}>{minLabel}</Text>
+        <Text style={[text.bodyS, styles.hint, styles.scaleCaptionEnd]}>{maxLabel}</Text>
       </View>
     </QuestionBlock>
   );
@@ -239,114 +239,59 @@ export function TextQuestion({
 }) {
   return (
     <QuestionBlock number={number} label={label} hint="선택">
-      <TextField label="" accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} />
+      <SurveyInput multiline accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} />
     </QuestionBlock>
   );
 }
 
-const c = storybookTheme.color;
-const s = storybookTheme.spacing;
-
 const styles = StyleSheet.create({
-  block: {
-    flexDirection: 'row',
-    gap: s.ms,
-    paddingVertical: 14,
-    paddingHorizontal: s.md,
-    borderRadius: 18,
-    backgroundColor: c.surfaceWhite,
-    borderWidth: 1,
-    borderColor: c.lightCardBorder,
-  },
-  blockNarrow: { paddingHorizontal: 12, gap: 10 },
-  blockError: { borderColor: c.error },
-  numberBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: c.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  numberText: { fontSize: storybookTheme.type.sm, fontWeight: storybookTheme.type.weight.bold, color: c.primary },
-  blockBody: { flex: 1, minWidth: 0, gap: 10 },
-  labelGroup: { gap: 2, paddingTop: 3 },
-  label: {
-    fontSize: storybookTheme.type.md,
-    lineHeight: 23,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: c.onLightHeading,
-  },
-  hint: { fontSize: storybookTheme.type.xs, color: c.onLightMuted },
-  errorText: { fontSize: storybookTheme.type.xs, color: c.error },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: s.sm },
-  chip: {
-    minHeight: 44,
-    borderRadius: 22,
-    backgroundColor: c.surfaceWhite,
-    borderWidth: 1,
-    borderColor: c.lightCardBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: s.md,
-  },
-  chipActive: { backgroundColor: c.primary, borderColor: c.primary },
-  chipText: { fontSize: storybookTheme.type.sm, fontWeight: storybookTheme.type.weight.semibold, color: c.onLightHeading },
-  chipTextActive: { color: c.surfaceWhite },
-  rowList: { gap: 6 },
-  // 짧은 선택지가 많으면 넓은 카드에서 두 줄로(한 칸 최소 240) - 8개짜리 문항이 한 줄씩이면 너무 길었다. 좁은 화면은 한 줄.
-  rowGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  rowInGrid: { flexGrow: 1, flexBasis: 240 },
+  labelGroup: { gap: 4, marginBottom: 4 },
+  label: { color: webColors.neutral900 },
+  description: { color: webColors.neutral700 },
+  hint: { color: webColors.neutral500 },
+  errorText: { color: webColors.error },
+  rowList: { gap: 8 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: s.ms,
-    minHeight: 42,
-    paddingHorizontal: s.ms,
-    paddingVertical: 8,
-    borderRadius: 12,
+    gap: 8,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: c.lightCardBorder,
+    borderColor: webColors.neutral200,
+    backgroundColor: webColors.white,
   },
-  rowActive: { borderColor: c.primary, backgroundColor: c.accentSoft },
-  rowText: { flex: 1, fontSize: storybookTheme.type.sm, lineHeight: 20, color: c.onLightBody },
-  rowTextActive: { color: c.onLightHeading, fontWeight: storybookTheme.type.weight.semibold },
-  radio: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: c.lightCardBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary },
+  rowTinted: { backgroundColor: webColors.purple50 },
+  rowActive: { backgroundColor: webColors.purple50, borderColor: webColors.purple300 },
+  rowText: { flex: 1, color: webColors.neutral900 },
+  rowTextActive: { color: webColors.purple600 },
   checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: c.lightCardBorder,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: webColors.neutral200,
+    backgroundColor: webColors.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxDot: { width: 10, height: 10, borderRadius: 2, backgroundColor: c.primary },
-  markActive: { borderColor: c.primary },
-  scaleRow: { flexDirection: 'row', gap: s.sm },
+  checkboxOn: { backgroundColor: webColors.purple500, borderColor: webColors.purple500 },
+  input: {
+    backgroundColor: webColors.neutral50,
+    borderWidth: 1,
+    borderColor: webColors.neutral200,
+    color: webColors.neutral900,
+  },
+  inputInvalid: { borderColor: webColors.error },
+  scaleRow: { flexDirection: 'row', gap: 8 },
   scaleDot: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: 12,
-    backgroundColor: c.surfaceWhite,
+    minHeight: 48,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: c.lightCardBorder,
+    borderColor: webColors.neutral200,
+    backgroundColor: webColors.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  scaleDotActive: { backgroundColor: c.primary, borderColor: c.primary },
-  scaleDotText: { fontSize: storybookTheme.type.md, fontWeight: storybookTheme.type.weight.bold, color: c.onLightHeading },
-  scaleDotTextActive: { color: c.surfaceWhite },
-  scaleCaptionRow: { flexDirection: 'row', justifyContent: 'space-between', gap: s.sm },
-  scaleCaption: { flex: 1, fontSize: storybookTheme.type.xs, color: c.onLightMuted },
+  scaleText: { color: webColors.neutral900 },
+  scaleCaptionRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   scaleCaptionEnd: { textAlign: 'right' },
 });

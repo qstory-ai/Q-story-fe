@@ -2,11 +2,12 @@ import { useCallback, useRef, useState } from 'react';
 
 import { currentTrafficType } from '@/entities/analytics';
 import { messageForError } from '@/shared/api';
-import { submitCompletionSurvey } from '../api/completion-survey-api';
+import { submitCompletionSurvey, type SurveyExperiencedBy } from '../api/completion-survey-api';
 
 export * from './survey-options';
 import { OTHER_CHOICE } from './survey-options';
 import { interviewAnswers, type InterviewParticipation } from './interview';
+import { markSurveySubmitted } from './survey-submitted';
 
 /**
  * 완주 후 부모 리포트에서 남기는 체험 후기 - 공통 후기 12문항과 선택형 전화 인터뷰 신청을 받는다.
@@ -14,6 +15,7 @@ import { interviewAnswers, type InterviewParticipation } from './interview';
  * 건너뛰면 reset으로 답을 비운다 - 한 세션에서 여러 이야기를 완주할 수 있어 이전 답이 섞이지 않게.
  */
 export function useCompletionSurvey(storyId: string, formVersion: number | null = null) {
+  const [experiencedBy, setExperiencedBy] = useState<SurveyExperiencedBy | null>(null);
   const [childAgeBand, setChildAgeBand] = useState('');
   const [childEngagement, setChildEngagement] = useState<number | null>(null);
   const [inputUnderstanding, setInputUnderstanding] = useState('');
@@ -51,6 +53,7 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
     : bestAspect.length > 0;
 
   const canSubmit =
+    experiencedBy !== null &&
     childAgeBand.length > 0 &&
     childEngagement !== null &&
     inputUnderstanding.length > 0 &&
@@ -64,6 +67,7 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
     interviewValid;
 
   const reset = useCallback(() => {
+    setExperiencedBy(null);
     setChildAgeBand('');
     setChildEngagement(null);
     setInputUnderstanding('');
@@ -100,6 +104,7 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
 
       await submitCompletionSurvey({
         storyId,
+        experiencedBy: experiencedBy ?? undefined,
         childAgeBand,
         childEngagement,
         inputUnderstanding,
@@ -116,6 +121,7 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
         formVersion: formVersion ?? undefined,
         trafficType: currentTrafficType(),
       });
+      markSurveySubmitted(storyId);
       setSubmitted(true);
     } catch (failure) {
       setError(messageForError(failure, '후기를 저장하지 못했어요. 네트워크를 확인 후 다시 시도해 주세요.'));
@@ -126,6 +132,7 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
   }, [
     canSubmit,
     storyId,
+    experiencedBy,
     childAgeBand,
     childEngagement,
     inputUnderstanding,
@@ -149,6 +156,8 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
   ]);
 
   return {
+    experiencedBy,
+    setExperiencedBy,
     childAgeBand,
     setChildAgeBand,
     childEngagement,

@@ -137,14 +137,18 @@ export function openTrial(storyId: string, betaSessionId: string): Promise<Trial
   opening.set(storyId, promise);
   return promise;
 }
-export async function claimTrials(authToken: string): Promise<string[]> {
+/**
+ * 이 브라우저의 체험 기록을 로그인한 계정으로 옮긴다. childId를 주면 그 아이의 리포트로 남는다(be 142~).
+ * 그 전 서버는 모르는 필드라 무시하고 아이 없이 옮긴다.
+ */
+export async function claimTrials(authToken: string, childId?: string | null): Promise<string[]> {
   const claimed: string[] = [];
   for (const local of loadTrials()) {
     // A failed first open has no server session or activity to claim.
     if (!Object.keys(local.parts).length) { remove(local.id); continue; }
     const store = new TrialStore(local);
     await store.flush();
-    await trialRequest(`${local.id}/claim`, { token: local.token }, authToken);
+    await trialRequest(`${local.id}/claim`, { token: local.token, ...(childId ? { childId } : {}) }, authToken);
     claimedIds.add(local.id);
     activeStores.delete(local.id);
     remove(local.id);

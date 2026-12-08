@@ -1,225 +1,90 @@
-import { useState } from 'react';
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useNavigate } from 'react-router-dom';
 
-import { ActionButton, Checkbox, Modal, ModalBody, TextField, storybookTheme } from '@/shared/ui';
+import { Modal, ModalBody, WebPillButton, WebTopBar, useWebScale, webColors } from '@/shared/ui';
+import { useAuth } from '@/entities/auth';
 
+import type { SurveyExperiencedBy } from '../api/completion-survey-api';
 import { useCompletionSurvey } from '../model/use-completion-survey';
-import type { SurveyForm } from '../model/survey-form';
 import { useSurveyForm } from '../model/use-survey-form';
 import { interviewPhone } from '../model/interview';
-import { DEFAULT_SURVEY_FORM } from '../model/survey-form';
-import { MultiChoiceQuestion, QuestionBlock, ScaleQuestion, SingleChoiceQuestion, TextQuestion } from './question-controls';
+import { MultiChoiceQuestion, OptionRow, QuestionBlock, ScaleQuestion, SingleChoiceQuestion, SurveyInput, TextQuestion } from './question-controls';
+import { SurveySaveProposal, type SurveyStoryPreview } from './survey-save-proposal';
 
 function toggle(values: string[], option: string) {
   return values.includes(option) ? values.filter((v) => v !== option) : [...values, option];
 }
 
-type Form = ReturnType<typeof useCompletionSurvey>;
-type FieldError = (valid: boolean, message?: string) => string | undefined;
-type Questions = SurveyForm['questions'];
-
-/** 한 단계 - 이 단계 답이 다 찼는지, 문항들. 단계 제목과 문항 글은 서버 문항(survey-form.ts)에서 온다. */
-type Step = {
-  valid: (form: Form) => boolean;
-  render: (form: Form, error: FieldError, q: Questions) => ReactNode;
-};
-
-/**
- * 15문항을 4단계로 - 한 화면에 3~5문항만 보이게 한다(10/24 QA: 한 장에 15문항이라 스크롤이 너무 길고 문항 구분이 안 됨).
- * 문항 번호는 단계를 넘어 1~15로 이어진다(대표 QA에서 정한 Q1~Q15와 같은 번호).
- */
-const STEPS: Step[] = [
-  {
-    valid: (f) =>
-      f.childAgeBand.length > 0 && f.childEngagement !== null && f.inputUnderstanding.length > 0 && f.helpNeeded.length > 0,
-    render: (f, error, q) => (
-      <>
-        <SingleChoiceQuestion
-          number={1}
-          label={q.childAgeBand.label}
-          options={q.childAgeBand.options ?? []}
-          value={f.childAgeBand}
-          onChange={f.setChildAgeBand}
-          errorText={error(f.childAgeBand.length > 0, q.childAgeBand.error)}
-        />
-        <ScaleQuestion
-          number={2}
-          label={q.childEngagement.label}
-          minLabel={q.childEngagement.minLabel ?? ''}
-          maxLabel={q.childEngagement.maxLabel ?? ''}
-          value={f.childEngagement}
-          onChange={f.setChildEngagement}
-          errorText={error(f.childEngagement !== null, q.childEngagement.error)}
-        />
-        <SingleChoiceQuestion
-          number={3}
-          label={q.inputUnderstanding.label}
-          options={q.inputUnderstanding.options ?? []}
-          value={f.inputUnderstanding}
-          onChange={f.setInputUnderstanding}
-          errorText={error(f.inputUnderstanding.length > 0, q.inputUnderstanding.error)}
-        />
-        <SingleChoiceQuestion
-          number={4}
-          label={q.helpNeeded.label}
-          options={q.helpNeeded.options ?? []}
-          value={f.helpNeeded}
-          onChange={f.setHelpNeeded}
-          errorText={error(f.helpNeeded.length > 0, q.helpNeeded.error)}
-        />
-      </>
-    ),
-  },
-  {
-    valid: (f) => f.childReactionsValid && f.disruptions.length > 0 && f.reportHelpfulness !== null,
-    render: (f, error, q) => (
-      <>
-        <MultiChoiceQuestion
-          number={5}
-          label={q.childReactions.label}
-          options={q.childReactions.options ?? []}
-          values={f.childReactions}
-          onToggle={(option) => f.setChildReactions(toggle(f.childReactions, option))}
-          allowOther
-          otherValue={f.childReactionsOtherText}
-          onOtherChange={f.setChildReactionsOtherText}
-          errorText={error(f.childReactionsValid, q.childReactions.error)}
-        />
-        <MultiChoiceQuestion
-          number={6}
-          label={q.disruptions.label}
-          options={q.disruptions.options ?? []}
-          values={f.disruptions}
-          onToggle={(option) => f.setDisruptions(toggle(f.disruptions, option))}
-          errorText={error(f.disruptions.length > 0, q.disruptions.error)}
-        />
-        <ScaleQuestion
-          number={7}
-          label={q.reportHelpfulness.label}
-          minLabel={q.reportHelpfulness.minLabel ?? ''}
-          maxLabel={q.reportHelpfulness.maxLabel ?? ''}
-          value={f.reportHelpfulness}
-          onChange={f.setReportHelpfulness}
-          errorText={error(f.reportHelpfulness !== null, q.reportHelpfulness.error)}
-        />
-      </>
-    ),
-  },
-  {
-    valid: (f) => f.bestAspectValid && f.retryInterest.length > 0,
-    render: (f, error, q) => (
-      <>
-        <SingleChoiceQuestion
-          number={8}
-          label={q.bestAspect.label}
-          options={q.bestAspect.options ?? []}
-          value={f.bestAspect}
-          onChange={f.setBestAspect}
-          allowOther
-          otherValue={f.bestAspectOtherText}
-          onOtherChange={f.setBestAspectOtherText}
-          errorText={error(f.bestAspectValid, q.bestAspect.error)}
-        />
-        <TextQuestion
-          number={9}
-          label={q.topPriority.label}
-          value={f.topPriority}
-          onChange={f.setTopPriority}
-          placeholder={q.topPriority.placeholder ?? ''}
-        />
-        <SingleChoiceQuestion
-          number={10}
-          label={q.retryInterest.label}
-          options={q.retryInterest.options ?? []}
-          value={f.retryInterest}
-          onChange={f.setRetryInterest}
-          errorText={error(f.retryInterest.length > 0, q.retryInterest.error)}
-        />
-      </>
-    ),
-  },
-  {
-    valid: (f) => f.reviewUsageConsent.length > 0 && f.interviewValid,
-    render: (f, error, q) => (
-      <>
-        <TextQuestion
-          number={11}
-          label={q.oneLineReview.label}
-          value={f.oneLineReview}
-          onChange={f.setOneLineReview}
-          placeholder={q.oneLineReview.placeholder ?? ''}
-        />
-        <SingleChoiceQuestion
-          number={12}
-          label={q.reviewUsageConsent.label}
-          options={q.reviewUsageConsent.options ?? []}
-          value={f.reviewUsageConsent}
-          onChange={f.setReviewUsageConsent}
-          errorText={error(f.reviewUsageConsent.length > 0, q.reviewUsageConsent.error)}
-        />
-        <QuestionBlock number={13} label={q.interviewParticipation.label}>
-          <View accessibilityRole="radiogroup" style={styles.interviewChoices}>
-            {(['YES', 'NO'] as const).map((value, index) => (
-              <Pressable key={value} accessibilityRole="radio" aria-checked={f.interviewParticipation === value}
-                onPress={() => f.setInterviewParticipation(value)}
-                style={[styles.interviewChoice, f.interviewParticipation === value && styles.interviewChoiceActive]}>
-                <Text style={styles.intro}>{index === 0 ? '예' : '아니요'}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </QuestionBlock>
-        {f.interviewParticipation === 'YES' ? <>
-          <Text style={styles.intro}>감사합니다! 남겨주신 번호로 연락드려 편하신 통화 시간을 함께 정할게요.</Text>
-          <QuestionBlock number={14} label={q.interviewPhone.label} hint="인터뷰를 신청하시는 경우에만 입력해 주세요.">
-            <TextField label="" accessibilityLabel={q.interviewPhone.label}
-              value={f.interviewPhone} onChangeText={f.setInterviewPhone}
-              placeholder={q.interviewPhone.placeholder} keyboardType="phone-pad" autoComplete="tel" maxLength={32}
-              errorText={error(interviewPhone(f.interviewPhone) !== null, q.interviewPhone.error)} />
-          </QuestionBlock>
-          <QuestionBlock number={15} label="전화 인터뷰 연락 동의"
-            errorText={error(f.interviewContactConsent, q.interviewContactConsent.error)}>
-            <Checkbox label={DEFAULT_SURVEY_FORM.questions.interviewContactConsent.label}
-              checked={f.interviewContactConsent} onChange={f.setInterviewContactConsent}
-              description="동의하지 않으셔도 체험 후기는 남기실 수 있어요." />
-          </QuestionBlock>
-        </> : null}
-      </>
-    ),
-  },
+const WHO_OPTIONS: { value: SurveyExperiencedBy; label: string }[] = [
+  { value: 'CHILD', label: '아이가 직접 이용했어요' },
+  { value: 'GUARDIAN_ONLY', label: '보호자만 둘러봤어요' },
 ];
 
 /**
- * 완주 후 부모 리포트 화면의 "1분 체험 후기 남기기"가 여는 인앱 설문. 공통 후기 12문항은 유지하고
- * 13–15번은 선택형 전화 인터뷰 신청으로 받는다. 선택 사항이라 건너뛸 수 있다.
- * 크기는 Modal size="form"(640 너비, 화면에 맞춘 고정 높이)이라 단계가 바뀌어도 카드 크기가 그대로다.
+ * 완주 후 부모 리포트 화면의 "1분 체험 후기 남기기"가 여는 체험 후기. 웹사이트 개편 시안 FB-01·FB-02·FB-04를 따른
+ * 한 장짜리 화면이다. 첫 질문 "오늘 누가 체험했나요?"에 답하기 전에는 그 질문만 보이고(FB-01), 답하면 공통 후기 12문항과
+ * 전화 인터뷰 카드가 아래로 이어진다(FB-02·FB-04). 문항 글과 선택지는 서버 문항(survey-form.ts)이다.
+ * 로그인하지 않은 체험에서 보내면 기록 저장을 권하는 화면(FB-05)을, 로그인했으면 감사 모달을 보여 준다.
  */
 export function CompletionSurveyModal({
   visible,
   storyId,
   onClose,
+  preview,
 }: {
   visible: boolean;
   storyId: string;
   onClose: () => void;
+  /** FB-05 미리보기 카드에 넣을 실제 이야기(제목·그림·아이 질문). 없으면 카드 없이 문구만 보인다. */
+  preview?: SurveyStoryPreview;
 }) {
   const survey = useSurveyForm(visible);
   const form = useCompletionSurvey(storyId, survey.version);
-  const [step, setStep] = useState(0);
-  // 이 단계에서 "다음"을 한 번 눌렀으면 빈 문항을 표시한다.
-  const [checkedStep, setCheckedStep] = useState<number | null>(null);
-  // 휴대폰 세로 - 버튼을 한 줄에 꽉 채우고 "나중에 할게요"는 그 아래로(한 줄에 셋이면 넘쳤다).
-  const narrow = useWindowDimensions().width < NARROW_WIDTH;
+  const { state: auth } = useAuth();
+  const navigate = useNavigate();
+  const { s, text, phone } = useWebScale();
+  const [checked, setChecked] = useState(false);
 
-  if (!visible) return null;
+  // 열려 있는 동안 뒤 화면(리포트)이 같이 스크롤되지 않게 막는다.
+  useEffect(() => {
+    if (!visible || typeof document === 'undefined') return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [visible]);
+
+  if (!visible || typeof document === 'undefined') return null;
+
+  const close = () => {
+    if (form.submitting) return;
+    form.reset();
+    setChecked(false);
+    onClose();
+  };
 
   if (form.submitted) {
+    if (auth.status !== 'authenticated') {
+      return createPortal(
+        <View style={[styles.overlay, overlayFixed]}>
+          <SurveySaveProposal
+            preview={preview}
+            onSignup={() => navigate('/signup?role=parent&next=/reports')}
+            onLogin={() => navigate('/login?next=/reports')}
+            onBrowse={() => navigate('/library')}
+            onFinish={close}
+          />
+        </View>,
+        document.body,
+      );
+    }
     return (
       <Modal
         visible
         eyebrow="후기 감사해요"
         title="응답해 주셔서 감사합니다"
-        positiveAction={{ label: '닫기', onPress: onClose }}
+        positiveAction={{ label: '닫기', onPress: close }}
         accessibilityLabel="체험 후기 제출 완료"
       >
         <ModalBody>
@@ -230,128 +95,133 @@ export function CompletionSurveyModal({
     );
   }
 
-  const current = STEPS[step];
-  const stepText = survey.steps[step];
-  const isLast = step === STEPS.length - 1;
-  const showErrors = checkedStep === step && !current.valid(form);
-  const error: FieldError = (valid, message) => (checkedStep === step && !valid ? (message ?? '답을 골라 주세요.') : undefined);
+  const q = survey.questions;
+  const f = form;
+  const error = (valid: boolean, message?: string) => (checked && !valid ? (message ?? '답을 골라 주세요.') : undefined);
+  const answeredWho = f.experiencedBy !== null;
 
-  const handleSkip = () => {
-    if (form.submitting) return;
-    form.reset();
-    setStep(0);
-    setCheckedStep(null);
-    onClose();
-  };
-  const goNext = () => {
-    if (!current.valid(form)) {
-      setCheckedStep(step);
+  const submit = () => {
+    if (!f.canSubmit) {
+      setChecked(true);
       return;
     }
-    if (isLast) {
-      void form.submit();
-      return;
-    }
-    setStep(step + 1);
-    setCheckedStep(null);
-  };
-  const goBack = () => {
-    setStep(step - 1);
-    setCheckedStep(null);
+    void f.submit();
   };
 
-  const skip = (
-    <Pressable accessibilityRole="button" onPress={handleSkip} disabled={form.submitting} hitSlop={8}>
-      <Text style={styles.skip}>나중에 할게요</Text>
-    </Pressable>
-  );
-  const footer = (
-    <View style={[styles.footer, narrow && styles.footerNarrow]}>
-      {narrow ? null : skip}
-      <View style={[styles.footerButtons, narrow && styles.footerButtonsNarrow]}>
-        {step > 0 ? (
-          <View style={[styles.footerButton, narrow && styles.footerButtonNarrow]}>
-            <ActionButton
-              variant="secondaryFull"
-              size="lg"
-              label="이전"
-              onPress={goBack}
-              disabled={form.submitting}
-            />
-          </View>
-        ) : null}
-        <View style={[styles.footerButton, styles.footerPrimary, narrow && styles.footerButtonNarrow]}>
-          <ActionButton
-            variant="primary"
-            label={isLast ? '후기 보내기' : '다음'}
-            onPress={goNext}
-            disabled={form.submitting}
-            loading={form.submitting}
-          />
-        </View>
-      </View>
-      {narrow ? skip : null}
-    </View>
-  );
+  const gap = Math.round(28 * Math.max(s, 0.8));
 
-  return (
-    <Modal
-      visible
-      size="form"
-      pinActions
-      eyebrow="체험 후기"
-      title={stepText.title}
-      footer={footer}
-      bodyKey={step}
-      actionsNote={
-        showErrors ? (
-          <Text style={styles.stepError}>빨간 테두리 문항을 채워 주세요.</Text>
-        ) : form.error ? (
-          <Text style={styles.stepError}>{form.error}</Text>
-        ) : null
-      }
-      accessibilityLabel="체험 후기 설문"
-    >
-      <View style={styles.body}>
-        <View style={styles.progressRow} accessibilityLabel={`${STEPS.length}단계 중 ${step + 1}단계`}>
-          <View style={styles.progress}>
-            {STEPS.map((_, index) => (
-              <View key={index} style={[styles.progressSegment, index <= step && styles.progressSegmentDone]} />
-            ))}
+  return createPortal(
+    <View style={[styles.overlay, overlayFixed]} accessibilityViewIsModal aria-modal accessibilityLabel="체험 후기 설문">
+      <WebTopBar onBrowse={() => navigate('/library')} />
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingHorizontal: phone ? 16 : 32, paddingTop: Math.round(84 * s), paddingBottom: Math.round(120 * s) }]}>
+        <View style={[styles.column, { gap }]}>
+          <View style={styles.heading}>
+            <Text style={[text.h2, styles.title]} accessibilityRole="header">더 좋은 Q-Story를 함께 만들어 주세요</Text>
+            <Text style={[text.bodyL, styles.lead]}>부모님의 솔직한 의견과 생생한 이용 경험이 큰 도움이 됩니다.</Text>
           </View>
-          <Text style={styles.progressText}>
-            {step + 1} / {STEPS.length}
-          </Text>
+
+          <QuestionBlock label="오늘 누가 체험했나요?" errorText={error(answeredWho)}>
+            <View accessibilityRole="radiogroup" style={styles.rows}>
+              {WHO_OPTIONS.map((option) => (
+                <OptionRow
+                  key={option.value}
+                  label={option.label}
+                  selected={f.experiencedBy === option.value}
+                  tinted={!answeredWho}
+                  onPress={() => f.setExperiencedBy(option.value)}
+                />
+              ))}
+            </View>
+          </QuestionBlock>
+
+          {answeredWho ? (
+            <>
+              <SingleChoiceQuestion number={1} label={q.childAgeBand.label} options={q.childAgeBand.options ?? []}
+                value={f.childAgeBand} onChange={f.setChildAgeBand} errorText={error(f.childAgeBand.length > 0, q.childAgeBand.error)} />
+              <ScaleQuestion number={2} label={q.childEngagement.label} minLabel={q.childEngagement.minLabel ?? ''} maxLabel={q.childEngagement.maxLabel ?? ''}
+                value={f.childEngagement} onChange={f.setChildEngagement} errorText={error(f.childEngagement !== null, q.childEngagement.error)} />
+              <SingleChoiceQuestion number={3} label={q.inputUnderstanding.label} options={q.inputUnderstanding.options ?? []}
+                value={f.inputUnderstanding} onChange={f.setInputUnderstanding} errorText={error(f.inputUnderstanding.length > 0, q.inputUnderstanding.error)} />
+              <SingleChoiceQuestion number={4} label={q.helpNeeded.label} options={q.helpNeeded.options ?? []}
+                value={f.helpNeeded} onChange={f.setHelpNeeded} errorText={error(f.helpNeeded.length > 0, q.helpNeeded.error)} />
+              <MultiChoiceQuestion number={5} label={q.childReactions.label} options={q.childReactions.options ?? []}
+                values={f.childReactions} onToggle={(option) => f.setChildReactions(toggle(f.childReactions, option))}
+                allowOther otherValue={f.childReactionsOtherText} onOtherChange={f.setChildReactionsOtherText}
+                errorText={error(f.childReactionsValid, q.childReactions.error)} />
+              <MultiChoiceQuestion number={6} label={q.disruptions.label} options={q.disruptions.options ?? []}
+                values={f.disruptions} onToggle={(option) => f.setDisruptions(toggle(f.disruptions, option))}
+                errorText={error(f.disruptions.length > 0, q.disruptions.error)} />
+              <ScaleQuestion number={7} label={q.reportHelpfulness.label} minLabel={q.reportHelpfulness.minLabel ?? ''} maxLabel={q.reportHelpfulness.maxLabel ?? ''}
+                value={f.reportHelpfulness} onChange={f.setReportHelpfulness} errorText={error(f.reportHelpfulness !== null, q.reportHelpfulness.error)} />
+              <SingleChoiceQuestion number={8} label={q.bestAspect.label} options={q.bestAspect.options ?? []}
+                value={f.bestAspect} onChange={f.setBestAspect} allowOther otherValue={f.bestAspectOtherText} onOtherChange={f.setBestAspectOtherText}
+                errorText={error(f.bestAspectValid, q.bestAspect.error)} />
+              <TextQuestion number={9} label={q.topPriority.label} value={f.topPriority} onChange={f.setTopPriority} placeholder={q.topPriority.placeholder ?? ''} />
+              <SingleChoiceQuestion number={10} label={q.retryInterest.label} options={q.retryInterest.options ?? []}
+                value={f.retryInterest} onChange={f.setRetryInterest} errorText={error(f.retryInterest.length > 0, q.retryInterest.error)} />
+              <TextQuestion number={11} label={q.oneLineReview.label} value={f.oneLineReview} onChange={f.setOneLineReview} placeholder={q.oneLineReview.placeholder ?? ''} />
+              <SingleChoiceQuestion number={12} label={q.reviewUsageConsent.label} options={q.reviewUsageConsent.options ?? []}
+                value={f.reviewUsageConsent} onChange={f.setReviewUsageConsent} errorText={error(f.reviewUsageConsent.length > 0, q.reviewUsageConsent.error)} />
+
+              {/* FB-04 - 전화 인터뷰 신청. "네"를 고르면 같은 카드 안에 번호와 연락 동의가 이어진다. */}
+              <QuestionBlock
+                number={13}
+                label="부모님의 이야기를 더 듣고 싶어요"
+                description="실제 이용 경험을 서비스 개선에 반영하고 싶어요. 짧은 전화 인터뷰에 참여해 주실 수 있을까요?"
+                errorText={f.interviewParticipation === 'YES' ? error(f.interviewValid, interviewPhone(f.interviewPhone) === null ? q.interviewPhone.error : q.interviewContactConsent.error) : undefined}
+              >
+                <View accessibilityRole="radiogroup" style={styles.rows}>
+                  <OptionRow label="네, 참여할 의향이 있어요." selected={f.interviewParticipation === 'YES'} onPress={() => f.setInterviewParticipation('YES')} />
+                  <OptionRow label="이번에는 참여하기 어려워요." selected={f.interviewParticipation === 'NO'} onPress={() => f.setInterviewParticipation('NO')} />
+                </View>
+                {f.interviewParticipation === 'YES' ? (
+                  <View style={[styles.interview, { gap: Math.round(12 * Math.max(s, 0.8)) }]}>
+                    <Text style={[text.title, styles.title]}>{q.interviewPhone.label}</Text>
+                    <SurveyInput accessibilityLabel={q.interviewPhone.label} value={f.interviewPhone} onChangeText={f.setInterviewPhone}
+                      placeholder={q.interviewPhone.placeholder} keyboardType="phone-pad" autoComplete="tel" maxLength={32}
+                      invalid={checked && interviewPhone(f.interviewPhone) === null} />
+                    <Text style={[text.bodyS, styles.muted]}>참여 의사를 남겨주시면 인터뷰 일정과 진행 방법을 별도로 안내드려요.</Text>
+                    <OptionRow multiple label={q.interviewContactConsent.label} selected={f.interviewContactConsent}
+                      onPress={() => f.setInterviewContactConsent(!f.interviewContactConsent)} />
+                  </View>
+                ) : null}
+              </QuestionBlock>
+            </>
+          ) : null}
+
+          <View style={[styles.actions, phone && styles.actionsStack]}>
+            {answeredWho ? (
+              <WebPillButton label="후기 제출하기" onPress={submit} loading={f.submitting} />
+            ) : null}
+            <WebPillButton variant="secondary" label="나중에 할게요" onPress={close} disabled={f.submitting} />
+          </View>
+          {checked && !f.canSubmit ? (
+            <Text style={[text.bodyS, styles.errorText]} accessibilityLiveRegion="polite">빨간 테두리 문항을 채워 주세요.</Text>
+          ) : f.error ? (
+            <Text style={[text.bodyS, styles.errorText]} accessibilityLiveRegion="polite">{f.error}</Text>
+          ) : null}
         </View>
-        {stepText.intro ? <Text style={styles.intro}>{stepText.intro}</Text> : null}
-        <View style={styles.questions}>{current.render(form, error, survey.questions)}</View>
-      </View>
-    </Modal>
+      </ScrollView>
+    </View>,
+    document.body,
   );
 }
 
-const c = storybookTheme.color;
-const NARROW_WIDTH = 480;
+/** RN 스타일 타입에 없는 fixed - 리더·홈 레이아웃과 상관없이 화면 전체를 덮는다. */
+const overlayFixed = { position: 'fixed' } as unknown as ViewStyle;
 
 const styles = StyleSheet.create({
-  body: { gap: 12 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  progress: { flex: 1, flexDirection: 'row', gap: 6 },
-  progressSegment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: c.disabledBackground },
-  progressSegmentDone: { backgroundColor: c.primary },
-  progressText: { fontSize: storybookTheme.type.xs, color: c.onLightMuted, fontVariant: ['tabular-nums'] },
-  intro: { fontSize: storybookTheme.type.sm, lineHeight: 21, color: c.onLightBody },
-  questions: { gap: 12 },
-  interviewChoices: { flexDirection: 'row', gap: 12 },
-  interviewChoice: { paddingHorizontal: 24, minHeight: 44, justifyContent: 'center', borderWidth: 1, borderColor: c.lightCardBorder, borderRadius: 12 },
-  interviewChoiceActive: { backgroundColor: c.accentSoft, borderColor: c.primary },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  skip: { fontSize: storybookTheme.type.sm, color: c.onLightMuted, textDecorationLine: 'underline', textAlign: 'center' },
-  footerNarrow: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
-  footerButtons: { flexDirection: 'row', gap: 8, flexShrink: 1 },
-  footerButtonsNarrow: { alignSelf: 'stretch' },
-  footerButtonNarrow: { flex: 1, minWidth: 0 },
-  footerButton: { minWidth: 96 },
-  footerPrimary: { minWidth: 132 },
-  stepError: { fontSize: storybookTheme.type.xs, color: c.error, textAlign: 'right' },
+  overlay: { top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, backgroundColor: webColors.white },
+  scroll: { flex: 1 },
+  scrollContent: { alignItems: 'center' },
+  column: { width: '100%', maxWidth: 960 },
+  heading: { gap: 12 },
+  title: { color: webColors.neutral900 },
+  lead: { color: webColors.neutral700 },
+  muted: { color: webColors.neutral500 },
+  rows: { gap: 8 },
+  interview: { marginTop: 12 },
+  actions: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
+  actionsStack: { flexDirection: 'column', alignItems: 'stretch' },
+  errorText: { color: webColors.error },
 });

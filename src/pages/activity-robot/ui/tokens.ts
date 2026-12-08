@@ -16,6 +16,7 @@ export const robotColor = {
   yellow800: '#967415',
   pink100: '#ffe0e8',
   pink500: '#ff6685',
+  pink600: '#e34e6e',
   // 로봇 만듦 설계도 종이
   skyblue300: '#97d2fd',
   skyblue400: '#5eb6f6',

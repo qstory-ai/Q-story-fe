@@ -142,7 +142,7 @@ export const COPY = {
   noteDone: '설계 완료',
   build: '로봇 만들기',
   sheetRead: '활동지 읽어줘',
-  sheetDone: '다 만들었어',
+  sheetDone: '다 했어!',
   blueprintBrand: 'ROBOT BLUEPRINT',
   imageSlot: 'AI가 그린 로봇 그림 자리',
   reasonRow: '만든 이유',

@@ -10,3 +10,4 @@ export {
   type TermsConsentState,
 } from './ui/TermsConsent';
 export { OVERSEAS_TRANSFER_RECIPIENTS } from './model/overseas-transfer';
+export { TermsConsentWeb } from './ui/TermsConsentWeb';

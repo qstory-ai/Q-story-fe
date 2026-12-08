@@ -7,6 +7,8 @@ export const TUTOR_PATHS = {
   classes: '/tutor/classes',
   newClass: '/tutor/classes/new',
   classDetail: (classId: string) => `/tutor/classes/${classId}`,
+  /** 반 만든 뒤 - 반 코드 확인, 아이들 등록, 보호자 안내 보내기(반 연동 시안 CLS-01~04). ?step=로 단계를 고른다. */
+  classSetup: (classId: string) => `/tutor/classes/${classId}/setup`,
   /** 체험 모드 - 태블릿마다 띄워 두고 아이가 자기 이름을 눌러 시작한다(도서관 행사 등). */
   classKiosk: (classId: string) => `/tutor/classes/${classId}/kiosk`,
   /** 체험 모드에서 아이가 다 읽은 뒤 - 보호자 QR과 "다음 친구". */
@@ -16,11 +18,14 @@ export const TUTOR_PATHS = {
   /** 수업 탭 - 예정/진행/완료 수업. */
   lessons: '/tutor/lessons',
   lesson: (lessonId: string) => `/tutor/lessons/${lessonId}`,
+  /** 리포트 탭 - 내 수업 리포트 모음. */
+  reports: '/tutor/reports',
 } as const;
 
 export const ORGANIZATION_PATHS = {
   classes: '/organization/classes',
   classDetail: (classId: string) => `/organization/classes/${classId}`,
+  classSetup: (classId: string) => `/organization/classes/${classId}/setup`,
   student: (classId: string, studentId: string) => `/organization/classes/${classId}/students/${studentId}`,
   /** 학기 마무리 - 반의 지금 학생마다 다음 반·그대로·수료를 정한다. */
   termTransition: (classId: string) => `/organization/classes/${classId}/term`,

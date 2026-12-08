@@ -19,6 +19,8 @@ export type TutorClass = {
   name: string;
   joinCode: string;
   createdAt: string;
+  /** 대상 연령 문구("만 5세"). 반을 만들 때 선택으로 적는다. 예전 서버 응답에는 없을 수 있다. */
+  targetAge?: string | null;
 };
 
 export type TutorStudent = {
@@ -51,6 +53,10 @@ export type TutorReportSummary = {
   sessionKind: 'CLASS' | 'TUTOR';
   className: string | null;
   organizationName: string | null;
+  /** 이 회차에 참여한 학생 수(be 2026-12-08). 옛 서버 응답에는 없다. */
+  participantCount?: number;
+  /** COMPLETED | EXITED. 옛 서버 응답에는 없다. */
+  endStatus?: 'COMPLETED' | 'EXITED' | null;
 };
 
 /** 수업 리포트 목록 한 줄의 출처 - "햇님반 수업 · 김선생 선생님" / "김선생 선생님 · 민서". */
@@ -130,10 +136,13 @@ export function listTutorClasses(token: string, options?: RequestOptions): Promi
   return request('/v1/tutor-classes', { method: 'GET' }, token, options);
 }
 
-/** organizationId를 주면 그 기관(소속돼 있어야 함) 안의 반으로 만들어져 기관 관리자의 반 목록에도 보인다. */
+/**
+ * organizationId를 주면 그 기관(소속돼 있어야 함) 안의 반으로 만들어져 기관 관리자의 반 목록에도 보인다.
+ * targetAge는 선택(20자까지). 이 필드를 모르는 예전 서버는 무시하고 반만 만든다.
+ */
 export function createTutorClass(
   token: string,
-  input: { name: string; organizationId?: string },
+  input: { name: string; organizationId?: string; targetAge?: string },
   options?: RequestOptions,
 ): Promise<TutorClass> {
   return request('/v1/tutor-classes', { method: 'POST', body: JSON.stringify(input) }, token, options);

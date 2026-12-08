@@ -62,8 +62,16 @@ export function trialReportPath(storyId: string, search: string): string {
 }
 
 /**
+ * 로그인하지 않은 체험이 독후 활동을 마치면 먼저 가는 마무리 화면(시안 TR-04·TR-05·TR-07).
+ * 여기서 "부모님께 보여드리기"를 누르면 보호자 코드를 확인한 뒤 trialReportPath로 간다.
+ */
+export function trialFinishPath(storyId: string, search: string): string {
+  return `/stories/${encodeURIComponent(storyId)}/finish${search}`;
+}
+
+/**
  * 활동 화면의 나가기. 체험 모드(kiosk)는 다음 아이 흐름으로 간다. 로그인하지 않은 체험은 독서 후 활동을 마치면
- * 보호자 리포트로 간다(trial). 그 밖에는 서재(fallback)로 간다.
+ * 마무리 화면(trialFinishPath)을 거쳐 보호자 리포트로 간다(trial). 그 밖에는 서재(fallback)로 간다.
  */
 export function activityExit(
   search: string,
@@ -81,7 +89,7 @@ export function activityExit(
       : { path: `${kiosk}/done/${encodeURIComponent(studentId)}`, label: '체험 마치기' };
   }
   if (!beforeReading && trial?.anonymous && trial.storyId) {
-    return { path: trialReportPath(trial.storyId, search), label: '체험 마치기' };
+    return { path: trialFinishPath(trial.storyId, search), label: '체험 마치기' };
   }
   return { path: fallback, label: '서재로 가기' };
 }

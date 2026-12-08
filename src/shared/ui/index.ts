@@ -7,6 +7,7 @@ export * from './icon';
 export * from './hexagon-stat-chart';
 export * from './brand-lockup';
 export * from './auth-screen';
+export * from './auth-kit';
 export * from './card';
 export * from './filter-chip';
 export * from './pill';
@@ -48,3 +49,4 @@ export {
 } from './tokens';
 export type { ColorMode, ResponsiveMode, SemanticColors, TextStyleName, TextStyleToken } from './tokens';
 export * from './pill-tabs';
+export * from './web-page-kit';

@@ -80,6 +80,8 @@ export function MyPageClassesPage() {
         classCode,
         childId: selectedChild.id,
         rosterStudentId: rosterSelection.kind === 'student' ? rosterSelection.id : undefined,
+        guardianPhoneLast4:
+          rosterSelection.kind === 'student' && rosterSelection.needsPhoneLast4 ? rosterSelection.phoneLast4 : undefined,
       });
       setSession(response.token, response.user);
       void trackBetaEvent('class_join', { step: 'success', via: 'mypage' });

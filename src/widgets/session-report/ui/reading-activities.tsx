@@ -64,7 +64,7 @@ export function ReadingActivities({ activities, audience, status = 'ready', onRe
   );
 }
 
-function ActivityCard({ activity, audience }: { activity: ReadingActivity; audience: Audience }) {
+export function ActivityCard({ activity, audience }: { activity: ReadingActivity; audience: Audience }) {
   const [open, setOpen] = useState(false);
   const longBody = activity.body.length > 220;
   const mail = mailLine(activity, audience);

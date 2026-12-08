@@ -3,17 +3,13 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import {
-  ActionButton,
   AppNavShell,
-  AuthColumn,
   AuthLink,
-  authText,
   BrandLockup,
-  enterFadeUp,
   SafeAreaView,
+  semanticColors,
   StatusBanner,
   StoryCard,
-  TextField,
   storybookTheme,
   type IconName,
 } from '@/shared/ui';
@@ -24,24 +20,36 @@ import {
   createOrganization,
   dashboardNavItems,
   fetchEntitlement,
+  isFreeAccess,
   useAuth,
   type EntitlementResponse,
   type UserSummary,
 } from '@/entities/auth';
 import { messageForError } from '@/shared/api';
-import { BETA_OPEN_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
+import { BETA_OPEN_ACCESS_NOTICE, FREE_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
 import { InstitutionSearch } from '@/features/institution-search';
 import { HomeGreetingCard, HomeListRow, HomeSection, timeOfDayGreeting } from '@/features/home-section';
 import { listStories, unlockStateFor, type StoryCatalogEntry } from '@/entities/story';
 import { storyDestination } from '@/features/story-library';
 import { INSTITUTION_KIND_LABEL, type PublicInstitution } from '@/entities/public-institution';
+import { useBackOr } from '@/shared/lib';
+import {
+  RoleStepBox,
+  RoleStepButton,
+  RoleStepError,
+  RoleStepField,
+  RoleStepHeading,
+  RoleStepLayout,
+} from '@/widgets/role-step-layout';
 
 /**
  * DIRECTOR 홈("/organization"). 기관이 없으면 기관 등록, 있으면 대시보드를 보여 준다 - 한 방향으로만
  * 진행하는 두 단계라 라우트를 나누지 않았다. 비로그인 방문자는 /signup?role=organization으로 보낸다.
+ * 방금 등록을 마쳤으면 대시보드 앞에 접수 화면(ORG-S3)을 한 번 보여 준다.
  */
 export function OrganizationSignupPage() {
   const { state } = useAuth();
+  const [registered, setRegistered] = useState<RegisteredOrganization | null>(null);
 
   if (state.status === 'loading') {
     return (
@@ -53,10 +61,13 @@ export function OrganizationSignupPage() {
     );
   }
   if (state.status === 'authenticated' && state.user.role === 'DIRECTOR') {
+    if (state.user.organizationId && registered) {
+      return <RegisteredStep registered={registered} onDone={() => setRegistered(null)} />;
+    }
     return state.user.organizationId ? (
       <ClassManagementStep token={state.token} organizationId={state.user.organizationId} user={state.user} />
     ) : (
-      <CreateOrganizationStep token={state.token} user={state.user} />
+      <CreateOrganizationStep token={state.token} user={state.user} onRegistered={setRegistered} />
     );
   }
   if (state.status === 'authenticated') {
@@ -64,6 +75,8 @@ export function OrganizationSignupPage() {
   }
   return <Redirect to="/signup?role=organization" />;
 }
+
+type RegisteredOrganization = { name: string; contact: string | null };
 
 function Redirect({ to }: { to: string }) {
   const navigate = useNavigate();
@@ -74,120 +87,222 @@ function Redirect({ to }: { to: string }) {
 }
 
 /**
- * 기관 등록 - 공공데이터 유치원·어린이집 목록에서 고르거나(기본), 목록에 없으면 이름을 직접 입력한다.
+ * 기관 등록(시안 09 · 기관 등록과 운영자 권한 확인). 두 단계로 나눈다.
+ *   - info(ORG-S1): 공공데이터 유치원·어린이집 목록에서 고르거나(기본), 목록에 없으면 이름을 직접 입력한다. 기관 유형은 선택.
+ *   - confirm(ORG-S2): 신청 기관과 담당자 연락처를 확인하고, 보호자 동의 확인을 체크한 뒤 등록한다.
  * 목록에서 고른 기관은 서버가 그 이름으로 등록하고, 이미 다른 원장님이 등록한 곳이면 고를 수 없게 막는다.
  */
-function CreateOrganizationStep({ token, user }: { token: string; user: UserSummary }) {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
+function CreateOrganizationStep({
+  token,
+  user,
+  onRegistered,
+}: {
+  token: string;
+  user: UserSummary;
+  onRegistered: (registered: RegisteredOrganization) => void;
+}) {
+  const goBack = useBackOr('/mypage');
   const { setSession } = useAuth();
+  const [step, setStep] = useState<'info' | 'confirm'>('info');
   const [mode, setMode] = useState<'search' | 'manual'>('search');
   const [picked, setPicked] = useState<PublicInstitution | null>(null);
   const [name, setName] = useState('');
+  const [institutionType, setInstitutionType] = useState('');
   // 원아 보호자 동의 확인(필수, A5) - 기관 단위로 남는다.
   const [guardianAck, setGuardianAck] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const pickedTaken = picked?.registered === true;
+  const organizationName = mode === 'search' && picked ? picked.name : name.trim();
+  const canContinue = mode === 'search' ? Boolean(picked) && !pickedTaken : name.trim().length > 0;
+  const contact = user.email ?? null;
 
   const onSubmit = useCallback(async () => {
     setError(null);
     setSubmitting(true);
     try {
+      const type = institutionType.trim();
       const response = await createOrganization(token, {
-        name: mode === 'search' && picked ? picked.name : name.trim(),
+        name: organizationName,
         guardianConsentAck: guardianAck,
         consentVersion: CONSENT_VERSION,
         publicInstitutionId: mode === 'search' && picked ? picked.id : null,
+        ...(type ? { institutionType: type } : {}),
       });
+      onRegistered({ name: organizationName, contact });
       setSession(response.token, response.user);
     } catch (failure) {
       setError(messageForError(failure, '기관을 등록하지 못했어요. 잠시 후 다시 시도해 주세요.'));
-    } finally {
       setSubmitting(false);
     }
-  }, [token, mode, picked, name, guardianAck, setSession]);
+  }, [token, mode, picked, organizationName, institutionType, guardianAck, contact, onRegistered, setSession]);
+
+  if (step === 'confirm') {
+    return (
+      <RoleStepLayout
+        eyebrow="관리자 · 기관 등록"
+        title={'운영자 권한을\n확인해 주세요'}
+        description="기관 정보와 담당자 정보를 확인한 뒤 등록을 요청할 수 있어요."
+        onBack={() => setStep('info')}
+        backLabel="기관 정보 수정"
+        footer={
+          <>
+            <RoleStepButton
+              label={submitting ? '등록하는 중…' : '등록 요청하기'}
+              onPress={() => {
+                void onSubmit();
+              }}
+              loading={submitting}
+              disabled={!guardianAck}
+            />
+            <RoleStepButton label="기관 정보 수정" variant="secondary" onPress={() => setStep('info')} />
+          </>
+        }
+      >
+        <RoleStepHeading>등록 요청 정보</RoleStepHeading>
+        <RoleStepField label="신청 기관" value={organizationName} editable={false} />
+        <RoleStepField
+          label="담당자 이메일"
+          value={contact ?? ''}
+          placeholder="가입한 이메일이 없어요"
+          editable={false}
+        />
+        <OrgGuardianAck checked={guardianAck} onChange={setGuardianAck} />
+        {/* 시안 문구는 "운영자 권한 확인이 끝나면"이지만 지금은 별도 심사 없이 바로 등록된다. 실제 동작대로 적었다. */}
+        <RoleStepBox
+          variant="note"
+          title="확인 결과 안내"
+          body="등록을 요청하면 바로 기관 관리 화면을 사용할 수 있어요."
+        />
+        {error ? <RoleStepError message={error} /> : null}
+      </RoleStepLayout>
+    );
+  }
 
   return (
-    // 가입 흐름의 마지막 단계라 로그인·가입 화면과 같은 컬럼(420, 아이보리)에 둔다 - 내비게이션은 그대로.
-    <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)}>
-      <AuthColumn>
-        <View style={styles.form}>
-          <Text style={authText.title} accessibilityRole="header">기관 등록</Text>
-          {mode === 'search' ? (
-            <>
-              <Text style={authText.lead}>
-                거의 다 됐어요. 우리 유치원·어린이집을 찾아 골라 주세요. 목록에서 고르면 선생님들이 검색해 소속을 신청할 수 있어요.
-              </Text>
-              <InstitutionSearch
-                token={token}
-                selectedId={picked?.id ?? null}
-                onSelect={(institution) => {
-                  setPicked(institution);
-                  setError(null);
-                }}
-                badgeFor={(institution) => (institution.registered ? '이미 등록됨' : null)}
+    <RoleStepLayout
+      eyebrow="관리자 · 가입 2단계"
+      title={'운영하는 기관을\n등록해 주세요'}
+      description="기관 등록을 마치면 선생님과 반을 관리할 수 있어요."
+      onBack={goBack}
+      footer={
+        <>
+          <RoleStepButton
+            label="운영자 권한 확인"
+            onPress={() => {
+              setError(null);
+              setStep('confirm');
+            }}
+            disabled={!canContinue}
+          />
+          <RoleStepButton label="계정 만들기로 돌아가기" variant="secondary" onPress={goBack} />
+        </>
+      }
+    >
+      <RoleStepHeading>기관 기본 정보</RoleStepHeading>
+      {mode === 'search' ? (
+        <View style={styles.searchField}>
+          <Text style={styles.searchLabel}>
+            기관 이름<Text style={styles.required}> *</Text>
+          </Text>
+          <InstitutionSearch
+            token={token}
+            selectedId={picked?.id ?? null}
+            onSelect={(institution) => {
+              setPicked(institution);
+              setError(null);
+              // 목록에서 고르면 유형을 그 종류로 채운다. 직접 적은 값이 있으면 두고.
+              if (!institutionType.trim()) setInstitutionType(INSTITUTION_KIND_LABEL[institution.kind]);
+            }}
+            badgeFor={(institution) => (institution.registered ? '이미 등록됨' : null)}
+          />
+          {picked ? (
+            pickedTaken ? (
+              <StatusBanner
+                variant="warning"
+                label="이미 다른 관리자가 등록한 기관이에요."
+                body="그 기관의 관리자에게 선생님 초대를 받거나, 잘못 등록됐다면 고객센터로 알려 주세요."
               />
-              {picked ? (
-                pickedTaken ? (
-                  <StatusBanner
-                    variant="warning"
-                    label="이미 다른 관리자가 등록한 기관이에요."
-                    body="그 기관의 관리자에게 선생님 초대를 받거나, 잘못 등록됐다면 고객센터로 알려 주세요."
-                  />
-                ) : (
-                  <StatusBanner
-                    variant="info"
-                    label={`${picked.name}(${INSTITUTION_KIND_LABEL[picked.kind]})으로 등록해요`}
-                    body={picked.address ?? undefined}
-                  />
-                )
-              ) : null}
-              <OrgGuardianAck checked={guardianAck} onChange={setGuardianAck} />
-              {error ? <StatusBanner variant="warning" label={error} /> : null}
-              <ActionButton
-                variant="gold"
-                label="이 기관으로 등록하기"
-                loading={submitting}
-                onPress={onSubmit}
-                disabled={!picked || pickedTaken || !guardianAck}
+            ) : (
+              <StatusBanner
+                variant="info"
+                label={`${picked.name}(${INSTITUTION_KIND_LABEL[picked.kind]})으로 등록해요`}
+                body={picked.address ?? undefined}
               />
-              <AuthLink
-                accessibilityRole="button"
-                label="목록에 없어요 · 이름 직접 입력하기"
-                onPress={() => {
-                  setMode('manual');
-                  setError(null);
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <Text style={authText.lead}>기관 이름을 알려주세요. 나중에 목록과 연결할 수도 있어요.</Text>
-              <TextField label="기관 이름" value={name} onChangeText={setName} />
-              <OrgGuardianAck checked={guardianAck} onChange={setGuardianAck} />
-              {error ? <StatusBanner variant="warning" label={error} /> : null}
-              <ActionButton
-                variant="gold"
-                label="등록하기"
-                loading={submitting}
-                onPress={onSubmit}
-                disabled={!name.trim() || !guardianAck}
-              />
-              <AuthLink
-                accessibilityRole="button"
-                label="유치원·어린이집 목록에서 찾기"
-                onPress={() => {
-                  setMode('search');
-                  setError(null);
-                }}
-              />
-            </>
-          )}
+            )
+          ) : null}
+          <AuthLink
+            accessibilityRole="button"
+            label="목록에 없어요 · 이름 직접 입력하기"
+            onPress={() => {
+              setMode('manual');
+              setError(null);
+            }}
+          />
         </View>
-      </AuthColumn>
-    </AppNavShell>
+      ) : (
+        <View style={styles.searchField}>
+          <RoleStepField
+            label="기관 이름"
+            required
+            value={name}
+            onChangeText={setName}
+            placeholder="기관 이름을 검색하거나 직접 입력해 주세요"
+          />
+          <AuthLink
+            accessibilityRole="button"
+            label="유치원·어린이집 목록에서 찾기"
+            onPress={() => {
+              setMode('search');
+              setError(null);
+            }}
+          />
+        </View>
+      )}
+      <RoleStepField
+        label="기관 유형"
+        value={institutionType}
+        onChangeText={setInstitutionType}
+        placeholder="예: 유치원, 어린이집, 학원"
+        maxLength={40}
+      />
+      <RoleStepBox
+        variant="note"
+        title="운영자 권한 확인"
+        body="기관을 대표해 등록할 수 있는 담당자인지 확인하는 단계가 이어집니다."
+      />
+    </RoleStepLayout>
+  );
+}
+
+/** 등록을 마친 직후(ORG-S3). "홈으로 돌아가기"를 누르면 관리자 홈(대시보드)으로 넘어간다. */
+function RegisteredStep({ registered, onDone }: { registered: RegisteredOrganization; onDone: () => void }) {
+  const navigate = useNavigate();
+  return (
+    <RoleStepLayout
+      eyebrow="관리자 · 접수 완료"
+      title={'기관 등록을\n마쳤어요'}
+      description="이제 선생님을 초대하고 반을 만들 수 있어요."
+      onBack={onDone}
+      backLabel="홈으로 돌아가기"
+      footer={
+        <>
+          <RoleStepButton label="홈으로 돌아가기" onPress={onDone} />
+          <RoleStepButton
+            label="기관 정보 보기"
+            variant="secondary"
+            onPress={() => navigate('/organization/subscription')}
+          />
+        </>
+      }
+    >
+      <RoleStepBox
+        variant="summary"
+        title="등록 완료"
+        body={registered.contact ? `${registered.name} · ${registered.contact}` : registered.name}
+      />
+    </RoleStepLayout>
   );
 }
 
@@ -269,10 +384,12 @@ function ClassManagementStep({
           {entitlement ? (
             <View style={styles.entitlementBanner}>
               <StatusBanner
-                variant={entitlement.grantsAccess || user.grantsAccess ? 'info' : 'warning'}
+                variant={isFreeAccess(user) || entitlement.grantsAccess || user.grantsAccess ? 'info' : 'warning'}
                 label={subscriptionStatusLabel(entitlement.subscriptionStatus)}
                 body={
-                  entitlement.grantsAccess
+                  isFreeAccess(user)
+                    ? FREE_ACCESS_NOTICE
+                    : entitlement.grantsAccess
                     ? undefined
                     : user.grantsAccess
                     ? BETA_OPEN_ACCESS_NOTICE
@@ -327,7 +444,9 @@ function ClassManagementStep({
 const styles = StyleSheet.create({
   loadingContainer: { flex: 1, backgroundColor: storybookTheme.color.background },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  form: { gap: 14, ...enterFadeUp },
+  searchField: { gap: 8 },
+  searchLabel: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: semanticColors.light.text.primary },
+  required: { color: semanticColors.light.text.error },
   entitlementLoader: {
     flexDirection: 'row',
     alignItems: 'center',

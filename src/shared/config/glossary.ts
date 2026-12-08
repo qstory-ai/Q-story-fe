@@ -29,6 +29,9 @@ export function subscriptionStatusLabel(status: SubscriptionStatus): string {
 /** 선생님·관리자에게 보이는 이용권 안내 - BE qstory.beta.open-access-tutor-org와 짝. */
 export const BETA_OPEN_ACCESS_NOTICE = '베타 기간에는 모든 이야기가 열려 있어요.';
 
+/** 전체 무료 개방 안내 - BE qstory.beta.open-access-all과 짝(isFreeAccess). 가격·결제 버튼 대신 보인다. */
+export const FREE_ACCESS_NOTICE = '지금은 무료로 모든 동화를 이용할 수 있어요.';
+
 export const BANNED_UI_TERMS = [
   '학부모',
   '부모 리포트',

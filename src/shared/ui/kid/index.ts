@@ -6,3 +6,4 @@ export * from './kid-buddy-motion';
 export * from './kid-modal';
 export * from './speech-bubble-path';
 export * from './kid-speech-bubble';
+export * from './kid-web-chrome';

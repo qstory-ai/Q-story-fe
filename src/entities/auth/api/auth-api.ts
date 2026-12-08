@@ -31,6 +31,11 @@ export type UserSummary = {
    * 띄운다(features/reconsent). 예전 서버는 이 값을 보내지 않는다.
    */
   pendingConsents?: string[];
+  /**
+   * 지금 전체 무료 개방 중인가(BE BETA_OPEN_ACCESS_ALL). true면 가격·결제 안내를 숨긴다(isFreeAccess). 예전 서버는 이 값을
+   * 보내지 않는다.
+   */
+  freeAccess?: boolean;
 };
 
 export type AuthResponse = {
@@ -105,8 +110,19 @@ function request<T>(path: string, init: RequestInit, options: RequestOptions = {
   return requestJson(AuthApiError, path, init, { baseUrl: apiBaseUrl, ...options });
 }
 
+/**
+ * workPhone: 기관 관리자 가입의 업무용 전화번호(선택, 숫자만). 서버가 아직 모르는 필드여도 무시하고 가입은 된다
+ * (Jackson 기본값 - 모르는 필드는 버린다).
+ */
 export function signupOrganizationOwner(
-  input: { loginId: string; email: string; password: string; displayName: string; consents: ConsentPayload },
+  input: {
+    loginId: string;
+    email: string;
+    password: string;
+    displayName: string;
+    consents: ConsentPayload;
+    workPhone?: string | null;
+  },
   options?: RequestOptions,
 ): Promise<AuthResponse> {
   return request('/v1/auth/signup/organization', { method: 'POST', body: JSON.stringify(input) }, options);
@@ -246,8 +262,15 @@ export function createOrganization(
   /**
    * guardianConsentAck - "원아의 보호자 동의를 받아 이용해요" 확인(필수). 없으면 서버가 400 CONSENT_REQUIRED.
    * publicInstitutionId - 공공 기관 목록에서 고른 유치원·어린이집(있으면 서버가 그 이름으로 등록). 이때도 확인은 필수.
+   * institutionType - 기관 유형 문구(선택, 40자까지). 이 필드를 모르는 예전 서버는 무시한다.
    */
-  input: { name: string; guardianConsentAck: boolean; consentVersion: string; publicInstitutionId?: string | null },
+  input: {
+    name: string;
+    guardianConsentAck: boolean;
+    consentVersion: string;
+    publicInstitutionId?: string | null;
+    institutionType?: string;
+  },
   options?: RequestOptions,
 ): Promise<AuthResponse> {
   return request('/v1/organizations', { method: 'POST', body: JSON.stringify(input) }, { ...options, token });
@@ -329,18 +352,22 @@ export function addClassStudent(
   classId: string,
   name: string,
   guardian?: { phone: string; consent: boolean } | { phoneLast4: string } | null,
-  options?: RequestOptions,
+  options?: RequestOptions & { birthYear?: number | null },
 ): Promise<ClassStudentResponse> {
-  // phoneLast4만 주면 문자 동의 없이 명단 표시용 뒷자리만 남긴다(be 139).
-  const body = !guardian
+  // phoneLast4만 주면 문자 동의 없이 보호자 확인용 뒷자리만 남긴다(be 139). 보호자가 출석표에서 아이를 고를 때 이 4자리로
+  // 한 번 더 확인한다(be 148).
+  const base = !guardian
     ? { name }
     : 'phoneLast4' in guardian
       ? { name, guardianPhoneLast4: guardian.phoneLast4 }
       : { name, guardianPhone: guardian.phone, guardianConsent: guardian.consent };
+  // 출생연도(선택, be 148) - 옛 서버는 모르는 필드를 무시한다.
+  const { birthYear, ...requestOptions } = options ?? {};
+  const body = birthYear ? { ...base, birthYear } : base;
   return request(
     `/v1/classes/${classId}/students`,
     { method: 'POST', body: JSON.stringify(body) },
-    { ...options, token },
+    { ...requestOptions, token },
   );
 }
 
@@ -432,6 +459,8 @@ export type ClassPreview = {
   organizationName: string | null;
   /** 담임이 아직 없는 기관 반이면 null. */
   tutorDisplayName: string | null;
+  /** 반 학생 수(be 148). 옛 서버 응답에는 없다. */
+  studentCount?: number | null;
 };
 
 export function previewClassByCode(classCode: string, options?: RequestOptions): Promise<ClassPreview> {
@@ -439,10 +468,18 @@ export function previewClassByCode(classCode: string, options?: RequestOptions):
 }
 
 /**
- * 반 명단 중 아직 학부모가 없는 학생 - 학부모가 반 코드로 들어와 우리 아이 이름을 누른다. phoneLast4는 선생님이
- * 미리 올릴 때 적은 보호자 번호 뒷자리(없으면 null)로, 같은 이름을 구분하는 데 쓴다.
+ * 반 명단 중 아직 학부모가 없는 학생 - 학부모가 반 코드로 들어와 우리 아이를 누른다.
+ * - number: 반 출석 번호(be 148). 옛 서버에는 없어 목록 순서로 대신한다.
+ * - hasPhoneLast4: 선생님이 보호자 번호 뒷자리를 적어 둔 학생(be 148). 고르면 4자리를 넣어 한 번 더 확인한다.
+ * - phoneLast4: 옛 서버만 뒷자리를 그대로 보냈다. 새 서버는 늘 null이다.
  */
-export type ClassRosterEntry = { id: string; name: string; phoneLast4?: string | null };
+export type ClassRosterEntry = {
+  id: string;
+  name: string;
+  phoneLast4?: string | null;
+  number?: number | null;
+  hasPhoneLast4?: boolean;
+};
 
 export function listClassRosterByCode(classCode: string, options?: RequestOptions): Promise<ClassRosterEntry[]> {
   return request(`/v1/classes/by-code/${encodeURIComponent(classCode)}/roster`, { method: 'GET' }, options);
@@ -459,6 +496,8 @@ export function joinExistingClass(
     rosterStudentId?: string;
     /** 체험 모드 QR의 보호자 연결 코드. */
     studentClaimCode?: string;
+    /** 고른 학생에 선생님이 적어 둔 보호자 번호 뒷자리(be 148). 다르면 PHONE_LAST4_MISMATCH, 3번 틀리면 PHONE_LAST4_LOCKED. */
+    guardianPhoneLast4?: string;
   },
   options?: RequestOptions,
 ): Promise<AuthResponse> {
@@ -510,4 +549,57 @@ export function listClassMemberships(token: string, options?: RequestOptions): P
 /** 아이를 반에서 뺀다 - 지난 수업 기록은 그대로 남는다. */
 export function leaveClass(token: string, studentId: string, options?: RequestOptions): Promise<void> {
   return request(`/v1/classes/memberships/${studentId}`, { method: 'DELETE' }, { ...options, token, parseResponse: false });
+}
+
+/** 보호자가 담임에게 보낸 반 연결 요청(be 149). */
+export type ParentClassLinkRequest = {
+  id: string;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  className: string;
+  studentId: string;
+  createdAt: string;
+};
+
+/**
+ * 출석표에서 고른 아이가 번호로 확인되지 않을 때 담임에게 연결을 요청한다(be 149). 담임(없으면 원장)에게 알림이 가고,
+ * 수락하면 출석표에서 고른 것과 같이 이어진다. 같은 학생에 대기 중인 요청이 있으면 그 요청을 돌려준다.
+ */
+export function requestClassLink(
+  token: string,
+  input: ({ classCode: string; childId: string } | { classCode: string; childName: string; childBirthYear?: number }) & {
+    rosterStudentId: string;
+  },
+  options?: RequestOptions,
+): Promise<ParentClassLinkRequest> {
+  return request('/v1/classes/link-requests', { method: 'POST', body: JSON.stringify(input) }, { ...options, token });
+}
+
+/** 담임·원장이 보는 대기 중인 연결 요청 한 줄(be 149). */
+export type ClassLinkRequest = {
+  id: string;
+  studentId: string;
+  studentName: string;
+  parentDisplayName: string | null;
+  childName: string | null;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  createdAt: string;
+  decidedAt: string | null;
+};
+
+export function listClassLinkRequests(token: string, classId: string, options?: RequestOptions): Promise<ClassLinkRequest[]> {
+  return request(`/v1/classes/${classId}/link-requests`, { method: 'GET' }, { ...options, token });
+}
+
+export function decideClassLinkRequest(
+  token: string,
+  classId: string,
+  requestId: string,
+  decision: 'accept' | 'reject',
+  options?: RequestOptions,
+): Promise<ClassLinkRequest> {
+  const path =
+    decision === 'accept'
+      ? `/v1/classes/${classId}/link-requests/${requestId}/accept`
+      : `/v1/classes/${classId}/link-requests/${requestId}/reject`;
+  return request(path, { method: 'POST' }, { ...options, token });
 }

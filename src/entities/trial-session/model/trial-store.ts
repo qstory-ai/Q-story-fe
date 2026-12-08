@@ -137,14 +137,18 @@ export function openTrial(storyId: string, betaSessionId: string): Promise<Trial
   opening.set(storyId, promise);
   return promise;
 }
-export async function claimTrials(authToken: string): Promise<string[]> {
+/**
+ * 이 브라우저의 체험 기록을 로그인한 계정으로 옮긴다. childId를 주면 그 아이의 리포트로 남는다(be 142~).
+ * 그 전 서버는 모르는 필드라 무시하고 아이 없이 옮긴다.
+ */
+export async function claimTrials(authToken: string, childId?: string | null): Promise<string[]> {
   const claimed: string[] = [];
   for (const local of loadTrials()) {
     // A failed first open has no server session or activity to claim.
     if (!Object.keys(local.parts).length) { remove(local.id); continue; }
     const store = new TrialStore(local);
     await store.flush();
-    await trialRequest(`${local.id}/claim`, { token: local.token }, authToken);
+    await trialRequest(`${local.id}/claim`, { token: local.token, ...(childId ? { childId } : {}) }, authToken);
     claimedIds.add(local.id);
     activeStores.delete(local.id);
     remove(local.id);
@@ -154,4 +158,41 @@ export async function claimTrials(authToken: string): Promise<string[]> {
 }
 export function trialActivitiesForCompletion(completionId: string, token: string): Promise<TrialResult[]> {
   return trialRequest(`for-completion/${encodeURIComponent(completionId)}`, undefined, token);
+}
+
+/**
+ * 보호자 코드(시안 TR-05). 체험 시작 때 보호자가 6자리 숫자를 정하면, 아이가 활동을 마치고
+ * 리포트로 넘어갈 때 그 숫자를 다시 묻는다. 서버가 아직 이 API를 모르거나 연결이 끊기면
+ * 코드를 묻지 않고 예전처럼 바로 리포트로 간다(required=false).
+ */
+export const GUARDIAN_CODE_LENGTH = 6;
+export type GuardianCodeCheck = { verified: true } | { verified: false; remaining?: number; locked?: boolean };
+
+export function isGuardianCode(code: string): boolean {
+  return new RegExp(`^[0-9]{${GUARDIAN_CODE_LENGTH}}$`).test(code);
+}
+
+export async function setTrialGuardianCode(trial: TrialStore, code: string): Promise<boolean> {
+  if (!isGuardianCode(code)) return false;
+  try { await trialRequest(`${trial.local.id}/guardian-code`, { token: trial.local.token, code }); return true; } catch { return false; }
+}
+
+export async function trialGuardianCodeRequired(trial: TrialStore): Promise<boolean> {
+  try {
+    const reply = await trialRequest<{ required?: unknown }>(`${trial.local.id}/guardian-code/status`, { token: trial.local.token });
+    return reply.required === true;
+  } catch { return false; }
+}
+
+export async function verifyTrialGuardianCode(trial: TrialStore, code: string): Promise<GuardianCodeCheck> {
+  const response = await fetch(`${apiBaseUrl}/v1/trial-sessions/${trial.local.id}/guardian-code/verify`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...authorizationHeader() },
+    body: JSON.stringify({ token: trial.local.token, code }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (response.status === 429) return { verified: false, locked: true };
+  if (!response.ok) throw new Error('코드를 확인하지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
+  const reply = await response.json() as { verified?: unknown; remaining?: unknown };
+  return reply.verified === true ? { verified: true } : { verified: false, remaining: typeof reply.remaining === 'number' ? reply.remaining : undefined };
 }

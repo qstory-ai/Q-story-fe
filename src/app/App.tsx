@@ -39,9 +39,12 @@ const ReportPrintPage = page(() => import('@/pages/report-print'), 'ReportPrintP
 const ReportAccessPage = page(() => import('@/pages/report-access'), 'ReportAccessPage');
 const TutorClassGroupNewPage = page(() => import('@/pages/tutor-class-group'), 'TutorClassGroupNewPage');
 const JoinClassPage = page(() => import('@/pages/join-class'), 'JoinClassPage');
+const ClassSetupPage = page(() => import('@/pages/class-setup'), 'ClassSetupPage');
 const SignupPage = page(() => import('@/pages/signup'), 'SignupPage');
 const OrganizationSignupPage = page(() => import('@/pages/organization-signup'), 'OrganizationSignupPage');
 const ParentHomePage = page(() => import('@/pages/parent-home'), 'ParentHomePage');
+const ParentSaveTrialPage = page(() => import('@/pages/parent-save-trial'), 'ParentSaveTrialPage');
+const ParentTrialSavedPage = page(() => import('@/pages/parent-save-trial'), 'ParentTrialSavedPage');
 const MyPage = page(() => import('@/pages/mypage'), 'MyPage');
 const MyPageAccountPage = page(() => import('@/pages/mypage-account'), 'MyPageAccountPage');
 const MyPageSubscriptionPage = page(() => import('@/pages/mypage-subscription'), 'MyPageSubscriptionPage');
@@ -62,6 +65,7 @@ const TutorStudentsPage = page(() => import('@/pages/tutor-student'), 'TutorStud
 const StoryDetailPage = page(() => import('@/pages/story-detail'), 'StoryDetailPage');
 const PreReadingPage = page(() => import('@/pages/pre-reading'), 'PreReadingPage');
 const AfterReadingPage = page(() => import('@/pages/after-reading'), 'AfterReadingPage');
+const ActivityFinishPage = page(() => import('@/pages/activity-finish'), 'ActivityFinishPage');
 const ActivityAuthorPage = page(() => import('@/pages/activity-author'), 'ActivityAuthorPage');
 const ActivityRobotPage = page(() => import('@/pages/activity-robot'), 'ActivityRobotPage');
 const ActivityReporterPage = page(() => import('@/pages/activity-reporter'), 'ActivityReporterPage');
@@ -140,9 +144,10 @@ export function App() {
     <AuthProvider>
       <ChildrenProvider>
         <BookmarksProvider>
-          <SyncDemoCompletionOnAuth />
           <PrefetchPlayScreen />
           <BrowserRouter>
+          {/* 체험 기록을 옮길 때 아이 선택(TR-S01)·저장 완료(TR-S03) 화면으로 보내야 해서 라우터 안에 둔다. */}
+          <SyncDemoCompletionOnAuth />
           <UsageTracking />
           <PushNotificationsBridge />
           <PwaInstallPrompt />
@@ -165,12 +170,15 @@ export function App() {
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/organization" element={<OrganizationSignupPage />} />
             <Route path="/parent" element={<ParentHomePage />} />
+            <Route path="/parent/save-trial" element={<ParentSaveTrialPage />} />
+            <Route path="/parent/trial-saved" element={<ParentTrialSavedPage />} />
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/tutor" element={<TutorHomePage />} />
             <Route path="/tutor/library" element={<TutorLibraryPage />} />
             <Route path="/tutor/classes" element={<TutorStudentsPage />} />
             <Route path="/tutor/classes/new" element={<TutorClassGroupNewPage />} />
             <Route path="/tutor/classes/:classId" element={<ClassDetailPage />} />
+            <Route path="/tutor/classes/:classId/setup" element={<ClassSetupPage />} />
             <Route path="/tutor/classes/:classId/kiosk" element={<ClassKioskPage />} />
             <Route path="/tutor/classes/:classId/kiosk/done/:studentId" element={<ClassKioskDonePage />} />
             <Route path="/print/reports" element={<ReportPrintPage />} />
@@ -183,6 +191,7 @@ export function App() {
             <Route path="/organization/classes" element={<OrganizationClassesPage />} />
             <Route path="/organization/classes/:classId" element={<ClassDetailPage />} />
             <Route path="/organization/classes/:classId/students/:studentId" element={<OrganizationStudentDetailPage />} />
+            <Route path="/organization/classes/:classId/setup" element={<ClassSetupPage />} />
             <Route path="/organization/classes/:classId/term" element={<ClassTermTransitionPage />} />
             <Route path="/organization/reports" element={<OrganizationReportPage />} />
             <Route path="/organization/subscription" element={<OrganizationSubscriptionPage />} />
@@ -212,6 +221,7 @@ export function App() {
             <Route element={<KidViewport><Outlet /></KidViewport>}>
               <Route path="/stories/:storyId/before" element={<TrialSessionGate><PreReadingPage /></TrialSessionGate>} />
               <Route path="/stories/:storyId/after" element={<TrialSessionGate><AfterReadingPage /></TrialSessionGate>} />
+              <Route path="/stories/:storyId/finish" element={<TrialSessionGate><ActivityFinishPage /></TrialSessionGate>} />
               <Route path="/stories/:storyId/activities/author" element={<TrialSessionGate><ActivityAuthorPage /></TrialSessionGate>} />
               <Route path="/stories/:storyId/activities/robot" element={<TrialSessionGate><ActivityRobotPage /></TrialSessionGate>} />
               <Route path="/stories/:storyId/activities/reporter" element={<TrialSessionGate><ActivityReporterPage /></TrialSessionGate>} />

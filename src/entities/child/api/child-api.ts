@@ -10,6 +10,8 @@ export type Child = {
   ageBand: AgeBand;
   /** ~년생. 예전 프로필은 null. */
   birthYear: number | null;
+  /** 출생 월(1~12, be 143). 예전 프로필·예전 서버 응답에는 없다. */
+  birthMonth?: number | null;
   avatarKey: string;
   gender: 'FEMALE' | 'MALE' | null;
   createdAt: string;
@@ -31,6 +33,8 @@ export type CreateChildInput = {
   birthYear?: number;
   /** 예전 클라이언트 호환 - birthYear가 없을 때만 필요. */
   ageBand?: AgeBand;
+  /** 출생 월(1~12). 서버가 아직 모르면 무시된다. */
+  birthMonth?: number;
   avatarKey: string;
   gender?: 'FEMALE' | 'MALE' | null;
 };

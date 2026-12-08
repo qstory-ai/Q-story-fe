@@ -62,6 +62,7 @@ const TutorStudentsPage = page(() => import('@/pages/tutor-student'), 'TutorStud
 const StoryDetailPage = page(() => import('@/pages/story-detail'), 'StoryDetailPage');
 const PreReadingPage = page(() => import('@/pages/pre-reading'), 'PreReadingPage');
 const AfterReadingPage = page(() => import('@/pages/after-reading'), 'AfterReadingPage');
+const ActivityFinishPage = page(() => import('@/pages/activity-finish'), 'ActivityFinishPage');
 const ActivityAuthorPage = page(() => import('@/pages/activity-author'), 'ActivityAuthorPage');
 const ActivityRobotPage = page(() => import('@/pages/activity-robot'), 'ActivityRobotPage');
 const ActivityReporterPage = page(() => import('@/pages/activity-reporter'), 'ActivityReporterPage');
@@ -212,6 +213,7 @@ export function App() {
             <Route element={<KidViewport><Outlet /></KidViewport>}>
               <Route path="/stories/:storyId/before" element={<TrialSessionGate><PreReadingPage /></TrialSessionGate>} />
               <Route path="/stories/:storyId/after" element={<TrialSessionGate><AfterReadingPage /></TrialSessionGate>} />
+              <Route path="/stories/:storyId/finish" element={<TrialSessionGate><ActivityFinishPage /></TrialSessionGate>} />
               <Route path="/stories/:storyId/activities/author" element={<TrialSessionGate><ActivityAuthorPage /></TrialSessionGate>} />
               <Route path="/stories/:storyId/activities/robot" element={<TrialSessionGate><ActivityRobotPage /></TrialSessionGate>} />
               <Route path="/stories/:storyId/activities/reporter" element={<TrialSessionGate><ActivityReporterPage /></TrialSessionGate>} />

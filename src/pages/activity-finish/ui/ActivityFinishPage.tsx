@@ -1,0 +1,142 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+
+import { trialGuardianCodeRequired, useTrialSession } from '@/entities/trial-session';
+import { trialReportPath, useActivityExit, useGoHome } from '@/features/reading-flow';
+import {
+  KID_BUDDY_NAME,
+  KidChoiceButton,
+  KidPillButton,
+  KidScope,
+  KidWebIconButton,
+  KidWebTopBar,
+  kidAsset,
+  kidBuddyJumpStyle,
+  kidColor,
+  kidPauseOverlayStyle,
+  useKidScale,
+} from '@/shared/ui';
+
+import { FINISH_COPY, type FinishStep } from '../model/finish-flow';
+import { GuardianCodeScreen } from './guardian-code-screen';
+
+/**
+ * 무료 체험 마무리 화면(시안 TR-04 아이 완료 → TR-05 보호자 코드 → TR-07 체험 종료).
+ * 독후 활동을 마친 로그인하지 않은 체험이 activityExit로 여기 온다.
+ * - 끝내기: 체험 종료(TR-07). 처음으로는 홈 버튼과 같은 곳(비회원은 메인 홈페이지)으로 간다.
+ * - 부모님께 보여드리기: 체험 시작 때 보호자 코드를 정했으면 코드를 묻고(TR-05), 아니면 예전처럼 바로 리포트로 간다.
+ *   코드 API가 없는 서버(배포 전)나 연결 실패도 "코드 없음"으로 보고 바로 리포트로 간다.
+ * 로그인한 사용자가 주소로 직접 오면 리포트 대신 활동 나가기(서재·체험 반)로 보낸다.
+ */
+export function ActivityFinishPage() {
+  const { storyId } = useParams<{ storyId: string }>();
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const trial = useTrialSession();
+  const exit = useActivityExit();
+  const goHome = useGoHome(exit.home);
+  const [step, setStep] = useState<FinishStep>('done');
+  const [paused, setPaused] = useState(false);
+  // 코드가 필요한지는 화면이 뜰 때 미리 물어 둔다. 답이 오기 전에 누르면 그때 다시 묻는다.
+  const [codeRequired, setCodeRequired] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!trial) return;
+    let active = true;
+    void trialGuardianCodeRequired(trial).then((required) => { if (active) setCodeRequired(required); });
+    return () => { active = false; };
+  }, [trial]);
+
+  const reportPath = trial && storyId ? trialReportPath(storyId, search) : exit.path;
+  const openReport = () => navigate(reportPath);
+
+  const showParents = async () => {
+    if (!trial) { openReport(); return; }
+    const required = codeRequired ?? await trialGuardianCodeRequired(trial);
+    if (required) setStep('code');
+    else openReport();
+  };
+
+  if (step === 'code' && trial) {
+    return <GuardianCodeScreen trial={trial} onBack={() => setStep('done')} onVerified={openReport} />;
+  }
+
+  const bye = step === 'bye';
+  return (
+    <KidScope style={styles.root}>
+      <CelebrationScene
+        title={bye ? FINISH_COPY.byeTitle : FINISH_COPY.doneTitle}
+        subtitle={bye ? FINISH_COPY.byeSubtitle : FINISH_COPY.doneSubtitle}
+      >
+        {bye ? (
+          <KidPillButton label={FINISH_COPY.restart} tone="white" size="s" textSize={22} onPress={goHome} />
+        ) : (
+          <>
+            <KidPillButton label={FINISH_COPY.end} tone="orange" onPress={() => setStep('bye')} />
+            <KidPillButton label={FINISH_COPY.showParents} tone="purple" arrow onPress={() => { void showParents(); }} />
+          </>
+        )}
+      </CelebrationScene>
+
+      <KidWebTopBar
+        // 홈은 바로 나가지 않고 이어 하기 / 나가기 덮개를 띄운다(독후 활동 화면과 같다, QA 12-02).
+        left={<KidWebIconButton icon="home" label={exit.home.label} onPress={() => setPaused(true)} />}
+        right={<KidWebIconButton icon="pause" label="일시정지" onPress={() => setPaused(true)} />}
+      />
+
+      {paused ? <FinishPauseOverlay homeLabel={exit.home.label} onResume={() => setPaused(false)} onHome={goHome} /> : null}
+    </KidScope>
+  );
+}
+
+/** 책상 배경 위에서 큐돌이가 뛰는 장면(TR-04·TR-07 공통). 제목은 상단 바와 같은 줄에 온다. */
+function CelebrationScene({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+  const { k } = useKidScale();
+  const buddy = k(576);
+  return (
+    <View style={styles.fill}>
+      <Image source={{ uri: kidAsset('after-reading/done-bg.png') }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      <View style={[styles.column, { paddingTop: k(86.4), paddingBottom: k(69.2), paddingHorizontal: Math.max(64, k(180)) }]}>
+        <Text accessibilityRole="header" style={[styles.title, { fontSize: Math.max(24, k(52)), lineHeight: Math.max(32, k(64)) }]}>{title}</Text>
+        <Text style={[styles.subtitle, { marginTop: k(16.4), fontSize: Math.max(14, k(24)), lineHeight: Math.max(20, k(34)) }]}>{subtitle}</Text>
+        <View style={styles.stage}>
+          <View style={{ width: buddy, height: buddy }}>
+            <Image
+              source={{ uri: kidAsset('after-reading/qdori-shadow.svg') }}
+              style={{ position: 'absolute', left: k(158.4), top: k(446.4), width: k(259.2), height: k(142.2) }}
+            />
+            <Image
+              source={{ uri: kidAsset('after-reading/qdori-celebrate.png') }}
+              style={[styles.fill, kidBuddyJumpStyle]}
+              resizeMode="cover"
+              accessibilityLabel={KID_BUDDY_NAME}
+            />
+          </View>
+        </View>
+        <View style={[styles.buttons, { gap: k(16) }]}>{children}</View>
+      </View>
+    </View>
+  );
+}
+
+/** 일시정지 덮개. 시안에 따로 없어 독후 활동 화면과 같은 두 버튼을 둔다. */
+function FinishPauseOverlay({ homeLabel, onResume, onHome }: { homeLabel: string; onResume: () => void; onHome: () => void }) {
+  const { k } = useKidScale();
+  return (
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, kidPauseOverlayStyle, { gap: k(32), padding: k(40) }]}>
+      <KidChoiceButton label={FINISH_COPY.resume} tone="purple" onPress={onResume} />
+      <KidChoiceButton label={homeLabel} tone="white" onPress={onHome} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, overflow: 'hidden', backgroundColor: kidColor.purple100 },
+  fill: { flex: 1, width: '100%', height: '100%' },
+  column: { flex: 1, alignItems: 'center' },
+  title: { fontWeight: '700', textAlign: 'center', color: kidColor.neutral900 },
+  subtitle: { fontWeight: '700', textAlign: 'center', color: kidColor.neutral700 },
+  stage: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
+});

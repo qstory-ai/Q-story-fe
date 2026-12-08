@@ -136,6 +136,8 @@ const DYNAMIC_ROUTES = [
   { method: 'POST', pattern: new RegExp(`^v1/activity-sessions/${UUID_SEGMENT}/finish$`) },
   { method: 'GET', pattern: /^v1\/activity-sessions$/ },
   { method: 'POST', pattern: new RegExp(`^v1/trial-sessions/${UUID_SEGMENT}(?:/checkpoint|/claim)?$`) },
+  // 체험 보호자 코드(백엔드 db/schema/140). 정하기 · 필요한지 묻기 · 맞춰 보기.
+  { method: 'POST', pattern: new RegExp(`^v1/trial-sessions/${UUID_SEGMENT}/guardian-code(?:/status|/verify)?$`) },
   { method: 'GET', pattern: new RegExp(`^v1/trial-sessions/for-completion/${UUID_SEGMENT}$`) },
   { method: 'GET', pattern: new RegExp(`^v1/activity-sessions/${UUID_SEGMENT}$`) },
   { method: 'GET', pattern: /^v1\/tutor\/story-activities$/ },

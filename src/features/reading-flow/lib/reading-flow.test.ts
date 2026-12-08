@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { activityExit, beforeReadingNavigation, homeExit, completedPreReadingNavigation, needsPreReading, readingPlayerPath } from './reading-flow';
+import { activityExit, beforeReadingNavigation, homeExit, completedPreReadingNavigation, needsPreReading, readingPlayerPath, trialReportPath } from './reading-flow';
 
 const storyId = 'SLEEP';
 const kioskSearch = '?tutorStudentId=student-1&kiosk=class-1&scene=SLEEP-F02';
@@ -85,13 +85,15 @@ test('after-reading keeps kiosk completion/next-child flow, while pre-reading ex
   }
 });
 
-test('anonymous trial ends after-reading at the in-player parent report', () => {
+test('anonymous trial ends after-reading at the finish screen, which then opens the in-player parent report', () => {
   const trial = { storyId: 'SLEEP', anonymous: true };
   assert.deepEqual(activityExit('?readingSessionId=session-1&scene=SLEEP-F02&from=landing', '/library', false, trial), {
-    path: '/stories/SLEEP/play?from=landing&resume=1&report=1',
+    path: '/stories/SLEEP/finish?readingSessionId=session-1&scene=SLEEP-F02&from=landing',
     label: '체험 마치기',
   });
-  assert.equal(activityExit('', '/library', false, trial).path, '/stories/SLEEP/play?resume=1&report=1');
+  assert.equal(activityExit('', '/library', false, trial).path, '/stories/SLEEP/finish');
+  assert.equal(trialReportPath('SLEEP', '?readingSessionId=session-1&scene=SLEEP-F02&from=landing'), '/stories/SLEEP/play?from=landing&resume=1&report=1');
+  assert.equal(trialReportPath('SLEEP', ''), '/stories/SLEEP/play?resume=1&report=1');
   // the report URL skips pre-reading because it resumes the finished reading
   assert.equal(needsPreReading(storyId, '?resume=1&report=1', null), false);
   // pre-reading exit, members and kiosk keep their destinations

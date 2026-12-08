@@ -24,6 +24,12 @@ test('카드를 고르면 갈 곳이 바뀌고 버튼 글은 시작하기로 같
   const author = run([{ type: 'openPicker' }, { type: 'select', id: 'author' }]);
   assert.equal(author.selected, 'author');
   assert.equal(ctaLabel(author), '시작하기');
+  // 웹 시안: 직접 고른 카드는 이름을 붙인다.
+  assert.equal(ctaLabel(author, null, undefined, { author: '작가 되기' }), '작가 되기 시작하기');
+  // 고르지 않았으면 기본 활동이어도 이름을 붙이지 않는다(QA 12-02).
+  assert.equal(ctaLabel(run([{ type: 'openPicker' }]), null, undefined, { reporter: '꼬마 기자단' }), '시작하기');
+  // 고른 활동이 닫혀 다른 활동으로 가면 이름을 붙이지 않는다.
+  assert.equal(ctaLabel(author, ['reporter'], undefined, { author: '작가 되기', reporter: '꼬마 기자단' }), '시작하기');
   assert.equal(activityPath('s1', activityToStart(author)), '/stories/s1/activities/author');
   assert.equal(
     activityPath('s1', activityToStart(author), '?lessonId=lesson-1&setting=WHOLE_CLASS'),

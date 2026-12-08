@@ -54,7 +54,8 @@ export function ReportHistoryDetailPage() {
 const styles = StyleSheet.create({
   content: {
     width: '100%',
-    maxWidth: storybookTheme.layout.wideMaxWidth,
+    // 보호자 리포트 문서(PAR-11)는 사이드바 360 + 본문이라 시안 폭(1640)까지 쓴다. 다른 보기는 CompletionReport가 예전 폭으로 줄인다.
+    maxWidth: 1640,
     alignSelf: 'center',
     paddingHorizontal: storybookTheme.spacing.ml,
     paddingTop: storybookTheme.spacing.lg,

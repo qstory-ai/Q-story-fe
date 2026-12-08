@@ -5,12 +5,18 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/entities/auth';
 import { useTrialSession, type TrialResult } from '@/entities/trial-session';
 import { GUEST_REPORT_LOCK } from '@/shared/config';
-import { ActionButton, storybookTheme } from '@/shared/ui';
+import { ActionButton } from '@/shared/ui';
 import { SessionCodeNote, type PlayTurn } from '@/entities/play-session';
 import {
   ReportHeader,
   ReportBody,
+  ReportDocument,
+  ReportSideBox,
+  ReportSideButton,
+  ReportSideLinks,
+  reportPalette as RP,
   TeacherNoteEditor,
+  useStoryCover,
   useCompletionDetail,
   useReportTracking,
   toReadingActivity,
@@ -68,6 +74,8 @@ export function ParentReportPanel({
     viewerRole: authState.status === 'authenticated' ? authState.user.role : 'GUEST',
     ready: !token || Boolean(completedRecordId),
   });
+
+  const cover = useStoryCover(storyPackage);
 
   // 리포트 탭과 같은 머리 카드 - 같은 리포트라 다시 볼 곳을 알려 준다(10/24 대표 QA).
   const reportsNote = token
@@ -127,72 +135,118 @@ export function ParentReportPanel({
       </View>
     ) : undefined;
 
+  const reportData = {
+    sessionKind: detail?.sessionKind ?? (isClassLesson ? 'CLASS' : 'HOME'),
+    childName,
+    className: detail?.className,
+    completedAt: detail?.completedAt ?? null,
+    endStatus: 'COMPLETED',
+    readFromSceneId: detail?.readFromSceneId ?? storyPackage.presentation.scenes[0]?.id,
+    readThroughSceneId: detail?.readThroughSceneId ?? storyPackage.manifest.endingSceneId,
+    turns,
+    outcomes: detail?.outcomes ?? questionOutcomes,
+    turnsAvailable: detail?.turnsAvailable ?? true,
+    analysis,
+    teacherNote: detail?.teacherNote,
+    durationSeconds: detail?.durationSeconds ?? parentReport.durationSeconds,
+  } as const;
+  const activityStatus = trial ? 'ready' : token && !detail ? 'loading' : savedActivities.status;
+  const loadFailure = token && completedRecordId && !detail && loadError ? <View style={{ gap: 12 }}>
+    <Text accessibilityLiveRegion="polite">저장된 리포트와 활동 기록을 불러오지 못했어요. 다시 확인해 주세요.</Text>
+    <ActionButton variant="secondary" label="리포트 다시 불러오기" onPress={reload} />
+  </View> : null;
+  const signup = () => {
+    trackReportAction('signup_click');
+    navigate('/signup?role=parent&next=/reports');
+  };
+  const login = () => {
+    trackReportAction('login_click');
+    navigate('/login');
+  };
+
+  // 반 수업 기록(선생님 화면)은 기존 수업 기록 양식을 그대로 쓴다.
+  if (isClassLesson) {
+    return (
+      <View style={[styles.parentReportContent, panel.column]}>
+        <ReportHeader
+          kindLabel="반 수업 리포트"
+          title={storyPackage.manifest.title}
+          description="반 친구들이 함께 읽은 수업이에요."
+          note={reportsNote}
+        />
+        <ReportBody
+          summary={parentReport}
+          activities={activities}
+          activityStatus={activityStatus}
+          onRetryActivities={savedActivities.retry}
+          activityAction={afterReadingAction}
+          storyPackage={storyPackage}
+          isWide={isWide}
+          view="teacher"
+          data={reportData}
+          onRetryAnalysis={() => void retry()}
+          onAction={trackReportAction}
+          readAgainSlot={readAgain}
+          teacherNoteSlot={
+            isTutor && token && completedRecordId ? (
+              <TeacherNoteEditor
+                token={token}
+                completionId={completedRecordId}
+                initial={detail?.teacherNote}
+                onSaved={() => trackReportAction('teacher_note_saved')}
+              />
+            ) : (
+              <Text style={styles.reportPanelDescription}>기록이 저장되면 여기서 메모를 남길 수 있어요.</Text>
+            )
+          }
+        />
+        {loadFailure}
+        <ReportFeedbackActions onReview={openCompletionSurvey} onFinish={leaveStory} />
+        <SessionCodeNote code={sessionCode} />
+      </View>
+    );
+  }
+
+  // TR-06 체험 리포트 - 가입 전에는 사이드바 상자에서 가입·후기·로그인·마치기로 잇는다(예전 하단 안내와 같은 동작).
+  const sideBox = token ? (
+    <ReportSideBox title="리포트 탭에 보관했어요" body={reportsNote} saved>
+      <ReportSideButton label="1분 후기 남기기" kind="outline" onPress={openCompletionSurvey} />
+      <ReportSideLinks links={[{ label: '마치기', onPress: leaveStory }]} />
+    </ReportSideBox>
+  ) : (
+    <ReportSideBox title="이 리포트는 체험 기록이에요" body="가입하면 리포트와 로봇 설계도를 아이의 독서 기록에 저장할 수 있어요.">
+      <ReportSideButton label="가입하고 기록 저장하기" onPress={signup} />
+      <ReportSideButton label="1분 후기 남기기" kind="outline" onPress={openCompletionSurvey} />
+      <ReportSideLinks links={[{ label: '로그인', onPress: login, strong: true }, { label: '나중에 할게요', onPress: leaveStory }]} />
+    </ReportSideBox>
+  );
+
   return (
-    <View style={[styles.parentReportContent, panel.column]}>
-      <ReportHeader
-        kindLabel={isClassLesson ? '반 수업 리포트' : '집에서 읽은 기록'}
-        title={storyPackage.manifest.title}
-        description={isClassLesson ? '반 친구들이 함께 읽은 수업이에요.' : '집에서 우리 아이와 함께 읽은 기록이에요.'}
-        note={reportsNote}
-      />
-      <ReportBody
+    <View style={[styles.parentReportContent, panel.document]}>
+      <ReportDocument
+        variant={token ? 'saved' : 'trial'}
+        kindChip={token ? '우리 아이 리포트' : '체험 리포트'}
+        heading="오늘의 독서 리포트"
+        data={reportData}
+        storyPackage={storyPackage}
         summary={parentReport}
+        cover={cover}
         activities={activities}
-        activityStatus={trial ? 'ready' : token && !detail ? 'loading' : savedActivities.status}
+        activityStatus={activityStatus}
         onRetryActivities={savedActivities.retry}
         activityAction={afterReadingAction}
-        storyPackage={storyPackage}
-        isWide={isWide}
-        view={isClassLesson ? 'teacher' : 'home'}
-        data={{
-          sessionKind: detail?.sessionKind ?? (isClassLesson ? 'CLASS' : 'HOME'),
-          childName,
-          className: detail?.className,
-          completedAt: detail?.completedAt ?? null,
-          endStatus: 'COMPLETED',
-          readFromSceneId: detail?.readFromSceneId ?? storyPackage.presentation.scenes[0]?.id,
-          readThroughSceneId: detail?.readThroughSceneId ?? storyPackage.manifest.endingSceneId,
-          turns,
-          outcomes: detail?.outcomes ?? questionOutcomes,
-          turnsAvailable: detail?.turnsAvailable ?? true,
-          analysis,
-          teacherNote: detail?.teacherNote,
-          durationSeconds: detail?.durationSeconds ?? parentReport.durationSeconds,
-        }}
-        onRetryAnalysis={() => void retry()}
         onAction={trackReportAction}
-        readAgainSlot={readAgain}
-        lockedAnalysisSlot={guestLock}
-        teacherNoteSlot={
-          isClassLesson && isTutor && token && completedRecordId ? (
-            <TeacherNoteEditor
-              token={token}
-              completionId={completedRecordId}
-              initial={detail?.teacherNote}
-              onSaved={() => trackReportAction('teacher_note_saved')}
-            />
-          ) : isClassLesson ? (
-            <Text style={styles.reportPanelDescription}>기록이 저장되면 여기서 메모를 남길 수 있어요.</Text>
-          ) : undefined
+        onRetryAnalysis={() => void retry()}
+        lockedSlot={guestLock}
+        sideBox={sideBox}
+        footer={
+          <View style={panel.footer}>
+            {loadFailure}
+            {readAgain}
+            <SessionCodeNote code={sessionCode} />
+          </View>
         }
       />
-      {token && completedRecordId && !detail && loadError ? <View style={{ gap: 12 }}>
-        <Text accessibilityLiveRegion="polite">저장된 리포트와 활동 기록을 불러오지 못했어요. 다시 확인해 주세요.</Text>
-        <ActionButton variant="secondary" label="리포트 다시 불러오기" onPress={reload} />
-      </View> : null}
-      <ReportFeedbackActions
-        onReview={openCompletionSurvey}
-        onFinish={leaveStory}
-        onSignup={!token && !isClassLesson ? () => {
-          trackReportAction('signup_click');
-          navigate('/signup?role=parent&next=/reports');
-        } : undefined}
-        onLogin={!token && !isClassLesson ? () => {
-          trackReportAction('login_click');
-          navigate('/login');
-        } : undefined}
-      />
-      <SessionCodeNote code={sessionCode} />
     </View>
   );
 }
@@ -202,23 +256,19 @@ const noSubscribe = () => () => {};
 const panel = StyleSheet.create({
   // 리포트 탭(ReportHistoryDetailPage)과 같은 폭 - 넓은 화면에서 카드가 화면 끝까지 늘어나지 않게.
   column: { maxWidth: 1040, alignSelf: 'center' },
+  // 체험 리포트(TR-06) - 사이드바 360 + 본문. 1920 화면에서 시안 폭(1636)에 맞춘다.
+  document: { maxWidth: 1640, alignSelf: 'center' },
+  footer: { gap: 16 },
   actions: { gap: 8 },
   actionsWide: { flexDirection: 'row' },
   action: { flex: 1 },
-  // 데모 리포트 ④ 자리 - 로그인하면 볼 수 있는 분석 안내.
+  // 체험 리포트 03·04 자리 - 가입하면 볼 수 있는 분석 안내.
   locked: {
-    gap: 10,
-    padding: 16,
-    borderRadius: storybookTheme.radius.card,
-    borderWidth: 1,
-    borderColor: storybookTheme.color.surfaceCardBorder,
-    backgroundColor: storybookTheme.color.background,
+    gap: 12,
+    padding: 24,
+    borderRadius: 24,
+    backgroundColor: RP.purple50,
   },
-  lockedTitle: {
-    color: storybookTheme.color.onCardTitle,
-    fontSize: storybookTheme.type.md,
-    lineHeight: 24,
-    fontWeight: storybookTheme.type.weight.bold,
-  },
-  lockedBody: { color: storybookTheme.color.onCardBody, fontSize: storybookTheme.type.sm, lineHeight: 22 },
+  lockedTitle: { color: RP.neutral900, fontSize: 20, lineHeight: 30, fontWeight: '700' },
+  lockedBody: { color: RP.neutral700, fontSize: 16, lineHeight: 24 },
 });

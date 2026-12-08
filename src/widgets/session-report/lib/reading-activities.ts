@@ -41,6 +41,8 @@ export type ReadingActivity = {
   mail?: ActivityMailStatus;
   tutorStudentId?: string | null;
   learnerName?: string;
+  /** 나만의 로봇 만들기 설계도의 설계자 이름(payload.designer). 없으면 리포트가 아이 이름을 쓴다. */
+  designer?: string;
 };
 
 export const ACTIVITY_LABEL: Record<StoryActivityType, string> = {
@@ -136,7 +138,8 @@ export function toReadingActivity(source: ActivitySource): ReadingActivity | nul
       const title = text(payload.robotName) || text(work.title);
       const pairs = pairsOf(payload.answers, 'question', 'answer');
       if (!title && !pairs.length) return null;
-      return { ...base, title: title || ACTIVITY_LABEL.ROBOT, body: text(work.body), pairsTitle: '로봇 설계', pairs, answeredBy: '', notes: [] };
+      const designer = text(payload.designer);
+      return { ...base, title: title || ACTIVITY_LABEL.ROBOT, body: text(work.body), pairsTitle: '로봇 설계', pairs, answeredBy: '', notes: [], ...(designer ? { designer } : {}) };
     }
   }
 }

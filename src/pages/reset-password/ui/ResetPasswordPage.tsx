@@ -1,8 +1,17 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
-import { ActionButton, AuthScreen, authText, enterFadeUp, StatusBanner, TextField, useAuthFormCardStyle } from '@/shared/ui';
+import {
+  AuthBackLink,
+  AuthButton,
+  AuthField,
+  AuthPage,
+  authColors,
+  enterFadeUp,
+  StatusBanner,
+  useAuthScale,
+} from '@/shared/ui';
 import {
   confirmPasswordReset,
   homePathFor,
@@ -18,6 +27,8 @@ import { messageForError } from '@/shared/api';
  * `token` 쿼리 파라미터로 갈리는 두 단계. 토큰이 없으면 "재설정 요청" 단계(loginId를 받아 항상 성공
  * 응답 - AuthService.requestPasswordReset 참고), 토큰이 있으면 메일 링크로 들어온 "새 비밀번호 설정"
  * 단계다. 로그인 폼의 "비밀번호를 잊으셨나요?"가 입력 중이던 아이디를 navigate state로 넘겨 미리 채운다.
+ *
+ * <p>화면은 웹사이트 개편 시안 10(재설정 요청·보냄·새 비밀번호)을 따른다 - 흰 바탕 + 위쪽 바, 가운데 카드.
  */
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -25,21 +36,58 @@ export function ResetPasswordPage() {
   return token ? <ConfirmStep token={token} /> : <RequestStep />;
 }
 
-/** 인증 셸 + 왼쪽 위 "← 로그인으로". */
-function ResetScreen({ children }: { children: ReactNode }) {
+/** 흰 바탕 + 위쪽 바. card면 "← 로그인으로"와 테두리 카드, 아니면(보냄 화면) 가운데 정렬 내용만. */
+function ResetScreen({ children, card = true }: { children: ReactNode; card?: boolean }) {
   const navigate = useNavigate();
-  const formCard = useAuthFormCardStyle();
+  const { px } = useAuthScale();
+  const toHome = () => navigate('/');
   return (
-    // replace가 아니라 push - 메일로 받은 ?token= 링크 화면을 히스토리에서 지우면 뒤로가기로 못 돌아온다.
-    <AuthScreen onBack={() => navigate('/login')} backLabel="← 로그인으로">
-      <View style={[styles.form, formCard]}>{children}</View>
-    </AuthScreen>
+    <AuthPage topBar={{ onLogo: toHome, onBrowse: toHome }}>
+      <View style={[styles.column, { maxWidth: Math.max(420, px(672)), paddingTop: card ? px(48) : px(156), paddingBottom: px(72) }]}>
+        {card ? (
+          <>
+            {/* replace가 아니라 push - 메일로 받은 ?token= 링크 화면을 히스토리에서 지우면 뒤로가기로 못 돌아온다. */}
+            <AuthBackLink label="← 로그인으로" onPress={() => navigate('/login')} />
+            <View
+              style={[
+                styles.card,
+                { marginTop: px(12), borderRadius: px(44), padding: Math.max(20, px(40)), gap: px(24) },
+              ]}
+            >
+              {children}
+            </View>
+          </>
+        ) : (
+          <View style={[styles.centered, { gap: px(24) }]}>{children}</View>
+        )}
+      </View>
+    </AuthPage>
   );
+}
+
+function ResetTitle({ children, center = false }: { children: string; center?: boolean }) {
+  const { font } = useAuthScale();
+  return (
+    <Text
+      accessibilityRole="header"
+      aria-level={1}
+      style={[styles.title, { fontSize: font(center ? 57.6 : 46, 26) }, center && styles.textCenter]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+function ResetLead({ children, center = false }: { children: ReactNode; center?: boolean }) {
+  const { font } = useAuthScale();
+  const size = font(22, 15);
+  return <Text style={[styles.lead, { fontSize: size, lineHeight: size * 1.5 }, center && styles.textCenter]}>{children}</Text>;
 }
 
 function RequestStep() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { px, font } = useAuthScale();
   const initialLoginId = (location.state as { loginId?: string } | null)?.loginId ?? '';
   const [loginId, setLoginId] = useState(initialLoginId);
   const [submitting, setSubmitting] = useState(false);
@@ -59,44 +107,53 @@ function RequestStep() {
   }, [loginId]);
 
   if (sent) {
+    const circle = Math.max(96, px(144));
     return (
-      <ResetScreen>
-        <Text style={authText.title} accessibilityRole="header">안내를 보냈어요</Text>
-        <Text style={authText.lead}>
-          입력하신 아이디로 등록된 계정이 있다면, 가입 때 적은 이메일로 재설정 방법을 안내해 드려요.
-          메일이 보이지 않으면 스팸함도 확인해 주세요.
-        </Text>
-        <ActionButton variant="gold" label="로그인으로 돌아가기" onPress={() => navigate('/login')} />
+      <ResetScreen card={false}>
+        <View style={[styles.mailCircle, { width: circle, height: circle, borderRadius: circle / 2 }]}>
+          <Image source={{ uri: '/auth/mail.svg' }} resizeMode="contain" style={{ width: circle * (67.2 / 144), height: circle * (67.2 / 144) }} />
+        </View>
+        <ResetTitle center>안내를 보냈어요</ResetTitle>
+        <ResetLead center>
+          {'입력하신 아이디로 등록된 계정이 있다면,\n가입 때 적은 이메일로 재설정 방법을 안내해 드려요.\n메일이 보이지 않으면 스팸함도 확인해 주세요.'}
+        </ResetLead>
+        <View style={{ marginTop: px(12) }}>
+          <AuthButton label="로그인으로 돌아가기" arrow labelPx={24} heightPx={78} onPress={() => navigate('/login')} />
+        </View>
       </ResetScreen>
     );
   }
 
+  const ready = Boolean(loginId.trim());
   return (
     <ResetScreen>
-      <Text style={authText.title} accessibilityRole="header">비밀번호 재설정</Text>
-      <Text style={authText.lead}>가입할 때 쓴 아이디를 입력해 주세요.</Text>
-      <TextField
+      <View style={{ gap: px(10) }}>
+        <ResetTitle>비밀번호 재설정</ResetTitle>
+        <ResetLead>가입할 때 쓴 아이디를 입력해 주세요.</ResetLead>
+      </View>
+      <AuthField
         label="아이디"
         value={loginId}
         onChangeText={setLoginId}
         placeholder="아이디"
         autoComplete="username"
         returnKeyType="go"
+        radiusPx={19.2}
         onSubmitEditing={() => { void onSubmit(); }}
       />
-      <ActionButton
-        variant="gold"
-        label="재설정 방법 받기"
-        loading={submitting}
-        onPress={onSubmit}
-        disabled={!loginId.trim()}
-      />
+      <View style={{ gap: px(14), marginTop: px(8) }}>
+        <AuthButton label="재설정 방법 받기" labelPx={24} heightPx={78} loading={submitting} onPress={onSubmit} disabled={!ready} />
+        {!ready ? (
+          <Text style={[styles.hint, { fontSize: font(16, 13) }]}>아이디를 입력하면 버튼이 활성화돼요.</Text>
+        ) : null}
+      </View>
     </ResetScreen>
   );
 }
 
 function ConfirmStep({ token }: { token: string }) {
   const navigate = useNavigate();
+  const { px } = useAuthScale();
   const { setSession } = useAuth();
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -125,38 +182,46 @@ function ConfirmStep({ token }: { token: string }) {
 
   return (
     <ResetScreen>
-      <Text style={authText.title} accessibilityRole="header">새 비밀번호 설정</Text>
-      <TextField
+      <View style={{ gap: px(10) }}>
+        <ResetTitle>새 비밀번호 설정</ResetTitle>
+        <ResetLead>앞으로 로그인할 때 쓸 비밀번호를 정해 주세요.</ResetLead>
+      </View>
+      <AuthField
         label="새 비밀번호"
         value={newPassword}
         onChangeText={setNewPassword}
         secureTextEntry
         autoComplete="new-password"
-        description={PASSWORD_RULE_HINT}
+        radiusPx={19.2}
+        hint={PASSWORD_RULE_HINT}
         errorText={tooShort ? PASSWORD_TOO_SHORT_MESSAGE : undefined}
       />
-      <TextField
+      <AuthField
         label="새 비밀번호 확인"
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         secureTextEntry
         autoComplete="new-password"
         returnKeyType="go"
+        radiusPx={19.2}
         onSubmitEditing={() => { void onSubmit(); }}
         errorText={mismatch ? '비밀번호가 서로 달라요.' : undefined}
       />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
-      <ActionButton
-        variant="gold"
-        label="비밀번호 바꾸기"
-        loading={submitting}
-        onPress={onSubmit}
-        disabled={!canSubmit}
-      />
+      <View style={{ marginTop: px(8) }}>
+        <AuthButton label="비밀번호 바꾸기" labelPx={24} heightPx={78} loading={submitting} onPress={onSubmit} disabled={!canSubmit} />
+      </View>
     </ResetScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 14, ...enterFadeUp },
+  column: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, ...enterFadeUp },
+  card: { borderWidth: 1.2, borderColor: authColors.border, backgroundColor: authColors.surface },
+  centered: { alignItems: 'center' },
+  title: { color: authColors.text, fontWeight: '700' },
+  lead: { color: authColors.textSecondary },
+  textCenter: { textAlign: 'center' },
+  hint: { color: authColors.textMuted, textAlign: 'center' },
+  mailCircle: { alignItems: 'center', justifyContent: 'center', backgroundColor: authColors.brandPage },
 });

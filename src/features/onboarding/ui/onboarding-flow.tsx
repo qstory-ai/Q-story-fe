@@ -1,21 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
 import { afterSignUpPath } from '../model/after-sign-up';
-import { ROLE_CARDS, type OnboardingRole } from '../model/role-cards';
-import { RoleCard } from './role-card';
+import type { OnboardingRole } from '../model/role-cards';
+import { normalizeWorkPhone, ROLE_SELECT_CARDS, SIGNUP_INTRO, type RoleSelectCard } from '../model/signup-copy';
 
 import {
-  ActionButton,
-  AuthLink,
-  AuthScreen,
-  authText,
-  Checkbox,
+  AuthBackLink,
+  AuthButton,
+  AuthCheck,
+  AuthField,
+  AuthInlineLink,
+  AuthLogo,
+  AuthPage,
+  AuthRoundBack,
+  authColors,
   enterFadeUp,
+  semanticColors,
   StatusBanner,
-  TextField,
-  useAuthFormCardStyle,
+  useAuthScale,
 } from '@/shared/ui';
 import {
   CONSENT_VERSION,
@@ -38,8 +42,7 @@ import { betaErrorCode, trackBetaEvent, trackGaEvent } from '@/entities/analytic
 import { recordingConsentStore } from '@/entities/session-recording';
 import {
   EMPTY_TERMS_CONSENT,
-  OrgGuardianAck,
-  TermsConsent,
+  TermsConsentWeb,
   termsConsentIsValid,
   type TermsConsentState,
 } from '@/features/terms-consent';
@@ -47,12 +50,19 @@ import { SocialLoginButtons } from '@/features/oauth-login';
 import { InstitutionSearch } from '@/features/institution-search';
 import type { PublicInstitution } from '@/entities/public-institution';
 
+const L = semanticColors.light;
+
 /** next: 가입 직후 온보딩을 마친 뒤 이어서 갈 앱 내부 경로(반 코드로 가입하면 그 반의 연결 화면). */
 type OnAuthed = (token: string, user: UserSummary, next?: string) => void;
 
 type OnboardingStep = 'role' | 'sign-up' | 'sign-in';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** 가입 화면을 두 칸(소개 | 입력 카드)으로 놓는 최소 창 폭. 그보다 좁으면 위아래로 쌓는다. */
+const SIGNUP_TWO_COLUMN_MIN = 1280;
+/** 역할 카드 세 장을 한 줄로 놓는 최소 창 폭. */
+const ROLE_ROW_MIN = 980;
 
 type OnboardingFlowProps = {
   /** HomePage의 역할 카드나 "로그인" 버튼에서 곧장 들어올 때 해당 단계로 시작한다(기본: 역할 선택). */
@@ -64,22 +74,19 @@ type OnboardingFlowProps = {
   signInNext?: string;
   /** 가입 뒤 돌아갈 앱 내부 경로(기관 초대 수락 등). */
   signUpNext?: string;
-  /** "← 처음으로"로 닫을 때 - HomePage가 평소 화면으로 되돌아간다. */
+  /** "← 서재로"로 닫을 때 - HomePage가 평소 화면으로 되돌아간다. */
   onExit: () => void;
   /** 이 흐름 안에서 세션이 만들어졌을 때(가입 직후). HomePage가 이걸 보고 역할 홈
    *  리다이렉트를 보류한다 - 아니면 역할별 온보딩(아이 등록 등)으로 가기 전에 홈으로 튕긴다. */
   onSessionCreated?: () => void;
 };
 
-const DISPLAY_NAME_PLACEHOLDER: Record<OnboardingRole, string> = {
-  PARENT: '아이에게 보일 보호자 이름',
-  TUTOR: '아이와 보호자께 보일 이름 (예: 김하늘)',
-  DIRECTOR: '담당자 이름',
-};
-
 /**
  * 역할선택→가입 / 로그인 온보딩(로컬 step 상태머신). 서비스 소개는 첫 방문 튜토리얼(/tutorial) 한 곳에서만
  * 한다 - 예전의 환영 화면과 가입 직후 가치 제안 캐러셀은 같은 소개를 반복해 없앴다(Q-36).
+ *
+ * <p>화면은 웹사이트 개편 시안 06(COM-04 로그인, COM-05 역할 선택, COM-06A·B·C 역할별 가입)을 따른다.
+ * 각 단계가 자기 화면 셸(AuthPage)을 그린다 - 로그인은 흰 바탕 + 위쪽 바, 역할 선택·가입은 옅은 보라 바탕.
  *
  * <p>선생님과의 연결은 언제나 반 초대 링크(/join?code=)로 이뤄진다 - 학생별 선생님 초대 단계는 두지 않는다.
  */
@@ -128,56 +135,162 @@ export function OnboardingFlow({
     [setSession, goHome, onSessionCreated, signUpNext],
   );
 
+  if (step === 'sign-up' && role) {
+    return (
+      <SignUpStep
+        role={role}
+        initialClassCode={initialClassCode}
+        reportEntry={reportEntry}
+        onBack={() => go('role')}
+        onAuthed={onSignedUp}
+      />
+    );
+  }
+  if (step === 'sign-in') {
+    return (
+      <SignInStep
+        onExit={onExit}
+        onAuthed={onSignedIn}
+        onGoSignUp={() => {
+          if (reportEntry) { setRole('PARENT'); go('sign-up'); }
+          else go('role');
+        }}
+        onGoResetPassword={(loginId) => navigate('/reset-password', { state: { loginId } })}
+      />
+    );
+  }
   return (
-    <AuthScreen
-      onBack={step === 'sign-up' ? () => go('role') : onExit}
-      backLabel={step === 'sign-up' ? '← 이전' : '← 서재로'}
-    >
-      {step === 'role' && (
-        <RoleStep
-          onSelect={(next) => {
-            setRole(next);
-            go('sign-up');
-          }}
-          onGoSignIn={() => go('sign-in')}
-        />
-      )}
-      {step === 'sign-up' && role && (
-        <SignUpStep
-          role={role}
-          initialClassCode={initialClassCode}
-          reportEntry={reportEntry}
-          showStepCount={initialStep !== 'sign-up'}
-          onAuthed={onSignedUp}
-        />
-      )}
-      {step === 'sign-in' && (
-        <SignInStep
-          onAuthed={onSignedIn}
-          onGoSignUp={() => {
-            if (reportEntry) { setRole('PARENT'); go('sign-up'); }
-            else go('role');
-          }}
-          onGoResetPassword={(loginId) => navigate('/reset-password', { state: { loginId } })}
-        />
-      )}
-    </AuthScreen>
+    <RoleStep
+      onExit={onExit}
+      onSelect={(next) => {
+        setRole(next);
+        go('sign-up');
+      }}
+      onGoSignIn={() => go('sign-in')}
+    />
   );
 }
 
-function RoleStep({ onSelect, onGoSignIn }: { onSelect: (role: OnboardingRole) => void; onGoSignIn: () => void }) {
-  return (
-    <View style={styles.roleStep}>
-      <Text style={authText.eyebrow}>회원가입 · 1 / 2</Text>
-      <Text style={authText.title}>Q-Story를 주로 어디에서{'\n'}사용하실 예정인가요?</Text>
-      <Text style={authText.lead}>선택한 역할에 맞춰 첫 화면과 안내를 준비해요.</Text>
-      <View style={styles.roleGrid}>
-        {ROLE_CARDS.map((card) => (
-          <RoleCard key={card.role} title={card.title} description={card.description} onPress={() => onSelect(card.role)} />
-        ))}
+const ROLE_TINT: Record<RoleSelectCard['tint'], string> = {
+  warning: L.bg.warningSubtle,
+  info: L.bg.infoSubtle,
+  success: L.bg.successSubtle,
+};
+
+/** 역할 카드 그림. 보호자 그림은 두 사람 SVG를 시안 자리(120 상자 안의 비율 위치)에 겹쳐 놓는다. */
+function RoleIllustration({ kind, size }: { kind: RoleSelectCard['illust']; size: number }) {
+  if (kind === 'guardian') {
+    return (
+      <View style={{ width: size, height: size }}>
+        <Image
+          source={{ uri: '/auth/guardian-a.svg' }}
+          resizeMode="contain"
+          style={{ position: 'absolute', top: '19.13%', right: '44.63%', bottom: '22.91%', left: '3.81%' }}
+        />
+        <Image
+          source={{ uri: '/auth/guardian-b.svg' }}
+          resizeMode="contain"
+          style={{ position: 'absolute', top: '19.83%', right: '5.03%', bottom: '20.88%', left: '46.71%' }}
+        />
       </View>
-      <AuthLink prefix="이미 계정이 있으신가요? " label="로그인" onPress={onGoSignIn} />
-    </View>
+    );
+  }
+  return <Image source={{ uri: `/auth/${kind}.svg` }} resizeMode="contain" style={{ width: size, height: size }} />;
+}
+
+function RoleStep({
+  onExit,
+  onSelect,
+  onGoSignIn,
+}: {
+  onExit: () => void;
+  onSelect: (role: OnboardingRole) => void;
+  onGoSignIn: () => void;
+}) {
+  const { px, font, width } = useAuthScale();
+  const row = width >= ROLE_ROW_MIN;
+  const [hovered, setHovered] = useState<OnboardingRole | null>(null);
+  return (
+    <AuthPage tone="brand">
+      <View style={[styles.roleStep, { paddingHorizontal: Math.max(16, px(72)), paddingTop: Math.max(16, px(72)), paddingBottom: px(72) }]}>
+        <View style={row ? [styles.roundBackFloat, { top: Math.max(16, px(72)), left: Math.max(16, px(72)) }] : styles.alignSelfStart}>
+          <AuthRoundBack onPress={onExit} label="서재로 돌아가기" />
+        </View>
+        <View style={[styles.roleHeader, { marginTop: row ? px(12) : px(24), gap: px(20) }]}>
+          <Text accessibilityRole="header" aria-level={1} style={[styles.roleTitle, { fontSize: font(57.6, 26) }]}>
+            Q-Story를 어디에서 이용하시나요?
+          </Text>
+          <Text style={[styles.roleLead, { fontSize: font(26.4, 16) }]}>역할에 맞춰 가입 후 필요한 설정만 안내해 드려요.</Text>
+        </View>
+        <View
+          style={[
+            row ? styles.roleRow : styles.roleColumn,
+            { gap: row ? px(36) : 16, marginTop: row ? px(110) : 28 },
+          ]}
+        >
+          {ROLE_SELECT_CARDS.map((card) => {
+            const active = hovered === card.role;
+            return (
+              <View key={card.role} style={[row ? { width: px(486) } : styles.roleCardStack, { gap: row ? px(60) : 14 }]}>
+                {/* 카드 전체도 누를 수 있지만(마우스 편의) 키보드·화면 읽기는 아래 시작 버튼 하나로 받는다. */}
+                <Pressable
+                  accessible={false}
+                  focusable={false}
+                  onPress={() => onSelect(card.role)}
+                  onHoverIn={() => setHovered(card.role)}
+                  onHoverOut={() => setHovered((current) => (current === card.role ? null : current))}
+                  style={[
+                    styles.roleCard,
+                    {
+                      minHeight: row ? px(504) : undefined,
+                      borderRadius: px(36),
+                      paddingTop: px(30),
+                      paddingBottom: px(36),
+                      paddingHorizontal: px(24),
+                      gap: px(16),
+                    },
+                    active && styles.roleCardActive,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.illustCircle,
+                      { width: px(151.2), height: px(151.2), borderRadius: px(75.6), backgroundColor: ROLE_TINT[card.tint] },
+                    ]}
+                  >
+                    <RoleIllustration kind={card.illust} size={px(120)} />
+                  </View>
+                  <Text style={[styles.roleCardTitle, { fontSize: font(44, 22), marginTop: px(4) }]}>{card.title}</Text>
+                  <Text style={[styles.roleCardBody, { fontSize: font(24, 15), lineHeight: font(24, 15) * 1.45 }]}>
+                    {card.description}
+                  </Text>
+                  <View style={[styles.chips, { gap: px(6), marginTop: px(8) }]}>
+                    {card.situations.map((situation) => (
+                      <View
+                        key={situation}
+                        style={[
+                          styles.chip,
+                          { paddingHorizontal: px(10), paddingVertical: px(5), borderRadius: px(20) },
+                          active && styles.chipActive,
+                        ]}
+                      >
+                        <Text style={[styles.chipText, { fontSize: font(16, 12) }]}>{situation}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </Pressable>
+                <View style={styles.roleCta}>
+                  <AuthButton label={card.cta} onPress={() => onSelect(card.role)} labelPx={22} heightPx={67.2} />
+                </View>
+              </View>
+            );
+          })}
+        </View>
+        <View style={{ marginTop: px(40) }}>
+          <AuthInlineLink prefix="이미 계정이 있으신가요?" label="로그인" onPress={onGoSignIn} />
+        </View>
+      </View>
+    </AuthPage>
   );
 }
 
@@ -185,17 +298,18 @@ function SignUpStep({
   role,
   initialClassCode,
   reportEntry = false,
-  showStepCount,
+  onBack,
   onAuthed,
 }: {
   role: OnboardingRole;
   initialClassCode?: string;
   reportEntry?: boolean;
-  /** 역할 선택 단계를 거쳐 왔을 때만 "2 / 2"를 보인다. */
-  showStepCount?: boolean;
+  onBack: () => void;
   onAuthed: OnAuthed;
 }) {
-  const formCard = useAuthFormCardStyle();
+  const { px, font, width } = useAuthScale();
+  const wide = width >= SIGNUP_TWO_COLUMN_MIN;
+  const intro = SIGNUP_INTRO[role];
   // 반 코드는 반 초대 링크로 들어왔을 때만 기본으로 켠다 - 대부분의 보호자는 반 없이 가입해, 기본으로 켜
   // 두면 끄는 클릭이 한 번 더 든다(Q-36).
   const [hasClass, setHasClass] = useState(Boolean(initialClassCode));
@@ -207,8 +321,12 @@ function SignUpStep({
   const [loginId, setLoginId] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // 시안의 "비밀번호 확인" - 화면에서만 맞춰 보고 서버에는 보내지 않는다.
+  const [passwordConfirm, setPasswordConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState('');
+  // 기관 관리자의 업무용 전화번호(선택). 서버가 이 칸을 모르면(배포 전) 무시하고 가입은 그대로 된다.
+  const [workPhone, setWorkPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [terms, setTerms] = useState<TermsConsentState>(EMPTY_TERMS_CONSENT);
@@ -237,14 +355,19 @@ function SignUpStep({
   // 입력을 시작한 뒤에만 인라인으로 지적한다 - 빈 필드에 처음부터 빨간 글씨를 띄우진 않는다.
   const emailInvalid = email.trim().length > 0 && !EMAIL_PATTERN.test(email.trim());
   const passwordTooShort = password.length > 0 && !isPasswordLongEnough(password);
+  const passwordMismatch = passwordConfirm.length > 0 && passwordConfirm !== password;
+  const normalizedWorkPhone = role === 'DIRECTOR' ? normalizeWorkPhone(workPhone) : null;
+  const workPhoneInvalid = normalizedWorkPhone === undefined;
 
   const canSubmit =
     Boolean(loginId.trim()) &&
     Boolean(email.trim()) &&
     !emailInvalid &&
     isPasswordLongEnough(password) &&
+    passwordConfirm === password &&
     Boolean(displayName.trim()) &&
     termsValid &&
+    !workPhoneInvalid &&
     (useJoinFlow ? classCode.trim().length > 0 : true) &&
     (showOrgNameField ? orgName.trim().length > 0 && orgGuardianAck : true);
 
@@ -261,7 +384,7 @@ function SignUpStep({
       };
       if (role === 'DIRECTOR') {
         // 계정 생성 직후 같은 화면에서 받은 기관명으로 바로 기관을 만든다.
-        const signupResponse = await signupOrganizationOwner(input);
+        const signupResponse = await signupOrganizationOwner({ ...input, workPhone: normalizedWorkPhone ?? null });
         trackSignupCompleted('password', false);
         try {
           const orgResponse = await createOrganization(signupResponse.token, {
@@ -327,106 +450,193 @@ function SignUpStep({
     email,
     password,
     displayName,
+    normalizedWorkPhone,
     terms,
     allowRecording,
     onAuthed,
   ]);
 
-  return (
-    <View style={[styles.form, formCard]}>
-      <Text style={authText.eyebrow}>{showStepCount ? '회원가입 · 2 / 2' : '회원가입'}</Text>
-      <Text style={authText.title}>계정을 만들어볼까요?</Text>
-      <Text style={authText.lead}>
-        {reportEntry ? '가입을 마치면 아이의 체험 리포트로 이어져요.' : `${role === 'PARENT' ? '보호자' : role === 'DIRECTOR' ? '기관' : '선생님'} 홈을 준비할게요.`}
+  const fieldGap = px(26);
+  const noteStyle = [styles.note, { fontSize: font(17, 13) }];
+
+  const introBlock = (
+    <View style={[styles.intro, wide ? { width: px(468) } : null, { gap: px(22) }]}>
+      <View style={[styles.roleChip, { paddingHorizontal: px(16), paddingVertical: px(6), borderRadius: px(20) }]}>
+        <Text style={[styles.roleChipText, { fontSize: font(20, 14) }]}>{intro.chip}</Text>
+      </View>
+      <Text accessibilityRole="header" aria-level={1} style={[styles.introTitle, { fontSize: font(52.8, 28), lineHeight: font(52.8, 28) * 1.3 }]}>
+        {'계정을\n만들어 주세요.'}
       </Text>
+      <Text style={[styles.introLead, { fontSize: font(22, 15), lineHeight: font(22, 15) * 1.5 }]}>
+        {reportEntry ? '가입을 마치면 아이의 체험 리포트로 이어져요.' : intro.lead}
+      </Text>
+      <View style={{ gap: px(10) }} accessibilityRole="list" aria-label="가입 단계">
+        {intro.steps.map((label, index) => {
+          const current = index === 0;
+          return (
+            <View
+              key={label}
+              accessibilityRole="listitem"
+              aria-current={current ? 'step' : undefined}
+              style={[styles.stepRow, { gap: px(10) }]}
+            >
+              <View
+                style={[
+                  styles.stepDot,
+                  { width: Math.max(24, px(36)), height: Math.max(24, px(36)), borderRadius: Math.max(12, px(18)) },
+                  current && styles.stepDotOn,
+                ]}
+              >
+                <Text style={[styles.stepNumber, { fontSize: font(17, 12) }, current && styles.stepNumberOn]}>{index + 1}</Text>
+              </View>
+              <Text style={[styles.stepLabel, { fontSize: font(20, 14) }, current && styles.stepLabelOn]}>{label}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
 
-      {role === 'PARENT' && !reportEntry && (
-        <>
-          <Checkbox checked={hasClass} onChange={setHasClass} label="우리 아이 반이 있어요" />
-          {hasClass ? (
-            <>
-              <TextField
-                label="반 코드"
-                value={classCode}
-                onChangeText={setClassCode}
-                autoCapitalize="characters"
-                placeholder="선생님께 받은 코드"
-              />
-              <Text style={authText.note}>가입하고 아이 프로필을 만들면 이 반에 연결할 아이를 고를 수 있어요.</Text>
-            </>
-          ) : (
-            <Text style={authText.note}>반 코드 없이 보호자 계정만 만들어요.</Text>
-          )}
-        </>
-      )}
-
-      {role === 'DIRECTOR' && (
-        <>
-          <TextField
-            label="기관 이름"
-            value={orgName}
-            onChangeText={(value) => {
-              setOrgName(value);
-              if (orgInstitution && value.trim() !== orgInstitution.name) setOrgInstitution(null);
-            }}
-            placeholder="예: 무지개 유치원"
-          />
-          <OrgGuardianAck checked={orgGuardianAck} onChange={setOrgGuardianAck} />
-          {orgInstitution ? (
-            <Text style={authText.note}>
-              유치원·어린이집 목록에서 고른 기관이에요{orgInstitution.address ? ` (${orgInstitution.address})` : ''}.
-            </Text>
-          ) : null}
-          {orgSearchOpen ? (
-            <InstitutionSearch
-              token={null}
-              selectedId={orgInstitution?.id ?? null}
-              onSelect={(institution) => {
-                setOrgInstitution(institution);
-                setOrgName(institution.name);
-                setOrgSearchOpen(false);
-              }}
-            />
-          ) : (
-            <AuthLink accessibilityRole="button" label="유치원·어린이집 목록에서 찾기" onPress={() => setOrgSearchOpen(true)} />
-          )}
-        </>
-      )}
-
-      {/* autoComplete는 react-native-web이 DOM autocomplete로 그대로 넘긴다 - 브라우저/비밀번호
-          관리자가 새 비밀번호 제안과 자동 저장을 제대로 하려면 이 힌트가 있어야 한다. */}
-      <TextField
-        label="아이디"
-        value={loginId}
-        onChangeText={setLoginId}
-        placeholder="로그인에 쓸 아이디"
-        autoComplete="username"
+  // autoComplete는 react-native-web이 DOM autocomplete로 그대로 넘긴다 - 브라우저/비밀번호
+  // 관리자가 새 비밀번호 제안과 자동 저장을 제대로 하려면 이 힌트가 있어야 한다.
+  const accountFields = (
+    <View style={{ gap: fieldGap }}>
+      <AuthField
+        size="md"
+        required
+        label={intro.nameLabel}
+        value={displayName}
+        onChangeText={setDisplayName}
+        autoComplete="name"
+        placeholder="이름을 입력해 주세요"
       />
-      <TextField
-        label="이메일"
+      <AuthField
+        size="md"
+        required
+        label={intro.emailLabel}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
         autoComplete="email"
-        placeholder="example@email.com"
+        placeholder={intro.emailPlaceholder}
+        hint="비밀번호를 잊었을 때 이 주소로 안내 메일을 보내요"
         errorText={emailInvalid ? '이메일 형식을 확인해 주세요.' : undefined}
       />
-      <TextField
+      <AuthField
+        size="md"
+        required
+        label="아이디"
+        value={loginId}
+        onChangeText={setLoginId}
+        autoComplete="username"
+        placeholder="로그인에 쓸 아이디"
+        hint="로그인할 때 사용해요 (영문·숫자 4~30자)"
+      />
+      <AuthField
+        size="md"
+        required
         label="비밀번호"
         value={password}
         onChangeText={setPassword}
         secureTextEntry={!showPassword}
         autoComplete="new-password"
-        description={PASSWORD_RULE_HINT}
+        placeholder="8자 이상 입력해 주세요"
+        hint={PASSWORD_RULE_HINT}
         errorText={passwordTooShort ? PASSWORD_TOO_SHORT_MESSAGE : undefined}
       />
-      <Checkbox checked={showPassword} onChange={setShowPassword} label="비밀번호 보기" />
-      <TextField label="이름" value={displayName} onChangeText={setDisplayName} autoComplete="name" placeholder={DISPLAY_NAME_PLACEHOLDER[role]} />
-      <TermsConsent
+      <AuthField
+        size="md"
+        required
+        label="비밀번호 확인"
+        value={passwordConfirm}
+        onChangeText={setPasswordConfirm}
+        secureTextEntry={!showPassword}
+        autoComplete="new-password"
+        placeholder="비밀번호를 한 번 더 입력해 주세요"
+        errorText={passwordMismatch ? '비밀번호가 서로 달라요.' : undefined}
+      />
+      <AuthCheck checked={showPassword} onChange={setShowPassword} label="비밀번호 보기" boxPx={28.8} labelPx={18} />
+      {role === 'DIRECTOR' ? (
+        <AuthField
+          size="md"
+          label="업무용 전화번호"
+          value={workPhone}
+          onChangeText={setWorkPhone}
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          placeholder="010-0000-0000"
+          hint="업무상 필요한 경우에만 입력해 주세요"
+          errorText={workPhoneInvalid ? '전화번호를 확인해 주세요. (예: 02-1234-5678)' : undefined}
+        />
+      ) : null}
+    </View>
+  );
+
+  const roleFields =
+    role === 'PARENT' && !reportEntry ? (
+      <View style={[styles.extraBox, { gap: px(14), padding: px(20), borderRadius: px(24) }]}>
+        <AuthCheck checked={hasClass} onChange={setHasClass} label="우리 아이 반이 있어요" boxPx={28.8} labelPx={18} />
+        {hasClass ? (
+          <>
+            <AuthField
+              size="md"
+              required
+              label="반 코드"
+              value={classCode}
+              onChangeText={setClassCode}
+              autoCapitalize="characters"
+              placeholder="선생님께 받은 코드"
+              hint="가입하고 아이 프로필을 만들면 이 반에 연결할 아이를 고를 수 있어요."
+            />
+          </>
+        ) : (
+          <Text style={noteStyle}>반 코드 없이 보호자 계정만 만들어요.</Text>
+        )}
+      </View>
+    ) : role === 'DIRECTOR' ? (
+      <View style={[styles.extraBox, { gap: px(14), padding: px(20), borderRadius: px(24) }]}>
+        <AuthField
+          size="md"
+          required
+          label="기관 이름"
+          value={orgName}
+          onChangeText={(value) => {
+            setOrgName(value);
+            if (orgInstitution && value.trim() !== orgInstitution.name) setOrgInstitution(null);
+          }}
+          placeholder="예: 무지개 유치원"
+        />
+        {orgInstitution ? (
+          <Text style={noteStyle}>
+            유치원·어린이집 목록에서 고른 기관이에요{orgInstitution.address ? ` (${orgInstitution.address})` : ''}.
+          </Text>
+        ) : null}
+        {orgSearchOpen ? (
+          <InstitutionSearch
+            token={null}
+            selectedId={orgInstitution?.id ?? null}
+            onSelect={(institution) => {
+              setOrgInstitution(institution);
+              setOrgName(institution.name);
+              setOrgSearchOpen(false);
+            }}
+          />
+        ) : (
+          <View style={styles.alignStart}>
+            <AuthInlineLink accessibilityRole="button" label="유치원·어린이집 목록에서 찾기" onPress={() => setOrgSearchOpen(true)} sizePx={18} />
+          </View>
+        )}
+      </View>
+    ) : null;
+
+  const consentAndSubmit = (
+    <View style={{ gap: px(24) }}>
+      <TermsConsentWeb
         value={terms}
         onChange={setTerms}
         role={role}
         recording={role === 'PARENT' ? { checked: allowRecording, onChange: setAllowRecording } : undefined}
+        orgGuardianAck={role === 'DIRECTOR' ? { checked: orgGuardianAck, onChange: setOrgGuardianAck } : undefined}
         onOpenDoc={(kind) => {
           if (typeof window !== 'undefined') {
             window.alert?.(
@@ -438,13 +648,7 @@ function SignUpStep({
         }}
       />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
-      <ActionButton
-        variant="gold"
-        label="가입하기"
-        onPress={onSubmit}
-        loading={submitting}
-        disabled={!canSubmit}
-      />
+      <AuthButton label="가입하기" arrow onPress={onSubmit} loading={submitting} disabled={!canSubmit} labelPx={22} heightPx={66} />
       {/* 소셜 가입은 반 코드를 싣지 못해 아이가 반에 연결되지 않는다 - 그 경로에서는 숨긴다. */}
       {!initialClassCode && (
         <SocialLoginButtons
@@ -461,19 +665,71 @@ function SignUpStep({
       )}
     </View>
   );
+
+  return (
+    <AuthPage tone="brand">
+      <View
+        style={[
+          styles.signUp,
+          {
+            paddingHorizontal: Math.max(16, px(72)),
+            paddingTop: Math.max(16, px(72)),
+            paddingBottom: Math.max(24, px(84)),
+          },
+        ]}
+      >
+        <View style={wide ? [styles.roundBackFloat, { top: Math.max(16, px(72)), left: Math.max(16, px(72)) }] : styles.alignSelfStart}>
+          <AuthRoundBack onPress={onBack} label="역할 다시 고르기" />
+        </View>
+        <View
+          style={[
+            wide ? styles.signUpRow : styles.signUpColumn,
+            wide ? { gap: px(99), paddingLeft: px(105), marginTop: px(12) } : { gap: 24, marginTop: 20 },
+          ]}
+        >
+          <View style={wide ? { paddingTop: px(204) } : null}>{introBlock}</View>
+          <View
+            style={[
+              styles.formCard,
+              wide ? { width: px(999) } : styles.formCardNarrow,
+              { padding: wide ? px(46) : Math.max(20, px(46)), borderRadius: px(44) },
+            ]}
+          >
+            {wide ? (
+              <View style={[styles.formColumns, { gap: px(44) }]}>
+                <View style={[styles.formColumn, { gap: fieldGap }]}>
+                  {accountFields}
+                  {roleFields}
+                </View>
+                <View style={styles.formColumn}>{consentAndSubmit}</View>
+              </View>
+            ) : (
+              <View style={{ gap: fieldGap }}>
+                {accountFields}
+                {roleFields}
+                {consentAndSubmit}
+              </View>
+            )}
+          </View>
+        </View>
+      </View>
+    </AuthPage>
+  );
 }
 
 function SignInStep({
+  onExit,
   onAuthed,
   onGoSignUp,
   onGoResetPassword,
 }: {
+  onExit: () => void;
   onAuthed: OnAuthed;
   onGoSignUp: () => void;
   /** 입력 중이던 아이디를 넘겨 재설정 화면에서 다시 타이핑하지 않게 한다. */
   onGoResetPassword: (loginId: string) => void;
 }) {
-  const formCard = useAuthFormCardStyle();
+  const { px, font } = useAuthScale();
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   // 끄면 짧은 토큰을 sessionStorage에 둔다 - 탭(네이티브 앱은 앱 프로세스)이 닫히면 로그아웃된다(entities/auth session.ts).
@@ -497,53 +753,131 @@ function SignInStep({
   }, [loginId, password, rememberMe, onAuthed]);
 
   return (
-    <View style={[styles.form, formCard]}>
-      <Text style={authText.title}>로그인</Text>
-      <Text style={authText.lead}>
-        가입할 때 만든 아이디와 비밀번호로 들어와요.
-      </Text>
-      <TextField
-        label="아이디"
-        value={loginId}
-        onChangeText={setLoginId}
-        placeholder="아이디"
-        autoComplete="username"
-        returnKeyType="next"
-      />
-      <TextField
-        label="비밀번호"
-        value={password}
-        onChangeText={setPassword}
-        placeholder="비밀번호"
-        secureTextEntry
-        autoComplete="current-password"
-        returnKeyType="go"
-        onSubmitEditing={() => { if (canSubmit) void onSubmit(); }}
-      />
-      <Checkbox
-        checked={rememberMe}
-        onChange={setRememberMe}
-        label="로그인 유지"
-        description="공용 기기에서는 체크를 해제해 주세요."
-      />
-      <AuthLink align="end" label="비밀번호를 잊으셨나요?" onPress={() => onGoResetPassword(loginId.trim())} />
-      {/* 필드 errorText가 아니라 배너 - 실패 원인이 비밀번호만은 아니라서. */}
-      {error ? <StatusBanner variant="warning" label={error} /> : null}
-      <ActionButton
-        variant="gold"
-        label="로그인"
-        onPress={onSubmit}
-        loading={submitting}
-        disabled={!canSubmit}
-      />
-      <SocialLoginButtons onAuthed={onAuthed} rememberMe={rememberMe} />
-      <AuthLink prefix="아직 계정이 없으신가요? " label="회원가입" onPress={onGoSignUp} />
-    </View>
+    <AuthPage topBar={{ onLogo: onExit, onBrowse: onExit }}>
+      <View style={[styles.signIn, { paddingTop: px(16), paddingBottom: px(72), maxWidth: Math.max(420, px(672)) }]}>
+        <AuthBackLink label="← 서재로" onPress={onExit} />
+        <View
+          style={[
+            styles.signInCard,
+            {
+              marginTop: px(12),
+              borderRadius: px(44),
+              paddingHorizontal: Math.max(20, px(70)),
+              paddingTop: px(64),
+              paddingBottom: px(56),
+              gap: px(28),
+            },
+          ]}
+        >
+          <View style={[styles.signInHeader, { gap: px(12) }]}>
+            <AuthLogo heightPx={58} />
+            <Text accessibilityRole="header" aria-level={1} style={[styles.signInTitle, { fontSize: font(44, 26) }]}>
+              로그인
+            </Text>
+            <Text style={[styles.signInLead, { fontSize: font(22, 15) }]}>가입할 때 만든 아이디와 비밀번호로 들어와요.</Text>
+          </View>
+          <View style={{ gap: px(24), marginTop: px(20) }}>
+            <AuthField
+              label="아이디"
+              value={loginId}
+              onChangeText={setLoginId}
+              placeholder="아이디"
+              autoComplete="username"
+              returnKeyType="next"
+            />
+            <AuthField
+              label="비밀번호"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="비밀번호"
+              secureTextEntry
+              autoComplete="current-password"
+              returnKeyType="go"
+              onSubmitEditing={() => { if (canSubmit) void onSubmit(); }}
+            />
+          </View>
+          <View style={[styles.signInOptions, { gap: px(12) }]}>
+            <View style={styles.signInRemember}>
+              <AuthCheck
+                checked={rememberMe}
+                onChange={setRememberMe}
+                label="로그인 유지"
+                description="공용 기기에서는 체크를 해제해 주세요."
+                dimWhenOff
+              />
+            </View>
+            <Pressable accessibilityRole="link" hitSlop={8} onPress={() => onGoResetPassword(loginId.trim())} style={styles.forgotLink}>
+              <Text style={[styles.forgotText, { fontSize: font(20, 14) }]}>비밀번호를 잊으셨나요?</Text>
+            </Pressable>
+          </View>
+          {/* 필드 errorText가 아니라 배너 - 실패 원인이 비밀번호만은 아니라서. */}
+          {error ? <StatusBanner variant="warning" label={error} /> : null}
+          <AuthButton full label="로그인" onPress={onSubmit} loading={submitting} disabled={!canSubmit} />
+          <SocialLoginButtons onAuthed={onAuthed} rememberMe={rememberMe} />
+          <View style={styles.alignStart}>
+            <AuthInlineLink prefix="아직 계정이 없으신가요?" label="회원가입" onPress={onGoSignUp} />
+          </View>
+        </View>
+      </View>
+    </AuthPage>
   );
 }
 
 const styles = StyleSheet.create({
-  roleStep: { gap: 10, ...enterFadeUp },
-  roleGrid: { gap: 12, marginTop: 12, marginBottom: 8 },
-  form: { gap: 14, ...enterFadeUp },
+  roundBackFloat: { position: 'absolute', top: 0, left: 0, zIndex: 1 },
+  roleStep: { width: '100%', alignItems: 'center', ...enterFadeUp },
+  roleHeader: { width: '100%', alignItems: 'center' },
+  roleTitle: { color: authColors.text, fontWeight: '700', textAlign: 'center' },
+  roleLead: { color: authColors.textSecondary, textAlign: 'center' },
+  roleRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start' },
+  roleColumn: { width: '100%', maxWidth: 560 },
+  roleCardStack: { width: '100%' },
+  roleCard: {
+    width: '100%',
+    alignItems: 'center',
+    backgroundColor: authColors.surface,
+    borderWidth: 1.2,
+    borderColor: 'transparent',
+  },
+  roleCardActive: { backgroundColor: authColors.brandSoft, borderColor: authColors.borderStrong },
+  illustCircle: { alignItems: 'center', justifyContent: 'center' },
+  roleCardTitle: { color: authColors.text, fontWeight: '700' },
+  roleCardBody: { color: authColors.textSecondary, textAlign: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  chip: { borderWidth: 1, borderColor: L.border.secondary, backgroundColor: authColors.surface },
+  chipActive: { backgroundColor: authColors.brandPage, borderColor: authColors.brandPage },
+  chipText: { color: authColors.textSecondary },
+  roleCta: { alignItems: 'center' },
+  alignSelfStart: { alignSelf: 'flex-start' },
+  signUp: { width: '100%', ...enterFadeUp },
+  signUpRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },
+  signUpColumn: { width: '100%', maxWidth: 720, alignSelf: 'center' },
+  intro: { alignItems: 'flex-start' },
+  roleChip: { backgroundColor: authColors.brand },
+  roleChipText: { color: authColors.onBrand, fontWeight: '700' },
+  introTitle: { color: authColors.text, fontWeight: '700' },
+  introLead: { color: authColors.textSecondary },
+  stepRow: { flexDirection: 'row', alignItems: 'center' },
+  stepDot: { alignItems: 'center', justifyContent: 'center', backgroundColor: authColors.surface },
+  stepDotOn: { backgroundColor: authColors.brand },
+  stepNumber: { color: authColors.textMuted, fontWeight: '700' },
+  stepNumberOn: { color: authColors.onBrand },
+  stepLabel: { color: authColors.textMuted },
+  stepLabelOn: { color: authColors.text, fontWeight: '700' },
+  formCard: { backgroundColor: authColors.surface, borderWidth: 1.2, borderColor: authColors.borderStrong },
+  formCardNarrow: { width: '100%' },
+  formColumns: { flexDirection: 'row', alignItems: 'flex-start' },
+  formColumn: { flex: 1, minWidth: 0 },
+  extraBox: { backgroundColor: L.bg.secondary },
+  note: { color: authColors.textMuted },
+  alignStart: { alignItems: 'flex-start' },
+  signIn: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, ...enterFadeUp },
+  signInCard: { borderWidth: 1.2, borderColor: authColors.border, backgroundColor: authColors.surface },
+  signInHeader: { alignItems: 'center' },
+  signInTitle: { color: authColors.text, fontWeight: '700' },
+  signInLead: { color: authColors.textSecondary, textAlign: 'center' },
+  signInOptions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between' },
+  signInRemember: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0 },
+  forgotLink: { minHeight: 44, justifyContent: 'center' },
+  forgotText: { color: authColors.link, fontWeight: '700' },
 });

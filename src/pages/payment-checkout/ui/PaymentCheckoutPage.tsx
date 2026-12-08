@@ -1,4 +1,4 @@
-import { readEnv, webOrigin } from '@/shared/config';
+import { FREE_ACCESS_NOTICE, readEnv, webOrigin } from '@/shared/config';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
@@ -6,7 +6,7 @@ import { loadTossPayments, type TossPaymentsWidgets } from '@tosspayments/tosspa
 
 import { ActionButton, AppNavShell, ErrorState, LoadingState, StatusBanner, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
-import { dashboardNavItems, homePathFor, useAuth } from '@/entities/auth';
+import { dashboardNavItems, homePathFor, isFreeAccess, subscriptionPathFor, useAuth } from '@/entities/auth';
 import { createPaymentOrder, type PaymentOrder, type PaymentTarget } from '@/entities/payment';
 
 type LoadState =
@@ -27,6 +27,8 @@ export function PaymentCheckoutPage() {
   const token = state.status === 'authenticated' ? state.token : null;
   const userId = state.status === 'authenticated' ? state.user.id : null;
   const setupIdRef = useRef(0);
+  // 전체 무료 개방 중에 주소로 직접 들어와도 주문을 만들지 않고 결제 위젯도 띄우지 않는다.
+  const free = state.status === 'authenticated' && isFreeAccess(state.user);
 
   const allowed = state.status === 'authenticated'
     && target !== null
@@ -42,7 +44,7 @@ export function PaymentCheckoutPage() {
   // state 객체 전체가 아니라 token/userId로 좁힌다 - updateUser 등으로 state identity만 바뀌어도
   // 주문을 새로 만들고 위젯을 다시 그리지 않도록.
   useEffect(() => {
-    if (!token || !userId || !target || !allowed) return;
+    if (!token || !userId || !target || !allowed || free) return;
     const authToken = token;
     const customerKey = `qstory-${userId}`;
     const paymentTarget = target;
@@ -73,10 +75,22 @@ export function PaymentCheckoutPage() {
     }
     void setup();
     return () => { cancelled = true; };
-  }, [token, userId, target, allowed]);
+  }, [token, userId, target, allowed, free]);
 
   if (state.status !== 'authenticated') return null;
   const user = state.user;
+  if (free) {
+    const back = subscriptionPathFor(user);
+    return (
+      <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)} onBack={() => navigate(back)}>
+        <View style={styles.content}>
+          <Text style={styles.title} accessibilityRole="header">지금은 결제하지 않아도 돼요</Text>
+          <StatusBanner variant="info" label={FREE_ACCESS_NOTICE} />
+          <ActionButton label="이용권으로 돌아가기" onPress={() => navigate(back, { replace: true })} />
+        </View>
+      </AppNavShell>
+    );
+  }
   if (!allowed) {
     return (
       <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)} onBack={() => navigate(homePathFor(user))}>

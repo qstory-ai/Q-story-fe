@@ -3,8 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import { ActionButton, AppNavShell, storybookTheme } from '@/shared/ui';
-import { dashboardNavItems, useAuth } from '@/entities/auth';
-import { BETA_OPEN_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
+import { dashboardNavItems, isFreeAccess, useAuth } from '@/entities/auth';
+import { BETA_OPEN_ACCESS_NOTICE, FREE_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
 import {
   BillingGuidanceCard,
   PaymentHistorySection,
@@ -16,6 +16,7 @@ import {
 /**
  * 보호자 이용권. 기관 이용권(OrganizationSubscriptionPage)과 같은 구조(상태 카드 → 결제 안내 → 결제 내역)를
  * features/subscription-overview로 공유한다. 선생님·관리자는 결제하지 않으므로 상태와 베타 안내만 본다.
+ * 전체 무료 개방(isFreeAccess) 중에는 결제 버튼과 결제 안내를 숨기고 무료 안내만 보인다. 지난 결제 내역은 그대로 둔다.
  */
 export function MyPageSubscriptionPage() {
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ export function MyPageSubscriptionPage() {
   if (state.status !== 'authenticated') return null;
   const { user, token } = state;
   const isParent = user.role === 'PARENT';
+  const free = isFreeAccess(user);
 
   return (
     <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)} onBack={() => navigate('/mypage')}>
@@ -36,12 +38,14 @@ export function MyPageSubscriptionPage() {
         <SubscriptionPageTitle />
         <SubscriptionStatusCard
           statusLabel={subscriptionStatusLabel(user.subscriptionStatus)}
-          banner={user.grantsAccess
+          banner={free
+            ? { label: FREE_ACCESS_NOTICE, variant: 'info' }
+            : user.grantsAccess
             ? { label: '지금 모든 이야기를 이용할 수 있어요.', variant: 'info' }
             : { label: '지금은 무료 이야기만 이용할 수 있어요.', variant: 'warning' }}
           expiresAt={user.subscriptionExpiresAt}
         >
-          {isParent ? (
+          {free ? null : isParent ? (
             <ActionButton label={user.grantsAccess ? '이용권 연장하기' : '이용권 결제하기'} onPress={() => navigate('/payment/checkout?target=PARENT')} />
           ) : (
             <Text style={styles.note}>{user.grantsAccess ? BETA_OPEN_ACCESS_NOTICE : '이용권은 관리자에게 문의해 주세요.'}</Text>
@@ -52,7 +56,7 @@ export function MyPageSubscriptionPage() {
         </SubscriptionStatusCard>
         {isParent ? (
           <>
-            <BillingGuidanceCard onContactSupport={() => navigate('/mypage/support')} />
+            {free ? null : <BillingGuidanceCard onContactSupport={() => navigate('/mypage/support')} />}
             <PaymentHistorySection token={token} emptyLabel="아직 결제한 이용권이 없어요." />
           </>
         ) : null}

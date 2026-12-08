@@ -3,10 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import { ActionButton, AppNavShell, ErrorState, LoadingState, StatusBanner, storybookTheme } from '@/shared/ui';
-import { dashboardNavItems, fetchEntitlement, useDirectorSession, type EntitlementResponse } from '@/entities/auth';
+import { dashboardNavItems, fetchEntitlement, isFreeAccess, useDirectorSession, type EntitlementResponse } from '@/entities/auth';
 import { getOrganizationQuote, type OrganizationQuote } from '@/entities/payment';
 import { messageForError } from '@/shared/api';
-import { BETA_OPEN_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
+import { BETA_OPEN_ACCESS_NOTICE, FREE_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
 import {
   BillingGuidanceCard,
   PaymentHistorySection,
@@ -38,6 +38,8 @@ export function OrganizationSubscriptionPage() {
   }, [token, organizationId]);
 
   if (!director) return null;
+  // 전체 무료 개방 중에는 견적(학생 수 × 금액)·결제 버튼·결제 안내를 숨기고 무료 안내만 보인다. 지난 결제 내역은 그대로 둔다.
+  const free = isFreeAccess(director.user);
   return (
     <AppNavShell tone="warm" items={dashboardNavItems(director.user, navigate, pathname)} onBack={() => navigate('/organization')}>
       <View style={[styles.content, layoutStyles.content]}>
@@ -48,21 +50,29 @@ export function OrganizationSubscriptionPage() {
           <>
             <SubscriptionStatusCard
               statusLabel={subscriptionStatusLabel(load.entitlement.subscriptionStatus)}
-              banner={load.entitlement.grantsAccess
+              banner={free
+                ? { label: FREE_ACCESS_NOTICE, variant: 'info' }
+                : load.entitlement.grantsAccess
                 ? { label: '기관 구성원이 전체 이야기를 이용할 수 있어요.', variant: 'info' }
                 : director.user.grantsAccess
                   ? { label: BETA_OPEN_ACCESS_NOTICE, variant: 'info' }
                   : { label: '지금은 무료 이야기만 이용할 수 있어요.', variant: 'warning' }}
               expiresAt={load.entitlement.subscriptionExpiresAt}
             >
-              <QuoteSection quote={load.quote} />
-              <ActionButton
-                label={load.entitlement.grantsAccess ? '기관 이용권 연장하기' : '기관 이용권 결제하기'}
-                onPress={() => navigate('/payment/checkout?target=ORGANIZATION')}
-                disabled={!canPay(load.quote)}
-              />
+              {free ? null : (
+                <>
+                  <QuoteSection quote={load.quote} />
+                  <ActionButton
+                    label={load.entitlement.grantsAccess ? '기관 이용권 연장하기' : '기관 이용권 결제하기'}
+                    onPress={() => navigate('/payment/checkout?target=ORGANIZATION')}
+                    disabled={!canPay(load.quote)}
+                  />
+                </>
+              )}
             </SubscriptionStatusCard>
-            <BillingGuidanceCard accessDays={load.quote.accessDays} onContactSupport={() => navigate('/mypage/support')} />
+            {free ? null : (
+              <BillingGuidanceCard accessDays={load.quote.accessDays} onContactSupport={() => navigate('/mypage/support')} />
+            )}
           </>
         ) : null}
         {token ? <PaymentHistorySection token={token} emptyLabel="아직 결제한 기관 이용권이 없어요." /> : null}

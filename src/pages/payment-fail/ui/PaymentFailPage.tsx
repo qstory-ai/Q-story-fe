@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 
 import { ActionButton, AppNavShell, StatusBanner, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
-import { dashboardNavItems, subscriptionPathFor, useAuth } from '@/entities/auth';
+import { dashboardNavItems, isFreeAccess, subscriptionPathFor, useAuth } from '@/entities/auth';
 import { useBackOr } from '@/shared/lib';
 
 export function PaymentFailPage() {
@@ -29,7 +29,10 @@ export function PaymentFailPage() {
         <Text style={styles.title} accessibilityRole="header">결제가 완료되지 않았어요</Text>
         <View style={styles.card}>
           <StatusBanner variant="warning" label={message} />
-          <ActionButton label="다시 결제하기" onPress={() => navigate(`/payment/checkout?target=${retryTarget}`)} />
+          {/* 전체 무료 개방 중에는 다시 결제하도록 권하지 않는다. */}
+          {isFreeAccess(state.user) ? null : (
+            <ActionButton label="다시 결제하기" onPress={() => navigate(`/payment/checkout?target=${retryTarget}`)} />
+          )}
           <ActionButton variant="secondaryFull" label="이용권으로 돌아가기" onPress={() => navigate(fallback)} />
         </View>
       </View>

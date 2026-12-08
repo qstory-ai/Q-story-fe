@@ -10,7 +10,7 @@ const USER_STORAGE_KEY = 'qstory.auth.user.v1';
  */
 type CachedUser = Pick<
   UserSummary,
-  'id' | 'role' | 'displayName' | 'organizationId' | 'subscriptionStatus' | 'grantsAccess' | 'pendingConsents'
+  'id' | 'role' | 'displayName' | 'organizationId' | 'subscriptionStatus' | 'grantsAccess' | 'pendingConsents' | 'freeAccess'
 >;
 
 function safely<T>(run: () => T, fallback: T): T {
@@ -38,6 +38,7 @@ function parse(raw: string | null): CachedUser | null {
     pendingConsents: Array.isArray(user.pendingConsents)
       ? user.pendingConsents.filter((item): item is string => typeof item === 'string')
       : undefined,
+    ...(typeof user.freeAccess === 'boolean' ? { freeAccess: user.freeAccess } : {}),
   };
 }
 
@@ -78,6 +79,7 @@ export function createUserCache(storages: Storages) {
         subscriptionStatus: user.subscriptionStatus,
         grantsAccess: user.grantsAccess,
         pendingConsents: user.pendingConsents,
+        freeAccess: user.freeAccess,
       };
       const [target, other] = tokenRemembersLogin(token)
         ? [storages.local, storages.session]

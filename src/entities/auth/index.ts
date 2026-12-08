@@ -6,6 +6,7 @@ export * from './model/app-paths';
 export * from './model/dashboard-nav';
 export * from './model/director-session';
 export * from './model/home-path';
+export * from './model/free-access';
 export * from './model/password-rules';
 export * from './model/role-guard';
 export * from './model/role-label';

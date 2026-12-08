@@ -4,10 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { loadTossPayments, type TossPaymentsWidgets } from '@tosspayments/tosspayments-sdk';
 
-import { ActionButton, AppNavShell, ErrorState, LoadingState, StatusBanner, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
+import { ErrorState, LoadingState, StatusBanner, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
-import { dashboardNavItems, homePathFor, isFreeAccess, subscriptionPathFor, useAuth } from '@/entities/auth';
+import { homePathFor, isFreeAccess, subscriptionPathFor, useAuth } from '@/entities/auth';
 import { createPaymentOrder, type PaymentOrder, type PaymentTarget } from '@/entities/payment';
+import { MT, MyButton, MyCard, MyCardHeading, MyNote, MyPageFrame } from '@/widgets/mypage-layout';
 
 type LoadState =
   | { status: 'loading' }
@@ -82,27 +83,25 @@ export function PaymentCheckoutPage() {
   if (free) {
     const back = subscriptionPathFor(user);
     return (
-      <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)} onBack={() => navigate(back)}>
-        <View style={styles.content}>
-          <Text style={styles.title} accessibilityRole="header">지금은 결제하지 않아도 돼요</Text>
+      <MyPageFrame user={user} layout={{ kind: 'single' }} title="지금은 결제하지 않아도 돼요" onBack={() => navigate(back)}>
+        <MyCard>
           <StatusBanner variant="info" label={FREE_ACCESS_NOTICE} />
-          <ActionButton label="이용권으로 돌아가기" onPress={() => navigate(back, { replace: true })} />
-        </View>
-      </AppNavShell>
+          <MyButton label="이용권으로 돌아가기" onPress={() => navigate(back, { replace: true })} />
+        </MyCard>
+      </MyPageFrame>
     );
   }
   if (!allowed) {
     return (
-      <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)} onBack={() => navigate(homePathFor(user))}>
-        <View style={styles.content}>
-          <Text style={styles.title} accessibilityRole="header">이 계정으로는 결제할 수 없어요</Text>
+      <MyPageFrame user={user} layout={{ kind: 'single' }} title="이 계정으로는 결제할 수 없어요" onBack={() => navigate(homePathFor(user))}>
+        <MyCard>
           <StatusBanner
             variant="warning"
             label={target === null ? '결제 정보가 올바르지 않아요.' : '보호자 이용권은 보호자 계정에서, 기관 이용권은 관리자 계정에서 결제해요.'}
           />
-          <ActionButton label="내 홈으로" onPress={() => navigate(homePathFor(user))} />
-        </View>
-      </AppNavShell>
+          <MyButton label="내 홈으로" onPress={() => navigate(homePathFor(user))} />
+        </MyCard>
+      </MyPageFrame>
     );
   }
   const backPath = target === 'ORGANIZATION' ? '/organization/subscription' : '/mypage/subscription';
@@ -124,54 +123,53 @@ export function PaymentCheckoutPage() {
   }
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)} onBack={() => navigate(backPath)}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">이용권 결제</Text>
-        {load.status === 'error' ? <ErrorState message={load.message} onRetry={() => window.location.reload()} /> : null}
-        {/* 위젯은 'ready' 전환 전에 setup() 안에서 두 div에 mount된다(그 성공이 'ready'의 조건).
-            그래서 카드와 두 div는 status와 무관하게 항상 렌더링하고 안의 내용만 바꾼다. */}
-        <View style={styles.card}>
-          {load.status === 'ready' ? (
-            <>
-              <Text style={styles.orderName}>{load.order.orderName}</Text>
+    <MyPageFrame
+      user={user}
+      layout={{ kind: 'single' }}
+      title="이용권 결제"
+      subtitle="결제수단을 고르고 약관에 동의하면 결제할 수 있어요."
+      onBack={() => navigate(backPath)}
+    >
+      {load.status === 'error' ? <ErrorState message={load.message} onRetry={() => window.location.reload()} /> : null}
+      {/* 위젯은 'ready' 전환 전에 setup() 안에서 두 div에 mount된다(그 성공이 'ready'의 조건).
+          그래서 카드와 두 div는 status와 무관하게 항상 렌더링하고 안의 내용만 바꾼다. */}
+      {/* 에러면 위젯이 붙지 않아 빈 카드만 남는다. div는 그대로 두고 카드만 가린다. */}
+      <MyCard style={load.status === 'error' ? styles.hidden : undefined}>
+        {load.status === 'ready' ? (
+          <View style={styles.order}>
+            <MyCardHeading icon="calendarDays" title={load.order.orderName} />
+            <View style={styles.amountRow}>
+              <Text style={styles.amountLabel}>결제 금액</Text>
               <Text style={styles.amount}>{load.order.amount.toLocaleString('ko-KR')}원</Text>
-            </>
-          ) : load.status === 'loading' ? (
-            <LoadingState label="안전한 결제 화면을 준비하고 있어요." />
-          ) : null}
-          <div id="qstory-payment-method" />
-          <div id="qstory-payment-agreement" />
-          {load.status === 'ready' ? (
-            <ActionButton label="결제하기" onPress={() => { void requestPayment(); }} />
-          ) : null}
-        </View>
-      </View>
-    </AppNavShell>
+            </View>
+          </View>
+        ) : load.status === 'loading' ? (
+          <LoadingState label="안전한 결제 화면을 준비하고 있어요." />
+        ) : null}
+        <div id="qstory-payment-method" />
+        <div id="qstory-payment-agreement" />
+        {load.status === 'ready' ? (
+          <MyButton full arrow label="결제하기" onPress={() => { void requestPayment(); }} />
+        ) : null}
+      </MyCard>
+      <MyNote icon="lock" text="결제는 토스페이먼츠 화면에서 안전하게 진행돼요." />
+    </MyPageFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 20,
+  hidden: { display: 'none' },
+  order: { gap: 16 },
+  amountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    borderRadius: 20,
+    backgroundColor: C.purple50,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
   },
-  title: { fontSize: storybookTheme.type.xl, fontWeight: storybookTheme.type.weight.black, color: storybookTheme.color.onContent },
-  // 보호자 홈과 같은 흰 카드(radius 24, 옅은 테두리·그림자).
-  card: {
-    borderRadius: radius[24],
-    backgroundColor: semanticColors.light.bg.primary,
-    borderWidth: 1,
-    borderColor: semanticColors.light.border.secondary,
-    ...shadow(1),
-    padding: storybookTheme.spacing.ml,
-    gap: storybookTheme.spacing.sm,
-  },
-  orderName: { fontSize: storybookTheme.type.md, fontWeight: storybookTheme.type.weight.bold, color: storybookTheme.color.onCardTitle },
-  amount: { fontSize: storybookTheme.type.xl, fontWeight: storybookTheme.type.weight.black, color: storybookTheme.color.primary },
+  amountLabel: { ...MT.bodySBold, color: C.neutral700 },
+  amount: { ...MT.h4, color: C.purple500 },
 });

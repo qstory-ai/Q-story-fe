@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
-import { ActionButton, ErrorState, LoadingState, Modal, radius, semanticColors, shadow, StatusBanner, storybookTheme } from '@/shared/ui';
+import { ErrorState, LoadingState, Modal, StatusBanner, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { VOICE_RESEARCH_CONSENT_TERMS, VOICE_RESEARCH_CONSENT_VERSION, getVoiceResearchAccountConsent, grantVoiceResearchAccountConsent, withdrawStoredVoiceResearchConsents, withdrawVoiceResearchAccountConsent, type VoiceResearchAccountConsent } from '@/entities/analytics';
 import { formatLongDate } from '@/shared/lib';
+import { MT, MyButton, MyCard, MyCardHeading, MyChip, myText } from '@/widgets/mypage-layout';
 
 type LoadState =
   | { status: 'loading' }
@@ -95,9 +96,9 @@ export function VoiceResearchConsentSection({ token, userId }: { token: string; 
   }
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.sectionTitle}>음성 연구 저장 동의</Text>
-      <Text style={styles.body}>{VOICE_RESEARCH_CONSENT_TERMS}</Text>
+    <MyCard>
+      <MyCardHeading icon="mic" title="음성 연구 저장 동의" />
+      <Text style={myText.body}>{VOICE_RESEARCH_CONSENT_TERMS}</Text>
 
       {load.status === 'loading' ? (
         <LoadingState compact label="동의 상태를 불러오는 중이에요…" />
@@ -105,22 +106,15 @@ export function VoiceResearchConsentSection({ token, userId }: { token: string; 
         <ErrorState message={load.message} onRetry={() => setReloadKey((n) => n + 1)} />
       ) : (
         <>
-          <View style={styles.statusRow}>
-            <View style={[styles.statusPill, load.consent.enabled ? styles.statusOn : styles.statusOff]}>
-              <Text style={[styles.statusLabel, load.consent.enabled ? styles.statusLabelOn : styles.statusLabelOff]}>
-                {load.consent.enabled ? '동의함 · 저장 중' : '동의 안 함 · 저장 안 함'}
-              </Text>
-            </View>
-          </View>
+          <MyChip label={load.consent.enabled ? '동의함 · 저장 중' : '동의 안 함 · 저장 안 함'} tone={load.consent.enabled ? 'solid' : 'neutral'} />
           <Text style={styles.detail}>{statusDetail(load.consent)}</Text>
           {load.consent.enabled ? (
             <>
               <Text style={styles.detail}>
                 철회하면 지금까지 저장된 아이의 질문 녹음을 바로 삭제하고, 이후로는 저장하지 않아요.
               </Text>
-              <ActionButton
-                variant="secondary"
-                size="sm"
+              <MyButton
+                variant="outline"
                 label="동의 철회하기"
                 onPress={() => {
                   setActionError(null);
@@ -131,11 +125,9 @@ export function VoiceResearchConsentSection({ token, userId }: { token: string; 
               />
             </>
           ) : (
-            <ActionButton
-              variant="gold"
-              size="sm"
+            <MyButton
               label={saving ? '저장 중…' : '위 내용에 동의하기'}
-              onPress={grant}
+              onPress={() => { void grant(); }}
               disabled={saving}
               loading={saving}
             />
@@ -163,60 +155,12 @@ export function VoiceResearchConsentSection({ token, userId }: { token: string; 
         </Text>
         {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
       </Modal>
-    </View>
+    </MyCard>
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  // 보호자 홈과 같은 흰 패널(radius 24).
-  card: {
-    borderRadius: radius[24],
-    backgroundColor: L.bg.primary,
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
-    padding: storybookTheme.spacing.ml,
-    gap: storybookTheme.spacing.xs,
-  },
-  sectionTitle: {
-    fontSize: storybookTheme.type.md,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
-  statusRow: { flexDirection: 'row', marginTop: storybookTheme.spacing.xs },
-  statusPill: {
-    paddingHorizontal: storybookTheme.spacing.ms,
-    paddingVertical: 4,
-    borderRadius: storybookTheme.radius.pill,
-  },
-  statusOn: { backgroundColor: storybookTheme.color.primary },
-  statusOff: { backgroundColor: storybookTheme.color.pillBackground },
-  statusLabel: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.bold,
-  },
-  statusLabelOn: { color: storybookTheme.color.background },
-  statusLabelOff: { color: storybookTheme.color.onCardMuted },
-  detail: {
-    fontSize: storybookTheme.type.xs,
-    lineHeight: storybookTheme.type.xs * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardMuted,
-  },
-  modalBody: {
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.onCardBody,
-    textAlign: 'center',
-  },
-  errorText: {
-    fontSize: storybookTheme.type.xs,
-    color: storybookTheme.color.error,
-    textAlign: 'center',
-  },
+  detail: { ...MT.caption, fontSize: 14, lineHeight: 21, color: C.neutral500 },
+  modalBody: { ...MT.bodyS, color: C.neutral700, textAlign: 'center' },
+  errorText: { ...MT.caption, color: C.error, textAlign: 'center' },
 });

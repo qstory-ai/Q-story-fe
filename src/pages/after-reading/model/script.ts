@@ -77,6 +77,7 @@ export const DEFAULT_ACTIVITY: ActivityId = 'reporter';
 export const COPY = {
   ...DEFAULT_PICK,
   startCta: '시작하기',
+  stopToday: '오늘은 여기까지',
   resume: '이어 하기',
   toLibrary: '서재로',
 };

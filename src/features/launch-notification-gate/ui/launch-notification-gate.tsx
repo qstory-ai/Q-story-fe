@@ -10,6 +10,8 @@ import {
   storybookTheme,
 } from '@/shared/ui';
 
+import { isGuardianCode, setTrialGuardianCode, useTrialSession } from '@/entities/trial-session';
+
 import { useLaunchNotificationGate } from '../model/use-launch-notification-gate';
 import { CHILD_AGE_OPTIONS, DISCOVERY_OPTIONS, DISCOVERY_OTHER } from '../model/launch-notification-form';
 import type { ChildGender } from '../api/launch-notification-api';
@@ -42,14 +44,20 @@ export function LaunchNotificationGate({ children, backdrop, eyebrow = '무료 �
   const form = useLaunchNotificationGate();
   // 빈 칸이 있는 채로 한 번 누른 뒤부터 어떤 항목이 비었는지 각 항목 아래 보여 준다.
   const [showValidation, setShowValidation] = useState(false);
+  // 보호자 코드(선택). 아이가 활동을 마친 뒤 리포트를 열 때 이 숫자를 묻는다(시안 TR-05).
+  const trial = useTrialSession();
+  const [guardianCode, setGuardianCode] = useState('');
+  const guardianCodeValid = guardianCode.length === 0 || isGuardianCode(guardianCode);
 
   if (form.passed) return <>{children}</>;
 
   const start = () => {
-    if (!form.canSubmitFor(form.wantsContact)) {
+    if (!form.canSubmitFor(form.wantsContact) || !guardianCodeValid) {
       setShowValidation(true);
       return;
     }
+    // 코드 저장은 신청과 따로 간다. 서버가 아직 받지 못해도 체험은 막지 않고, 그때는 리포트를 코드 없이 연다.
+    if (trial && guardianCode) void setTrialGuardianCode(trial, guardianCode);
     void form.submit(form.wantsContact);
   };
 
@@ -92,6 +100,24 @@ export function LaunchNotificationGate({ children, backdrop, eyebrow = '무료 �
               errorText={errorFor(form.parentName.trim().length > 0, '보호자 이름을 적어 주세요.')}
             />
           </Question>
+
+          {trial ? (
+            <Question label="보호자 코드 (선택)">
+              <TextField
+                label=""
+                accessibilityLabel="보호자 코드 숫자 6자리"
+                description="정해 두면 체험이 끝난 뒤 리포트를 열 때 이 숫자를 물어요."
+                value={guardianCode}
+                onChangeText={(value) => setGuardianCode(value.replace(/[^0-9]/g, '').slice(0, 6))}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                maxLength={6}
+                secureTextEntry
+                placeholder="숫자 6자리"
+                errorText={errorFor(guardianCodeValid, '보호자 코드는 숫자 6자리로 적어 주세요.')}
+              />
+            </Question>
+          ) : null}
 
           <ChipQuestion label="아이 나이" error={ageError}>
             {CHILD_AGE_OPTIONS.map((age) => (

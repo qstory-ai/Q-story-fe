@@ -3,8 +3,8 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import { AppNavShell, Card, enterFadeUp, Icon, Modal, ModalBody, Pill, radius, semanticColors, shadow, space, storybookTheme } from '@/shared/ui';
-import { dashboardNavItems, homePathFor, roleLabel, subscriptionPathFor, useAuth, type UserSummary } from '@/entities/auth';
-import { BETA_OPEN_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
+import { dashboardNavItems, homePathFor, isFreeAccess, roleLabel, subscriptionPathFor, useAuth, type UserSummary } from '@/entities/auth';
+import { BETA_OPEN_ACCESS_NOTICE, FREE_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
 import { useChildren } from '@/entities/child';
 import { HomeListRow, HomeSection } from '@/features/home-section';
 import { formatNumericDate } from '@/shared/lib';
@@ -128,7 +128,7 @@ function ParentMenu({ user, navigate }: { user: UserSummary; navigate: (path: st
         <HomeListRow
           icon="calendarDays"
           label="이용권"
-          meta={`${subscriptionStatusLabel(user.subscriptionStatus)}${expiry}`}
+          meta={isFreeAccess(user) ? FREE_ACCESS_NOTICE : `${subscriptionStatusLabel(user.subscriptionStatus)}${expiry}`}
           onPress={() => navigate('/mypage/subscription')}
         />
       </HomeSection>
@@ -159,7 +159,7 @@ function GenericMenu({ user, navigate }: { user: UserSummary; navigate: (path: s
         <HomeListRow
           icon="calendarDays"
           label="이용권"
-          meta={user.grantsAccess ? BETA_OPEN_ACCESS_NOTICE : '이용권은 관리자에게 문의해 주세요.'}
+          meta={isFreeAccess(user) ? FREE_ACCESS_NOTICE : user.grantsAccess ? BETA_OPEN_ACCESS_NOTICE : '이용권은 관리자에게 문의해 주세요.'}
           onPress={() => navigate(subscriptionPathFor(user))}
         />
       </HomeSection>

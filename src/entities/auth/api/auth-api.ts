@@ -31,6 +31,11 @@ export type UserSummary = {
    * 띄운다(features/reconsent). 예전 서버는 이 값을 보내지 않는다.
    */
   pendingConsents?: string[];
+  /**
+   * 지금 전체 무료 개방 중인가(BE BETA_OPEN_ACCESS_ALL). true면 가격·결제 안내를 숨긴다(isFreeAccess). 예전 서버는 이 값을
+   * 보내지 않는다.
+   */
+  freeAccess?: boolean;
 };
 
 export type AuthResponse = {

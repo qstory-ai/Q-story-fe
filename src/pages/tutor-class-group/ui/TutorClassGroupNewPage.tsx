@@ -57,7 +57,8 @@ export function TutorClassGroupNewPage() {
         name: name.trim(),
         organizationId: organizationId === NO_ORGANIZATION ? undefined : organizationId,
       });
-      navigate(TUTOR_PATHS.classDetail(created.id), { replace: true });
+      // 반을 만들면 반 코드 확인 → 아이들 등록 → 보호자 안내 순서로 이어진다(반 연동 CLS-01).
+      navigate(TUTOR_PATHS.classSetup(created.id), { replace: true });
     } catch (failure: unknown) {
       setError(messageForError(failure, '반을 만들지 못했어요.'));
       setSubmitting(false);

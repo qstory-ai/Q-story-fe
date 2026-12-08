@@ -58,6 +58,8 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/organizations', true],
   ['POST v1/classes/join', true],
   ['POST v1/classes/join-existing', true],
+  // 반 연동 - 보호자가 뒷자리 확인이 막힌 뒤 담임에게 보내는 연결 요청(be 149).
+  ['POST v1/classes/link-requests', true],
   ['POST v1/launch-notifications', true],
   // 랜딩(qstory.ai.kr) "협업하기" 문의 - 인증 없음, 아래 LANDING_CORS_PATHS로 랜딩 출처만 CORS를 연다.
   ['POST v1/partnership-inquiries', true],
@@ -171,6 +173,9 @@ const DYNAMIC_ROUTES = [
   { method: 'GET', pattern: new RegExp(`^v1/classes/by-code/${SHORT_CODE_SEGMENT}$`) },
   { method: 'GET', pattern: new RegExp(`^v1/classes/by-code/${SHORT_CODE_SEGMENT}/roster$`) },
   { method: 'GET', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/students$`) },
+  // 반 연동 - 담임·원장이 보는 보호자 연결 요청과 수락·거절(be 149).
+  { method: 'GET', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/link-requests$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/link-requests/${UUID_SEGMENT}/(accept|reject)$`) },
   // 체험 모드 - 미리 가입하지 않은 아이를 그 자리에서 반 명단에 올린다(be#131).
   { method: 'POST', pattern: new RegExp(`^v1/classes/${UUID_SEGMENT}/students$`) },
   // 원장 반 상세의 최근 리포트·학생별 리포트·담임 변경 이력.

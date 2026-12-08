@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, Card, ErrorState, Icon, LoadingState, Modal, Pill, RadioGroup, radius, semanticColors, shadow, StatusBanner, storybookTheme } from '@/shared/ui';
+import { ActionButton, AppNavShell, Card, ErrorState, Icon, LoadingState, Modal, Pill, RadioGroup, radius, StatusBanner, storybookTheme } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { formatLongDate, formatMonthDayTime, useBackOr, withParticle } from '@/shared/lib';
 import {
@@ -10,15 +10,18 @@ import {
   TUTOR_PATHS,
   assignClassHomeroom,
   dashboardNavItems,
+  decideClassLinkRequest,
   fetchClass,
   listClasses,
   listClassHomeroomHistory,
+  listClassLinkRequests,
   listClassStudents,
   previewClassByCode,
   reportDetailPath,
   reportPrintPath,
   unlinkClassStudentParent,
   useAuth,
+  type ClassLinkRequest,
   type ClassResponse,
   type ClassStudentResponse,
   type HomeroomHistoryEntry,
@@ -36,7 +39,6 @@ import {
 } from '@/entities/story-completion';
 import { HomeListRow, HomeSection } from '@/features/home-section';
 import { LessonFormModal } from '@/features/lesson-form';
-import { PreRegisterStudentForm } from '@/features/class-roster-add';
 import { HomeroomInvitePanel, InviteCodeCard, classInviteLink, classInviteShareMessage } from '@/features/invite-issue';
 import {
   ArchivedClassBanner,
@@ -46,6 +48,9 @@ import {
   PastMembersCard,
   type MoveOutcome,
 } from '@/features/class-lifecycle';
+import { ClassLinkStage } from '@/widgets/class-link';
+
+import { ClassRosterBoard } from './ClassRosterBoard';
 
 type Viewer = 'TUTOR' | 'DIRECTOR';
 
@@ -64,6 +69,8 @@ type LoadState =
       history: HomeroomHistoryEntry[];
       /** 관리자: 학생을 옮길 수 있는 반(이 기관의 지금 쓰는 반, 이 반 제외). */
       targetClasses: ClassResponse[];
+      /** 보호자가 뒷자리를 여러 번 틀린 뒤 보낸 연결 요청(대기 중만). 서버가 아직 모르면 빈 목록. */
+      linkRequests: ClassLinkRequest[];
     }
   | { requestKey: string; status: 'error'; message: string };
 
@@ -99,6 +106,8 @@ export function ClassDetailPage() {
   const [unlinkTarget, setUnlinkTarget] = useState<ClassStudentResponse | null>(null);
   const [unlinking, setUnlinking] = useState(false);
   const [unlinkError, setUnlinkError] = useState<string | null>(null);
+  const [decidingRequestId, setDecidingRequestId] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
 
   useEffect(() => {
     if (state.status === 'loading') return;
@@ -117,7 +126,7 @@ export function ClassDetailPage() {
         // 지난 담임에게는 반 코드가 없다 - 그때는 머리말만 비운다.
         // 관리자: 선생님 목록(담임 이름·배정 폼)과 담임 이력, 옮길 반 목록 - 부가 정보라 실패해도 반 화면은 보여 준다.
         const joinCode = classGroup.archivedAt ? null : classGroup.joinCode;
-        const [organizationName, tutors, history, orgClasses] = await Promise.all([
+        const [organizationName, tutors, history, orgClasses, linkRequests] = await Promise.all([
           joinCode ? previewClassByCode(joinCode).then((preview) => preview.organizationName).catch(() => null) : Promise.resolve(null),
           viewer === 'DIRECTOR' && organizationId
             ? listOrganizationTutors(token, organizationId).catch(() => [] as OrganizationTutorLink[])
@@ -128,6 +137,12 @@ export function ClassDetailPage() {
           viewer === 'DIRECTOR' && organizationId
             ? listClasses(token, organizationId).catch(() => [] as ClassResponse[])
             : Promise.resolve([] as ClassResponse[]),
+          // 연결 요청: 새 API라 아직 배포 안 된 서버에서는 실패한다 - 그때는 요청 없이 보여 준다.
+          classGroup.archivedAt
+            ? Promise.resolve([] as ClassLinkRequest[])
+            : listClassLinkRequests(token, classId)
+                .then((requests) => requests.filter((request) => request.status === 'PENDING'))
+                .catch(() => [] as ClassLinkRequest[]),
         ]);
         if (!cancelled) {
           setLoad({
@@ -140,6 +155,7 @@ export function ClassDetailPage() {
             tutors,
             history,
             targetClasses: orgClasses.filter((entry) => entry.id !== classGroup.id && !entry.archivedAt),
+            linkRequests,
           });
         }
       })
@@ -184,6 +200,23 @@ export function ClassDetailPage() {
     }
   }, [token, classId, unlinkTarget]);
 
+  const onDecideRequest = useCallback(
+    async (request: ClassLinkRequest, decision: 'accept' | 'reject') => {
+      if (!token || !classId) return;
+      setDecidingRequestId(request.id);
+      setRequestError(null);
+      try {
+        await decideClassLinkRequest(token, classId, request.id, decision);
+        setAttempt((n) => n + 1);
+      } catch (failure: unknown) {
+        setRequestError(messageForError(failure, '연결 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      } finally {
+        setDecidingRequestId(null);
+      }
+    },
+    [token, classId],
+  );
+
   if (state.status !== 'authenticated' || !viewer) return null;
   // 같은 반을 다시 불러오는 동안(이름 바꾸기·옮기기 뒤)에는 이전 화면을 그대로 둔다 - 전체가 로딩으로 깜빡이지 않게.
   const sameClassReady = load.status === 'ready' && load.classGroup.id === classId;
@@ -201,24 +234,34 @@ export function ClassDetailPage() {
   const readOnly = archived || formerHomeroom;
   const reload = () => setAttempt((n) => n + 1);
 
+  const connectedCount = effective.status === 'ready' ? effective.students.filter((student) => student.status === 'CONFIRMED').length : 0;
+  const waitingCount = effective.status === 'ready' ? effective.students.length - connectedCount : 0;
+  const stageSubtitle =
+    effective.status !== 'ready'
+      ? undefined
+      : effective.students.length === 0
+        ? `${effective.organizationName ?? (viewer === 'DIRECTOR' ? '우리 기관' : '우리 반')} · 아직 출석표에 아이가 없어요.`
+        : waitingCount === 0
+          ? `보호자 ${connectedCount}명이 모두 연결됐어요.`
+          : `보호자 ${connectedCount}명이 연결됐고, ${waitingCount}명은 아직 기다리는 중이에요.`;
+  const setupPath = (classGroupId: string) =>
+    viewer === 'DIRECTOR' ? ORGANIZATION_PATHS.classSetup(classGroupId) : TUTOR_PATHS.classSetup(classGroupId);
+
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={goBack}>
-      <ScrollView contentContainerStyle={styles.content}>
+    // 반 연동 시안(CLS-05): 사이드바는 그대로 두고, 본문은 보라 무대 위 가운데 제목·출석표 카드로 그린다. 뒤로가기는 무대 왼쪽 위 동그라미.
+    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)}>
+      <ClassLinkStage
+        title={effective.status === 'ready' ? effective.classGroup.name : '반 관리'}
+        subtitle={stageSubtitle}
+        onBack={goBack}
+        maxWidth={1440}
+      >
         {effective.status === 'loading' && <LoadingState label="반 정보를 불러오는 중이에요…" />}
         {effective.status === 'error' && (
           <ErrorState message={effective.message} onRetry={() => setAttempt((n) => n + 1)} />
         )}
         {effective.status === 'ready' && (
           <>
-            <View style={styles.header}>
-              <Text style={styles.eyebrow}>{effective.organizationName ?? (viewer === 'DIRECTOR' ? '우리 기관' : '반')}</Text>
-              <Text style={styles.title} accessibilityRole="header">{effective.classGroup.name}</Text>
-              <Text style={styles.subtitle}>
-                보호자 연결 {effective.students.filter((student) => student.status === 'CONFIRMED').length} /{' '}
-                {effective.students.length}명
-              </Text>
-            </View>
-
             {archived ? (
               <ArchivedClassBanner
                 archivedAt={effective.classGroup.archivedAt}
@@ -233,6 +276,27 @@ export function ClassDetailPage() {
             ) : null}
 
             {moveOutcome ? <MoveOutcomeBanner outcome={moveOutcome} /> : null}
+
+            {readOnly && effective.students.length === 0 ? null : (
+              <ClassRosterBoard
+                students={effective.students}
+                readOnly={readOnly}
+                canOpenStudent={!formerHomeroom}
+                linkRequests={readOnly ? [] : effective.linkRequests}
+                decidingRequestId={decidingRequestId}
+                requestError={requestError}
+                onDecideRequest={(request, decision) => void onDecideRequest(request, decision)}
+                onOpenStudent={openStudent}
+                onUnlink={(student) => {
+                  setUnlinkError(null);
+                  setUnlinkTarget(student);
+                }}
+                // 아이를 미리 올려 두면 보호자가 반 코드로 들어와 자기 아이 자리를 고른다(be 139). 지난 반·지난 담임은 못 올린다.
+                onResendInvite={readOnly ? null : () => navigate(`${setupPath(effective.classGroup.id)}?step=invite`)}
+                onOpenReports={() => navigate(viewer === 'DIRECTOR' ? ORGANIZATION_PATHS.reports : TUTOR_PATHS.reports)}
+                onEditRoster={readOnly ? null : () => navigate(`${setupPath(effective.classGroup.id)}?step=register`)}
+              />
+            )}
 
             {!readOnly && effective.classGroup.joinCode ? (
               <InviteCodeCard
@@ -426,65 +490,6 @@ export function ClassDetailPage() {
               onOpen={(completionId) => navigate(reportDetailPath(completionId))}
             />
 
-            {readOnly && effective.students.length === 0 ? null : (
-            <HomeSection title={`학생 ${effective.students.length}명`} layout="list">
-              {/* 아이를 미리 올려 두면 보호자가 반 코드로 들어와 아이 이름을 눌러 잇는다(be 139). 지난 반·지난 담임은 못 올린다. */}
-              {!readOnly && !formerHomeroom ? (
-                <PreRegisterStudentForm token={state.token} classId={effective.classGroup.id} onAdded={reload} />
-              ) : null}
-              {effective.students.length === 0 ? (
-                <Text style={styles.emptyText}>
-                  아직 명단에 아이가 없어요. 위에서 아이를 미리 올려 두고 반 초대 링크를 보내면, 보호자가 명단에서 아이 이름을 눌러 연결해요. 보호자가 직접 아이를 적어 들어와도 명단에 올라가요.
-                </Text>
-              ) : (
-                effective.students.map((student) => (
-                  // 보호자 연결 해제 버튼이 함께 있어 HomeListRow 대신 같은 모양의 흰 행을 직접 그린다.
-                  <View key={student.id} style={styles.rowGroup}>
-                    <Pressable
-                      accessibilityRole="link"
-                      accessibilityLabel={`${student.name} 학생 상세 열기`}
-                      onPress={() => openStudent(student.id)}
-                      disabled={formerHomeroom}
-                      style={({ pressed }) => [styles.rowLink, pressed && styles.pressed]}
-                    >
-                      <View style={styles.rowIcon}>
-                        <Icon name="user" size={16} color={storybookTheme.color.gold} />
-                      </View>
-                      <View style={styles.flex}>
-                        <Text style={styles.rowTitle}>
-                          {student.name} · {student.ageBand}
-                        </Text>
-                        <Text style={styles.rowMeta}>
-                          {student.parentDisplayName
-                            ? `보호자 ${student.parentDisplayName}${viewer === 'DIRECTOR' && student.parentEmail ? ` · ${student.parentEmail}` : ''}`
-                            : '아직 보호자가 들어오지 않았어요'}
-                          {student.guardianPhoneLast4 ? ` · 보호자 번호 뒷자리 ${student.guardianPhoneLast4}` : ''}
-                        </Text>
-                      </View>
-                      <Pill
-                        label={student.status === 'CONFIRMED' ? '연결됨' : '보호자 연결 대기'}
-                        tone={student.status === 'CONFIRMED' ? 'accent' : 'onCard'}
-                      />
-                      <Icon name="chevronRight" size={16} color={storybookTheme.color.onContentMuted} />
-                    </Pressable>
-                    {/* 반 코드로 남의 아이를 골라 이을 수 있어 담임·원장이 잘못된 연결을 끊는다(be#43). 지난 반·지난 담임은 못 끊는다. */}
-                    {!readOnly && student.status === 'CONFIRMED' && student.parentDisplayName ? (
-                      <View style={styles.rowActions}>
-                        <ActionButton
-                          label="보호자 연결 해제"
-                          variant="secondary"
-                          onPress={() => {
-                            setUnlinkError(null);
-                            setUnlinkTarget(student);
-                          }}
-                        />
-                      </View>
-                    ) : null}
-                  </View>
-                ))
-              )}
-            </HomeSection>
-            )}
 
             <PastMembersCard
               token={state.token}
@@ -494,7 +499,7 @@ export function ClassDetailPage() {
             />
           </>
         )}
-      </ScrollView>
+      </ClassLinkStage>
       <Modal
         visible={unlinkTarget !== null}
         accessibilityLabel="보호자 연결 해제 확인"
@@ -681,34 +686,7 @@ function tutorName(tutorId: string, tutors: OrganizationTutorLink[], history: Ho
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  content: {
-    width: '100%',
-    // 보호자 하위 화면(LibraryPage/ReportHistoryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 20,
-  },
-  header: { gap: storybookTheme.spacing.xs },
-  eyebrow: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.goldText,
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  subtitle: {
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.onContentMuted,
-  },
   body: {
     fontSize: storybookTheme.type.sm,
     lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
@@ -754,42 +732,12 @@ const styles = StyleSheet.create({
     fontWeight: storybookTheme.type.weight.bold,
     color: storybookTheme.color.onCardBody,
   },
-  // HomeListRow와 같은 흰 행(radius 16, elevation 1) - 아래에 보호자 연결 해제 버튼이 붙을 수 있다.
-  rowGroup: {
-    gap: storybookTheme.spacing.xs,
-    backgroundColor: L.bg.primary,
-    borderRadius: radius[16],
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  rowLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  rowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: L.bg.brandSubtle,
-  },
-  rowActions: { flexDirection: 'row', justifyContent: 'flex-end' },
   modalBody: {
     fontSize: storybookTheme.type.sm,
     lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
     color: storybookTheme.color.onCardBody,
   },
   pressed: { opacity: 0.85 },
-  rowTitle: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContent,
-  },
   rowMeta: { fontSize: storybookTheme.type.xs, color: storybookTheme.color.onContentMuted },
 });
 

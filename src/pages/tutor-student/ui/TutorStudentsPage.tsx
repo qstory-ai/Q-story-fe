@@ -1,13 +1,23 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, EmptyState, ErrorState, LoadingState, Pill, storybookTheme } from '@/shared/ui';
+import { AppNavShell, ErrorState, LoadingState } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { TUTOR_PATHS, dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
 import { listTutorClasses, listTutorStudents, type TutorClass, type TutorStudent } from '@/entities/tutor';
 import { archivedOnLabel, formatLifecycleDate, listPastTutorClasses, type PastTutorClass } from '@/entities/class-lifecycle';
-import { HomeListRow, HomeSection } from '@/features/home-section';
+import {
+  CardHeading,
+  Chip,
+  EmptyBlock,
+  WorkspaceButton,
+  WorkspaceCard,
+  WorkspaceHeader,
+  WorkspacePage,
+  WorkspaceRow,
+  useWorkspaceText,
+} from '@/widgets/tutor-workspace';
 
 type LoadState =
   | { status: 'loading' }
@@ -41,6 +51,8 @@ export function TutorStudentsPage() {
   const [homeroomClasses, setHomeroomClasses] = useState<TutorClass[] | null>(null);
   // 예전에 맡았던 반 - 부가 정보라 실패하면 칸을 숨긴다.
   const [pastClasses, setPastClasses] = useState<PastTutorClass[]>([]);
+  const [contentWidth, setContentWidth] = useState(0);
+  const text = useWorkspaceText();
 
   useRoleGuard(navigate, ['TUTOR']);
 
@@ -81,80 +93,127 @@ export function TutorStudentsPage() {
   const hasNoClass = homeroomClasses?.length === 0;
   const newClass = () => navigate(TUTOR_PATHS.newClass);
 
-  return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/tutor')}>
-      <View style={styles.content}>
-        <View style={styles.headerRow}>
-          <Text style={styles.title} accessibilityRole="header">반·학생</Text>
-          {homeroomClasses && homeroomClasses.length > 0 ? (
-            <ActionButton label="새 반 만들기" icon="+" size="sm" onPress={newClass} />
-          ) : null}
-        </View>
-
-        {hasNoClass ? (
-          <EmptyState
+  const classesColumn = (
+    <>
+      {hasNoClass ? (
+        <WorkspaceCard>
+          <EmptyBlock
+            icon="users"
             title="아직 만든 반이 없어요"
             body="반을 만들면 초대 링크가 생겨요. 알림장에 올리면 보호자가 아이를 연결할 때 명단에 자동으로 올라가요. 1:1 과외도 아이 한 명짜리 반으로 시작해요."
-            cta={{ label: '새 반 만들기', onPress: newClass }}
+            cta={{ label: '새 반 만들기', icon: 'plus', onPress: newClass }}
           />
-        ) : (
-          <HomeSection title="내 반" layout="list">
+        </WorkspaceCard>
+      ) : (
+        <WorkspaceCard>
+          <CardHeading icon="users" title="내 반" />
+          <View style={styles.list}>
             {(homeroomClasses ?? []).map((classGroup) => (
-              <HomeListRow
+              <WorkspaceRow
                 key={classGroup.id}
                 icon="users"
-                label={classGroup.name}
+                title={classGroup.name}
                 meta="초대 링크 · 명단 · 보호자 연결 현황"
                 onPress={() => navigate(TUTOR_PATHS.classDetail(classGroup.id))}
                 accessibilityLabel={`${classGroup.name} 반 상세 열기`}
               />
             ))}
-          </HomeSection>
-        )}
+          </View>
+        </WorkspaceCard>
+      )}
 
-        {pastClasses.length > 0 ? (
-          <HomeSection
+      {pastClasses.length > 0 ? (
+        <WorkspaceCard>
+          <CardHeading
+            icon="graduationCap"
             title="지난 반"
             subtitle="예전에 맡았던 반이에요. 내가 진행한 수업과 리포트를 그대로 볼 수 있어요."
-            layout="list"
-          >
+          />
+          <View style={styles.list}>
             {pastClasses.map((classGroup) => (
-              <HomeListRow
+              <WorkspaceRow
                 key={classGroup.id}
                 icon="graduationCap"
-                label={classGroup.name}
+                title={classGroup.name}
                 meta={pastClassMeta(classGroup)}
                 onPress={() => navigate(TUTOR_PATHS.classDetail(classGroup.id))}
                 accessibilityLabel={`지난 반 ${classGroup.name} 상세 열기`}
               />
             ))}
-          </HomeSection>
-        ) : null}
+          </View>
+        </WorkspaceCard>
+      ) : null}
+    </>
+  );
 
-        <HomeSection title="반에 들어온 아이" layout="list">
-          {load.status === 'loading' && <LoadingState label="학생 목록을 불러오는 중이에요…" />}
+  const studentsCard = (
+    <WorkspaceCard>
+      <CardHeading icon="user" title="반에 들어온 아이" />
+      {load.status === 'loading' && <LoadingState label="학생 목록을 불러오는 중이에요…" />}
 
-          {load.status === 'ready' && load.students.length === 0 && (
-            <Text style={styles.cardBody}>
-              아직 들어온 아이가 없어요. 반 상세의 초대 링크를 보내면 보호자가 아이를 연결할 때 여기에 올라와요.
-            </Text>
+      {load.status === 'ready' && load.students.length === 0 && (
+        <Text style={text.muted}>
+          아직 들어온 아이가 없어요. 반 상세의 초대 링크를 보내면 보호자가 아이를 연결할 때 여기에 올라와요.
+        </Text>
+      )}
+
+      {load.status === 'ready' && load.students.length > 0 ? (
+        <View style={styles.list}>
+          {load.students.map((student) => (
+            <WorkspaceRow
+              key={student.id}
+              icon="user"
+              title={`${student.name} · ${student.ageBand}`}
+              meta={student.classGroupName}
+              chips={
+                <Chip
+                  label={STATUS_LABEL[student.status]}
+                  tone={student.status === 'CONFIRMED' ? 'success' : 'warning'}
+                  icon={student.status === 'CONFIRMED' ? 'check' : 'clock'}
+                />
+              }
+              onPress={() => navigate(TUTOR_PATHS.student(student.id))}
+              accessibilityLabel={`${student.name} 학생 상세 열기`}
+            />
+          ))}
+        </View>
+      ) : null}
+    </WorkspaceCard>
+  );
+
+  return (
+    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/tutor')}>
+      <View style={styles.measure} onLayout={(event: LayoutChangeEvent) => setContentWidth(Math.round(event.nativeEvent.layout.width))}>
+        <WorkspacePage>
+          <WorkspaceHeader
+            eyebrow="선생님 · 반"
+            title="반·학생"
+            subtitle="반 초대 링크로 보호자가 아이를 연결하면 명단에 자동으로 올라와요."
+            right={
+              homeroomClasses && homeroomClasses.length > 0 ? (
+                <WorkspaceButton label="새 반 만들기" icon="plus" onPress={newClass} />
+              ) : null
+            }
+          />
+
+          {contentWidth >= 1100 ? (
+            <View style={styles.columns}>
+              <View style={styles.column}>{classesColumn}</View>
+              <View style={styles.column}>{studentsCard}</View>
+            </View>
+          ) : (
+            <>
+              {classesColumn}
+              {studentsCard}
+            </>
           )}
 
-          {load.status === 'ready' &&
-            load.students.map((student) => (
-              <HomeListRow
-                key={student.id}
-                icon="user"
-                label={`${student.name} · ${student.ageBand}`}
-                meta={student.classGroupName}
-                trailing={<Pill label={STATUS_LABEL[student.status]} />}
-                onPress={() => navigate(TUTOR_PATHS.student(student.id))}
-                accessibilityLabel={`${student.name} 학생 상세 열기`}
-              />
-            ))}
-        </HomeSection>
-
-        {load.status === 'error' && <ErrorState message={load.message} onRetry={refresh} />}
+          {load.status === 'error' && (
+            <WorkspaceCard>
+              <ErrorState message={load.message} onRetry={refresh} />
+            </WorkspaceCard>
+          )}
+        </WorkspacePage>
       </View>
     </AppNavShell>
   );
@@ -172,32 +231,8 @@ function pastClassMeta(classGroup: PastTutorClass): string {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    gap: 20,
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: storybookTheme.spacing.sm,
-    flexWrap: 'wrap',
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  cardBody: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-    paddingHorizontal: 4,
-  },
+  measure: { flex: 1, width: '100%' },
+  list: { gap: 10 },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
+  column: { flex: 1, minWidth: 0, gap: 20 },
 });

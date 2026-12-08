@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import {
-  ActionButton,
   Checkbox,
   ErrorState,
   LoadingState,
@@ -11,8 +10,11 @@ import {
   ModalBody,
   SafeAreaView,
   TextField,
+  borderWidth,
   radius,
-  storybookTheme,
+  semanticColors,
+  space,
+  textStylesFor,
 } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import {
@@ -27,8 +29,11 @@ import {
 } from '@/entities/auth';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
 import { storyPlayPath } from '@/features/story-library';
+import { ClassLinkButton, ClassLinkCard, ClassLinkStage } from '@/widgets/class-link';
 
 import { duplicateNames, guardianPhoneDigits, pickKioskStory, sortKioskStudents } from '../model/kiosk';
+
+const L = semanticColors.light;
 
 type LoadState =
   | { requestKey: string; status: 'loading' }
@@ -66,6 +71,8 @@ export function ClassKioskPage() {
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [exitOpen, setExitOpen] = useState(false);
+  const { width } = useWindowDimensions();
+  const text = textStylesFor(width);
 
   useEffect(() => {
     if (state.status === 'loading') return;
@@ -146,57 +153,67 @@ export function ClassKioskPage() {
   if (effective.status !== 'ready') {
     return (
       <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.screen}>
-        {effective.status === 'error' ? (
-          <ErrorState message={effective.message} onRetry={() => setAttempt((value) => value + 1)} />
-        ) : (
-          <LoadingState label="체험 모드를 준비하는 중이에요…" />
-        )}
+        <ClassLinkStage title="체험 모드" maxWidth={1200}>
+          <ClassLinkCard>
+            {effective.status === 'error' ? (
+              <ErrorState message={effective.message} onRetry={() => setAttempt((value) => value + 1)} />
+            ) : (
+              <LoadingState label="체험 모드를 준비하는 중이에요…" />
+            )}
+          </ClassLinkCard>
+        </ClassLinkStage>
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <View style={styles.flex}>
-            <Text style={styles.eyebrow}>{effective.classGroup.name} 체험</Text>
-            <Text style={styles.title} accessibilityRole="header">
-              내 이름을 눌러 주세요
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => setExitOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel="체험 모드 끝내기"
-            style={styles.exit}
-          >
-            <Text style={styles.exitLabel}>선생님 메뉴</Text>
-          </Pressable>
-        </View>
-
-        {openStories.length > 1 ? (
-          <View style={styles.storyRow}>
-            {openStories.map((entry) => {
-              const selected = entry.storyId === story?.storyId;
-              return (
-                <Pressable
-                  key={entry.storyId}
-                  onPress={() => setStoryId(entry.storyId)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  style={[styles.storyChip, selected && styles.storyChipSelected]}
-                >
-                  <Text style={[styles.storyChipLabel, selected && styles.storyChipLabelSelected]}>{entry.title}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : story ? (
-          <Text style={styles.subtitle}>오늘 읽을 이야기: {story.title}</Text>
+      {/* 선생님 메뉴는 아이 눈에 덜 띄게 맨 위 오른쪽 작은 알약으로 둔다(시안 CLS-05 틀 위). */}
+      <View style={styles.topBar}>
+        <Pressable
+          onPress={() => setExitOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="체험 모드 끝내기"
+          style={({ pressed }) => [styles.exit, pressed && styles.exitPressed]}
+        >
+          <Text style={[text.bodySmall, styles.exitLabel]}>선생님 메뉴</Text>
+        </Pressable>
+      </View>
+      <ClassLinkStage
+        title="내 이름을 눌러 주세요"
+        subtitle={`${effective.classGroup.name} 체험`}
+        maxWidth={1200}
+      >
+        {openStories.length > 1 || story ? (
+          <ClassLinkCard style={styles.storyCard}>
+            {openStories.length > 1 ? (
+              <View style={styles.storyRow} accessibilityRole="radiogroup" accessibilityLabel="오늘 읽을 이야기">
+                {openStories.map((entry) => {
+                  const selected = entry.storyId === story?.storyId;
+                  return (
+                    <Pressable
+                      key={entry.storyId}
+                      onPress={() => setStoryId(entry.storyId)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      style={({ pressed }) => [styles.storyChip, selected && styles.storyChipSelected, pressed && styles.pressed]}
+                    >
+                      <Text style={[text.bodyLarge, styles.storyChipLabel, selected && styles.storyChipLabelSelected]}>{entry.title}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : story ? (
+              <Text style={[text.heading4, styles.subtitle]}>오늘 읽을 이야기: {story.title}</Text>
+            ) : null}
+          </ClassLinkCard>
         ) : null}
 
-        {!story ? <Text style={styles.subtitle}>지금 열 수 있는 이야기가 없어요. 선생님께 알려 주세요.</Text> : null}
+        {!story ? (
+          <ClassLinkCard style={styles.storyCard}>
+            <Text style={[text.heading4, styles.subtitle]}>지금 열 수 있는 이야기가 없어요. 선생님께 알려 주세요.</Text>
+          </ClassLinkCard>
+        ) : null}
 
         <View style={styles.grid}>
           {students.map((student) => (
@@ -206,13 +223,13 @@ export function ClassKioskPage() {
               disabled={!story}
               accessibilityRole="button"
               accessibilityLabel={`${student.name} 시작하기`}
-              style={({ pressed }) => [styles.nameButton, pressed && styles.nameButtonPressed]}
+              style={({ pressed }) => [styles.nameButton, pressed && styles.nameButtonPressed, !story && styles.nameButtonDisabled]}
             >
-              <Text style={styles.nameLabel} numberOfLines={1}>
+              <Text style={[text.heading2, styles.nameLabel]} numberOfLines={1}>
                 {student.name}
               </Text>
               {dupNames.has(student.name) ? (
-                <Text style={styles.nameHint} numberOfLines={1}>
+                <Text style={[text.body, styles.nameHint]} numberOfLines={1}>
                   {student.parentDisplayName ? `${student.parentDisplayName} 보호자` : student.ageBand}
                 </Text>
               ) : null}
@@ -226,13 +243,13 @@ export function ClassKioskPage() {
             }}
             disabled={!story}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.nameButton, styles.newButton, pressed && styles.nameButtonPressed]}
+            style={({ pressed }) => [styles.nameButton, styles.newButton, pressed && styles.nameButtonPressed, !story && styles.nameButtonDisabled]}
           >
-            <Text style={styles.newLabel}>처음 왔어요</Text>
-            <Text style={styles.nameHint}>이름을 적고 시작해요</Text>
+            <Text style={[text.heading3, styles.newLabel]}>처음 왔어요</Text>
+            <Text style={[text.body, styles.nameHint]}>이름을 적고 시작해요</Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </ClassLinkStage>
 
       <Modal
         visible={picked !== null}
@@ -301,95 +318,77 @@ export function ClassKioskPage() {
       >
         <ModalBody>반 화면으로 돌아가요. 아이들이 읽은 기록은 그대로 남아요.</ModalBody>
         {classId ? (
-          <ActionButton
-            variant="secondaryFull"
-            label="오늘 읽은 아이 리포트 일괄 인쇄"
-            onPress={() => navigate(reportPrintPath({ classId, today: true }))}
-          />
+          <View style={styles.printRow}>
+            <ClassLinkButton
+              variant="secondary"
+              grow
+              label="오늘 읽은 아이 리포트 일괄 인쇄"
+              onPress={() => navigate(reportPrintPath({ classId, today: true }))}
+            />
+          </View>
         ) : null}
       </Modal>
     </SafeAreaView>
   );
 }
 
-/** 다 읽은 뒤 화면 등 체험 모드 다른 화면에서도 같은 바탕을 쓴다. */
+/** 다 읽은 뒤 화면 등 체험 모드 다른 화면에서도 같은 바탕을 쓴다(CLS-05 의 옅은 보라 바탕). */
 export const kioskStyles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: storybookTheme.color.background },
+  screen: { flex: 1, backgroundColor: L.bg.interactive.secondary.hover },
 });
 
 const styles = StyleSheet.create({
   screen: kioskStyles.screen,
-  content: {
-    width: '100%',
-    maxWidth: 1040,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.lg,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xxl,
-    gap: storybookTheme.spacing.lg,
-  },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: storybookTheme.spacing.md },
-  flex: { flex: 1, gap: storybookTheme.spacing.xs },
-  eyebrow: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.goldText,
-  },
-  title: {
-    fontSize: storybookTheme.type.xxl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  subtitle: { fontSize: storybookTheme.type.md, color: storybookTheme.color.onContentMuted },
+  topBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space[24], paddingTop: space[16] },
   exit: {
     minHeight: 44,
-    paddingHorizontal: storybookTheme.spacing.md,
+    paddingHorizontal: space[20],
     justifyContent: 'center',
     borderRadius: radius.rounded,
-    borderWidth: 1,
-    borderColor: storybookTheme.color.surfaceCardBorder,
+    borderWidth: borderWidth[1],
+    borderColor: L.border.secondary,
+    backgroundColor: L.bg.primary,
   },
-  exitLabel: { fontSize: storybookTheme.type.sm, color: storybookTheme.color.onContentMuted },
-  storyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: storybookTheme.spacing.sm },
+  exitPressed: { backgroundColor: L.bg.secondary },
+  exitLabel: { color: L.text.secondary },
+  storyCard: { alignItems: 'center' },
+  subtitle: { color: L.text.secondary, textAlign: 'center' },
+  storyRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[12] },
   storyChip: {
-    minHeight: 44,
-    paddingHorizontal: storybookTheme.spacing.md,
+    minHeight: 56,
+    paddingHorizontal: space[24],
     justifyContent: 'center',
     borderRadius: radius.rounded,
-    borderWidth: 1,
-    borderColor: storybookTheme.color.surfaceCardBorder,
-    backgroundColor: storybookTheme.color.surfaceCard,
+    borderWidth: borderWidth[2],
+    borderColor: L.border.secondary,
+    backgroundColor: L.bg.primary,
   },
-  storyChipSelected: { borderColor: storybookTheme.color.primary, borderWidth: 2 },
-  storyChipLabel: { fontSize: storybookTheme.type.md, color: storybookTheme.color.onCardBody },
-  storyChipLabelSelected: { color: storybookTheme.color.primary, fontWeight: storybookTheme.type.weight.bold },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: storybookTheme.spacing.md },
-  guardianFields: { marginTop: storybookTheme.spacing.md, gap: storybookTheme.spacing.sm },
+  storyChipSelected: { borderColor: L.border.interactive.primary.default, backgroundColor: L.bg.interactive.secondary.default },
+  storyChipLabel: { color: L.text.secondary },
+  storyChipLabelSelected: { color: L.text.interactive.selected, fontWeight: '700' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[16] },
+  guardianFields: { marginTop: space[16], gap: space[8] },
+  // 아이가 손가락으로 누르는 칸 - 예전 크기(높이 112, 기준 폭 180)보다 작아지지 않게 둔다.
   nameButton: {
     flexGrow: 1,
-    flexBasis: 180,
-    minHeight: 112,
-    paddingHorizontal: storybookTheme.spacing.md,
-    paddingVertical: storybookTheme.spacing.md,
+    flexBasis: 200,
+    minHeight: 128,
+    paddingHorizontal: space[16],
+    paddingVertical: space[16],
     alignItems: 'center',
     justifyContent: 'center',
-    gap: storybookTheme.spacing.xs,
-    borderRadius: radius[24],
-    borderWidth: 1,
-    borderColor: storybookTheme.color.surfaceCardBorder,
-    backgroundColor: storybookTheme.color.surfaceCard,
+    gap: space[4],
+    borderRadius: radius[32],
+    borderWidth: borderWidth[2],
+    borderColor: L.border.interactive.primary.default,
+    backgroundColor: L.bg.primary,
   },
-  nameButtonPressed: { borderColor: storybookTheme.color.primary, borderWidth: 2 },
-  nameLabel: {
-    fontSize: storybookTheme.type.xxl,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  nameHint: { fontSize: storybookTheme.type.sm, color: storybookTheme.color.onContentMuted },
-  newButton: { borderStyle: 'dashed', borderColor: storybookTheme.color.primary },
-  newLabel: {
-    fontSize: storybookTheme.type.lg,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.primary,
-  },
+  nameButtonPressed: { backgroundColor: L.bg.interactive.secondary.default },
+  nameButtonDisabled: { opacity: 0.5 },
+  nameLabel: { fontWeight: '700', color: L.text.primary },
+  nameHint: { color: L.text.tertiary },
+  newButton: { borderStyle: 'dashed', backgroundColor: L.bg.interactive.secondary.default },
+  newLabel: { fontWeight: '700', color: L.text.interactive.selected },
+  printRow: { flexDirection: 'row', marginTop: space[8] },
+  pressed: { opacity: 0.9 },
 });

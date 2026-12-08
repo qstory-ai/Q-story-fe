@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, BrandLockup, Card, EmptyState, ErrorState, Icon, LoadingState, Pill, radius, semanticColors, storybookTheme, StoryCard } from '@/shared/ui';
+import { AppNavShell, ErrorState, LoadingState, StoryCard } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { NotificationBell } from '@/features/notification-center';
 import { TUTOR_PATHS, dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
@@ -11,9 +11,23 @@ import { listLessons, type Lesson } from '@/entities/lesson';
 import { listStories, unlockStateFor, type StoryCatalogEntry } from '@/entities/story';
 import { storyDestination } from '@/features/story-library';
 import { MonthCalendar } from '@/features/month-calendar';
-import { HomeGreetingCard, HomeHeroCard, HomeListRow, HomeSection, timeOfDayGreeting } from '@/features/home-section';
+import { timeOfDayGreeting } from '@/features/home-section';
 import { teacherTitle } from '@/shared/lib';
 import { RoleStepBox, RoleStepButton, RoleStepLayout } from '@/widgets/role-step-layout';
+import {
+  CardHeading,
+  Chip,
+  CoverLead,
+  DateLead,
+  EmptyBlock,
+  HeadingLink,
+  WorkspaceButton,
+  WorkspaceCard,
+  WorkspaceHeader,
+  WorkspacePage,
+  WorkspaceRow,
+  useWorkspaceText,
+} from '@/widgets/tutor-workspace';
 
 import { countToday, formatLessonTime as formatTime, lessonWhen, pickNextLesson } from '../model/next-lesson';
 
@@ -39,6 +53,7 @@ export function TutorHomePage() {
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [stories, setStories] = useState<StoryCatalogEntry[]>([]);
+  const [contentWidth, setContentWidth] = useState(0);
 
   useRoleGuard(navigate, ['TUTOR']);
 
@@ -145,130 +160,146 @@ export function TutorHomePage() {
     ? `오늘 수업이 ${todayCount}개 있어요.`
     : '오늘은 예정된 수업이 없어요. 다음 수업을 준비해 보세요.';
   const heroStory = nextLesson ? stories.find((story) => story.storyId === nextLesson.storyIds[0]) : undefined;
+  // 본문 폭이 넉넉하면 캘린더 옆에 보호자 연결 대기를 세운다(리포트 탭 PAR-10A 와 같은 두 칸).
+  const twoColumn = contentWidth >= 1100;
+
+  const calendarCard = (
+    <WorkspaceCard>
+      <CardHeading
+        icon="calendarDays"
+        title="수업 캘린더"
+        right={<HeadingLink label="전체 보기" accessibilityLabel="수업 캘린더 전체 보기" onPress={() => navigate(TUTOR_PATHS.lessons)} />}
+      />
+      {load.status === 'loading' ? (
+        <LoadingState compact label="수업 일정을 불러오는 중이에요…" />
+      ) : (
+        <MonthCalendar
+          items={calendarItems}
+          emptyDayMessage="이 날에는 예정된 수업이 없어요."
+          renderItem={(item) => (
+            <WorkspaceRow
+              key={item.id}
+              accessibilityRole="link"
+              accessibilityLabel={`${item.lesson.name} 수업 상세 열기`}
+              onPress={() => navigate(TUTOR_PATHS.lesson(item.lesson.id))}
+              lead={<DateLead day={formatTime(item.date)} time={statusText(item.lesson.status)} />}
+              title={item.lesson.name}
+              meta={item.lesson.goal}
+              chips={
+                <>
+                  <Chip label={`학생 ${item.lesson.students.length}명`} tone="brand" />
+                  <Chip label={`이야기 ${item.lesson.storyIds.length}편`} />
+                </>
+              }
+            />
+          )}
+        />
+      )}
+    </WorkspaceCard>
+  );
+
+  const pendingCard = (
+    <WorkspaceCard>
+      <CardHeading
+        icon="users"
+        title="보호자 연결 대기"
+        right={<HeadingLink label="전체 보기" accessibilityLabel="보호자 연결 대기 전체 보기" onPress={() => navigate(TUTOR_PATHS.classes)} />}
+      />
+      {load.status === 'loading' ? (
+        <LoadingState compact label="학생 목록을 불러오는 중이에요…" />
+      ) : load.status === 'ready' && load.students.length === 0 ? (
+        <EmptyBlock icon="users" title="아직 반에 들어온 아이가 없어요" body="반 초대 링크를 보내면 보호자가 아이를 연결해요." />
+      ) : pendingStudents.length === 0 ? (
+        <EmptyBlock icon="check" title="모든 아이의 보호자 연결이 끝났어요" body="새 아이가 들어오면 여기에 보여요." />
+      ) : (
+        <View style={styles.list}>
+          {pendingStudents.map((student) => (
+            <WorkspaceRow
+              key={student.id}
+              icon="user"
+              title={`${student.name} · ${student.ageBand}`}
+              meta={student.classType}
+              chips={<Chip label="보호자 연결 대기" tone="warning" icon="clock" />}
+              onPress={() => navigate(TUTOR_PATHS.student(student.id))}
+              accessibilityRole="link"
+              accessibilityLabel={`${student.name} 학생 상세 열기`}
+            />
+          ))}
+        </View>
+      )}
+    </WorkspaceCard>
+  );
 
   return (
     <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)}>
-      <View style={styles.scroll}>
-        <TopBar token={state.token} />
+      <View style={styles.measure} onLayout={(event: LayoutChangeEvent) => setContentWidth(Math.round(event.nativeEvent.layout.width))}>
+        <WorkspacePage maxWidth={1640}>
+          <WorkspaceHeader
+            eyebrow="선생님 · 홈"
+            title={`${teacherTitle(state.user.displayName)}, ${timeOfDayGreeting()}`}
+            subtitle={greetingBody}
+            right={
+              <>
+                {isFirstVisit ? (
+                  <WorkspaceButton label="새 반 만들기" icon="plus" onPress={() => navigate(TUTOR_PATHS.newClass)} />
+                ) : null}
+                <View style={styles.bell}>
+                  <NotificationBell token={state.token} />
+                </View>
+              </>
+            }
+          />
 
-        <HomeGreetingCard title={`${teacherTitle(state.user.displayName)}, ${timeOfDayGreeting()}`} body={greetingBody}>
-          {isFirstVisit ? (
-            <View style={styles.greetingCta}>
-              <ActionButton label="새 반 만들기" onPress={() => navigate(TUTOR_PATHS.newClass)} />
-            </View>
+          {nextLesson ? (
+            <NextLessonCard
+              lesson={nextLesson}
+              story={heroStory}
+              wide={contentWidth >= 900}
+              onOpen={() => navigate(TUTOR_PATHS.lesson(nextLesson.id))}
+            />
           ) : null}
-        </HomeGreetingCard>
 
-        {nextLesson ? (
-          <View style={styles.section}>
-            <HomeSection title={nextLesson.status === 'IN_PROGRESS' ? '진행 중인 수업' : '다음 수업'} layout="list">
-              <HomeHeroCard
-                title={nextLesson.name}
-                description={nextLesson.goal}
-                coverImageUrl={heroStory?.coverImageUrl}
-                fallbackIcon="calendarDays"
-                ctaLabel={nextLesson.status === 'IN_PROGRESS' ? '수업 이어서 열기' : '수업 열기'}
-                onPress={() => navigate(TUTOR_PATHS.lesson(nextLesson.id))}
-                meta={
-                  <View style={styles.metaRow}>
-                    {nextLesson.scheduledAt ? <Pill label={lessonWhen(nextLesson.scheduledAt)} tone="onCard" /> : null}
-                    {nextLesson.classGroupName ? <Pill label={nextLesson.classGroupName} tone="onCard" /> : null}
-                    <Pill label={`학생 ${nextLesson.students.length}명`} tone="onCard" />
-                    {heroStory ? <Pill label={heroStory.title} tone="onCard" /> : null}
-                  </View>
-                }
+          {twoColumn ? (
+            <View style={styles.columns}>
+              <View style={styles.mainColumn}>{calendarCard}</View>
+              <View style={styles.sideColumn}>{pendingCard}</View>
+            </View>
+          ) : (
+            <>
+              {calendarCard}
+              {pendingCard}
+            </>
+          )}
+
+          {stories.length > 0 ? (
+            <WorkspaceCard>
+              <CardHeading
+                icon="book"
+                title="수업에 쓸 이야기"
+                subtitle="수업에 넣기 전에 미리 읽어 볼 수 있어요."
+                right={<HeadingLink label="서재 가기" accessibilityLabel="수업에 쓸 이야기 전체 보기" onPress={() => navigate('/tutor/library')} />}
               />
-            </HomeSection>
-          </View>
-        ) : null}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storyRow}>
+                {stories.slice(0, 8).map((story) => (
+                  <StoryCard
+                    key={story.storyId}
+                    size="mini"
+                    title={story.title}
+                    coverImageUrl={story.coverImageUrl}
+                    onPress={() => navigate(storyDestination(story, state))}
+                    locked={unlockStateFor(story, state) === 'locked'}
+                  />
+                ))}
+              </ScrollView>
+            </WorkspaceCard>
+          ) : null}
 
-        <View style={styles.section}>
-          <HomeSection title="수업 캘린더" layout="list" onSeeAll={() => navigate(TUTOR_PATHS.lessons)}>
-            <Card variant="surface" padding="md" style={styles.calendarCard}>
-              {load.status === 'loading' ? (
-                <LoadingState compact label="수업 일정을 불러오는 중이에요…" />
-              ) : (
-                <MonthCalendar
-                  items={calendarItems}
-                  emptyDayMessage="이 날에는 예정된 수업이 없어요."
-                  renderItem={(item) => (
-                    <Pressable
-                      key={item.id}
-                      accessibilityRole="link"
-                      accessibilityLabel={`${item.lesson.name} 수업 상세 열기`}
-                      onPress={() => navigate(TUTOR_PATHS.lesson(item.lesson.id))}
-                      style={({ pressed }) => [styles.lessonRow, pressed && styles.pressed]}
-                    >
-                      <View style={styles.timeCol}>
-                        <Text style={styles.timeText}>{formatTime(item.date)}</Text>
-                        <StatusPill status={item.lesson.status} />
-                      </View>
-                      <View style={styles.lessonBody}>
-                        <Text style={styles.lessonName}>{item.lesson.name}</Text>
-                        {item.lesson.goal ? (
-                          <Text style={styles.lessonMeta} numberOfLines={1}>{item.lesson.goal}</Text>
-                        ) : null}
-                        <View style={styles.metaRow}>
-                          <Pill label={`학생 ${item.lesson.students.length}명`} tone="onCard" />
-                          <Pill label={`이야기 ${item.lesson.storyIds.length}편`} tone="onCard" />
-                        </View>
-                      </View>
-                      <Icon name="chevronRight" size={16} color={storybookTheme.color.onContentMuted} />
-                    </Pressable>
-                  )}
-                />
-              )}
-            </Card>
-          </HomeSection>
-        </View>
-
-        {stories.length > 0 ? (
-          <View style={styles.section}>
-            <HomeSection title="수업에 쓸 이야기" subtitle="수업에 넣기 전에 미리 읽어 볼 수 있어요." onSeeAll={() => navigate('/tutor/library')}>
-              {stories.slice(0, 8).map((story) => (
-                <StoryCard
-                  key={story.storyId}
-                  size="mini"
-                  title={story.title}
-                  coverImageUrl={story.coverImageUrl}
-                  onPress={() => navigate(storyDestination(story, state))}
-                  locked={unlockStateFor(story, state) === 'locked'}
-                />
-              ))}
-            </HomeSection>
-          </View>
-        ) : null}
-
-        <View style={styles.section}>
-          <HomeSection title="보호자 연결 대기" layout="list" onSeeAll={() => navigate(TUTOR_PATHS.classes)}>
-            {load.status === 'loading' ? (
-              <LoadingState compact label="학생 목록을 불러오는 중이에요…" />
-            ) : load.status === 'ready' && load.students.length === 0 ? (
-              <EmptyState
-                title="아직 반에 들어온 아이가 없어요"
-                body="반 초대 링크를 보내면 보호자가 아이를 연결해요."
-              />
-            ) : pendingStudents.length === 0 ? (
-              <EmptyState title="모든 아이의 보호자 연결이 끝났어요" body="새 아이가 들어오면 여기에 보여요." />
-            ) : (
-              pendingStudents.map((student) => (
-                <HomeListRow
-                  key={student.id}
-                  icon="user"
-                  label={`${student.name} · ${student.ageBand}`}
-                  meta={student.classType}
-                  trailing={<Pill label="보호자 연결 대기" tone="onLight" />}
-                  onPress={() => navigate(TUTOR_PATHS.student(student.id))}
-                  accessibilityLabel={`${student.name} 학생 상세 열기`}
-                />
-              ))
-            )}
-          </HomeSection>
-        </View>
-
-        {load.status === 'error' ? (
-          <ErrorState message={load.message} onRetry={() => setReloadKey((n) => n + 1)} />
-        ) : null}
+          {load.status === 'error' ? (
+            <WorkspaceCard>
+              <ErrorState message={load.message} onRetry={() => setReloadKey((n) => n + 1)} />
+            </WorkspaceCard>
+          ) : null}
+        </WorkspacePage>
       </View>
     </AppNavShell>
   );
@@ -276,82 +307,67 @@ export function TutorHomePage() {
 
 /* -------------------------------------------------------------------- helpers */
 
-function TopBar({ token }: { token: string }) {
+/** 다음 수업 - 첫 이야기 표지 · 상태 · 이름 · 목표 · 칩 · "수업 열기". */
+function NextLessonCard({
+  lesson,
+  story,
+  wide,
+  onOpen,
+}: {
+  lesson: Lesson;
+  story: StoryCatalogEntry | undefined;
+  wide: boolean;
+  onOpen: () => void;
+}) {
+  const inProgress = lesson.status === 'IN_PROGRESS';
+  const text = useWorkspaceText();
   return (
-    <View style={styles.topBar}>
-      <BrandLockup size="compact" />
-      <NotificationBell token={token} />
-    </View>
+    <WorkspaceCard tone="brand">
+      <View style={[styles.hero, wide && styles.heroWide]}>
+        <CoverLead uri={story?.coverImageUrl} width={wide ? 280 : 200} height={wide ? 176 : 126} />
+        <View style={styles.heroBody}>
+          <Chip label={inProgress ? '진행 중인 수업' : '다음 수업'} tone={inProgress ? 'warning' : 'brand'} icon={inProgress ? 'clock' : 'calendarDays'} />
+          <Text style={text.display} accessibilityRole="header" numberOfLines={2}>
+            {lesson.name}
+          </Text>
+          {lesson.goal ? (
+            <Text style={text.body} numberOfLines={2}>
+              {lesson.goal}
+            </Text>
+          ) : null}
+          <View style={styles.chipRow}>
+            {lesson.scheduledAt ? <Chip label={lessonWhen(lesson.scheduledAt)} icon="clock" /> : null}
+            {lesson.classGroupName ? <Chip label={lesson.classGroupName} icon="users" /> : null}
+            <Chip label={`학생 ${lesson.students.length}명`} icon="user" />
+            {story ? <Chip label={story.title} icon="book" /> : null}
+          </View>
+        </View>
+        <View style={[styles.heroAction, wide && styles.heroActionWide]}>
+          <WorkspaceButton label={inProgress ? '수업 이어서 열기' : '수업 열기'} size="lg" arrow onPress={onOpen} />
+        </View>
+      </View>
+    </WorkspaceCard>
   );
 }
 
-function StatusPill({ status }: { status: Lesson['status'] }) {
-  if (status === 'IN_PROGRESS') return <Text style={styles.statusInProgress}>진행 중</Text>;
-  if (status === 'COMPLETED') return <Text style={styles.statusCompleted}>완료</Text>;
+function statusText(status: Lesson['status']): string | null {
+  if (status === 'IN_PROGRESS') return '진행 중';
+  if (status === 'COMPLETED') return '완료';
   return null;
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  scroll: {
-    flex: 1,
-    width: '100%',
-    alignItems: 'stretch',
-    gap: 20,
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-  },
-  topBar: {
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  section: {
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-  },
-  pressed: { opacity: 0.85 },
-  greetingCta: { marginTop: storybookTheme.spacing.sm, alignItems: 'flex-start' },
-  calendarCard: { gap: storybookTheme.spacing.ms },
-  lessonRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: storybookTheme.spacing.ms,
-    paddingVertical: storybookTheme.spacing.sm,
-    paddingHorizontal: storybookTheme.spacing.sm,
-    borderRadius: radius[12],
-    backgroundColor: L.bg.secondary,
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-  },
-  timeCol: { width: 68, gap: 2 },
-  timeText: {
-    fontSize: storybookTheme.type.md,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContent,
-  },
-  statusInProgress: {
-    fontSize: storybookTheme.type.xxs,
-    color: storybookTheme.color.goldText,
-    fontWeight: storybookTheme.type.weight.semibold,
-  },
-  statusCompleted: {
-    fontSize: storybookTheme.type.xxs,
-    color: storybookTheme.color.onContentMuted,
-    fontWeight: storybookTheme.type.weight.semibold,
-  },
-  lessonBody: { flex: 1, gap: 4 },
-  lessonName: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContent,
-  },
-  lessonMeta: { fontSize: storybookTheme.type.xs, color: storybookTheme.color.onContentMuted },
-  metaRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 2 },
+  measure: { flex: 1, width: '100%' },
+  bell: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  list: { gap: 10 },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
+  mainColumn: { flex: 1, minWidth: 0 },
+  sideColumn: { width: 420 },
+  storyRow: { gap: 16, paddingBottom: 4 },
+  hero: { gap: 20 },
+  heroWide: { flexDirection: 'row', alignItems: 'center', gap: 28 },
+  heroBody: { flex: 1, minWidth: 0, gap: 10 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  heroAction: { alignItems: 'flex-start' },
+  heroActionWide: { alignItems: 'flex-end', flexShrink: 0 },
 });

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, Card, ErrorState, LoadingState, Modal, Pill, Radio, radius, StatusBanner, storybookTheme } from '@/shared/ui';
+import { AppNavShell, ErrorState, LoadingState, Modal, Pill, Radio, StatusBanner, storybookTheme } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { TUTOR_PATHS, dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
 import {
@@ -18,6 +18,19 @@ import { listStories, type StoryCatalogEntry } from '@/entities/story';
 import { LessonPlaySettingPicker, type PlaySetting } from '@/entities/play-session';
 import { LessonFormModal } from '@/features/lesson-form';
 import { HomeListRow, HomeSection } from '@/features/home-section';
+import {
+  CardHeading,
+  Chip,
+  CoverLead,
+  MetaLine,
+  WorkspaceButton,
+  WorkspaceCard,
+  WorkspaceHeader,
+  WorkspacePage,
+  WorkspaceRow,
+  useWorkspaceText,
+  type ChipTone,
+} from '@/widgets/tutor-workspace';
 
 import { initialPlaySetting } from '../lib/initial-play-setting';
 import { formatLongDateTime } from '@/shared/lib';
@@ -55,6 +68,7 @@ export function TutorLessonDetailPage() {
   const [playSetting, setPlaySetting] = useState<PlaySetting>('WHOLE_CLASS');
   // 이야기가 여럿인 수업에서 "수업 시작"으로 들어갈 이야기(null이면 첫 이야기).
   const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
+  const text = useWorkspaceText();
 
   useRoleGuard(navigate, ['TUTOR']);
 
@@ -158,7 +172,7 @@ export function TutorLessonDetailPage() {
 
   return (
     <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate(TUTOR_PATHS.lessons)}>
-      <View style={styles.content}>
+      <WorkspacePage maxWidth={1200}>
         {effective.status === 'loading' && <LoadingState label="수업 정보를 불러오는 중이에요…" />}
 
         {effective.status === 'error' && (
@@ -167,83 +181,84 @@ export function TutorLessonDetailPage() {
 
         {effective.status === 'ready' && (
           <>
-            <Card variant="tinted" style={styles.summaryCard}>
-              <View style={styles.headerRow}>
-                <Text style={styles.title} accessibilityRole="header">{effective.lesson.name}</Text>
-                <Pill label={STATUS_LABEL[effective.lesson.status]} tone="onCard" />
+            <WorkspaceHeader
+              eyebrow="선생님 · 수업 상세"
+              title={effective.lesson.name}
+              subtitle={effective.lesson.goal}
+              right={<Chip label={STATUS_LABEL[effective.lesson.status]} tone={STATUS_TONE[effective.lesson.status]} />}
+            >
+              <View>
+                <MetaLine
+                  label="수업 일정"
+                  value={effective.lesson.scheduledAt ? formatLongDateTime(effective.lesson.scheduledAt) : '미정'}
+                />
+                {effective.lesson.startedAt ? (
+                  <MetaLine label="시작" value={formatLongDateTime(effective.lesson.startedAt)} />
+                ) : null}
+                {effective.lesson.completedAt ? (
+                  <MetaLine label="완료" value={formatLongDateTime(effective.lesson.completedAt)} />
+                ) : null}
               </View>
-              {effective.lesson.goal ? <Text style={styles.body}>{effective.lesson.goal}</Text> : null}
-              <View style={styles.metaRow}>
-                <Text style={styles.metaLabel}>수업 일정</Text>
-                <Text style={styles.metaValue}>
-                  {effective.lesson.scheduledAt ? formatLongDateTime(effective.lesson.scheduledAt) : '미정'}
-                </Text>
-              </View>
-              {effective.lesson.startedAt ? (
-                <View style={styles.metaRow}>
-                  <Text style={styles.metaLabel}>시작</Text>
-                  <Text style={styles.metaValue}>{formatLongDateTime(effective.lesson.startedAt)}</Text>
-                </View>
-              ) : null}
-              {effective.lesson.completedAt ? (
-                <View style={styles.metaRow}>
-                  <Text style={styles.metaLabel}>완료</Text>
-                  <Text style={styles.metaValue}>{formatLongDateTime(effective.lesson.completedAt)}</Text>
-                </View>
-              ) : null}
-            </Card>
+            </WorkspaceHeader>
 
-            <HomeSection title={`참여 학생 ${effective.lesson.students.length}명`} layout="list">
+            <WorkspaceCard>
+              <CardHeading icon="users" title={`참여 학생 ${effective.lesson.students.length}명`} />
               {effective.lesson.students.length === 0 ? (
-                <Text style={styles.helper}>담긴 학생이 없어요. 수업 편집에서 학생을 추가해 주세요.</Text>
+                <Text style={text.muted}>담긴 학생이 없어요. 수업 편집에서 학생을 추가해 주세요.</Text>
               ) : (
-                effective.lesson.students.map((student) => (
-                  <HomeListRow
-                    key={student.id}
-                    icon="user"
-                    label={student.name}
-                    meta={student.ageBand}
-                    trailing={
-                      <Pill
-                        label={student.status === 'CONFIRMED' ? '보호자 연결됨' : '보호자 연결 대기'}
-                        tone="onCard"
-                      />
-                    }
-                  />
-                ))
+                <View style={styles.list}>
+                  {effective.lesson.students.map((student) => (
+                    <WorkspaceRow
+                      key={student.id}
+                      icon="user"
+                      title={student.name}
+                      meta={student.ageBand}
+                      chips={
+                        student.status === 'CONFIRMED' ? (
+                          <Chip label="보호자 연결됨" tone="success" icon="check" />
+                        ) : (
+                          <Chip label="보호자 연결 대기" tone="warning" icon="clock" />
+                        )
+                      }
+                    />
+                  ))}
+                </View>
               )}
-            </HomeSection>
+            </WorkspaceCard>
 
-            <HomeSection title={`사용 이야기 ${effective.lesson.storyIds.length}편`} layout="list">
-              <Card variant="surface" elevation={1} style={styles.formCard}>
-                {effective.lesson.storyIds.length === 0 ? (
-                  <Text style={styles.helper}>담긴 이야기가 없어요. 수업 편집에서 이야기를 담거나 서재에서 바로 골라 시작해요.</Text>
-                ) : effective.lesson.storyIds.length === 1 ? (
-                  <StoryRow story={effective.storyById[effective.lesson.storyIds[0]]} storyId={effective.lesson.storyIds[0]} />
-                ) : (
-                  // 이야기가 여럿이면 시작할 이야기를 고른다 - 시작 버튼은 하나만 둔다.
-                  <View style={styles.storyChoices} accessibilityRole="radiogroup" accessibilityLabel="시작할 이야기">
-                    {effective.lesson.storyIds.map((storyId) => {
-                      const story = effective.storyById[storyId];
-                      return (
-                        <Radio
-                          key={storyId}
-                          selected={storyId === activeStoryId}
-                          onSelect={() => setSelectedStoryId(storyId)}
-                          label={story?.title ?? storyId}
-                          description={story?.category ?? undefined}
-                        />
-                      );
-                    })}
-                  </View>
-                )}
-                {effective.lesson.storyIds.length > 0 && (
-                  <LessonPlaySettingPicker value={playSetting} onChange={setPlaySetting} align="start" />
-                )}
-                {/* 수업 시작은 이 버튼 하나 - 예전엔 이야기마다 작은 "시작"과 화면 아래 "수업 시작"이 따로 있어
-                    어느 쪽을 눌러야 하는지 헷갈렸다. 예정 수업이면 진행 중으로 바꾼 뒤 고른 이야기로 넘어간다. */}
-                {activeStoryId || effective.lesson.status === 'SCHEDULED' ? (
-                  <ActionButton
+            <WorkspaceCard>
+              <CardHeading icon="book" title={`사용 이야기 ${effective.lesson.storyIds.length}편`} />
+              {effective.lesson.storyIds.length === 0 ? (
+                <Text style={text.muted}>담긴 이야기가 없어요. 수업 편집에서 이야기를 담거나 서재에서 바로 골라 시작해요.</Text>
+              ) : effective.lesson.storyIds.length === 1 ? (
+                <StoryRow story={effective.storyById[effective.lesson.storyIds[0]]} storyId={effective.lesson.storyIds[0]} />
+              ) : (
+                // 이야기가 여럿이면 시작할 이야기를 고른다 - 시작 버튼은 하나만 둔다.
+                <View style={styles.storyChoices} accessibilityRole="radiogroup" accessibilityLabel="시작할 이야기">
+                  {effective.lesson.storyIds.map((storyId) => {
+                    const story = effective.storyById[storyId];
+                    return (
+                      <Radio
+                        key={storyId}
+                        selected={storyId === activeStoryId}
+                        onSelect={() => setSelectedStoryId(storyId)}
+                        label={story?.title ?? storyId}
+                        description={story?.category ?? undefined}
+                      />
+                    );
+                  })}
+                </View>
+              )}
+              {effective.lesson.storyIds.length > 0 && (
+                <LessonPlaySettingPicker value={playSetting} onChange={setPlaySetting} align="start" />
+              )}
+              {/* 수업 시작은 이 버튼 하나 - 예전엔 이야기마다 작은 "시작"과 화면 아래 "수업 시작"이 따로 있어
+                  어느 쪽을 눌러야 하는지 헷갈렸다. 예정 수업이면 진행 중으로 바꾼 뒤 고른 이야기로 넘어간다. */}
+              {activeStoryId || effective.lesson.status === 'SCHEDULED' ? (
+                <View style={styles.startRow}>
+                  <WorkspaceButton
+                    size="lg"
+                    arrow
                     label={startLabel(effective.lesson, activeStoryId ? effective.storyById[activeStoryId] : undefined, transitioning)}
                     onPress={() => {
                       void startClass(effective.lesson, activeStoryId);
@@ -251,9 +266,9 @@ export function TutorLessonDetailPage() {
                     loading={transitioning}
                     disabled={transitioning}
                   />
-                ) : null}
-              </Card>
-            </HomeSection>
+                </View>
+              ) : null}
+            </WorkspaceCard>
 
             <HomeSection title={`리포트 ${effective.completions.length}건`} layout="list">
               {effective.completions.length === 0 ? (
@@ -282,53 +297,43 @@ export function TutorLessonDetailPage() {
 
             {transitionError ? <StatusBanner variant="warning" label={transitionError} /> : null}
 
-            {effective.lesson.classGroupId ? (
-              // 반 수업은 학생을 따로 넣지 않아도 된다 - 반 초대 링크로 들어온 아이가 수업에 함께 기록된다.
-              <ActionButton
-                variant="secondaryFull"
-                label="반 초대 링크·명단 보기"
-                onPress={() => navigate(TUTOR_PATHS.classDetail(effective.lesson.classGroupId ?? ''))}
-              />
-            ) : null}
-
-            <View style={styles.actionCard}>
-              {/* 시작은 이야기 카드의 버튼으로 옮겼다 - 여기엔 진행 중인 수업의 완료만 남긴다. */}
-              {effective.lesson.status === 'IN_PROGRESS' ? (
-                <ActionButton
-                  variant="secondaryFull"
-                  label={transitioning ? '완료 처리 중…' : '수업 완료'}
-                  onPress={doComplete}
-                  loading={transitioning}
-                  disabled={transitioning}
-                />
-              ) : null}
-              {/* 편집은 아직 시작하지 않은 수업(SCHEDULED)에만 노출 - 이미 진행/완료된 세션의
-                  참여 학생/이야기를 바꾸면 저장된 리포트와 어긋난다. 상태 전환 후엔 삭제만 남긴다. */}
-              {effective.lesson.status === 'SCHEDULED' ? (
-                <ActionButton
-                  variant="secondaryFull"
-                  label="수업 편집"
-                  onPress={() => setEditOpen(true)}
-                />
-              ) : null}
-              {effective.lesson.status === 'COMPLETED' ? (
-                <ActionButton
-                  variant="secondaryFull"
-                  label="리포트 확인"
-                  onPress={() => navigate('/tutor/reports')}
-                />
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setDeleteOpen(true)}
-                style={styles.deleteLink}
-              >
-                <Text style={styles.deleteLinkText}>수업 삭제</Text>
-              </Pressable>
-            </View>
+            <WorkspaceCard>
+              <CardHeading icon="sparkles" title="수업 관리" />
+              <View style={styles.actionRow}>
+                {effective.lesson.classGroupId ? (
+                  // 반 수업은 학생을 따로 넣지 않아도 된다 - 반 초대 링크로 들어온 아이가 수업에 함께 기록된다.
+                  <WorkspaceButton
+                    variant="outline"
+                    icon="users"
+                    label="반 초대 링크·명단 보기"
+                    onPress={() => navigate(TUTOR_PATHS.classDetail(effective.lesson.classGroupId ?? ''))}
+                  />
+                ) : null}
+                {/* 시작은 이야기 카드의 버튼으로 옮겼다 - 여기엔 진행 중인 수업의 완료만 남긴다. */}
+                {effective.lesson.status === 'IN_PROGRESS' ? (
+                  <WorkspaceButton
+                    variant="outline"
+                    icon="check"
+                    label={transitioning ? '완료 처리 중…' : '수업 완료'}
+                    onPress={doComplete}
+                    loading={transitioning}
+                    disabled={transitioning}
+                  />
+                ) : null}
+                {/* 편집은 아직 시작하지 않은 수업(SCHEDULED)에만 노출 - 이미 진행/완료된 세션의
+                    참여 학생/이야기를 바꾸면 저장된 리포트와 어긋난다. 상태 전환 후엔 삭제만 남긴다. */}
+                {effective.lesson.status === 'SCHEDULED' ? (
+                  <WorkspaceButton variant="outline" icon="pencil" label="수업 편집" onPress={() => setEditOpen(true)} />
+                ) : null}
+                {effective.lesson.status === 'COMPLETED' ? (
+                  <WorkspaceButton variant="outline" icon="report" label="리포트 확인" onPress={() => navigate('/tutor/reports')} />
+                ) : null}
+                <WorkspaceButton variant="danger" label="수업 삭제" onPress={() => setDeleteOpen(true)} />
+              </View>
+            </WorkspaceCard>
           </>
         )}
-      </View>
+      </WorkspacePage>
 
       <Modal
         visible={deleteOpen}
@@ -371,12 +376,11 @@ export function TutorLessonDetailPage() {
 
 function StoryRow({ story, storyId }: { story: StoryCatalogEntry | undefined; storyId: string }) {
   return (
-    <View style={styles.storyRow}>
-      <View style={styles.studentInfo}>
-        <Text style={styles.studentName}>{story?.title ?? storyId}</Text>
-        {story?.category ? <Text style={styles.studentMeta}>{story.category}</Text> : null}
-      </View>
-    </View>
+    <WorkspaceRow
+      lead={<CoverLead uri={story?.coverImageUrl} width={88} height={56} />}
+      title={story?.title ?? storyId}
+      meta={story?.category ?? null}
+    />
   );
 }
 
@@ -393,76 +397,19 @@ const STATUS_LABEL: Record<Lesson['status'], string> = {
   COMPLETED: '완료',
 };
 
+const STATUS_TONE: Record<Lesson['status'], ChipTone> = {
+  SCHEDULED: 'brand',
+  IN_PROGRESS: 'warning',
+  COMPLETED: 'success',
+};
+
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    gap: 20,
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-  },
-  // 보호자 화면과 같은 옅은 보라 요약 카드 / 흰 폼 카드(radius 24).
-  summaryCard: { borderRadius: radius[24], gap: 10 },
-  formCard: { borderRadius: radius[24], gap: 12 },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  title: {
-    flex: 1,
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onCardTitle,
-  },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 4,
-    borderTopWidth: 1,
-    borderTopColor: storybookTheme.color.pillBorder,
-  },
-  metaLabel: { fontSize: storybookTheme.type.xs, color: storybookTheme.color.onCardMuted },
-  metaValue: { fontSize: storybookTheme.type.xs, color: storybookTheme.color.onCardBody, fontWeight: storybookTheme.type.weight.semibold },
+  list: { gap: 10 },
+  storyChoices: { gap: 12 },
+  startRow: { alignItems: 'flex-start' },
+  actionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  // 리포트 칸(다른 묶음 담당)이 그대로 쓰는 안내 글자.
   helper: { fontSize: storybookTheme.type.sm, color: storybookTheme.color.onContentMuted, paddingHorizontal: 4 },
-  storyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  studentInfo: { flex: 1, gap: 2 },
-  studentName: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  studentMeta: { fontSize: storybookTheme.type.xs, color: storybookTheme.color.onCardMuted },
-  storyChoices: {
-    gap: 12,
-  },
-  actionCard: {
-    gap: 8,
-  },
-  deleteLink: {
-    alignSelf: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-  },
-  deleteLinkText: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.error,
-    textDecorationLine: 'underline',
-  },
   dialogBody: {
     fontSize: storybookTheme.type.sm,
     color: storybookTheme.color.onCardBody,

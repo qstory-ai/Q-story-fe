@@ -1,29 +1,31 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, EmptyState, ErrorState, Icon, LoadingState, Modal, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
+import { EmptyState, ErrorState, Icon, LoadingState, Modal, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
-import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
+import { useAuth, useRoleGuard } from '@/entities/auth';
 import { ChildAvatar, formatChildAge, useChildren, type Child } from '@/entities/child';
-import { AddChildModal } from '@/features/child-selector';
+import { MT, MyButton, MyCard, MyCardHeading, MyPageFrame, myText } from '@/widgets/mypage-layout';
+
+import { ChildEditorCard } from './ChildEditorCard';
+
+type Editor = { mode: 'new' } | { mode: 'edit'; child: Child } | null;
 
 /**
  * IA "[4] 마이페이지 > 아이 관리" 전용 화면. 아이 목록/추가/편집/삭제 네 액션이 모두 여기에
  * 모인다. 모든 CRUD는 ChildrenProvider의 훅을 통과하므로 성공 즉시 이 화면(과 홈의 아이
  * 선택기)이 동시에 리렌더된다.
  *
- * 편집/추가는 AddChildModal(editing 프롭 지원)을 재사용하고, 삭제만 여기 안의 확인 모달을
- * 쓴다 - "선택되어 있던 아이를 지우면 첫 아이가 자동 선택"되는 것도 ChildrenProvider 안에서
- * 이미 처리된다.
+ * 추가·편집은 온보딩 PAR-01(1783:707)과 같은 카드(ChildEditorCard)를 목록 위에 펼쳐서 한다.
+ * 삭제만 확인 모달을 쓴다 - "선택되어 있던 아이를 지우면 첫 아이가 자동 선택"되는 것도
+ * ChildrenProvider 안에서 이미 처리된다.
  */
 export function MyPageChildrenPage() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const { state } = useAuth();
   const { children, load, removeChild, reload } = useChildren();
-  const [addOpen, setAddOpen] = useState(false);
-  const [editing, setEditing] = useState<Child | null>(null);
+  const [editor, setEditor] = useState<Editor>(null);
   const [deleting, setDeleting] = useState<Child | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deletingInFlight, setDeletingInFlight] = useState(false);
@@ -38,6 +40,7 @@ export function MyPageChildrenPage() {
     setDeletingInFlight(true);
     try {
       await removeChild(deleting.id);
+      if (editor?.mode === 'edit' && editor.child.id === deleting.id) setEditor(null);
       setDeleting(null);
     } catch (error: unknown) {
       setDeleteError(messageForError(error, '아이 프로필을 삭제하지 못했어요.'));
@@ -46,31 +49,48 @@ export function MyPageChildrenPage() {
     }
   }
 
-  return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/mypage')}>
-      <View style={styles.content}>
-        <View style={styles.headerRow}>
-          <Text style={styles.title} accessibilityRole="header">아이 관리</Text>
-          <ActionButton label="아이 추가" icon="+" size="sm" onPress={() => setAddOpen(true)} />
-        </View>
+  const openAdd = () => setEditor({ mode: 'new' });
 
-        {load.status === 'loading' ? (
-          <LoadingState label="아이 프로필을 불러오는 중이에요…" />
-        ) : load.status === 'error' ? (
-          <ErrorState message={load.message} onRetry={() => { void reload(); }} />
-        ) : children.length === 0 ? (
+  return (
+    <MyPageFrame
+      user={state.user}
+      layout={{ kind: 'menu', active: 'children' }}
+      title="아이 관리"
+      subtitle="아이 프로필을 추가하고 이름, 나이, 아바타와 사진을 바꿀 수 있어요."
+      headerRight={editor?.mode === 'new' ? undefined : <MyButton label="아이 추가" icon="plus" onPress={openAdd} />}
+      onBack={() => navigate('/mypage')}
+    >
+      {editor ? (
+        <ChildEditorCard
+          // 다른 아이를 고르거나 새로 추가로 바꾸면 폼을 remount해 입력과 저장 에러를 함께 초기화한다.
+          key={editor.mode === 'edit' ? editor.child.id : 'new'}
+          editing={editor.mode === 'edit' ? editor.child : null}
+          onClose={() => setEditor(null)}
+        />
+      ) : null}
+
+      {load.status === 'loading' ? (
+        <LoadingState label="아이 프로필을 불러오는 중이에요…" />
+      ) : load.status === 'error' ? (
+        <ErrorState message={load.message} onRetry={() => { void reload(); }} />
+      ) : children.length === 0 ? (
+        editor ? null : (
           <EmptyState
             title="등록된 아이가 없어요"
             body="“아이 추가” 버튼으로 첫 아이 프로필을 만들어 보세요."
-            cta={{ label: '아이 추가', onPress: () => setAddOpen(true) }}
+            cta={{ label: '아이 추가', onPress: openAdd }}
           />
-        ) : (
+        )
+      ) : (
+        <MyCard>
+          <MyCardHeading icon="users" title="우리 아이" right={<Text style={myText.muted}>{`${children.length}명`}</Text>} />
           <View style={styles.list}>
             {children.map((child) => (
               <ChildRow
                 key={child.id}
                 child={child}
-                onEdit={() => setEditing(child)}
+                editing={editor?.mode === 'edit' && editor.child.id === child.id}
+                onEdit={() => setEditor({ mode: 'edit', child })}
                 onDelete={() => {
                   setDeleteError(null);
                   setDeleting(child);
@@ -78,11 +98,8 @@ export function MyPageChildrenPage() {
               />
             ))}
           </View>
-        )}
-      </View>
-
-      <AddChildModal visible={addOpen} onClose={() => setAddOpen(false)} />
-      <AddChildModal visible={editing !== null} onClose={() => setEditing(null)} editing={editing} />
+        </MyCard>
+      )}
 
       <Modal
         visible={deleting !== null}
@@ -105,7 +122,7 @@ export function MyPageChildrenPage() {
         </Text>
         {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
       </Modal>
-    </AppNavShell>
+    </MyPageFrame>
   );
 }
 
@@ -113,15 +130,17 @@ export function MyPageChildrenPage() {
 
 function ChildRow({
   child,
+  editing,
   onEdit,
   onDelete,
 }: {
   child: Child;
+  editing: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, editing && styles.rowEditing]}>
       <ChildAvatar avatarKey={child.avatarKey} size="sm" />
       <View style={styles.rowBody}>
         <Text style={styles.rowName} numberOfLines={1}>{child.name}</Text>
@@ -134,89 +153,50 @@ function ChildRow({
           onPress={onEdit}
           style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
         >
-          <Icon name="pencil" size={16} color={storybookTheme.color.onCardTitle} />
+          <Icon name="pencil" size={17} color={C.purple500} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${child.name} 삭제`}
           onPress={onDelete}
-          style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.actionButton, styles.actionDanger, pressed && styles.pressed]}
         >
-          <Icon name="close" size={16} color={storybookTheme.color.error} />
+          <Icon name="close" size={17} color={C.error} />
         </Pressable>
       </View>
     </View>
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    // 보호자 하위 화면(LibraryPage/ReportHistoryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 16,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: storybookTheme.spacing.ms,
-    flexWrap: 'wrap',
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  list: { gap: 8 },
-  // HomeListRow와 같은 흰 행 - 편집/삭제 버튼이 행 안에 있어 HomeListRow 대신 직접 그린다.
+  list: { gap: 10 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: radius[16],
-    backgroundColor: L.bg.primary,
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
+    gap: 14,
+    minHeight: 72,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: C.neutral200,
+    backgroundColor: C.white,
   },
-  rowBody: { flex: 1, gap: 2 },
-  rowName: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContent,
-  },
-  rowMeta: {
-    fontSize: storybookTheme.type.xs,
-    color: storybookTheme.color.onContentMuted,
-  },
-  rowActions: { flexDirection: 'row', gap: storybookTheme.spacing.xs },
+  rowEditing: { borderColor: C.purple500, backgroundColor: C.purple50 },
+  rowBody: { flex: 1, minWidth: 0, gap: 2 },
+  rowName: { ...MT.bodySBold, color: C.neutral900 },
+  rowMeta: { ...MT.caption, fontSize: 14, color: C.neutral500 },
+  rowActions: { flexDirection: 'row', gap: 8 },
   actionButton: {
-    width: 36,
-    height: 36,
-    borderRadius: storybookTheme.radius.pill,
+    width: 44,
+    height: 44,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: L.bg.brandSubtle,
+    backgroundColor: C.purple50,
   },
+  actionDanger: { backgroundColor: C.neutral100 },
   pressed: { opacity: 0.7 },
-  deleteBody: {
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.onCardBody,
-    textAlign: 'center',
-  },
-  errorText: {
-    fontSize: storybookTheme.type.xs,
-    color: storybookTheme.color.error,
-    textAlign: 'center',
-  },
+  deleteBody: { ...MT.bodyS, color: C.neutral700, textAlign: 'center' },
+  errorText: { ...MT.caption, color: C.error, textAlign: 'center' },
 });

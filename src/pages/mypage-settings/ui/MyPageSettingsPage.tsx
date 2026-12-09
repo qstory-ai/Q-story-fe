@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
-import { AppNavShell, ErrorState, Icon, LoadingState, openSupportMail, radius, semanticColors, shadow, StatusBanner, storybookTheme, SwitchField, type IconName } from '@/shared/ui';
+import { ErrorState, Icon, LoadingState, openSupportMail, StatusBanner, SwitchField, webColors as C, type IconName } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
-import { dashboardNavItems, useAuth, type UserSummary } from '@/entities/auth';
-import { HomeSection } from '@/features/home-section';
+import { useAuth, type UserSummary } from '@/entities/auth';
+import { MT, MyCard, MyCardHeading, MyChip, MyPageFrame } from '@/widgets/mypage-layout';
 
 import { RecordingConsentSection } from './RecordingConsentSection';
 import { VoiceResearchConsentSection } from './VoiceResearchConsentSection';
@@ -22,7 +22,6 @@ import { getNotificationSettings, updateNotificationSettings, type NotificationS
  */
 export function MyPageSettingsPage() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const { state } = useAuth();
 
   useEffect(() => {
@@ -33,21 +32,25 @@ export function MyPageSettingsPage() {
   if (state.status !== 'authenticated') return null;
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/mypage')}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">설정</Text>
+    <MyPageFrame
+      user={state.user}
+      layout={{ kind: 'menu', active: 'settings' }}
+      title="설정"
+      subtitle="알림을 고르고, 개인정보와 데이터, 녹음·녹화 동의를 관리해요."
+      onBack={() => navigate('/mypage')}
+    >
+      <MyCard>
+        <MyCardHeading icon="bell" title="알림" />
+        <NotificationSection token={state.token} user={state.user} />
+      </MyCard>
 
-        <HomeSection title="알림" layout="list">
-          <NotificationSection token={state.token} user={state.user} />
-        </HomeSection>
-
-        <HomeSection title="개인정보와 데이터" layout="list">
-          <PrivacySections onDeleteAccount={() => navigate('/mypage/delete-account')} />
-          {state.user.role === 'PARENT' ? <VoiceResearchConsentSection token={state.token} userId={state.user.id} /> : null}
-          <RecordingConsentSection token={state.token} />
-        </HomeSection>
-      </View>
-    </AppNavShell>
+      <MyCard>
+        <MyCardHeading icon="shield" title="개인정보와 데이터" />
+        <PrivacySections onDeleteAccount={() => navigate('/mypage/delete-account')} />
+      </MyCard>
+      {state.user.role === 'PARENT' ? <VoiceResearchConsentSection token={state.token} userId={state.user.id} /> : null}
+      <RecordingConsentSection token={state.token} />
+    </MyPageFrame>
   );
 }
 
@@ -214,121 +217,55 @@ function PrivacySections({ onDeleteAccount }: { onDeleteAccount: () => void }) {
   ];
 
   return (
-    <>
+    <View style={styles.rows}>
       {sections.map((section) => (
-        <View key={section.title} style={styles.card}>
-          <View style={styles.cardIcon}>
-            <Icon name={section.icon} size={16} color={storybookTheme.color.gold} />
+        <View key={section.title} style={styles.row}>
+          <View style={styles.rowIcon}>
+            <Icon name={section.icon} size={17} color={C.purple500} />
           </View>
-          <View style={styles.cardText}>
-            <Text style={styles.sectionTitle}>{section.title}</Text>
-            <Text style={styles.body}>{section.body}</Text>
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle}>{section.title}</Text>
+            <Text style={styles.rowBody}>{section.body}</Text>
             {section.action ? (
               <Pressable
                 accessibilityRole="link"
                 onPress={section.action.onPress}
+                hitSlop={6}
                 style={({ pressed }) => [styles.actionLink, pressed && styles.pressed]}
               >
                 <Text style={styles.actionLabel}>{section.action.label}</Text>
-                <Icon name="chevronRight" size={14} color={storybookTheme.color.gold} />
+                <Icon name="chevronRight" size={15} color={C.purple500} />
               </Pressable>
             ) : section.pendingLabel ? (
-              <View style={styles.pendingPill}>
-                <Text style={styles.pendingLabel}>{section.pendingLabel}</Text>
-              </View>
+              <MyChip label={section.pendingLabel} tone="neutral" />
             ) : null}
           </View>
         </View>
       ))}
-    </>
+    </View>
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    // 보호자 하위 화면(LibraryPage/ReportHistoryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 20,
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  // 알림 스위치 묶음 - 보호자 홈과 같은 흰 패널(radius 24).
-  switchCard: {
-    borderRadius: radius[24],
-    backgroundColor: L.bg.primary,
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
-    padding: storybookTheme.spacing.ml,
-    gap: storybookTheme.spacing.ms,
-  },
-  // HomeListRow와 같은 흰 행(아이콘 + 제목·설명) - 설명이 길고 행 안에 링크가 있어 HomeListRow 대신 직접 그린다.
-  card: {
+  // 알림 스위치 묶음.
+  switchCard: { gap: 14 },
+  rows: { gap: 10 },
+  row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: radius[16],
-    backgroundColor: L.bg.primary,
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
+    gap: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: C.neutral200,
+    backgroundColor: C.white,
   },
-  cardIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: L.bg.brandSubtle,
-  },
-  cardText: { flex: 1, gap: 2 },
-  sectionTitle: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContent,
-  },
-  body: {
-    fontSize: storybookTheme.type.xs,
-    lineHeight: storybookTheme.type.xs * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-  },
-  actionLink: {
-    marginTop: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
+  rowIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: C.purple50, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1, minWidth: 0, gap: 4, alignItems: 'flex-start' },
+  rowTitle: { ...MT.bodySBold, color: C.neutral900 },
+  rowBody: { ...MT.caption, fontSize: 14, lineHeight: 21, color: C.neutral500 },
+  actionLink: { marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
+  actionLabel: { ...MT.caption, fontSize: 15, fontWeight: '700', color: C.purple500 },
   pressed: { opacity: 0.7 },
-  actionLabel: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.goldText,
-  },
-  // "곧 공개" 상태 pill - 클릭 가능한 액션이 아니라는 신호를 시각적으로 확실히 준다.
-  pendingPill: {
-    alignSelf: 'flex-start',
-    marginTop: storybookTheme.spacing.xs,
-    paddingHorizontal: storybookTheme.spacing.ms,
-    paddingVertical: 4,
-    borderRadius: storybookTheme.radius.pill,
-    backgroundColor: storybookTheme.color.pillBackground,
-  },
-  pendingLabel: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.semibold,
-    color: storybookTheme.color.onCardMuted,
-  },
 });

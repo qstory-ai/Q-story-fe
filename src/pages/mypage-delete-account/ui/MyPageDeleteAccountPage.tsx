@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { StyleSheet } from 'react-native';
+import { useNavigate } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, RadioGroup, radius, semanticColors, shadow, StatusBanner, TextareaField, storybookTheme } from '@/shared/ui';
-import { dashboardNavItems, deleteAccount, useAuth } from '@/entities/auth';
+import { RadioGroup, StatusBanner, TextareaField } from '@/shared/ui';
+import { deleteAccount, useAuth } from '@/entities/auth';
 import { messageForError } from '@/shared/api';
 import { useBackOr } from '@/shared/lib';
+import { MyButton, MyCard, MyCardHeading, MyPageFrame } from '@/widgets/mypage-layout';
 
 /** 백엔드 AuthService.DELETE_REASON_CATEGORIES와 문구를 맞춰야 한다. */
 const REASON_CATEGORIES = [
@@ -20,7 +21,6 @@ const REASON_CATEGORIES = [
 export function MyPageDeleteAccountPage() {
   const navigate = useNavigate();
   const goBack = useBackOr('/mypage');
-  const { pathname } = useLocation();
   const { state, logout } = useAuth();
   const [reasonCategory, setReasonCategory] = useState<string | null>(null);
   const [reasonDetail, setReasonDetail] = useState('');
@@ -53,88 +53,44 @@ export function MyPageDeleteAccountPage() {
   }
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)} onBack={goBack}>
-      <View style={styles.content}>
-        <View style={styles.card}>
-          <Text style={styles.title} accessibilityRole="header">정말 탈퇴하시겠어요?</Text>
-          <Text style={styles.body}>탈퇴하면 이 아이디로는 더 이상 로그인할 수 없어요.</Text>
+    <MyPageFrame
+      user={user}
+      layout={{ kind: 'menu', active: 'settings' }}
+      title="정말 탈퇴하시겠어요?"
+      subtitle="탈퇴하면 이 아이디로는 더 이상 로그인할 수 없어요."
+      onBack={goBack}
+    >
+      <MyCard>
+        <MyCardHeading icon="alert" title="탈퇴하는 이유를 알려주세요" />
+        <RadioGroup
+          accessibilityLabel="탈퇴하는 이유"
+          options={REASON_CATEGORIES.map((reason) => ({ value: reason, label: reason }))}
+          value={reasonCategory}
+          onChange={setReasonCategory}
+        />
 
-          <Text style={styles.sectionTitle}>탈퇴하는 이유를 알려주세요</Text>
-          <RadioGroup
-            accessibilityLabel="탈퇴하는 이유"
-            options={REASON_CATEGORIES.map((reason) => ({ value: reason, label: reason }))}
-            value={reasonCategory}
-            onChange={setReasonCategory}
-          />
+        <TextareaField
+          label="더 자세히 알려주시면 도움이 돼요 (선택)"
+          value={reasonDetail}
+          onChangeText={setReasonDetail}
+          numberOfLines={4}
+          style={styles.multiline}
+        />
 
-          <TextareaField
-            label="더 자세히 알려주시면 도움이 돼요 (선택)"
-            value={reasonDetail}
-            onChangeText={setReasonDetail}
-            numberOfLines={4}
-            style={styles.multiline}
-          />
+        {error ? <StatusBanner variant="warning" label={error} /> : null}
 
-          {error ? <StatusBanner variant="warning" label={error} /> : null}
-
-          <ActionButton
-            label="탈퇴하기"
-            variant="stop"
-            onPress={handleConfirmDelete}
-            loading={deleting}
-            disabled={!reasonCategory || deleting}
-          />
-        </View>
-      </View>
-
-    </AppNavShell>
+        <MyButton
+          label="탈퇴하기"
+          variant="danger"
+          onPress={() => { void handleConfirmDelete(); }}
+          loading={deleting}
+          disabled={!reasonCategory || deleting}
+        />
+      </MyCard>
+    </MyPageFrame>
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    // 보호자 하위 화면(LibraryPage/ReportHistoryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 16,
-  },
-  // 보호자 홈과 같은 흰 카드(radius 24, 옅은 테두리·그림자).
-  card: {
-    borderRadius: radius[24],
-    backgroundColor: L.bg.primary,
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    padding: storybookTheme.spacing.lg,
-    gap: storybookTheme.spacing.md,
-    ...shadow(1),
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    lineHeight: storybookTheme.type.xl * storybookTheme.lineHeight.tight,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onCardTitle,
-  },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.regular,
-    color: storybookTheme.color.onCardMuted,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-  },
-  sectionTitle: {
-    fontSize: storybookTheme.type.md,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  multiline: {
-    minHeight: 100,
-    paddingTop: storybookTheme.spacing.ms,
-    textAlignVertical: 'top',
-  },
+  multiline: { minHeight: 100, paddingTop: 12, textAlignVertical: 'top' },
 });

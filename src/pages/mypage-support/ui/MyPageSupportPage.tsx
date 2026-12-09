@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { StyleSheet, Text, View } from 'react-native';
+import { useNavigate } from 'react-router-dom';
 
-import { AppNavShell, Icon, radius, semanticColors, shadow, storybookTheme, SUPPORT_EMAIL, openSupportMail, type IconName } from '@/shared/ui';
-import { dashboardNavItems, useAuth } from '@/entities/auth';
+import { SUPPORT_EMAIL, openSupportMail, type IconName } from '@/shared/ui';
+import { useAuth } from '@/entities/auth';
 import { FeedbackModal, type FeedbackKind } from '@/features/feedback-modal';
+import { MyButton, MyCard, MyCardHeading, MyNote, MyPageFrame, myText, useCompact, type MyButtonVariant } from '@/widgets/mypage-layout';
 
 /**
  * IA "[4] 마이페이지 > 고객지원" 화면. IA에 열거된 두 액션(기능제안 / 오류제보)은 백엔드의
@@ -14,7 +15,6 @@ import { FeedbackModal, type FeedbackKind } from '@/features/feedback-modal';
  */
 export function MyPageSupportPage() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const { state } = useAuth();
   const [feedbackKind, setFeedbackKind] = useState<FeedbackKind | null>(null);
 
@@ -26,9 +26,14 @@ export function MyPageSupportPage() {
   if (state.status !== 'authenticated') return null;
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/mypage')}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">고객지원</Text>
+    <MyPageFrame
+      user={state.user}
+      layout={{ kind: 'menu', active: 'support' }}
+      title="고객지원"
+      subtitle="아이디어나 오류를 남기거나 메일로 문의할 수 있어요."
+      onBack={() => navigate('/mypage')}
+    >
+      <View style={styles.grid}>
 
         <ActionCard
           icon="sparkles"
@@ -51,19 +56,15 @@ export function MyPageSupportPage() {
           title="이메일로 문의"
           body={`빠른 답이 필요하면 ${SUPPORT_EMAIL}로 메일을 보내 주세요.`}
           label="메일 앱 열기"
+          variant="outline"
           onPress={() => openSupportMail('[Q-Story] 문의')}
         />
-
-        <View style={styles.card}>
-          <View style={styles.cardIcon}>
-            <Icon name="book" size={16} color={storybookTheme.color.gold} />
-          </View>
-          <View style={styles.cardText}>
-            <Text style={styles.sectionTitle}>자주 묻는 질문</Text>
-            <Text style={styles.body}>FAQ 페이지는 곧 준비돼요. 급한 문의는 위 이메일로 부탁드려요.</Text>
-          </View>
-        </View>
       </View>
+
+      <MyCard tone="soft">
+        <MyCardHeading icon="book" title="자주 묻는 질문" />
+        <MyNote icon="clock" text="FAQ 페이지는 곧 준비돼요. 급한 문의는 위 이메일로 부탁드려요." />
+      </MyCard>
 
       {/* key로 kind를 걸어 종류가 바뀌면 모달 내부 state가 초기화되도록 remount 시킨다 -
           예전 kind에 남아 있던 입력이 새 kind로 새어 들어가지 않게. */}
@@ -74,7 +75,7 @@ export function MyPageSupportPage() {
         token={state.token}
         onClose={() => setFeedbackKind(null)}
       />
-    </AppNavShell>
+    </MyPageFrame>
   );
 }
 
@@ -83,91 +84,30 @@ function ActionCard({
   title,
   body,
   label,
+  variant = 'primary',
   onPress,
 }: {
   icon: IconName;
   title: string;
   body: string;
   label: string;
+  variant?: MyButtonVariant;
   onPress: () => void;
 }) {
+  const compact = useCompact();
   return (
-    <View style={styles.card}>
-      <View style={styles.cardIcon}>
-        <Icon name={icon} size={16} color={storybookTheme.color.gold} />
-      </View>
-      <View style={styles.cardText}>
-        <Text style={styles.sectionTitle}>{title}</Text>
-        <Text style={styles.body}>{body}</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onPress}
-          style={({ pressed }) => [styles.actionLink, pressed && styles.pressed]}
-        >
-          <Text style={styles.actionLabel}>{label}</Text>
-          <Icon name="chevronRight" size={14} color={storybookTheme.color.gold} />
-        </Pressable>
-      </View>
-    </View>
+    <MyCard style={[styles.actionCard, !compact && styles.actionCardWide]}>
+      <MyCardHeading icon={icon} title={title} />
+      <Text style={[myText.body, styles.actionBody]}>{body}</Text>
+      <MyButton label={label} variant={variant} arrow onPress={onPress} />
+    </MyCard>
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    // 보호자 하위 화면(LibraryPage/ReportHistoryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 16,
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  // HomeListRow와 같은 흰 행(아이콘 + 제목·설명) - 설명이 길고 행 안에 버튼이 있어 HomeListRow 대신 직접 그린다.
-  card: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: L.bg.primary,
-    borderRadius: radius[16],
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
-  },
-  cardIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: L.bg.brandSubtle,
-  },
-  cardText: { flex: 1, gap: 2 },
-  sectionTitle: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContent,
-  },
-  body: {
-    fontSize: storybookTheme.type.xs,
-    lineHeight: storybookTheme.type.xs * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-  },
-  actionLink: { marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  pressed: { opacity: 0.7 },
-  actionLabel: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.goldText,
-  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
+  actionCard: { flexGrow: 1, flexBasis: '100%' },
+  // 넓은 화면에서는 세 카드를 한 줄(공간이 모자라면 두 줄)로 둔다.
+  actionCardWide: { flexBasis: 280, minWidth: 0 },
+  actionBody: { flexGrow: 1 },
 });

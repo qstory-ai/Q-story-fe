@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, ErrorState, LoadingState, StatusBanner, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
+import { ErrorState, LoadingState, StatusBanner } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { formatLongDate, useBackOr } from '@/shared/lib';
-import { dashboardNavItems, fetchCurrentUser, subscriptionPathFor, useAuth } from '@/entities/auth';
+import { fetchCurrentUser, subscriptionPathFor, useAuth } from '@/entities/auth';
 import { confirmPayment, type PaymentOrder } from '@/entities/payment';
+import { MyButton, MyCard, MyCardHeading, MyPageFrame } from '@/widgets/mypage-layout';
 
 type Result = { status: 'loading' } | { status: 'success'; order: PaymentOrder } | { status: 'error'; message: string };
 
@@ -55,19 +56,24 @@ export function PaymentSuccessPage() {
   const backPath = result.status === 'success' && result.order.target === 'ORGANIZATION' ? '/organization/subscription' : '/mypage/subscription';
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={goBack}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">{result.status === 'success' ? '결제가 완료되었어요' : '결제 확인'}</Text>
-        {result.status === 'loading' ? <LoadingState label="결제를 확인하고 있어요." /> : null}
-        {result.status === 'error' ? <ErrorState message={result.message} onRetry={() => window.location.reload()} /> : null}
-        {result.status === 'success' ? (
-          <View style={styles.card}>
-            <StatusBanner label={`이용권은 ${formatDate(result.order.accessExpiresAt)}까지 활성화돼요.`} />
-            <ActionButton label="이용권 보기" onPress={() => navigate(backPath)} />
+    <MyPageFrame
+      user={state.user}
+      layout={{ kind: 'single' }}
+      title={result.status === 'success' ? '결제가 완료되었어요' : '결제 확인'}
+      onBack={goBack}
+    >
+      {result.status === 'loading' ? <LoadingState label="결제를 확인하고 있어요." /> : null}
+      {result.status === 'error' ? <ErrorState message={result.message} onRetry={() => window.location.reload()} /> : null}
+      {result.status === 'success' ? (
+        <MyCard>
+          <MyCardHeading icon="check" title={result.order.orderName} />
+          <StatusBanner label={`이용권은 ${formatDate(result.order.accessExpiresAt)}까지 활성화돼요.`} />
+          <View style={styles.actions}>
+            <MyButton arrow label="이용권 보기" onPress={() => navigate(backPath)} />
           </View>
-        ) : null}
-      </View>
-    </AppNavShell>
+        </MyCard>
+      ) : null}
+    </MyPageFrame>
   );
 }
 
@@ -77,25 +83,5 @@ function formatDate(value: string | null) {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 20,
-  },
-  title: { fontSize: storybookTheme.type.xl, fontWeight: storybookTheme.type.weight.black, color: storybookTheme.color.onContent },
-  // 보호자 홈과 같은 흰 카드(radius 24, 옅은 테두리·그림자).
-  card: {
-    borderRadius: radius[24],
-    backgroundColor: semanticColors.light.bg.primary,
-    borderWidth: 1,
-    borderColor: semanticColors.light.border.secondary,
-    ...shadow(1),
-    padding: storybookTheme.spacing.lg,
-    gap: storybookTheme.spacing.md,
-  },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
 });

@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, Card, ErrorState, Icon, LoadingState, Modal, RadioGroup, radius, semanticColors, shadow, StatusBanner, TextField, storybookTheme } from '@/shared/ui';
+import { ErrorState, Icon, LoadingState, Modal, RadioGroup, StatusBanner, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { normalizeInviteCode, isValidInviteCode, withParticle, teacherTitle } from '@/shared/lib';
 import { betaErrorCode, trackBetaEvent } from '@/entities/analytics';
-import { dashboardNavItems, joinExistingClass, leaveClass, listClassMemberships, useAuth, useRoleGuard, type ClassMembershipResponse } from '@/entities/auth';
+import { joinExistingClass, leaveClass, listClassMemberships, useAuth, useRoleGuard, type ClassMembershipResponse } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
-import { HomeSection } from '@/features/home-section';
 import { RosterStudentPicker, rosterSelectionBlocksSubmit, type RosterSelection } from '@/features/class-roster-pick';
+import { MT, MyButton, MyCard, MyCardHeading, MyPageFrame, MyTextField, myText } from '@/widgets/mypage-layout';
 
 type Load<T> = { status: 'loading' } | { status: 'ready'; items: T[] } | { status: 'error'; message: string };
 
@@ -22,7 +22,6 @@ type Load<T> = { status: 'loading' } | { status: 'ready'; items: T[] } | { statu
  */
 export function MyPageClassesPage() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const { state, setSession, refresh } = useAuth();
   const [memberships, setMemberships] = useState<Load<ClassMembershipResponse>>({ status: 'loading' });
   const [classCodeInput, setClassCodeInput] = useState('');
@@ -117,61 +116,70 @@ export function MyPageClassesPage() {
   if (state.status !== 'authenticated') return null;
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/mypage')}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">수업 연결</Text>
-
-        <HomeSection title="우리 아이가 들어간 반" layout="list">
-          {memberships.status === 'loading' ? (
-            <LoadingState compact label="반 목록을 불러오는 중이에요…" />
-          ) : memberships.status === 'error' ? (
-            <ErrorState message={memberships.message} onRetry={() => setReloadKey((n) => n + 1)} />
-          ) : memberships.items.length === 0 ? (
-            <Text style={styles.emptyText}>아직 들어간 반이 없어요. 기관이나 선생님께 받은 반 코드로 아이를 올려 주세요.</Text>
-          ) : (
-            memberships.items.map((membership) => (
-                <View key={membership.studentId} style={styles.row}>
-                  <View style={styles.rowIcon}>
-                    <Icon name="graduationCap" size={16} color={storybookTheme.color.gold} />
-                  </View>
-                  <View style={styles.rowInfo}>
-                    <Text style={styles.rowTitle}>{membership.studentName} · {membership.className}</Text>
-                    <Text style={styles.rowSub}>
-                      {[membership.organizationName, membership.tutorDisplayName ? `${teacherTitle(membership.tutorDisplayName)}` : '담임 선생님 배정 전']
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Text>
-                  </View>
-                  <ActionButton label="빼기" variant="outline" size="sm" onPress={() => setLeaveTarget(membership)} />
+    <MyPageFrame
+      user={state.user}
+      layout={{ kind: 'menu', active: 'classes' }}
+      title="수업 연결"
+      subtitle="아이가 들어간 반을 확인하고, 반 코드로 아이를 반에 올리거나 뺄 수 있어요."
+      onBack={() => navigate('/mypage')}
+    >
+      <MyCard>
+        <MyCardHeading icon="graduationCap" title="우리 아이가 들어간 반" />
+        {memberships.status === 'loading' ? (
+          <LoadingState compact label="반 목록을 불러오는 중이에요…" />
+        ) : memberships.status === 'error' ? (
+          <ErrorState message={memberships.message} onRetry={() => setReloadKey((n) => n + 1)} />
+        ) : memberships.items.length === 0 ? (
+          <Text style={myText.muted}>아직 들어간 반이 없어요. 기관이나 선생님께 받은 반 코드로 아이를 올려 주세요.</Text>
+        ) : (
+          <View style={styles.list}>
+            {memberships.items.map((membership) => (
+              <View key={membership.studentId} style={styles.row}>
+                <View style={styles.rowIcon}>
+                  <Icon name="graduationCap" size={18} color={C.purple500} />
                 </View>
-            ))
-          )}
-        </HomeSection>
+                <View style={styles.rowInfo}>
+                  <Text style={styles.rowTitle}>{membership.studentName} · {membership.className}</Text>
+                  <Text style={styles.rowSub}>
+                    {[membership.organizationName, membership.tutorDisplayName ? `${teacherTitle(membership.tutorDisplayName)}` : '담임 선생님 배정 전']
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+                <MyButton label="빼기" variant="outline" onPress={() => setLeaveTarget(membership)} style={styles.leaveButton} />
+              </View>
+            ))}
+          </View>
+        )}
+      </MyCard>
 
-        <Card variant="surface" style={styles.formCard}>
-          <Text style={styles.body}>반 코드를 넣고 등록한 아이 중 반에 올릴 아이를 골라 주세요. 아이가 여러 명이면 아이마다 한 번씩 올려 주세요.</Text>
-          <TextField
-            label="반 코드"
-            value={classCodeInput}
-            onChangeText={(value) => {
-              setClassCodeInput(value);
-              if (classCodeError) setClassCodeError(null);
-              if (classJoinSuccess) setClassJoinSuccess(false);
-            }}
-            placeholder="예: 7P3KMQ8D"
-            autoCapitalize="characters"
-            errorText={classCodeError ?? undefined}
-          />
-          {childrenLoad.status === 'loading' ? (
-            <LoadingState compact label="아이 목록을 불러오는 중이에요…" />
-          ) : childrenLoad.status === 'error' ? (
-            <ErrorState message="아이 목록을 불러오지 못했어요." onRetry={() => void reloadChildren()} />
-          ) : children.length === 0 ? (
-            <View style={styles.list}>
-              <Text style={styles.body}>반에 올릴 아이 프로필이 아직 없어요. 아이를 먼저 등록해 주세요.</Text>
-              <ActionButton label="아이 등록하러 가기" variant="outline" size="sm" onPress={() => navigate('/mypage/children')} />
-            </View>
-          ) : (
+      <MyCard>
+        <MyCardHeading icon="plus" title="반 코드로 연결하기" />
+        <Text style={myText.body}>반 코드를 넣고 등록한 아이 중 반에 올릴 아이를 골라 주세요. 아이가 여러 명이면 아이마다 한 번씩 올려 주세요.</Text>
+        <MyTextField
+          label="반 코드"
+          value={classCodeInput}
+          onChangeText={(value) => {
+            setClassCodeInput(value);
+            if (classCodeError) setClassCodeError(null);
+            if (classJoinSuccess) setClassJoinSuccess(false);
+          }}
+          placeholder="예: 7P3KMQ8D"
+          autoCapitalize="characters"
+          errorText={classCodeError ?? undefined}
+        />
+        {childrenLoad.status === 'loading' ? (
+          <LoadingState compact label="아이 목록을 불러오는 중이에요…" />
+        ) : childrenLoad.status === 'error' ? (
+          <ErrorState message="아이 목록을 불러오지 못했어요." onRetry={() => void reloadChildren()} />
+        ) : children.length === 0 ? (
+          <View style={styles.list}>
+            <Text style={myText.body}>반에 올릴 아이 프로필이 아직 없어요. 아이를 먼저 등록해 주세요.</Text>
+            <MyButton label="아이 등록하러 가기" variant="outline" onPress={() => navigate('/mypage/children')} />
+          </View>
+        ) : (
+          <View style={styles.list}>
+            <Text style={styles.label}>반에 올릴 아이</Text>
             <RadioGroup
               accessibilityLabel="반에 올릴 아이"
               value={selectedChild?.id ?? null}
@@ -182,23 +190,25 @@ export function MyPageClassesPage() {
                 description: child.birthYear ? `${child.birthYear}년생` : undefined,
               }))}
             />
-          )}
-          <RosterStudentPicker
-            classCode={normalizeInviteCode(classCodeInput)}
-            childName={selectedChild?.name ?? ''}
-            onChange={setRosterSelection}
-          />
-          <ActionButton
-            label="반에 올리기"
-            onPress={addChildToClass}
-            loading={joiningClass}
-            disabled={
-              classCodeInput.trim().length === 0 || !selectedChild || rosterSelectionBlocksSubmit(rosterSelection) || joiningClass
-            }
-          />
-          {classJoinSuccess ? <StatusBanner label="반에 올렸어요." /> : null}
-        </Card>
-      </View>
+          </View>
+        )}
+        <RosterStudentPicker
+          classCode={normalizeInviteCode(classCodeInput)}
+          childName={selectedChild?.name ?? ''}
+          onChange={setRosterSelection}
+        />
+        <MyButton
+          arrow
+          label="반에 올리기"
+          onPress={() => { void addChildToClass(); }}
+          loading={joiningClass}
+          disabled={
+            classCodeInput.trim().length === 0 || !selectedChild || rosterSelectionBlocksSubmit(rosterSelection) || joiningClass
+          }
+        />
+        {classJoinSuccess ? <StatusBanner label="반에 올렸어요." /> : null}
+      </MyCard>
+
       <Modal
         visible={leaveTarget !== null}
         accessibilityLabel="반에서 빼기 확인"
@@ -210,78 +220,35 @@ export function MyPageClassesPage() {
         <Text style={styles.modalBody}>지난 수업 리포트는 계속 볼 수 있어요. 반 소속으로 받던 이용권은 끊기고, 담임 선생님은 다시 초대하거나 명단에서 지울 수 있어요.</Text>
         {leaveError ? <StatusBanner variant="warning" label={leaveError} /> : null}
       </Modal>
-    </AppNavShell>
+    </MyPageFrame>
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    // 보호자 하위 화면(LibraryPage/ReportHistoryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 20,
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  // 반 코드 폼 - 공통 Card(surface)에 보호자 홈 카드와 같은 radius 24.
-  formCard: { borderRadius: radius[24], gap: storybookTheme.spacing.sm },
-  emptyText: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-    paddingHorizontal: 4,
-  },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
-  modalBody: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
-  list: { gap: 8 },
-  // HomeListRow와 같은 흰 행 - "빼기" 버튼이 행 안에 있어 HomeListRow 대신 직접 그린다.
+  list: { gap: 10 },
+  label: { ...MT.bodySBold, fontSize: 16, color: C.neutral900 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingHorizontal: 16,
+    gap: 14,
+    paddingHorizontal: 18,
     paddingVertical: 14,
-    backgroundColor: L.bg.primary,
-    borderRadius: radius[16],
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: C.neutral200,
+    backgroundColor: C.white,
   },
   rowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: L.bg.brandSubtle,
+    backgroundColor: C.purple50,
   },
-  rowInfo: { flex: 1, gap: 2 },
-  rowTitle: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContent,
-  },
-  rowSub: {
-    fontSize: storybookTheme.type.xs,
-    color: storybookTheme.color.onContentMuted,
-  },
+  rowInfo: { flex: 1, minWidth: 0, gap: 2 },
+  rowTitle: { ...MT.bodySBold, color: C.neutral900 },
+  rowSub: { ...MT.caption, fontSize: 14, color: C.neutral500 },
+  leaveButton: { minHeight: 40, paddingHorizontal: 18 },
+  modalBody: { ...MT.bodyS, color: C.neutral700 },
 });

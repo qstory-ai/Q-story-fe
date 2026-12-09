@@ -11,8 +11,8 @@ import { PushNotificationsBridge } from '@/features/push-notifications';
 import { PwaInstallPrompt } from '@/features/pwa-install';
 import { ReconsentGate } from '@/features/reconsent';
 import { SyncDemoCompletionOnAuth } from '@/features/sync-demo-completion';
-import { AdminGate, QaFrame } from '@/features/qa-workspace';
-import { isAdminHost } from '@/shared/qa';
+import { AdminGate, QaAccountFrame, QaFrame } from '@/features/qa-workspace';
+import { QA_ACCOUNT_STORY_ID, isAdminHost, isQaAccountSandbox } from '@/shared/qa';
 import { LEGACY_ROUTE_PATHS, legacyRedirectPath } from '@/shared/config';
 import { KidViewport, LoadingState, SafeAreaView, storybookTheme } from '@/shared/ui';
 
@@ -109,6 +109,7 @@ function RouteLoadingFallback() {
 
 function QaActivityRoute() {
   const { activity, storyId } = useParams();
+  if (activity === 'account') return storyId === QA_ACCOUNT_STORY_ID ? <QaAccountFrame /> : <Navigate to="/admin" replace />;
   return <QaFrame key={`${storyId}:${activity}`}>
     {activity === 'reading' ? <QaStoryPlayer /> : <KidViewport embedded>
       {activity === 'before' ? <PreReadingPage /> : activity === 'after' ? <AfterReadingPage /> : activity === 'author' ? <ActivityAuthorPage />
@@ -118,7 +119,8 @@ function QaActivityRoute() {
 }
 
 function RootPage() {
-  return isAdminHost(window.location.hostname) ? <Navigate to="/admin" replace /> : <HomePage />;
+  // QA 계정 화면 iframe 안에서는 관리자 주소여도 실제 첫 화면(가입 흐름)을 보여 준다.
+  return isAdminHost(window.location.hostname) && !isQaAccountSandbox() ? <Navigate to="/admin" replace /> : <HomePage />;
 }
 
 /**

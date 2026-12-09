@@ -292,46 +292,48 @@ function PrintActivityBlock({ activity, childName }: { activity: PrintActivity; 
 // 인쇄 전용 화면이라 앱 테마 대신 종이에 맞춘 고정 색을 쓴다(흰 종이·검은 글씨).
 const PRINT_CSS = `
 @page { size: A4; margin: 12mm; }
-.rp-root { min-height: 100vh; background: #f1eee8; padding: 16px; box-sizing: border-box; color: #1d1b18;
+.rp-root { min-height: 100vh; background: #faf8fc; padding: 16px; box-sizing: border-box; color: #27222d;
   font-family: 'NanumSquareRound', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
 .rp-toolbar { max-width: 210mm; margin: 0 auto 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.rp-toolbar-text { flex: 1; min-width: 200px; font-size: 14px; color: #4a453d; }
+.rp-toolbar-text { flex: 1; min-width: 200px; font-size: 14px; color: #5a5062; }
 .rp-button { border: 0; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 700; cursor: pointer;
-  background: #2f5d50; color: #fff; }
-.rp-ghost { background: transparent; color: #2f5d50; border: 1px solid #2f5d50; }
+  background: #7550d3; color: #fff; }
+.rp-button:not(.rp-ghost):hover:not(:disabled) { background: #6340c0; }
+.rp-ghost:hover:not(:disabled) { background: #f5f1fd; }
+.rp-ghost { background: transparent; color: #7550d3; border: 1px solid #7550d3; }
 .rp-button:disabled { opacity: .5; cursor: not-allowed; }
-.rp-checklist { max-width: 210mm; margin: 0 auto 20px; padding: 20px; box-sizing: border-box; background: white; border-radius: 12px; }
+.rp-checklist { max-width: 210mm; margin: 0 auto 20px; padding: 20px; box-sizing: border-box; background: #fff; border: 2px solid #f3f0f7; border-radius: 24px; }
 .rp-checklist h1 { margin: 0; font-size: 20px; }
 .rp-checklist p, .rp-checklist li { line-height: 1.6; }
 .rp-choice { display: flex; align-items: center; gap: 10px; padding: 12px 0; cursor: pointer; }
 .rp-choice input { width: 20px; height: 20px; flex: none; }
 .rp-date { display: grid; gap: 4px; font-size: 13px; }
-.rp-date input { font: inherit; padding: 8px; border: 1px solid #777; border-radius: 6px; }
+.rp-date input { font: inherit; padding: 8px; border: 1px solid #94889f; border-radius: 6px; }
 .rp-state { max-width: 210mm; margin: 40px auto; text-align: center; font-size: 16px; }
 .rp-sheet { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto 16px; background: #fff; box-sizing: border-box;
-  padding: 14mm 14mm; box-shadow: 0 2px 10px rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 3mm; }
-.rp-head { border-bottom: 2px solid #2f5d50; padding-bottom: 3mm; }
-.rp-brand { margin: 0; font-size: 11pt; font-weight: 700; color: #2f5d50; }
+  padding: 14mm 14mm; box-shadow: 0 2px 10px rgba(39,34,45,.10); display: flex; flex-direction: column; gap: 3mm; }
+.rp-head { border-bottom: 2px solid #7550d3; padding-bottom: 3mm; }
+.rp-brand { margin: 0; font-size: 11pt; font-weight: 700; color: #7550d3; }
 .rp-title { margin: 1mm 0; font-size: 18pt; line-height: 1.25; }
-.rp-meta { margin: 0; font-size: 10.5pt; color: #4a453d; }
+.rp-meta { margin: 0; font-size: 10.5pt; color: #5a5062; }
 .rp-lead { margin: 0; font-size: 13pt; font-weight: 700; line-height: 1.5; }
-.rp-section h2 { margin: 0 0 1.5mm; font-size: 11.5pt; color: #2f5d50; }
+.rp-section h2 { margin: 0 0 1.5mm; font-size: 11.5pt; color: #7550d3; }
 .rp-section p { margin: 0 0 1mm; font-size: 10pt; line-height: 1.5; }
-.rp-muted { color: #5c564c; font-size: 10pt; }
+.rp-muted { color: #5a5062; font-size: 10pt; }
 .rp-strong { font-weight: 700; }
 .rp-highlight { margin-bottom: 2mm; }
-.rp-line { padding: 1mm 3mm; border-left: 3px solid #a9c4d6; }
-.rp-child { border-left-color: #e0a85a; }
+.rp-line { padding: 1mm 3mm; border-left: 3px solid #97d2fd; }
+.rp-child { border-left-color: #7550d3; }
 .rp-who { font-weight: 700; margin-right: 2mm; }
 .rp-activity { margin-bottom: 2mm; break-inside: avoid; }
 .rp-activity-title { font-weight: 400; }
-.rp-pair { padding-left: 3mm; border-left: 3px solid #d9d2c3; }
+.rp-pair { padding-left: 3mm; border-left: 3px solid #e8e2ee; }
 .rp-quote { font-size: 12pt !important; font-weight: 700; }
-.rp-claim { margin-top: auto; display: flex; gap: 5mm; align-items: center; border: 1.5px dashed #2f5d50; border-radius: 4mm;
+.rp-claim { margin-top: auto; display: flex; gap: 5mm; align-items: center; border: 1.5px dashed #7550d3; border-radius: 4mm;
   padding: 3mm; break-inside: avoid; }
 .rp-claim p { margin: 0 0 1mm; font-size: 10pt; line-height: 1.5; }
 .rp-qr { width: 28mm; height: 28mm; flex: none; }
-.rp-link { font-size: 8.5pt !important; color: #5c564c; word-break: break-all; }
+.rp-link { font-size: 8.5pt !important; color: #5a5062; word-break: break-all; }
 @media screen and (max-width: 820px) { .rp-sheet { min-height: 0; padding: 20px 16px; } }
 @media print {
   html, body, #root { background: #fff !important; min-height: 0 !important; height: auto !important; }

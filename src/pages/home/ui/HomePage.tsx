@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
-import { ActionButton, BrandLockup, SafeAreaView, storybookTheme } from '@/shared/ui';
+import { SafeAreaView, WebCard, WebPillButton, WebTopBar, useWebScale, webColors } from '@/shared/ui';
 import { homePathFor, useAuth } from '@/entities/auth';
 import { StoryLibraryGrid } from '@/features/story-library';
 import { OnboardingFlow, ROLE_CARDS, RoleCard } from '@/features/onboarding';
@@ -24,6 +24,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const { width } = useWindowDimensions();
   const isWide = width >= 720;
+  const { s, text, phone } = useWebScale();
   const [searchParams] = useSearchParams();
   // /login, /signup, /join 은 이 페이지로 리다이렉트되며 ?flow=... 파라미터로 온보딩 흐름의
   // 특정 스텝을 지정한다. searchParams가 있으면 상태보다 파라미터를 우선한다 - URL이 진실.
@@ -71,33 +72,34 @@ export function HomePage() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-      <View style={styles.scroll}>
+      <WebTopBar />
+      <View style={[styles.scroll, { paddingTop: Math.round(64 * s), paddingHorizontal: phone ? 16 : 32 }]}>
         <View style={styles.header}>
-          <BrandLockup />
-          <Text style={styles.tagline}>우리 아이의 궁금증을 자극하고, 질문과 생각을 이끌어주는 상호작용형 동화</Text>
+          <Text style={[text.bodySBold, styles.eyebrow]}>Q-Story</Text>
+          <Text style={[phone ? text.title : text.h4, styles.tagline]} accessibilityRole="header">
+            우리 아이의 궁금증을 자극하고, 질문과 생각을 이끌어주는 상호작용형 동화
+          </Text>
         </View>
 
-        <StoryLibraryGrid />
+        <WebCard style={styles.column}>
+          <StoryLibraryGrid />
+        </WebCard>
 
         {/* Nothing below the grid until auth resolves - an account panel that flips to a sign-in
             panel a moment later reads as a glitch. */}
         {state.status === 'anonymous' && (
-          <View style={[styles.panel, isWide && styles.panelWide]}>
-            <Text style={styles.panelTitle}>가입하고 나에게 맞는 홈을 열어보세요</Text>
-            <View style={styles.authButtonRow}>
-              <View style={styles.authButtonHalf}>
-                <ActionButton
-                  variant="secondaryFull"
-                  size="lg"
-                  label="로그인"
-                  onPress={() => setManualOnboarding({ step: 'sign-in' })}
-                />
-              </View>
-              <View style={styles.authButtonHalf}>
-                <ActionButton variant="gold" label="회원가입" onPress={() => setManualOnboarding({ step: 'role' })} />
-              </View>
+          <WebCard style={[styles.column, styles.panel]}>
+            <Text style={[text.title, styles.panelTitle]}>가입하고 나에게 맞는 홈을 열어보세요</Text>
+            <View style={[styles.authButtonRow, !isWide && styles.authButtonStack]}>
+              <WebPillButton
+                variant="secondary"
+                label="로그인"
+                onPress={() => setManualOnboarding({ step: 'sign-in' })}
+                style={isWide ? styles.authButtonHalf : null}
+              />
+              <WebPillButton label="회원가입" arrow onPress={() => setManualOnboarding({ step: 'role' })} style={isWide ? styles.authButtonHalf : null} />
             </View>
-            <Text style={styles.panelNote}>또는 이미 어떤 역할인지 알고 있다면 바로 골라주세요.</Text>
+            <Text style={[text.bodyS, styles.panelNote]}>또는 이미 어떤 역할인지 알고 있다면 바로 골라주세요.</Text>
             <View style={[styles.roles, isWide && styles.rolesWide]}>
               {ROLE_CARDS.map(({ role, title, description }) => (
                 <RoleCard
@@ -109,90 +111,50 @@ export function HomePage() {
                 />
               ))}
             </View>
-            <Text style={styles.panelNote}>
+            <Text style={[text.caption, styles.panelNote]}>
               기관 소속 선생님은 선생님으로 가입한 뒤, 관리자에게 받은 초대 코드로 기관에 연결해 주세요.
             </Text>
-          </View>
+          </WebCard>
         )}
 
         {/* Reachable only when homePathFor() can't place this role anywhere else (falls back to
             "/" itself) - every normal authenticated role is redirected away above, so there is
             no "내 홈으로" button here, just a way out via logout. */}
         {state.status === 'authenticated' && (
-          <View style={[styles.panel, isWide && styles.panelWide]}>
-            <Text style={styles.panelTitle}>{state.user.displayName}님, 다시 오셨네요</Text>
+          <WebCard style={[styles.column, styles.panel]}>
+            <Text style={[text.title, styles.panelTitle]}>{state.user.displayName}님, 다시 오셨네요</Text>
             <Pressable accessibilityRole="button" onPress={logout} style={styles.logoutButton}>
-              <Text style={styles.link}>로그아웃</Text>
+              <Text style={[text.bodySBold, styles.link]}>로그아웃</Text>
             </Pressable>
-          </View>
+          </WebCard>
         )}
 
-        <Text style={styles.beta}>베타 서비스예요. 정식 출시를 준비하고 있어요.</Text>
+        <Text style={[text.caption, styles.beta]}>베타 서비스예요. 정식 출시를 준비하고 있어요.</Text>
       </View>
     </SafeAreaView>
   );
 }
 
+/** 시안 본문 기둥 폭. 서재 격자(StoryLibraryGrid)가 세 칸으로 놓이는 폭에 맞췄다. */
+const COLUMN_MAX = 1240;
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: storybookTheme.color.background },
-  scroll: {
-    flex: 1,
-    width: '100%',
-    alignItems: 'stretch',
-    gap: storybookTheme.spacing.lg,
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingVertical: storybookTheme.spacing.lg,
-  },
-  header: {
-    width: '100%',
-    maxWidth: storybookTheme.layout.wideMaxWidth,
-    alignSelf: 'center',
-    alignItems: 'center',
-    gap: storybookTheme.spacing.sm,
-  },
-  tagline: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.regular,
-    color: storybookTheme.color.onContentMuted,
-    textAlign: 'center',
-  },
-  panel: {
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardMaxWidth,
-    alignSelf: 'center',
-    alignItems: 'stretch',
-    gap: storybookTheme.spacing.ms,
-    backgroundColor: storybookTheme.color.contentPanel,
-    borderRadius: storybookTheme.radius.card,
-    borderWidth: 1,
-    borderColor: storybookTheme.color.contentPanelBorder,
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingVertical: storybookTheme.spacing.ml,
-  },
-  // StoryLibraryGrid의 section과 같은 wideMaxWidth - 위아래 블록 너비를 맞춘다.
-  panelWide: { maxWidth: storybookTheme.layout.wideMaxWidth },
-  panelTitle: {
-    fontSize: storybookTheme.type.md,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-    textAlign: 'center',
-  },
-  authButtonRow: { flexDirection: 'row', gap: storybookTheme.spacing.sm, width: '100%' },
+  // TR-S03와 같은 옅은 보라 바탕, 위 흰 바, 가운데 기둥에 흰 카드를 쌓는다.
+  screen: { flex: 1, minHeight: '100%', backgroundColor: webColors.purple100 },
+  scroll: { flex: 1, width: '100%', alignItems: 'center', gap: 28, paddingBottom: 48 },
+  header: { width: '100%', maxWidth: COLUMN_MAX, gap: 12 },
+  eyebrow: { color: webColors.purple600 },
+  tagline: { color: webColors.neutral900 },
+  column: { width: '100%', maxWidth: COLUMN_MAX },
+  panel: { gap: 20 },
+  panelTitle: { color: webColors.neutral900, textAlign: 'center' },
+  authButtonRow: { flexDirection: 'row', gap: 12, width: '100%' },
+  authButtonStack: { flexDirection: 'column' },
   authButtonHalf: { flex: 1 },
-  roles: { width: '100%', gap: storybookTheme.spacing.sm },
+  roles: { width: '100%', gap: 12 },
   rolesWide: { flexDirection: 'row' },
-  panelNote: {
-    fontSize: storybookTheme.type.xs,
-    lineHeight: storybookTheme.type.xs * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-    textAlign: 'center',
-  },
+  panelNote: { color: webColors.neutral700, textAlign: 'center' },
   logoutButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  link: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.linkOnDark,
-    textAlign: 'center',
-  },
-  beta: { fontSize: storybookTheme.type.xxs, color: storybookTheme.color.onContentMuted, textAlign: 'center', marginTop: storybookTheme.spacing.xs },
+  link: { color: webColors.purple500, textAlign: 'center', textDecorationLine: 'underline' },
+  beta: { color: webColors.neutral500, textAlign: 'center' },
 });

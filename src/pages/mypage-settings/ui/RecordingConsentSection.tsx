@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ErrorState, LoadingState, Modal, radius, semanticColors, shadow, StatusBanner, storybookTheme, SwitchField } from '@/shared/ui';
+import { ErrorState, LoadingState, Modal, StatusBanner, SwitchField, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { recordingConsentStore, useRecordingConsent } from '@/entities/session-recording';
+import { MT, MyCard, MyCardHeading, myText } from '@/widgets/mypage-layout';
 
 type Notice = { variant: 'success' | 'warning'; label: string };
 
@@ -79,9 +80,9 @@ export function RecordingConsentSection({ token }: { token: string }) {
   }
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.sectionTitle}>화면 녹화와 이용 기록</Text>
-      <Text style={styles.body}>
+    <MyCard>
+      <MyCardHeading icon="shield" title="화면 녹화와 이용 기록" />
+      <Text style={myText.body}>
         서비스를 다듬기 위해 쓰고 1년 보관해요. 입력한 글자는 가려요. 꺼도 서비스는 똑같이 이용할 수 있어요.
       </Text>
 
@@ -135,42 +136,12 @@ export function RecordingConsentSection({ token }: { token: string }) {
         <Text style={styles.modalBody}>저장된 화면 녹화를 지워요. 지운 녹화는 되돌릴 수 없어요.</Text>
         {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
       </Modal>
-    </View>
+    </MyCard>
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  // 보호자 홈과 같은 흰 패널(radius 24).
-  card: {
-    borderRadius: radius[24],
-    backgroundColor: L.bg.primary,
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
-    padding: storybookTheme.spacing.ml,
-    gap: storybookTheme.spacing.xs,
-  },
-  sectionTitle: {
-    fontSize: storybookTheme.type.md,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
-  switches: { gap: storybookTheme.spacing.ms, marginTop: storybookTheme.spacing.xs },
-  modalBody: {
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.onCardBody,
-    textAlign: 'center',
-  },
-  errorText: {
-    fontSize: storybookTheme.type.xs,
-    color: storybookTheme.color.error,
-    textAlign: 'center',
-  },
+  switches: { gap: 14 },
+  modalBody: { ...MT.bodyS, color: C.neutral700, textAlign: 'center' },
+  errorText: { ...MT.caption, color: C.error, textAlign: 'center' },
 });

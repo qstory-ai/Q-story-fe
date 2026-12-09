@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, StatusBanner, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
-import { dashboardNavItems, isFreeAccess, subscriptionPathFor, useAuth } from '@/entities/auth';
+import { StatusBanner } from '@/shared/ui';
+import { isFreeAccess, subscriptionPathFor, useAuth } from '@/entities/auth';
 import { useBackOr } from '@/shared/lib';
+import { MyButton, MyCard, MyPageFrame } from '@/widgets/mypage-layout';
 
 export function PaymentFailPage() {
   const navigate = useNavigate();
@@ -24,42 +25,21 @@ export function PaymentFailPage() {
   const retryTarget = state.user.role === 'DIRECTOR' ? 'ORGANIZATION' : 'PARENT';
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={goBack}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">결제가 완료되지 않았어요</Text>
-        <View style={styles.card}>
-          <StatusBanner variant="warning" label={message} />
+    <MyPageFrame user={state.user} layout={{ kind: 'single' }} title="결제가 완료되지 않았어요" onBack={goBack}>
+      <MyCard>
+        <StatusBanner variant="warning" label={message} />
+        <View style={styles.actions}>
           {/* 전체 무료 개방 중에는 다시 결제하도록 권하지 않는다. */}
           {isFreeAccess(state.user) ? null : (
-            <ActionButton label="다시 결제하기" onPress={() => navigate(`/payment/checkout?target=${retryTarget}`)} />
+            <MyButton arrow label="다시 결제하기" onPress={() => navigate(`/payment/checkout?target=${retryTarget}`)} />
           )}
-          <ActionButton variant="secondaryFull" label="이용권으로 돌아가기" onPress={() => navigate(fallback)} />
+          <MyButton variant="outline" label="이용권으로 돌아가기" onPress={() => navigate(fallback)} />
         </View>
-      </View>
-    </AppNavShell>
+      </MyCard>
+    </MyPageFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 20,
-  },
-  title: { fontSize: storybookTheme.type.xl, fontWeight: storybookTheme.type.weight.black, color: storybookTheme.color.onContent },
-  // 보호자 홈과 같은 흰 카드(radius 24, 옅은 테두리·그림자).
-  card: {
-    borderRadius: radius[24],
-    backgroundColor: semanticColors.light.bg.primary,
-    borderWidth: 1,
-    borderColor: semanticColors.light.border.secondary,
-    ...shadow(1),
-    padding: storybookTheme.spacing.lg,
-    gap: storybookTheme.spacing.md,
-  },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
 });

@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, Pill, radius, semanticColors, shadow, StatusBanner, TextField, storybookTheme } from '@/shared/ui';
+import { StatusBanner, webColors as C } from '@/shared/ui';
 import {
   changePassword,
-  dashboardNavItems,
   isPasswordLongEnough,
   PASSWORD_RULE_HINT,
   PASSWORD_TOO_SHORT_MESSAGE,
@@ -16,6 +15,7 @@ import {
   type UserSummary,
 } from '@/entities/auth';
 import { messageForError } from '@/shared/api';
+import { MyButton, MyCard, MyCardHeading, MyChip, MyInfoRow, MyPageFrame, MyTextField, myText } from '@/widgets/mypage-layout';
 
 /**
  * 내 정보·계정(UX 정리 4번) - 예전 "내 정보 관리"(/mypage/profile, 이제 여기로 넘어온다)와 "계정 관리"를
@@ -50,7 +50,6 @@ function AccountScreen({
   token: string;
   navigate: (path: string) => void;
 }) {
-  const { pathname } = useLocation();
   const { updateUser, setSession } = useAuth();
   // 프로필 - displayName은 모든 역할, 프로필 사진은 TUTOR만 편집한다.
   const [displayName, setDisplayName] = useState(user.displayName);
@@ -138,160 +137,110 @@ function AccountScreen({
   }
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)} onBack={() => navigate('/mypage')}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">내 정보·계정</Text>
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>프로필</Text>
-          {isTutor ? (
-            <View style={styles.photoSection}>
-              <Text style={styles.photoLabel}>프로필 이미지</Text>
-              <View style={styles.photoRow}>
-                {user.profileImageUrl ? (
-                  <Image source={{ uri: user.profileImageUrl }} style={styles.photo} accessibilityLabel="선생님 프로필 이미지" />
-                ) : (
-                  <View style={styles.photoPlaceholder}><Text style={styles.photoPlaceholderText}>선생님</Text></View>
-                )}
-                <ActionButton
+    <MyPageFrame
+      user={user}
+      layout={{ kind: 'menu', active: 'account' }}
+      title="내 정보·계정"
+      subtitle="이름과 로그인 정보를 확인하고 비밀번호를 바꿀 수 있어요. 카드마다 따로 저장돼요."
+      onBack={() => navigate('/mypage')}
+    >
+      <MyCard>
+        <MyCardHeading icon="user" title="프로필" />
+        {isTutor ? (
+          <View style={styles.photoSection}>
+            <Text style={myText.subheading}>프로필 이미지</Text>
+            <View style={styles.photoRow}>
+              {user.profileImageUrl ? (
+                <Image source={{ uri: user.profileImageUrl }} style={styles.photo} accessibilityLabel="선생님 프로필 이미지" />
+              ) : (
+                <View style={styles.photo}><Text style={myText.muted}>선생님</Text></View>
+              )}
+              <View style={styles.photoText}>
+                <MyButton
                   label={user.profileImageUrl ? '이미지 변경' : '이미지 올리기'}
-                  variant="secondary"
+                  variant="outline"
+                  icon="plus"
                   onPress={() => fileInputRef.current?.click()}
                   loading={uploadingImage}
                   disabled={uploadingImage}
                 />
+                <Text style={myText.muted}>JPG 또는 PNG · 최대 4MB · 2048px 이하</Text>
               </View>
-              <Text style={styles.photoHint}>JPG 또는 PNG · 최대 4MB · 2048px 이하</Text>
-              {imageError ? <StatusBanner variant="warning" label={imageError} /> : null}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png"
-                style={{ display: 'none' }}
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  event.currentTarget.value = '';
-                  if (file) void handleImage(file);
-                }}
-              />
             </View>
-          ) : null}
-          <TextField label="이름" value={displayName} onChangeText={setDisplayName} />
-          {saved ? <StatusBanner label="저장했어요." /> : null}
-          {error ? <StatusBanner variant="warning" label={error} /> : null}
-          <ActionButton label="프로필 저장" onPress={handleSave} loading={saving} />
-        </View>
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>로그인 정보</Text>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>아이디</Text>
-            <Text style={styles.infoValue}>{user.loginId}</Text>
+            {imageError ? <StatusBanner variant="warning" label={imageError} /> : null}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png"
+              style={{ display: 'none' }}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                if (file) void handleImage(file);
+              }}
+            />
           </View>
-          {user.email ? (
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>이메일</Text>
-              <Text style={styles.infoValue}>{user.email}</Text>
-            </View>
-          ) : null}
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>회원 구분</Text>
-            <Pill label={roleLabel(user.role)} />
-          </View>
-        </View>
+        ) : null}
+        <MyTextField label="이름" value={displayName} onChangeText={setDisplayName} />
+        {saved ? <StatusBanner label="저장했어요." /> : null}
+        {error ? <StatusBanner variant="warning" label={error} /> : null}
+        <MyButton label="프로필 저장" onPress={handleSave} loading={saving} />
+      </MyCard>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>비밀번호 변경</Text>
-          <TextField
+      <MyCard>
+        <MyCardHeading icon="shield" title="로그인 정보" />
+        <View>
+          <MyInfoRow label="아이디">{user.loginId}</MyInfoRow>
+          {user.email ? <MyInfoRow label="이메일">{user.email}</MyInfoRow> : null}
+          <MyInfoRow label="회원 구분"><MyChip label={roleLabel(user.role)} /></MyInfoRow>
+        </View>
+      </MyCard>
+
+      <MyCard>
+        <MyCardHeading icon="lock" title="비밀번호 변경" />
+        <View style={styles.fields}>
+          <MyTextField
             label="현재 비밀번호"
             value={currentPassword}
             onChangeText={setCurrentPassword}
             secureTextEntry
           />
-          <TextField
+          <MyTextField
             label="새 비밀번호"
             value={newPassword}
             onChangeText={setNewPassword}
             secureTextEntry
-            description={PASSWORD_RULE_HINT}
+            hint={PASSWORD_RULE_HINT}
             errorText={passwordTooShort ? PASSWORD_TOO_SHORT_MESSAGE : undefined}
           />
-          <TextField
+          <MyTextField
             label="새 비밀번호 확인"
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             secureTextEntry
             errorText={confirmMismatch ? '새 비밀번호가 서로 달라요.' : undefined}
           />
-          {passwordSaved ? <StatusBanner label="비밀번호를 변경했어요." /> : null}
-          {passwordError ? <StatusBanner variant="warning" label={passwordError} /> : null}
-          <ActionButton label="비밀번호 변경" onPress={handleChangePassword} loading={passwordSaving} disabled={!canSubmit} />
         </View>
-      </View>
-    </AppNavShell>
+        {passwordSaved ? <StatusBanner label="비밀번호를 변경했어요." /> : null}
+        {passwordError ? <StatusBanner variant="warning" label={passwordError} /> : null}
+        <MyButton label="비밀번호 변경" onPress={handleChangePassword} loading={passwordSaving} disabled={!canSubmit} />
+      </MyCard>
+    </MyPageFrame>
   );
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
-  title: { fontSize: storybookTheme.type.xl, fontWeight: storybookTheme.type.weight.black, color: storybookTheme.color.onContent },
-  content: {
-    flex: 1,
-    width: '100%',
-    // 보호자 하위 화면(LibraryPage/ReportHistoryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 16,
-  },
-  // 보호자 홈과 같은 흰 카드(radius 24, 옅은 테두리·그림자).
-  card: {
-    borderRadius: radius[24],
-    backgroundColor: L.bg.primary,
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    padding: storybookTheme.spacing.lg,
-    gap: storybookTheme.spacing.md,
-    ...shadow(1),
-  },
-  sectionTitle: {
-    fontSize: storybookTheme.type.md,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 32,
-  },
-  infoLabel: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.regular,
-    color: storybookTheme.color.onCardMuted,
-  },
-  infoValue: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.medium,
-    color: storybookTheme.color.onCardBody,
-  },
-  photoSection: { gap: storybookTheme.spacing.xs },
-  photoLabel: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onCardTitle,
-  },
-  photoRow: { flexDirection: 'row', alignItems: 'center', gap: storybookTheme.spacing.md },
-  photo: { width: 64, height: 64, borderRadius: 32, backgroundColor: storybookTheme.color.pillBorder },
-  photoPlaceholder: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+  photoSection: { gap: 12 },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 20, flexWrap: 'wrap' },
+  photo: {
+    width: 80,
+    height: 80,
+    borderRadius: 999,
+    backgroundColor: C.purple50,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: storybookTheme.color.pillBorder,
+    overflow: 'hidden',
   },
-  photoPlaceholderText: { fontSize: storybookTheme.type.xs, color: storybookTheme.color.onCardMuted },
-  photoHint: { fontSize: storybookTheme.type.xs, color: storybookTheme.color.onCardMuted },
+  photoText: { gap: 8, flexShrink: 1 },
+  fields: { gap: 18, maxWidth: 640 },
 });

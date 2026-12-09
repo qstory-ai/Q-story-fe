@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Pill, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
+import { RP, RT } from './report-palette';
 
 /**
  * 회차 리포트 맨 위 흰 카드 - 어떤 기록인지(집/반 수업), 동화 제목, 한 줄 설명. 이야기 직후 리포트와 리포트 탭이 같이 쓴다
@@ -24,7 +24,9 @@ export function ReportHeader({
 }) {
   return (
     <View style={styles.header}>
-      <Pill label={kindLabel} tone="accent" />
+      <View style={styles.chip}>
+        <Text style={styles.chipText}>{kindLabel}</Text>
+      </View>
       <Text style={styles.headerTitle}>{title}</Text>
       <Text style={styles.headerBody}>{description}</Text>
       {note ? <Text style={styles.headerNote}>{note}</Text> : null}
@@ -33,36 +35,21 @@ export function ReportHeader({
   );
 }
 
+// 리포트 문서 머리 카드(PAR-11B)와 같은 흰 카드 - 보라 칩, 큰 제목, 회색 설명.
 const styles = StyleSheet.create({
   header: {
-    // 보호자 홈과 같은 흰 카드(radius 24, 옅은 테두리·그림자).
-    borderRadius: radius[24],
-    backgroundColor: semanticColors.light.bg.primary,
-    borderWidth: 1,
-    borderColor: semanticColors.light.border.secondary,
-    ...shadow(1),
-    padding: storybookTheme.spacing.ml,
-    gap: storybookTheme.spacing.sm,
+    borderRadius: 32,
+    backgroundColor: RP.white,
+    borderWidth: 2,
+    borderColor: RP.neutral100,
+    padding: 32,
+    gap: 10,
     alignItems: 'flex-start',
   },
-  headerTitle: {
-    fontSize: storybookTheme.type.lg,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onCardTitle,
-  },
-  headerBody: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: 21,
-    color: storybookTheme.color.onCardBody,
-  },
-  headerNote: {
-    fontSize: storybookTheme.type.xs,
-    lineHeight: 18,
-    color: storybookTheme.color.onCardMuted,
-  },
-  headerAction: {
-    alignSelf: 'stretch',
-    gap: storybookTheme.spacing.sm,
-    marginTop: storybookTheme.spacing.xs,
-  },
+  chip: { backgroundColor: RP.purple500, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5 },
+  chipText: { ...RT.caption, color: RP.white },
+  headerTitle: { ...RT.h4, color: RP.neutral900 },
+  headerBody: { ...RT.bodySRegular, fontSize: 16, lineHeight: 24, color: RP.neutral700 },
+  headerNote: { ...RT.bodySRegular, fontSize: 14, lineHeight: 20, color: RP.neutral500 },
+  headerAction: { alignSelf: 'stretch', gap: 8, marginTop: 4 },
 });

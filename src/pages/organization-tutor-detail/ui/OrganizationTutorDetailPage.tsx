@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 
-import { AppNavShell, ErrorState, LoadingState, Pill, storybookTheme } from '@/shared/ui';
+import { AppNavShell, ErrorState, LoadingState } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { ORGANIZATION_PATHS, dashboardNavItems, useDirectorSession } from '@/entities/auth';
 import {
@@ -13,8 +12,8 @@ import {
 } from '@/entities/organization-tutor';
 import type { Lesson } from '@/entities/lesson';
 import type { TutorStudent } from '@/entities/tutor';
-import { HomeListRow, HomeSection } from '@/features/home-section';
 import { teacherTitle } from '@/shared/lib';
+import { OrgCard, OrgCardHeading, OrgChip, OrgColumns, OrgEmpty, OrgHeader, OrgList, OrgPage, OrgRow, type OrgChipTone } from '@/widgets/org-console';
 
 type Load =
   | { status: 'loading' }
@@ -88,80 +87,109 @@ export function OrganizationTutorDetailPage() {
   // 관리자용 수업 상세 화면은 없다 - 반 수업이면 그 반 상세(이 반의 리포트)로 보낸다.
   const openClass = (classId: string) => navigate(ORGANIZATION_PATHS.classDetail(classId));
 
+  const goTutors = () => navigate('/organization/tutors');
+
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(director.user, navigate, pathname)} onBack={() => navigate('/organization/tutors')}>
-      <View style={styles.content}>
+    <AppNavShell tone="console" items={dashboardNavItems(director.user, navigate, pathname)} onBack={goTutors}>
+      <OrgPage>
         {load.status === 'loading' ? (
           <LoadingState label="선생님 정보를 불러오는 중이에요…" />
         ) : load.status === 'error' ? (
           <ErrorState message={load.message} onRetry={() => setReloadKey((n) => n + 1)} />
         ) : (
           <>
-            <View style={styles.header}>
-              <Text style={styles.title} accessibilityRole="header">
-                {load.tutor ? `${teacherTitle(load.tutor.tutorDisplayName)}` : '선생님'}
-              </Text>
-              <Text style={styles.subtitle}>
-                {load.tutor?.tutorEmail ? `${load.tutor.tutorEmail} · ` : ''}학생 {load.students.length}명 · 수업 {load.lessons.length}개
-              </Text>
-            </View>
+            <OrgHeader
+              eyebrow="선생님 관리"
+              title={load.tutor ? `${teacherTitle(load.tutor.tutorDisplayName)}` : '선생님'}
+              subtitle={`${load.tutor?.tutorEmail ? `${load.tutor.tutorEmail} · ` : ''}학생 ${load.students.length}명 · 수업 ${load.lessons.length}개`}
+              right={<OrgChip icon="lock" tone="neutral" label="읽기 전용" />}
+            />
 
-            <HomeSection title="맡고 있는 학생" layout="list">
-              {load.students.length === 0 ? (
-                <Text style={styles.emptyText}>아직 등록한 학생이 없어요.</Text>
-              ) : (
-                load.students.map((student) => {
-                  // 반에 속한 학생만 관리자 학생 상세(/organization/classes/:classId/students/:id)가 있다.
-                  const classId = student.classGroupId;
-                  return (
-                    <HomeListRow
-                      key={student.id}
-                      icon="user"
-                      label={`${student.name} · ${student.ageBand}`}
-                      meta={`${
-                        student.lessonType === 'CLASS'
-                          ? `반 수업${student.classGroupName ? ` · ${student.classGroupName}` : ''}`
-                          : '개인 레슨'
-                      }${student.classType ? ` · ${student.classType}` : ''}`}
-                      trailing={<Pill label={STUDENT_STATUS_LABEL[student.status]} tone="onCard" />}
-                      accessibilityLabel={classId ? `${student.name} 학생 상세 열기` : undefined}
-                      onPress={classId ? () => navigate(ORGANIZATION_PATHS.student(classId, student.id)) : undefined}
-                    />
-                  );
-                })
-              )}
-            </HomeSection>
+            <OrgColumns
+              sideWidth={520}
+              main={
+                <OrgCard>
+                  <OrgCardHeading number={1} title="맡고 있는 학생" right={<OrgChip label={`${load.students.length}명`} />} />
+                  {load.students.length === 0 ? (
+                    <OrgEmpty text="아직 등록한 학생이 없어요." />
+                  ) : (
+                    <OrgList>
+                      {load.students.map((student) => {
+                        // 반에 속한 학생만 관리자 학생 상세(/organization/classes/:classId/students/:id)가 있다.
+                        const classId = student.classGroupId;
+                        return (
+                          <OrgRow
+                            key={student.id}
+                            icon="user"
+                            title={`${student.name} · ${student.ageBand}`}
+                            meta={`${
+                              student.lessonType === 'CLASS'
+                                ? `반 수업${student.classGroupName ? ` · ${student.classGroupName}` : ''}`
+                                : '개인 레슨'
+                            }${student.classType ? ` · ${student.classType}` : ''}`}
+                            trailing={
+                              <OrgChip
+                                label={STUDENT_STATUS_LABEL[student.status]}
+                                tone={student.status === 'CONFIRMED' ? 'success' : 'neutral'}
+                                icon={student.status === 'CONFIRMED' ? 'check' : undefined}
+                              />
+                            }
+                            accessibilityLabel={classId ? `${student.name} 학생 상세 열기` : undefined}
+                            onPress={classId ? () => navigate(ORGANIZATION_PATHS.student(classId, student.id)) : undefined}
+                          />
+                        );
+                      })}
+                    </OrgList>
+                  )}
+                </OrgCard>
+              }
+              side={
+                <>
+                  <OrgCard>
+                    <OrgCardHeading number={2} title="예정·진행 중 수업" />
+                    {upcomingLessons.length === 0 ? (
+                      <OrgEmpty text="예정된 수업이 없어요." />
+                    ) : (
+                      <OrgList>
+                        {upcomingLessons.map((lesson) => <LessonRow key={lesson.id} lesson={lesson} onOpenClass={openClass} />)}
+                      </OrgList>
+                    )}
+                  </OrgCard>
 
-            <HomeSection title="예정·진행 중 수업" layout="list">
-              {upcomingLessons.length === 0 ? (
-                <Text style={styles.emptyText}>예정된 수업이 없어요.</Text>
-              ) : (
-                upcomingLessons.map((lesson) => <LessonRow key={lesson.id} lesson={lesson} onOpenClass={openClass} />)
-              )}
-            </HomeSection>
-
-            {completedLessons.length > 0 ? (
-              <HomeSection title="완료한 수업" layout="list">
-                {completedLessons.map((lesson) => <LessonRow key={lesson.id} lesson={lesson} onOpenClass={openClass} />)}
-              </HomeSection>
-            ) : null}
+                  {completedLessons.length > 0 ? (
+                    <OrgCard>
+                      <OrgCardHeading number={3} title="완료한 수업" />
+                      <OrgList>
+                        {completedLessons.map((lesson) => <LessonRow key={lesson.id} lesson={lesson} onOpenClass={openClass} />)}
+                      </OrgList>
+                    </OrgCard>
+                  ) : null}
+                </>
+              }
+            />
           </>
         )}
-      </View>
+      </OrgPage>
     </AppNavShell>
   );
 }
 
+const LESSON_STATUS_TONE: Record<Lesson['status'], OrgChipTone> = {
+  SCHEDULED: 'brand',
+  IN_PROGRESS: 'warning',
+  COMPLETED: 'neutral',
+};
+
 function LessonRow({ lesson, onOpenClass }: { lesson: Lesson; onOpenClass: (classId: string) => void }) {
   const classId = lesson.classGroupId;
   return (
-    <HomeListRow
+    <OrgRow
       icon="calendarDays"
-      label={lesson.name}
+      title={lesson.name}
       meta={`${lesson.scheduledAt ? formatDateTime(lesson.scheduledAt) : '일정 미정'}${
         lesson.classGroupName ? ` · ${lesson.classGroupName}` : ''
       } · 학생 ${lesson.students.length}명${lesson.storyIds.length > 0 ? ` · 이야기 ${lesson.storyIds.length}편` : ''}`}
-      trailing={<Pill label={LESSON_STATUS_LABEL[lesson.status]} tone="onCard" />}
+      trailing={<OrgChip label={LESSON_STATUS_LABEL[lesson.status]} tone={LESSON_STATUS_TONE[lesson.status]} />}
       accessibilityLabel={classId ? `${lesson.name} 수업의 반 열기` : undefined}
       onPress={classId ? () => onOpenClass(classId) : undefined}
     />
@@ -177,30 +205,3 @@ function formatDateTime(iso: string) {
     minute: '2-digit',
   }).format(new Date(iso));
 }
-
-const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    width: '100%',
-    // 보호자 하위 화면(LibraryPage/ReportHistoryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 20,
-  },
-  header: { gap: 4 },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  subtitle: { fontSize: storybookTheme.type.sm, color: storybookTheme.color.onContentMuted },
-  emptyText: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-    paddingHorizontal: 4,
-  },
-});

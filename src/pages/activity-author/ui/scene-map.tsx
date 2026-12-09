@@ -1,21 +1,23 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { KidCtaButton, kidColor, useKidScale } from '@/shared/ui';
+import { KidCtaButton, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 import { aText, authorAsset, authorColor, fill } from './author-parts';
+import type { MapInput, MapLayout, MapRect, MapSpot } from './map-layouts';
 
 /**
- * 「나만의 동화 지도」(피그마 지도 1896:3958 · 1896:3810, 팝업 1896:3851).
+ * 「나만의 동화 지도」(헨젤과 그레텔 1896:3958 · 1896:3810, 두두와 단이 1565:2448 · 1565:2300, 팝업 1896:3851 · 1565:2383).
  * 1920×1080 시안 좌표를 그대로 쓰려고 화면 가운데에 시안 크기 무대를 놓고 그 안에 그린다.
- * 원래 이야기 회차(1~N)가 길 위에 있고, 바꾼 이야기는 아이가 고른 회차 아래로, 뒷이야기는 마지막 회차 뒤로 이어진다.
+ * 동화마다 다른 길·섬·회차 자리는 map-layouts 의 배치가 정한다.
  */
 export const MAP_BACKGROUND = 'activity-author/map-bg.webp';
 /** 배경 그림이 늦게 뜰 때 보이는 풀밭 색. */
 export const MAP_GROUND = '#bcefd0';
 
-const PATH = { left: 260, width: 1200, y: 440 } as const;
-const CHAPTER = 120;
+const DISC = 120;
+const FUTURE = { side: kidColor.neutral200, top: '#faf8fc', ring: '#f3f0f7', text: '#d6cedf' } as const;
+const GLOW = '#6340c0';
 
 export function MapStage({ children }: { children: ReactNode }) {
   const { k } = useKidScale();
@@ -29,38 +31,47 @@ export function MapStage({ children }: { children: ReactNode }) {
 export type MapStop = { label: string; picture?: string; drawing?: boolean; onPress?: () => void };
 
 /**
- * 지도 한 장. before면 두 장면 자리가 물음표(라벨 없음), after면 장면 그림과 라벨이 들어간다.
- * branchAt은 바꾼 이야기가 매달릴 회차 번호(0부터)다.
+ * 지도 한 장. 길·섬·회차 자리는 동화별 배치(map-layouts)가 정하고, 여기서는 그대로 그린다.
+ * stops 가 비어 있으면 아직 만들기 전(물음표), 채워지면 장면 그림과 이름이 들어간다.
  */
-export function StoryMap({ chapters, branchAt, stops, cta }: {
-  chapters: number;
-  branchAt: number;
-  /** [바꾼 이야기, 뒷이야기]. 없으면 아직 만들기 전(물음표)이다. */
+export function StoryMap({ layout, input, stops, current, cta }: {
+  layout: MapLayout;
+  input: MapInput;
+  /** [장면 1, 장면 2]. 없으면 아직 만들기 전(물음표)이다. */
   stops: [MapStop | null, MapStop | null];
+  /** 지금 볼(만들) 자리. 배치가 빛을 쓰면 그 자리에 깐다. */
+  current?: 0 | 1;
   cta: { label: string; onPress: () => void; disabled?: boolean };
 }) {
   const { k } = useKidScale();
-  const count = Math.max(1, chapters);
-  const gap = count > 1 ? PATH.width / (count - 1) : 0;
-  const xOf = (index: number) => PATH.left + gap * index;
-  const branchX = xOf(Math.min(Math.max(0, branchAt), count - 1));
-  const endX = xOf(count - 1);
-  const box = (left: number, top: number, width: number, height: number, radius: number, color: string) => (
-    <View pointerEvents="none" style={{ position: 'absolute', left: k(left), top: k(top), width: k(width), height: k(height), borderRadius: k(radius), backgroundColor: color }} />
-  );
+  const map = layout.geometry(input);
+  const at = (rect: MapRect) => ({ position: 'absolute' as const, left: k(rect.left), top: k(rect.top), width: k(rect.width), height: k(rect.height) });
+  const glowSpot = map.glow && current !== undefined ? map.stops[current] : undefined;
   return (
     <MapStage>
       <Image accessibilityLabel="나만의 동화 지도" source={{ uri: authorAsset('map-title.webp') }} resizeMode="contain"
         style={{ position: 'absolute', top: k(42.42), left: k((1920 - 622.75) / 2), width: k(622.75), height: k(207.58) }} />
-      {/* 줄기(원래 이야기 길) · 뒷이야기로 가는 길 · 바꾼 이야기로 내려가는 길 */}
-      {box(PATH.left, 426, endX - PATH.left, 28, 14, kidColor.ivory)}
-      {box(endX, 430, 240, 20, 10, kidColor.purple300)}
-      {box(branchX - 4, 500, 8, 130, 4, kidColor.purple300)}
-      {Array.from({ length: count }, (_, index) => (
-        <ChapterNode key={index} number={index + 1} x={xOf(index)} />
+      {map.bars.map((bar, index) => (
+        <View key={`bar${index}`} pointerEvents="none" style={[at(bar), { borderRadius: k(bar.radius), backgroundColor: bar.color }]} />
       ))}
-      <StopNode stop={stops[0]} cx={branchX} top={640} labelTop={785} />
-      <StopNode stop={stops[1]} cx={endX + 240} top={384} labelTop={530} />
+      {map.pictures.map(picture => (
+        <Image key={picture.asset} pointerEvents="none" source={{ uri: kidAsset(picture.asset) }} resizeMode="stretch" style={[at(picture), { opacity: picture.opacity ?? 1 }]} />
+      ))}
+      {map.nameTags.map(tag => (
+        <View key={tag.text} pointerEvents="none" style={[at(tag), styles.center]}>
+          <Image source={{ uri: kidAsset(tag.bubble) }} resizeMode="stretch" style={StyleSheet.absoluteFill} />
+          <Text style={aText(k, 34, '800', kidColor.neutral900)}>{tag.text}</Text>
+        </View>
+      ))}
+      {glowSpot ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: k(glowSpot.left - 14.76), top: k(glowSpot.top - 13.8), width: k(149.52), height: k(157.6), borderRadius: k(160), backgroundColor: GLOW, opacity: 0.25 }} />
+      ) : null}
+      {map.chapters.map((chapter, index) => (
+        <ChapterNode key={index} number={index + 1} left={chapter.left} top={chapter.top} future={chapter.future} />
+      ))}
+      {map.extras.map((extra, index) => <EmptyStop key={`extra${index}`} left={extra.left} top={extra.top} />)}
+      <StopNode stop={stops[0]} spot={map.stops[0]} current={current === 0 && map.glow} />
+      <StopNode stop={stops[1]} spot={map.stops[1]} current={current === 1 && map.glow} />
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: k(900), alignItems: 'center' }}>
         <KidCtaButton label={cta.label} onPress={cta.onPress} disabled={cta.disabled} />
       </View>
@@ -68,47 +79,69 @@ export function StoryMap({ chapters, branchAt, stops, cta }: {
   );
 }
 
-/** 원래 이야기 회차. 보라 원 위에 흰 테두리, 아래로 짙은 보라 옆면이 비친다. */
-function ChapterNode({ number, x }: { number: number; x: number }) {
+/** 원래 이야기 회차. 보라 원 위에 흰 테두리, 아래로 짙은 보라 옆면이 비친다. 아직 안 간 회차는 흐린 흰 원이다. */
+function ChapterNode({ number, left, top, future }: { number: number; left: number; top: number; future?: boolean }) {
   const { k } = useKidScale();
-  const size = k(CHAPTER);
+  const size = k(DISC);
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none"
-      style={{ position: 'absolute', left: k(x) - size / 2, top: k(PATH.y) - size / 2, width: size, height: size + k(13.85) }}>
-      <View style={{ position: 'absolute', left: 0, top: k(13.85), width: size, height: size, borderRadius: size, backgroundColor: authorColor.purple700 }} />
-      <View style={[styles.center, { position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size, backgroundColor: kidColor.purple500, borderWidth: k(5.77), borderColor: authorColor.yellow50 }]}>
-        <Text style={[aText(k, 43.85, '800', kidColor.white), { lineHeight: k(52) }]}>{number}</Text>
+      style={{ position: 'absolute', left: k(left), top: k(top), width: size, height: size + k(13.85) }}>
+      <View style={{ position: 'absolute', left: 0, top: k(13.85), width: size, height: size, borderRadius: size, backgroundColor: future ? FUTURE.side : authorColor.purple700 }} />
+      <View style={[styles.center, {
+        position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size,
+        backgroundColor: future ? FUTURE.top : kidColor.purple500, borderWidth: k(future ? 5 : 5.77), borderColor: future ? FUTURE.ring : authorColor.yellow50,
+      }]}>
+        <Text style={[aText(k, 43.85, '800', future ? FUTURE.text : kidColor.white), { lineHeight: k(52) }]}>{number}</Text>
       </View>
     </View>
   );
 }
 
-/** 바꾼 이야기 · 뒷이야기 자리. 만들기 전에는 점선 흰 원과 물음표, 만든 뒤에는 장면 그림이 들어간 보라 원이다. */
-function StopNode({ stop, cx, top, labelTop }: { stop: MapStop | null; cx: number; top: number; labelTop: number }) {
+/** 아직 비어 있는 장면 자리. 점선 흰 원과 물음표. */
+function EmptyStop({ left, top }: { left: number; top: number }) {
   const { k } = useKidScale();
-  const size = k(CHAPTER);
+  const size = k(DISC);
   const side = k(9.6);
-  const left = k(cx) - size / 2;
-  if (!stop) {
-    return (
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ position: 'absolute', left, top: k(top), width: size, height: size + side }}>
-        <View style={{ position: 'absolute', left: 0, top: side, width: size, height: size, borderRadius: size, backgroundColor: kidColor.purple200 }} />
-        <View style={[styles.center, { position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size, backgroundColor: kidColor.white, borderWidth: k(6.4), borderStyle: 'dashed', borderColor: kidColor.neutral200 }]}>
-          <Image source={{ uri: authorAsset('icon-question.svg') }} style={{ width: k(38.4), height: k(57.6) }} />
-        </View>
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ position: 'absolute', left: k(left), top: k(top), width: size, height: size + side }}>
+      <View style={{ position: 'absolute', left: 0, top: side, width: size, height: size, borderRadius: size, backgroundColor: kidColor.purple200 }} />
+      <View style={[styles.center, { position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size, backgroundColor: kidColor.white, borderWidth: k(6.4), borderStyle: 'dashed', borderColor: kidColor.neutral200 }]}>
+        <Image source={{ uri: authorAsset('icon-question.svg') }} style={{ width: k(38.4), height: k(57.6) }} />
       </View>
-    );
-  }
+    </View>
+  );
+}
+
+/**
+ * 장면 자리. 만들기 전에는 물음표, 만든 뒤에는 보라 원이다.
+ * 기본 배치는 원에 장면 그림을 넣고 이름을 아래에 단다. 두두와 단이처럼 inside 면 그림 없이 원 가운데에 이름만 쓴다.
+ * 지금 볼 자리는 빛을 두르고 아이보리로 밝힌다.
+ */
+function StopNode({ stop, spot, current }: { stop: MapStop | null; spot: MapSpot; current: boolean }) {
+  const { k } = useKidScale();
+  if (!stop) return <EmptyStop left={spot.left} top={spot.top} />;
+  const size = k(DISC);
+  const side = k(9.6);
+  const inside = spot.label === 'inside';
   return (
     <>
+      {current ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: k(spot.left - 28.8), top: k(spot.top - 28.8), width: k(177.6), height: k(187.2), borderRadius: k(190), backgroundColor: GLOW, opacity: 0.25 }} />
+      ) : null}
       <Pressable accessibilityRole="button" accessibilityLabel={`${stop.label} 보기`} disabled={!stop.onPress} onPress={stop.onPress}
-        style={({ pressed }) => ({ position: 'absolute', left, top: k(top), width: size, height: size + side, transform: [{ translateY: pressed ? side / 2 : 0 }] })}>
+        style={({ pressed }) => ({ position: 'absolute', left: k(spot.left), top: k(spot.top), width: size, height: size + side, transform: [{ translateY: pressed ? side / 2 : 0 }] })}>
         <View style={{ position: 'absolute', left: 0, top: side, width: size, height: size, borderRadius: size, backgroundColor: authorColor.purple700 }} />
-        <View style={[styles.clip, { position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size, backgroundColor: kidColor.purple500, borderWidth: k(5), borderColor: kidColor.purple500 }]}>
-          {stop.picture ? <Image source={{ uri: stop.picture }} resizeMode="cover" style={[StyleSheet.absoluteFill, stop.drawing ? styles.faded : null]} /> : null}
+        <View style={[styles.clip, styles.center, {
+          position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size,
+          backgroundColor: current ? kidColor.ivory : kidColor.purple500, borderWidth: k(5), borderColor: kidColor.purple500,
+        }]}>
+          {stop.picture && !inside ? <Image source={{ uri: stop.picture }} resizeMode="cover" style={[StyleSheet.absoluteFill, stop.drawing ? styles.faded : null]} /> : null}
+          {inside ? <Text style={aText(k, 26, '800', current ? '#000000' : kidColor.white)}>{stop.label}</Text> : null}
         </View>
       </Pressable>
-      <Text pointerEvents="none" style={[aText(k, 26, '800', '#000000'), styles.label, { left: k(cx - 150), top: k(labelTop), width: k(300) }]}>{stop.label}</Text>
+      {inside ? null : (
+        <Text pointerEvents="none" style={[aText(k, 26, '800', '#000000'), styles.label, { left: k(spot.left + DISC / 2 - 150), top: k(spot.top + 145), width: k(300) }]}>{stop.label}</Text>
+      )}
     </>
   );
 }

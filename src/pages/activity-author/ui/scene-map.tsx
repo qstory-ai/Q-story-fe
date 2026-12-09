@@ -1,6 +1,6 @@
 import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { kidColor } from '@/shared/ui';
-import type { ScenePage } from '../model/scenes';
+import { groupPicture, type ScenePage } from '../model/scenes';
 
 /** Selecting a stop never starts narration or the microphone. Actions belong to the selected stop. */
 export function SceneMap({ groups, selected, viewed, titles, onSelect, onOpen, onEdit, onDone, doneLabel }: {
@@ -20,7 +20,7 @@ export function SceneMap({ groups, selected, viewed, titles, onSelect, onOpen, o
       <Text style={{ fontSize: 20, fontWeight: '800', textAlign: 'center' }}>가 보고 싶은 장면을 골라 봐!</Text>
       <View style={{ width: '100%', maxWidth: 1000, flexDirection: narrow ? 'column' : 'row', alignItems: 'center', gap: 12 }}>
         {groups.map((group, index) => {
-          const picture = group.pages.find(page => page.imageUrl);
+          const picture = groupPicture(group.pages);
           const drawing = group.pages.some(page => page.drawing);
           return (
             <View key={group.scene} style={{ flex: narrow ? undefined : 1, width: narrow ? '100%' : undefined, flexDirection: narrow ? 'column' : 'row', alignItems: 'center', gap: 12 }}>
@@ -28,7 +28,7 @@ export function SceneMap({ groups, selected, viewed, titles, onSelect, onOpen, o
               <Pressable accessibilityRole="button" aria-pressed={index === selected} onPress={() => onSelect(index)}
                 style={{ flex: narrow ? undefined : 1, width: narrow ? '100%' : undefined, borderWidth: 3, borderColor: index === selected ? kidColor.purple500 : kidColor.white, backgroundColor: kidColor.white, borderRadius: 24, padding: 16, gap: 10 }}>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: kidColor.purple500 }}>{`장면 ${group.scene} · ${drawing ? '그리는 중' : viewed.includes(index) ? '봤어요' : '새 장면'}`}</Text>
-                {picture?.imageUrl ? <Image source={{ uri: picture.imageUrl }} resizeMode="contain" style={{ width: '100%', height: narrow ? 140 : 180, borderRadius: 14 }} /> : null}
+                {picture ? <Image source={{ uri: picture }} resizeMode="contain" style={{ width: '100%', height: narrow ? 140 : 180, borderRadius: 14 }} /> : null}
                 <Text style={{ fontSize: 22, fontWeight: '800', color: kidColor.neutral900 }}>{titles[index]}</Text>
               </Pressable>
             </View>

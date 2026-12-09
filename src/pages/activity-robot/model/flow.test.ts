@@ -146,3 +146,22 @@ test('robot copy carries story generating steps, hint and more talk text', async
   // 칸 수가 다르면 기본 세 칸을 쓴다.
   assert.equal(robotCopy({ ROBOT: { generatingSteps: ['하나'] } }).generatingSteps.length, 3);
 });
+test('헨젤과 그레텔 집 짓기는 ROBOT 문구와 theme HOUSE로 그림과 글을 바꾼다', async () => {
+  const { robotCopy, robotCredential, pickActivities } = await import('./script');
+  const { pickCopy } = await import('@/entities/story-activity');
+  const content = {
+    COMMON: { vars: { hero: '헨젤', buddy: '그레텔' } },
+    ROBOT: { theme: 'HOUSE', designerNamed: '{name} 건축가', build: '집 짓기', certCardTitle: '꿈의 집 건축가 자격증', certWorkLabel: '지은 집' },
+  };
+  const copy = robotCopy(content, { childName: '아름' });
+  assert.equal(copy.theme, 'HOUSE');
+  assert.equal(copy.designer, '아름 건축가');
+  assert.equal(copy.build, '집 짓기');
+  const credential = robotCredential(undefined, copy.designer, '무지개 구름집', copy);
+  assert.equal(credential.cardTitle, '꿈의 집 건축가 자격증');
+  assert.deepEqual(credential.fields[1], { label: '지은 집', value: '무지개 구름집' });
+  assert.equal(pickActivities(pickCopy(content)).find(card => card.id === 'robot').image, 'card-house.png');
+  // theme이 없거나 모르는 값이면 로봇 그대로다.
+  assert.equal(robotCopy({ ROBOT: { theme: 'CASTLE' } }).theme, 'ROBOT');
+  assert.equal(pickActivities(pickCopy(null)).find(card => card.id === 'robot').image, 'card-robot.png');
+});

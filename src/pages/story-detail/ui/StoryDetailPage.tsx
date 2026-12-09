@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { ErrorState, KidCtaButton, KidScope, LoadingState, Modal, ModalBody, kidAsset, kidColor, useKidScale } from '@/shared/ui';
+import { ErrorState, KidCtaButton, KidScope, LoadingState, Modal, ModalBody, kidAsset, kidColor, useKidScale, webColors } from '@/shared/ui';
 import { fetchStoryChapters, fetchStoryEntry, hasPreReading, loadStoryPackage, orderedChapters, type StoryCatalogEntry } from '@/entities/story';
 import { messageForError } from '@/shared/api';
 import { useBackOr, withParticle, primeResponseAudio } from '@/shared/lib';
@@ -24,9 +24,10 @@ type LoadState =
 type DetailTab = 'info' | 'chapters';
 type Scenes = ReadonlyArray<{ id: string; title: string; number?: number }>;
 
-const NEUTRAL_100 = '#f3f0f7';
-const NEUTRAL_300 = '#d6cedf';
-const NEUTRAL_600 = '#766b80';
+// 회색 단계는 새 스타일 팔레트(webColors)를 그대로 쓴다. 예전에는 이 파일에 색 값을 직접 적었다.
+const NEUTRAL_100 = webColors.neutral100;
+const NEUTRAL_300 = webColors.neutral300;
+const NEUTRAL_600 = webColors.neutral500;
 
 /**
  * 책 상세(피그마 「수정안」 서재 02 1188:1811 기본 정보 · 서재 03/04 1188:1847, 1188:1958 챕터 보기).

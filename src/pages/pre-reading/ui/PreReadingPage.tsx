@@ -12,7 +12,7 @@ import { LaunchNotificationGate } from '@/features/launch-notification-gate';
 import { useChildren } from '@/entities/child';
 import { fetchStoryEntry, type StoryCatalogEntry } from '@/entities/story';
 import { useActivityContent } from '@/entities/story-activity';
-import { KidChoiceButton, KidCircleButton, KidMicButton, KidScope, KidTopBar, kidColor, useKidScale } from '@/shared/ui';
+import { KidChoiceButton, KidMicButton, KidPillButton, KidScope, KidWebIconButton, KidWebTopBar, kidColor, useKidScale } from '@/shared/ui';
 import { primeResponseAudio } from '@/shared/lib';
 
 import { useActivityQuestion } from '@/features/activity-question';
@@ -219,10 +219,10 @@ function PreReadingActivity() {
           />
         ) : null}
 
-        <KidTopBar
+        <KidWebTopBar
           // 홈 버튼 하나만 둔다. 누르면 바로 나가지 않고 이어 하기 / 나가기 덮개를 띄운다.
           // 예전엔 홈(바로 나감)과 일시정지(덮개)가 따로 있어 차이를 알기 어려웠다(QA 12-02).
-          left={<KidCircleButton icon="home" label={exit.home.label} onPress={conversation.pause} />}
+          left={<KidWebIconButton icon="home" label={exit.home.label} onPress={conversation.pause} />}
         />
         {['ask', 'prompt', 'requesting', 'listening'].includes(stage) && !state.chatOpen ? (
           <View style={styles.alternatives}>
@@ -281,8 +281,8 @@ function PreReadingActivity() {
 
       {paused ? (
         <PauseOverlay>
-          <KidChoiceButton label={script.resumeLabel} icon="choice-continue" onPress={() => dispatch({ type: 'resume' })} />
-          <KidChoiceButton label={exit.home.label} tone="white" onPress={leave} />
+          <KidPillButton label={script.resumeLabel} tone="purple" arrow onPress={() => dispatch({ type: 'resume' })} />
+          <KidPillButton label={exit.home.label} tone="white" onPress={leave} />
         </PauseOverlay>
       ) : null}
     </KidScope>

@@ -1,4 +1,4 @@
-import { copyFiller, mergeCopy, type ActivityContent } from './activity-copy';
+import { copyFiller, mergeCopy, robotThemeOf, type ActivityContent, type RobotTheme } from './activity-copy';
 
 /** 독서 후 활동 고르기 화면(PICK) 기본 문구. 독후 화면과 로봇 활동의 고르기 화면이 같이 쓴다. */
 export const PICK_COPY = {
@@ -15,7 +15,11 @@ export const PICK_COPY = {
 };
 
 export type PickCard = { title: string; lines: [string, string] };
-export type PickCopy = Omit<typeof PICK_COPY, 'cards'> & { cards: Record<'REPORTER' | 'AUTHOR' | 'ROBOT', PickCard> };
+export type PickCopy = Omit<typeof PICK_COPY, 'cards'> & {
+  cards: Record<'REPORTER' | 'AUTHOR' | 'ROBOT', PickCard>;
+  /** ROBOT 카드 삽화를 고른다. 헨젤과 그레텔은 집(HOUSE) 카드다. */
+  robotTheme: RobotTheme;
+};
 
 /** 서버 문구를 얹고 이야기 변수(로봇 친구 이름 등)까지 채운 고르기 화면 문구. */
 export function pickCopy(content: ActivityContent | null | undefined): PickCopy {
@@ -32,5 +36,6 @@ export function pickCopy(content: ActivityContent | null | undefined): PickCopy 
     pickSubtitle: fill(merged.pickSubtitle),
     reporterCta: fill(merged.reporterCta),
     cards: { REPORTER: card(merged.cards.REPORTER), AUTHOR: card(merged.cards.AUTHOR), ROBOT: card(merged.cards.ROBOT) },
+    robotTheme: robotThemeOf(content),
   };
 }

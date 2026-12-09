@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { ActionButton, AppNavShell, Card, RadioGroup, radius, StatusBanner, TextField, storybookTheme } from '@/shared/ui';
+import { AppNavShell, RadioGroup, StatusBanner } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { useBackOr } from '@/shared/lib';
 import { TUTOR_PATHS, dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
 import { createTutorClass } from '@/entities/tutor';
 import { listMyOrganizations, type TutorOrganizationLink } from '@/entities/organization-tutor';
+import { RoleStepButton, RoleStepField, RoleStepHeading, RoleStepLayout } from '@/widgets/role-step-layout';
 
 const NO_ORGANIZATION = 'none';
 
@@ -67,14 +68,29 @@ export function TutorClassGroupNewPage() {
 
   return (
     <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={goBack}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title} accessibilityRole="header">새 반 만들기</Text>
-        <Text style={styles.body}>
-          학생을 미리 등록하지 않아도 돼요. 반을 만들면 초대 링크가 생기고, 보호자가 링크로 들어와 아이를 고르면 명단에 자동으로 올라가요.
-        </Text>
-        <Card variant="surface" elevation={1} style={styles.card}>
-          <TextField label="반 이름" value={name} onChangeText={setName} placeholder="예: 햇님반" maxLength={60} />
-          {organizations.length > 0 ? (
+      {/* TUT-S0 · 반 만들기 단계와 같은 틀(왼쪽 안내 · 오른쪽 흰 카드). */}
+      <RoleStepLayout
+        eyebrow="선생님 · 반 만들기"
+        title="새 반 만들기"
+        description="학생을 미리 등록하지 않아도 돼요. 반을 만들면 초대 링크가 생기고, 보호자가 링크로 들어와 아이를 고르면 명단에 자동으로 올라가요."
+        onBack={goBack}
+        backLabel="반·학생으로 돌아가기"
+        footerAtBottom={false}
+        footer={
+          <RoleStepButton
+            label={submitting ? '만드는 중…' : '반 만들고 초대 링크 받기'}
+            onPress={() => {
+              void submit();
+            }}
+            loading={submitting}
+            disabled={!name.trim() || submitting}
+          />
+        }
+      >
+        <RoleStepField label="반 이름" required value={name} onChangeText={setName} placeholder="예: 햇님반" maxLength={60} />
+        {organizations.length > 0 ? (
+          <View style={styles.organizations}>
+            <RoleStepHeading>어느 기관의 반인가요</RoleStepHeading>
             <RadioGroup
               accessibilityLabel="어느 기관의 반인가요"
               value={organizationId}
@@ -84,43 +100,14 @@ export function TutorClassGroupNewPage() {
                 { value: NO_ORGANIZATION, label: '기관 없이 내 반으로' },
               ]}
             />
-          ) : null}
-          {error ? <StatusBanner variant="warning" label={error} /> : null}
-          <ActionButton
-            variant="gold"
-            label={submitting ? '만드는 중…' : '반 만들고 초대 링크 받기'}
-            onPress={() => {
-              void submit();
-            }}
-            loading={submitting}
-            disabled={!name.trim() || submitting}
-          />
-        </Card>
-      </ScrollView>
+          </View>
+        ) : null}
+        {error ? <StatusBanner variant="warning" label={error} /> : null}
+      </RoleStepLayout>
     </AppNavShell>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: storybookTheme.spacing.md,
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-  },
-  // 보호자 화면과 같은 흰 폼 카드(radius 24).
-  card: { borderRadius: radius[24], gap: storybookTheme.spacing.ms },
+  organizations: { gap: 12 },
 });

@@ -11,8 +11,8 @@ import { PushNotificationsBridge } from '@/features/push-notifications';
 import { PwaInstallPrompt } from '@/features/pwa-install';
 import { ReconsentGate } from '@/features/reconsent';
 import { SyncDemoCompletionOnAuth } from '@/features/sync-demo-completion';
-import { AdminGate, QaAccountFrame, QaFrame } from '@/features/qa-workspace';
-import { QA_ACCOUNT_STORY_ID, isAdminHost, isQaAccountSandbox } from '@/shared/qa';
+import { AdminGate, QaAppFrame, QaFrame } from '@/features/qa-workspace';
+import { isAdminHost, isQaAccountSandbox, qaAppActivity } from '@/shared/qa';
 import { LEGACY_ROUTE_PATHS, legacyRedirectPath } from '@/shared/config';
 import { KidViewport, LoadingState, SafeAreaView, storybookTheme } from '@/shared/ui';
 
@@ -109,7 +109,8 @@ function RouteLoadingFallback() {
 
 function QaActivityRoute() {
   const { activity, storyId } = useParams();
-  if (activity === 'account') return storyId === QA_ACCOUNT_STORY_ID ? <QaAccountFrame /> : <Navigate to="/admin" replace />;
+  const appActivity = qaAppActivity(activity);
+  if (appActivity) return storyId === appActivity.storyId ? <QaAppFrame key={appActivity.id} activity={appActivity} /> : <Navigate to="/admin" replace />;
   return <QaFrame key={`${storyId}:${activity}`}>
     {activity === 'reading' ? <QaStoryPlayer /> : <KidViewport embedded>
       {activity === 'before' ? <PreReadingPage /> : activity === 'after' ? <AfterReadingPage /> : activity === 'author' ? <ActivityAuthorPage />

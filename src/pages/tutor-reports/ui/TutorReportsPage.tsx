@@ -1,14 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { AppNavShell, EmptyState, ErrorState, Icon, LoadingState, Pill, radius, semanticColors, shadow, storybookTheme } from '@/shared/ui';
+import { AppNavShell, EmptyState, ErrorState, LoadingState } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { TUTOR_PATHS, dashboardNavItems, reportDetailPath, useAuth, useRoleGuard } from '@/entities/auth';
 import { listStories } from '@/entities/story';
-import { formatReportDuration, selectReadingActivities, type ActivitySource } from '@/widgets/session-report';
+import {
+  ReportListCard,
+  ReportListChip,
+  ReportListExtra,
+  ReportListHead,
+  ReportListNote,
+  ReportListRow,
+  formatReportDuration,
+  selectReadingActivities,
+  type ActivitySource,
+} from '@/widgets/session-report';
 import { listTutorStoryActivities } from '@/entities/story-activity';
-import { HomeSection } from '@/features/home-section';
 import {
   listTutorStudents,
   listTutorStudentCompletions,
@@ -42,6 +51,7 @@ export function TutorReportsPage() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { state } = useAuth();
+  const { width } = useWindowDimensions();
   const [studentsLoad, setStudentsLoad] = useState<StudentsLoad>({ status: 'loading' });
   const [sessionsByStudent, setSessionsByStudent] = useState<Record<string, StudentSessions>>({});
   const [titleByStoryId, setTitleByStoryId] = useState<Record<string, string>>({});
@@ -134,11 +144,12 @@ export function TutorReportsPage() {
 
   return (
     <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate('/tutor')}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">수업 리포트</Text>
-        <Text style={styles.subtitle}>
-          학생 별로 완주한 세션을 확인할 수 있어요. 보호자 연결이 완료된 학생은 보호자 앱에 자동으로 전달돼요.
-        </Text>
+      <View style={[styles.content, width < 640 && styles.contentNarrow]}>
+        <ReportListHead
+          chip="선생님 리포트"
+          title="수업 리포트"
+          subtitle="학생 별로 완주한 세션을 확인할 수 있어요. 보호자 연결이 완료된 학생은 보호자 앱에 자동으로 전달돼요."
+        />
 
         {studentsLoad.status === 'loading' && <LoadingState label="학생 목록을 불러오는 중이에요…" />}
 
@@ -183,50 +194,39 @@ function StudentSection({
 }) {
   const isLinked = section.student.status === 'CONFIRMED' && section.student.linkedParentUserId;
   return (
-    <HomeSection
+    <ReportListCard
       title={section.student.name}
       subtitle={`${section.student.ageBand}${section.student.classType ? ` · ${section.student.classType}` : ''}`}
-      layout="list"
+      right={
+        <ReportListChip
+          label={isLinked ? '보호자 연결됨 · 자동 전달' : '보호자 연결 대기'}
+          tone={isLinked ? 'green' : 'neutral'}
+          icon={isLinked ? 'check' : 'clock'}
+        />
+      }
     >
-      <View style={styles.statusRow}>
-        <Pill label={isLinked ? '보호자 연결됨 · 자동 전달' : '보호자 연결 대기'} tone="onCard" />
-      </View>
-
       {section.loading ? (
-        <Text style={styles.inlineText}>세션을 불러오는 중이에요…</Text>
+        <ReportListNote text="세션을 불러오는 중이에요…" />
       ) : section.error ? (
-        <Text style={[styles.inlineText, styles.errorInline]}>{section.error}</Text>
+        <ReportListNote text={section.error} tone="error" />
       ) : section.completions.length === 0 ? (
-        <Text style={styles.inlineText}>아직 이 학생과의 완주 세션이 없어요.</Text>
+        <ReportListNote text="아직 이 학생과의 완주 세션이 없어요." />
       ) : (
         section.completions.map((completion) => (
-          // HomeListRow와 같은 흰 행 - 역할(button)을 그대로 두려고 직접 그린다.
-          <Pressable
+          // 역할(button)과 접근성 이름은 예전 행 그대로 둔다.
+          <ReportListRow
             key={completion.id}
-            accessibilityRole="button"
+            role="button"
             accessibilityLabel={`${titleByStoryId[completion.storyId] ?? completion.storyId} 리포트 열기`}
             onPress={() => onOpen(completion.id)}
-            style={({ pressed }) => [styles.sessionRow, pressed && styles.sessionRowPressed]}
-          >
-            <View style={styles.sessionIcon}>
-              <Icon name="report" size={16} color={storybookTheme.color.gold} />
-            </View>
-            <View style={styles.sessionBody}>
-              <Text style={styles.sessionTitle}>
-                {titleByStoryId[completion.storyId] ?? completion.storyId}
-              </Text>
-              <Text style={styles.sessionMeta}>
-                {formatCompletedAt(completion.completedAt)} · {formatReportDuration(completion.durationSeconds)}
-                {completion.className ? ` · ${completion.className}` : ''}
-              </Text>
-              <ActivityLine completion={completion} sources={activitiesByStory[completion.storyId]} studentId={section.student.id} />
-            </View>
-            {isExitedSession(completion) ? <Pill label={EXITED_BADGE_LABEL} tone="onLight" /> : null}
-            <Icon name="chevronRight" size={16} color={storybookTheme.color.onContentMuted} />
-          </Pressable>
+            title={titleByStoryId[completion.storyId] ?? completion.storyId}
+            meta={`${formatCompletedAt(completion.completedAt)} · ${formatReportDuration(completion.durationSeconds)}${completion.className ? ` · ${completion.className}` : ''}`}
+            extra={<ActivityLine completion={completion} sources={activitiesByStory[completion.storyId]} studentId={section.student.id} />}
+            chips={isExitedSession(completion) ? <ReportListChip label={EXITED_BADGE_LABEL} tone="orange" /> : null}
+          />
         ))
       )}
-    </HomeSection>
+    </ReportListCard>
   );
 }
 
@@ -239,7 +239,7 @@ function ActivityLine({ completion, sources, studentId }: { completion: StoryCom
   const labels = [...new Set(selectReadingActivities(sources, { ...completion, tutorStudentId: completion.tutorStudentId ?? studentId })
     .map((activity) => activity.label))];
   if (!labels.length) return null;
-  return <Text style={styles.sessionActivities}>활동 · {labels.join(', ')}</Text>;
+  return <ReportListExtra text={`활동 · ${labels.join(', ')}`} />;
 }
 
 const COMPLETED_AT_FORMAT = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -248,66 +248,16 @@ function formatCompletedAt(iso: string) {
   return COMPLETED_AT_FORMAT.format(new Date(iso));
 }
 
-const L = semanticColors.light;
-
 const styles = StyleSheet.create({
   content: {
     flex: 1,
     width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
+    maxWidth: 1200,
     alignSelf: 'center',
-    gap: 20,
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
+    gap: 24,
+    paddingHorizontal: 32,
+    paddingTop: 24,
+    paddingBottom: 48,
   },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onContent,
-  },
-  subtitle: {
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.onContentMuted,
-  },
-  statusRow: { flexDirection: 'row', paddingHorizontal: 4 },
-  inlineText: { fontSize: storybookTheme.type.sm, color: storybookTheme.color.onContentMuted, paddingHorizontal: 4 },
-  errorInline: { color: storybookTheme.color.error },
-  sessionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: L.bg.primary,
-    borderRadius: radius[16],
-    borderWidth: 1,
-    borderColor: L.border.secondary,
-    ...shadow(1),
-  },
-  sessionRowPressed: { opacity: 0.85 },
-  sessionIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: L.bg.brandSubtle,
-  },
-  sessionBody: { flex: 1, gap: 2 },
-  sessionTitle: {
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.onContent,
-  },
-  sessionActivities: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.semibold,
-    color: storybookTheme.color.onContent,
-  },
-  sessionMeta: {
-    fontSize: storybookTheme.type.xs,
-    lineHeight: storybookTheme.type.xs * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-  },
+  contentNarrow: { paddingHorizontal: 16, gap: 16 },
 });

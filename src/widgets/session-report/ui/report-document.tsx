@@ -277,7 +277,8 @@ function Section({ index, narrow, children }: { index: number; narrow: boolean; 
   );
 }
 
-function Metric({ icon, label, value, bg, color }: { icon: string; label: string; value: string; bg: string; color: string }) {
+/** 01 오늘의 독서 숫자 칸 - 선생님·반 수업 리포트 문서(LessonReportDocument)도 같은 칸을 쓴다. */
+export function Metric({ icon, label, value, bg, color }: { icon: string; label: string; value: string; bg: string; color: string }) {
   return (
     <View style={[s.metric, { backgroundColor: bg }]}>
       <View style={s.metricLabelRow}>

@@ -1,14 +1,16 @@
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
-import { ActionButton, ErrorState, LoadingState, storybookTheme } from '@/shared/ui';
+import { ActionButton, ErrorState, LoadingState } from '@/shared/ui';
 import { buildParentReport, type ParentReport } from '@/entities/report';
 import { listStories, refetchStoryPackage, type StoryRuntimePackage } from '@/entities/story';
 import {
-  ReportHeader,
   ReportBody,
   ReportDocument,
+  LessonReportDocument,
+  lessonReportSections,
+  askedCount,
   ReportSideBox,
   ReportSideButton,
   ReportSideItem,
@@ -161,10 +163,18 @@ export function CompletionReport({
       />
     );
   }
+  const reportsPath = authState.status === 'authenticated' ? reportsPathFor(authState.user) : '/reports';
   return (
-    <View style={styles.body}>
-      <SessionHeader detail={detail} storyTitle={effectiveLoad.parentReport.storyTitle} />
-      <PrintButton completionId={detail.id} isParent={isParent} />
+    <LessonReport
+      detail={detail}
+      data={reportData}
+      view={view}
+      parentReport={effectiveLoad.parentReport}
+      storyPackage={effectiveLoad.storyPackage}
+      activities={activityState.activities}
+      reportsPath={reportsPath}
+      printLabel={isParent ? 'PDF로 저장 · 인쇄' : '인쇄 · PDF로 저장'}
+    >
       <ReportBody
         summary={effectiveLoad.parentReport}
         activities={activityState.activities}
@@ -188,8 +198,7 @@ export function CompletionReport({
         }
         readAgainSlot={readAgain}
       />
-      <SessionCodeNote code={detail.sessionCode} sessionId={detail.sessionId} />
-    </View>
+    </LessonReport>
   );
 }
 
@@ -357,23 +366,6 @@ function NeighborCard({ direction, record, titles, onOpen }: {
   );
 }
 
-/**
- * 인쇄 · PDF로 저장 - A4 한 장 요약 화면을 열고 인쇄창을 띄운다. 선생님이 뽑으면 보호자가 없는 아이 장에 가입 QR이 붙는다.
- */
-function PrintButton({ completionId, isParent }: { completionId: string; isParent: boolean }) {
-  const navigate = useNavigate();
-  return (
-    <View style={styles.printRow}>
-      <ActionButton
-        variant="secondary"
-        size="sm"
-        label={isParent ? 'PDF로 저장 · 인쇄' : '인쇄 · PDF로 저장'}
-        onPress={() => navigate(reportPrintPath({ ids: [completionId] }))}
-      />
-    </View>
-  );
-}
-
 /** 열람 권한에 맞는 내용을 같은 회차 리포트 양식에 담는다. */
 function reportView(detail: StoryCompletionDetail, isParent: boolean): SessionReportView {
   if (detail.sessionKind === 'HOME') return 'home';
@@ -418,16 +410,33 @@ function ReadAgainButtons({ detail, onOpen }: { detail: StoryCompletionDetail; o
 }
 
 /**
- * 기록 머리말 - 반 수업/선생님 수업/집에서 읽은 기록을 구분하고, 부모에게는 같은 동화를 바로 다시 읽는 길을 준다
- * (유치원에서 읽은 이야기를 서재에서 다시 찾지 않아도 되게).
+ * 선생님·반 수업 리포트 문서(PAR-11B) - 기록 종류(반 수업/선생님 수업/집에서 읽은 기록)를 머리 칩으로 구분하고,
+ * 사이드바 상자에 목록으로 돌아가기와 인쇄(A4 한 장 요약)를 둔다. 선생님이 뽑으면 보호자가 없는 아이 장에 가입 QR이 붙는다.
  */
-function SessionHeader({
+function LessonReport({
   detail,
-  storyTitle,
+  data,
+  view,
+  parentReport,
+  storyPackage,
+  activities,
+  reportsPath,
+  printLabel,
+  children,
 }: {
   detail: StoryCompletionDetail;
-  storyTitle: string;
+  data: ComponentProps<typeof ReportDocument>['data'];
+  view: SessionReportView;
+  parentReport: ParentReport;
+  storyPackage: StoryRuntimePackage;
+  activities: ComponentProps<typeof ReportDocument>['activities'];
+  reportsPath: string;
+  printLabel: string;
+  children: ReactNode;
 }) {
+  const navigate = useNavigate();
+  const cover = useStoryCover(storyPackage);
+  const day = formatMonthDay(detail.completedAt);
   const where = [detail.organizationName, detail.className].filter(Boolean).join(' · ');
   const teacher = detail.tutorDisplayName ? `${teacherTitle(detail.tutorDisplayName)}` : null;
   const kindLabel =
@@ -440,18 +449,59 @@ function SessionHeader({
       : detail.sessionKind === 'TUTOR'
         ? `선생님과 아이가 함께 읽은 수업이에요${teacher ? ` (${teacher})` : ''}.`
         : '집에서 우리 아이와 함께 읽은 기록이에요.';
+  const who = detail.sessionKind === 'CLASS' ? detail.className : data.childName;
+  const heading =
+    detail.sessionKind === 'HOME'
+      ? [who, `${day} 독서 기록`].filter(Boolean).join(' · ')
+      : [who, `${day} 수업 리포트`].filter(Boolean).join(' · ');
+  const chips = [
+    detail.sessionKind === 'CLASS' ? '전체 반 수업' : detail.sessionKind === 'TUTOR' ? '개별 수업' : null,
+    detail.sessionKind === 'CLASS' && detail.participantCount > 1 ? `${detail.participantCount}명 참여` : null,
+    data.endStatus === 'EXITED' ? '중도 종료' : null,
+  ].filter((chip): chip is string => Boolean(chip));
+  const boxTitle =
+    detail.sessionKind === 'CLASS'
+      ? '반 친구들과 함께한 기록이에요'
+      : detail.sessionKind === 'TUTOR'
+        ? '선생님과 함께한 수업 기록이에요'
+        : '집에서 읽은 기록이에요';
+  const sideBox = (
+    <ReportSideBox title={boxTitle}>
+      <ReportSideItem icon="report" label={`${day} ${kindLabel}`} />
+      <ReportSideButton label="리포트 목록으로 돌아가기" icon="back" onPress={() => navigate(reportsPath)} />
+      <ReportSideButton label={printLabel} icon="report" kind="outline" onPress={() => navigate(reportPrintPath({ ids: [detail.id] }))} />
+    </ReportSideBox>
+  );
   return (
-    <ReportHeader kindLabel={kindLabel} title={storyTitle} description={description} />
+    <LessonReportDocument
+      storyTitle={parentReport.storyTitle}
+      cover={cover}
+      completedAt={detail.completedAt}
+      durationSeconds={detail.durationSeconds}
+      kindChip={kindLabel}
+      chips={chips}
+      heading={heading}
+      subline={[parentReport.storyTitle, description].filter(Boolean).join(' · ')}
+      metrics={{ endStatus: data.endStatus, askedQuestions: askedCount(data.analysis, parentReport.questionCount), activities }}
+      sections={lessonReportSections(view, data)}
+      sideBox={sideBox}
+      topBar={
+        <View style={styles.topBar}>
+          <Pressable accessibilityRole="link" onPress={() => navigate(reportsPath)} hitSlop={6} style={styles.topBack}>
+            <Text style={styles.topBackText}>‹  리포트 목록</Text>
+          </Pressable>
+          <Text style={styles.crumb} numberOfLines={1}>{`리포트 › ${kindLabel} › ${day}`}</Text>
+        </View>
+      }
+      footer={<SessionCodeNote code={detail.sessionCode} sessionId={detail.sessionId} />}
+    >
+      {children}
+    </LessonReportDocument>
   );
 }
 
 const styles = StyleSheet.create({
-  headerHint: {
-    fontSize: storybookTheme.type.sm,
-    color: storybookTheme.color.onCardBody,
-  },
-  // 선생님·반 수업 보기는 예전 폭을 지킨다. 보호자 리포트 문서(PAR-11)만 넓게 쓴다.
-  body: { gap: 16, width: '100%', maxWidth: storybookTheme.layout.wideMaxWidth, alignSelf: 'center' },
+  headerHint: { ...RT.bodySRegular, fontSize: 15, lineHeight: 23, color: RP.neutral700 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
   topBack: { minHeight: 32, justifyContent: 'center' },
   topBackText: { ...RT.bodyS, fontSize: 16, color: RP.neutral700 },
@@ -475,18 +525,13 @@ const styles = StyleSheet.create({
   neighborTitle: { ...RT.bodyS, color: RP.neutral900 },
   neighborLabelMuted: { ...RT.caption, fontWeight: '400', color: RP.neutral500 },
   neighborTitleMuted: { ...RT.bodyS, fontWeight: '400', color: RP.neutral500 },
-  printRow: { flexDirection: 'row', justifyContent: 'flex-end' },
-  readAgain: { gap: storybookTheme.spacing.sm },
-  readAgainChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: storybookTheme.spacing.sm },
+  readAgain: { gap: 8 },
+  readAgainChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   childChoice: {
-    borderRadius: storybookTheme.radius.pill,
-    backgroundColor: storybookTheme.color.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: RP.purple500,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
-  childChoiceText: {
-    color: storybookTheme.color.onDark,
-    fontSize: storybookTheme.type.sm,
-    fontWeight: storybookTheme.type.weight.bold,
-  },
+  childChoiceText: { ...RT.bodyS, fontSize: 15, color: RP.white },
 });

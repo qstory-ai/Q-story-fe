@@ -26,6 +26,7 @@ import { KidCtaButton, KidTag, useKidScale } from '@/shared/ui';
 
 import { groupPicture, sceneGroups, sceneIdea, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, sceneWords, type SceneNo } from '../model/scenes';
 import { useAuthorHelp } from '../model/use-author-help';
+import { mapLayoutOf } from './map-layouts';
 import { MAP_BACKGROUND, MAP_GROUND, ScenePopup, StoryMap, type MapStop } from './scene-map';
 import {
   AuthorShell, BuddyFigure, CardIcon, PatternBackdrop, PauseOverlay, PhotoBackdrop, PillButton, PinkCard, authorArt, authorAsset, authorColor,
@@ -356,8 +357,9 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const branchId = selection || plan.value?.sceneId;
   const branchFound = context?.scenes.findIndex(item => item.id === branchId) ?? -1;
   const branchAt = branchFound >= 0 ? branchFound : chapters - 1;
-  // 지도 시안의 두 장면 이름. 장면 1은 원래 이야기 회차에서 갈라진 바꾼 이야기, 장면 2는 마지막 회차 뒤의 뒷이야기다.
-  const sceneTag = (no: SceneNo) => (no === 1 ? '바꾼 이야기' : '뒷이야기');
+  // 동화마다 다른 지도 배치(길·섬·회차 자리)와 두 장면 이름. 따로 없는 동화는 회차를 한 줄로 놓는 기본 배치다.
+  const mapLayout = mapLayoutOf(storyId);
+  const sceneTag = (no: SceneNo) => mapLayout.tags[no - 1];
 
   const screen = (() => {
     if (!context) {
@@ -390,6 +392,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
                     setSavedView(true);
                     setSavedPages(bookPagesOf(payload));
                     if (typeof payload.selection === 'string') setSelection(payload.selection);
+                    if (typeof payload.theme === 'string') setTheme(payload.theme);
                     work.open(value);
                     setViewed([]);
                     setPhase('scenes');
@@ -402,7 +405,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       case 'map':
         return (
           <AuthorShell label="나만의 동화 지도" background={MAP_GROUND} backdrop={mapBackdrop} {...shell}>
-            <StoryMap chapters={chapters} branchAt={branchAt} stops={[null, null]}
+            <StoryMap layout={mapLayout} input={{ chapters, branchAt }} stops={[null, null]} current={0}
               cta={{ label: '활동 시작하기', onPress: () => { stop(); setPhase('overview'); } }} />
           </AuthorShell>
         );
@@ -599,7 +602,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           const group = groups[index];
           if (!group) return null;
           return {
-            label: sceneTag(no), picture: groupPicture(group.pages), drawing: group.pages.some(page => page.drawing),
+            label: mapLayout.stopLabels[no - 1], picture: groupPicture(group.pages), drawing: group.pages.some(page => page.drawing),
             onPress: () => openGroup(index),
           };
         };
@@ -612,6 +615,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
         const fixTurn = page?.turn ?? group?.pages.find(item => item.turn !== null)?.turn ?? null;
         const pageCount = group?.pages.length ?? 0;
         const tag = group ? sceneTag(group.scene) : '';
+        const captionName = group ? mapLayout.captions[group.scene - 1] : '';
         const popup = phase === 'view' && group && page ? (
           <ScenePopup
             tag={tag}
@@ -621,7 +625,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
             quoteLabel="내가 직접 말한 생각"
             picture={page.imageUrl ?? (page.drawing ? sceneImage : null)}
             drawing={page.drawing}
-            caption={viewPage + 1 >= pageCount ? `${tag}의 마지막 장면이야` : `${tag} ${viewPage + 1}/${pageCount}`}
+            caption={viewPage + 1 >= pageCount ? `${captionName}의 마지막 장면이야` : `${captionName} ${viewPage + 1}/${pageCount}`}
             prev={viewPage > 0 ? () => showPage(view.group, viewPage - 1) : undefined}
             next={viewPage + 1 < pageCount ? () => showPage(view.group, viewPage + 1) : undefined}
             reading={work.reading}
@@ -632,7 +636,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
         ) : null;
         return (
           <AuthorShell label={phase === 'view' ? tag : '나만의 동화 지도'} background={MAP_GROUND} backdrop={mapBackdrop} overlay={popup} {...shell}>
-            <StoryMap chapters={chapters} branchAt={branchAt} stops={[stopOf(1), stopOf(2)]} cta={cta} />
+            <StoryMap layout={mapLayout} input={{ chapters, branchAt, destination: author.themes.includes(theme) ? theme : undefined }} stops={[stopOf(1), stopOf(2)]}
+              current={highlight >= 0 ? (groups[highlight].scene === 1 ? 0 : 1) : undefined} cta={cta} />
           </AuthorShell>
         );
       }

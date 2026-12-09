@@ -1,6 +1,6 @@
 export { AdminGate } from './ui/AdminGate';
 export { QaFrame } from './ui/QaFrame';
-export { QaAccountFrame } from './ui/QaAccountFrame';
+export { QaAppFrame } from './ui/QaAppFrame';
 export { QaSidebar } from './ui/QaSidebar';
 export { useQaAccess } from './model/access-context';
 export { QaBuildInfo, qaDate, qaRelease } from './ui/QaBuildInfo';

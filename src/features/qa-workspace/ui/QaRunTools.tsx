@@ -57,7 +57,7 @@ export function QaRunTools({ screen, messages, conversation = true }: { screen: 
       {panel === 'check' && <><h2>QA 체크리스트</h2><p>{qaSelection(screen.activity, screen.step)?.checkpoint.label} · {QA_SCENARIOS[screen.scenario]}</p>
         {checks.error && <p role="alert">{checks.error}</p>}
         <QaCheckControl screen={screen} check={checks.data?.find(check => check.path === path)} token={checks.token} onChange={checks.refresh} disabled={!checks.data} />
-        <div className="qa-account-actions"><button onClick={checks.refresh}>최신 상태 불러오기</button><Link className="qa-text-link" to={`/admin/issues?story=${encodeURIComponent(screen.storyId)}`}>{screen.activity === 'account' ? '계정 화면 제보 보기 →' : '이 책의 제보 보기 →'}</Link></div><QaBuildInfo /></>}
+        <div className="qa-account-actions"><button onClick={checks.refresh}>최신 상태 불러오기</button><Link className="qa-text-link" to={`/admin/issues?story=${encodeURIComponent(screen.storyId)}`}>{screen.activity === 'account' ? '계정 화면 제보 보기 →' : screen.activity === 'pages' ? '앱 화면 제보 보기 →' : '이 책의 제보 보기 →'}</Link></div><QaBuildInfo /></>}
       {panel === 'conversation' && <><h2>AI 대화 기록</h2><p>이번 실행의 질문·테스트 입력·답변 순서입니다. 최근 100줄을 보관하며, 단계 재시작·새로고침 시 비워져요.</p>
         <button className="qa-primary" onClick={() => openReport(true)}>{report && !reportSaved ? '작성 중인 제보 이어 쓰기' : '이 대화로 버그 제보'}</button>
         {!messages.length && <p>아직 대화가 없어요. 활동에서 말하거나 글로 입력하면 여기에 표시돼요.</p>}

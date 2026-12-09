@@ -1,4 +1,4 @@
-export type QaActivity = 'before' | 'reading' | 'after' | 'author' | 'reporter' | 'robot';
+export type QaActivity = 'before' | 'reading' | 'after' | 'author' | 'reporter' | 'robot' | 'account' | 'pages';
 export type QaCheckpoint = { id: string; label: string; sample?: boolean; requires?: 'AUTHOR' | 'REPORTER' | 'ROBOT' };
 export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string; checkpoints: QaCheckpoint[] }[] = [
   { id: 'before', label: '독서 전 활동', description: '표지 보고 상상하기', checkpoints: [
@@ -43,8 +43,75 @@ export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string
   ] },
 ];
 
+/**
+ * 로그인·회원가입은 책과 상관없는 화면이라 책 목록과 따로 둔다.
+ * 제보와 확인 상태는 책 화면과 같은 저장소를 쓰려고 storyId 자리에 ACCOUNT를 넣는다.
+ */
+export const QA_ACCOUNT_STORY_ID = 'ACCOUNT';
+export const QA_ACCOUNT_TITLE = '계정 화면';
+export const QA_ACCOUNT_ACTIVITY: QaAppActivity = {
+  id: 'account', storyId: QA_ACCOUNT_STORY_ID, title: QA_ACCOUNT_TITLE, label: '로그인·회원가입', description: '로그인, 역할 고르기, 역할별 가입, 비밀번호 찾기', checkpoints: [
+    { id: 'login', label: '로그인', url: '/login' },
+    { id: 'signup', label: '회원가입 · 역할 고르기', url: '/?flow=sign-up' },
+    { id: 'signupParent', label: '보호자 가입', url: '/?flow=sign-up&role=parent' },
+    { id: 'signupTutor', label: '선생님 가입', url: '/?flow=sign-up&role=tutor' },
+    { id: 'signupOrganization', label: '기관 가입', url: '/?flow=sign-up&role=organization' },
+    { id: 'reset', label: '비밀번호 찾기', url: '/reset-password' },
+  ],
+};
+
+export type QaAppCheckpoint = QaCheckpoint & { url: string; group?: string; login?: string };
+export type QaAppActivity = { id: 'account' | 'pages'; storyId: string; title: string; label: string; description: string; checkpoints: QaAppCheckpoint[] };
+
+/**
+ * 책 활동이 아닌 나머지 앱 화면. 계정 화면처럼 iframe 안에서 연다.
+ * 로그인이 필요한 화면은 iframe 안에서 그 역할로 로그인한 뒤 본다. 그 로그인은 QA 창을 닫거나 "처음부터 다시"를 누를 때까지 유지된다.
+ * BE는 이 활동의 단계 이름을 목록으로 검사하지 않고 영문·숫자 모양만 본다. 단계를 늘려도 BE를 바꿀 필요가 없다.
+ */
+export const QA_PAGES_STORY_ID = 'APP';
+export const QA_PAGES_ACTIVITY: QaAppActivity = {
+  id: 'pages', storyId: QA_PAGES_STORY_ID, title: '앱 화면', label: '앱 화면 둘러보기', description: '홈, 서재, 마이페이지, 선생님·기관 화면', checkpoints: [
+    { id: 'home', group: '공통', label: '첫 화면', url: '/' },
+    { id: 'library', group: '공통', label: '서재', url: '/library' },
+    { id: 'demo', group: '공통', label: '체험 동화', url: '/demo' },
+    { id: 'tutorial', group: '공통', label: '사용법 안내', url: '/tutorial' },
+    { id: 'join', group: '공통', label: '초대 코드로 참여', url: '/join' },
+    { id: 'notFound', group: '공통', label: '없는 주소', url: '/qa-not-found' },
+    { id: 'parentOnboarding', group: '보호자', label: '보호자 첫 설정', url: '/onboarding/parent', login: '보호자' },
+    { id: 'parentHome', group: '보호자', label: '보호자 홈', url: '/parent', login: '보호자' },
+    { id: 'reports', group: '보호자', label: '리포트 목록', url: '/reports', login: '보호자' },
+    { id: 'saveTrial', group: '보호자', label: '체험 기록 저장', url: '/parent/save-trial', login: '보호자' },
+    { id: 'mypage', group: '마이페이지', label: '마이페이지', url: '/mypage', login: '아무 역할' },
+    { id: 'mypageAccount', group: '마이페이지', label: '계정 정보', url: '/mypage/account', login: '아무 역할' },
+    { id: 'mypageChildren', group: '마이페이지', label: '아이 관리', url: '/mypage/children', login: '보호자' },
+    { id: 'mypageClasses', group: '마이페이지', label: '반 관리', url: '/mypage/classes', login: '선생님' },
+    { id: 'mypageSubscription', group: '마이페이지', label: '이용권', url: '/mypage/subscription', login: '아무 역할' },
+    { id: 'mypageSettings', group: '마이페이지', label: '설정', url: '/mypage/settings', login: '아무 역할' },
+    { id: 'mypageSupport', group: '마이페이지', label: '고객 지원', url: '/mypage/support', login: '아무 역할' },
+    { id: 'mypageDelete', group: '마이페이지', label: '회원 탈퇴', url: '/mypage/delete-account', login: '아무 역할' },
+    { id: 'tutorOnboarding', group: '선생님', label: '선생님 첫 설정', url: '/onboarding/tutor', login: '선생님' },
+    { id: 'tutorHome', group: '선생님', label: '선생님 홈', url: '/tutor', login: '선생님' },
+    { id: 'tutorLibrary', group: '선생님', label: '선생님 서재', url: '/tutor/library', login: '선생님' },
+    { id: 'tutorClasses', group: '선생님', label: '반 목록', url: '/tutor/classes', login: '선생님' },
+    { id: 'tutorClassNew', group: '선생님', label: '반 만들기', url: '/tutor/classes/new', login: '선생님' },
+    { id: 'tutorLessons', group: '선생님', label: '수업 기록', url: '/tutor/lessons', login: '선생님' },
+    { id: 'tutorReports', group: '선생님', label: '선생님 리포트', url: '/tutor/reports', login: '선생님' },
+    { id: 'tutorJoinOrganization', group: '선생님', label: '기관 참여', url: '/tutor/join-organization', login: '선생님' },
+    { id: 'organizationHome', group: '기관', label: '기관 홈', url: '/organization', login: '기관' },
+    { id: 'organizationTutors', group: '기관', label: '소속 선생님', url: '/organization/tutors', login: '기관' },
+    { id: 'organizationClasses', group: '기관', label: '기관 반 목록', url: '/organization/classes', login: '기관' },
+    { id: 'organizationReports', group: '기관', label: '기관 리포트', url: '/organization/reports', login: '기관' },
+    { id: 'organizationSubscription', group: '기관', label: '기관 이용권', url: '/organization/subscription', login: '기관' },
+  ],
+};
+
+export const QA_APP_ACTIVITIES = { account: QA_ACCOUNT_ACTIVITY, pages: QA_PAGES_ACTIVITY } as const;
+export function qaAppActivity(activity: string | undefined): QaAppActivity | null {
+  return activity === 'account' || activity === 'pages' ? QA_APP_ACTIVITIES[activity] : null;
+}
+
 export function qaSelection(activity: string | undefined, step: string | null) {
-  const group = QA_ACTIVITIES.find(item => item.id === activity);
+  const group = qaAppActivity(activity) ?? QA_ACTIVITIES.find(item => item.id === activity);
   const checkpoint = group?.checkpoints.find(item => item.id === (step ?? group.checkpoints[0].id));
   return group && checkpoint ? { group, checkpoint } : null;
 }
@@ -58,6 +125,8 @@ export function qaActivityEnabled(activity: QaActivity, enabled: readonly string
   if (activity === 'after') return ['AUTHOR', 'REPORTER', 'ROBOT'].some(id => enabled.includes(id));
   // Every book has a reader. The server does not list it as an activity.
   if (activity === 'reading') return true;
+  // 계정 화면과 앱 화면은 책마다 여는 활동이 아니다.
+  if (activity === 'account' || activity === 'pages') return false;
   return enabled.includes(activity === 'before' ? 'PRE_READING' : activity.toUpperCase());
 }
 

@@ -1,0 +1,71 @@
+import { envFlag, isDevBuild } from '@/shared/config';
+import { qaHostAllowed } from './catalog';
+
+/**
+ * QA의 로그인·회원가입 화면은 같은 앱을 iframe에 띄워 확인한다.
+ * iframe의 name이 이 값이면 그 안의 앱은 로그인 정보를 메모리에만 둔다.
+ * 그래서 iframe 안에서 로그인하거나 가입해도 바깥 QA 화면의 로그인은 바뀌지 않는다.
+ */
+export const QA_ACCOUNT_SANDBOX_NAME = 'qstory-qa-account-sandbox';
+
+type SandboxWindow = Pick<Window, 'name' | 'parent' | 'location'>;
+
+export function isQaAccountSandbox(win: SandboxWindow | undefined = typeof window === 'undefined' ? undefined : window): boolean {
+  if (!win) return false;
+  try {
+    return win.name === QA_ACCOUNT_SANDBOX_NAME && win.parent !== win
+      && qaHostAllowed(win.location.hostname) && (isDevBuild() || envFlag('VITE_QSTORY_QA_ENABLED'));
+  } catch {
+    return false;
+  }
+}
+
+type MemoryStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+type SandboxAuth = { local: Map<string, string>; session: Map<string, string> };
+
+/**
+ * iframe 안 로그인 정보는 바깥 QA 창의 메모리에 둔다.
+ * 단계를 옮기면 iframe이 새로 뜨는데, 이렇게 해야 한 번 로그인한 상태로 여러 화면을 볼 수 있다.
+ * 바깥 창이 Map을 만들어 두므로 iframe이 사라져도 값이 남는다. 새로고침하거나 "처음부터 다시"를 누르면 비워진다.
+ */
+const SANDBOX_AUTH_KEY = '__qstoryQaSandboxAuth';
+
+/** 바깥 QA 창에서 부른다. iframe을 띄우기 전에 저장소를 만들어 둔다. */
+export function qaSandboxAuth(host: Window = window): SandboxAuth {
+  const slot = host as unknown as Record<string, SandboxAuth | undefined>;
+  return slot[SANDBOX_AUTH_KEY] ??= { local: new Map(), session: new Map() };
+}
+
+/** 바깥 QA 창에서 부른다. iframe 안 로그인을 지운다. */
+export function resetQaSandboxAuth(host: Window = window) {
+  const auth = qaSandboxAuth(host);
+  auth.local.clear();
+  auth.session.clear();
+}
+
+function mapStorage(values: Map<string, string>): MemoryStorage {
+  return {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => { values.set(key, String(value)); },
+    removeItem: key => { values.delete(key); },
+  };
+}
+
+let fallback: SandboxAuth | null = null;
+function sandboxAuth(): SandboxAuth {
+  try {
+    const parent = window.parent as unknown as Record<string, SandboxAuth | undefined>;
+    const shared = parent[SANDBOX_AUTH_KEY];
+    if (shared) return shared;
+  } catch {
+    // 바깥 창을 읽지 못하면 이 iframe 안에서만 기억한다.
+  }
+  return fallback ??= { local: new Map(), session: new Map() };
+}
+
+/** 로그인 토큰과 사용자 요약을 둘 저장소. QA iframe 안에서는 메모리, 그 밖에서는 브라우저 저장소. */
+export function authStorages(): { local: () => MemoryStorage | undefined; session: () => MemoryStorage | undefined } {
+  return isQaAccountSandbox()
+    ? { local: () => mapStorage(sandboxAuth().local), session: () => mapStorage(sandboxAuth().session) }
+    : { local: () => globalThis.localStorage, session: () => globalThis.sessionStorage };
+}

@@ -1,3 +1,4 @@
+import { authStorages } from '@/shared/qa';
 const SESSION_STORAGE_KEY = 'qstory.auth.session.v1';
 
 /** 남은 수명이 이보다 짧으면 앱 시작·복귀 때 POST /v1/auth/refresh로 연장한다. */
@@ -102,10 +103,7 @@ export function createTokenStore(storages: Storages) {
   };
 }
 
-const browserTokenStore = createTokenStore({
-  local: () => globalThis.localStorage,
-  session: () => globalThis.sessionStorage,
-});
+const browserTokenStore = createTokenStore(authStorages());
 
 export function getStoredToken(): string | null {
   return browserTokenStore.get();

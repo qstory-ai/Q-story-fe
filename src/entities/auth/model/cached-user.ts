@@ -1,3 +1,4 @@
+import { authStorages } from '@/shared/qa';
 import type { UserSummary } from '../api/auth-api';
 import { tokenOwner, tokenRemembersLogin, type StorageLike, type Storages } from './session';
 
@@ -93,10 +94,7 @@ export function createUserCache(storages: Storages) {
   };
 }
 
-const browserUserCache = createUserCache({
-  local: () => globalThis.localStorage,
-  session: () => globalThis.sessionStorage,
-});
+const browserUserCache = createUserCache(authStorages());
 
 export function readCachedUser(token: string): UserSummary | null {
   return browserUserCache.read(token);

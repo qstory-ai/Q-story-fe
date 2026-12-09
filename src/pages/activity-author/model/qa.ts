@@ -2,7 +2,7 @@ import type { ActivityWork } from '@/entities/story-activity';
 import type { QaSession } from '@/shared/qa';
 import type { WorkshopState } from '@/widgets/activity-workshop';
 
-export type AuthorPhase = 'intro' | 'overview' | 'plan' | 'talk' | 'sceneDone' | 'theme' | 'ingredients' | 'drawing' | 'scenes' | 'view' | 'done' | 'credential';
+export type AuthorPhase = 'intro' | 'map' | 'overview' | 'plan' | 'talk' | 'sceneDone' | 'theme' | 'ingredients' | 'drawing' | 'scenes' | 'view' | 'done' | 'credential';
 export function authorQaState(qa: QaSession | null, initialWorkshopState: WorkshopState): { phase: AuthorPhase; state: WorkshopState; scene: 1 | 2; boundary: number | null; work: ActivityWork | null } {
   const base = { phase: 'intro' as AuthorPhase, state: initialWorkshopState, scene: 1 as 1 | 2, boundary: null as number | null, work: null as ActivityWork | null };
   if (qa?.activity !== 'author') return base;

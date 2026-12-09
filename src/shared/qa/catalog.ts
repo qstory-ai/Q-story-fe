@@ -18,7 +18,7 @@ export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string
     { id: 'robot', label: '로봇 만들기를 고른 화면', requires: 'ROBOT' },
   ] },
   { id: 'author', label: '오늘은 내가 동화작가', description: '두 장면으로 만드는 나만의 이야기', checkpoints: [
-    { id: 'intro', label: '큐돌이의 특별 부탁' }, { id: 'overview', label: '두 장면 안내' },
+    { id: 'intro', label: '큐돌이의 특별 부탁' }, { id: 'map', label: '나만의 동화 지도' }, { id: 'overview', label: '두 장면 안내' },
     { id: 'plan', label: '읽을 때 한 생각' }, { id: 'talk', label: '첫 번째 장면 상상하기' },
     { id: 'sceneDone', label: '첫 번째 장면 완성 직후', sample: true },
     { id: 'theme', label: '두 번째 장면 · 모험 고르기', sample: true },

@@ -1,4 +1,4 @@
-export type QaActivity = 'before' | 'reading' | 'after' | 'author' | 'reporter' | 'robot';
+export type QaActivity = 'before' | 'reading' | 'after' | 'author' | 'reporter' | 'robot' | 'account';
 export type QaCheckpoint = { id: string; label: string; sample?: boolean; requires?: 'AUTHOR' | 'REPORTER' | 'ROBOT' };
 export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string; checkpoints: QaCheckpoint[] }[] = [
   { id: 'before', label: '독서 전 활동', description: '표지 보고 상상하기', checkpoints: [
@@ -43,8 +43,25 @@ export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string
   ] },
 ];
 
+/**
+ * 로그인·회원가입은 책과 상관없는 화면이라 책 목록과 따로 둔다.
+ * 제보와 확인 상태는 책 화면과 같은 저장소를 쓰려고 storyId 자리에 ACCOUNT를 넣는다.
+ */
+export const QA_ACCOUNT_STORY_ID = 'ACCOUNT';
+export const QA_ACCOUNT_TITLE = '계정 화면';
+export const QA_ACCOUNT_ACTIVITY: { id: 'account'; label: string; description: string; checkpoints: (QaCheckpoint & { url: string })[] } = {
+  id: 'account', label: '로그인·회원가입', description: '로그인, 역할 고르기, 역할별 가입, 비밀번호 찾기', checkpoints: [
+    { id: 'login', label: '로그인', url: '/login' },
+    { id: 'signup', label: '회원가입 · 역할 고르기', url: '/?flow=sign-up' },
+    { id: 'signupParent', label: '보호자 가입', url: '/?flow=sign-up&role=parent' },
+    { id: 'signupTutor', label: '선생님 가입', url: '/?flow=sign-up&role=tutor' },
+    { id: 'signupOrganization', label: '기관 가입', url: '/?flow=sign-up&role=organization' },
+    { id: 'reset', label: '비밀번호 찾기', url: '/reset-password' },
+  ],
+};
+
 export function qaSelection(activity: string | undefined, step: string | null) {
-  const group = QA_ACTIVITIES.find(item => item.id === activity);
+  const group = activity === 'account' ? QA_ACCOUNT_ACTIVITY : QA_ACTIVITIES.find(item => item.id === activity);
   const checkpoint = group?.checkpoints.find(item => item.id === (step ?? group.checkpoints[0].id));
   return group && checkpoint ? { group, checkpoint } : null;
 }
@@ -58,6 +75,8 @@ export function qaActivityEnabled(activity: QaActivity, enabled: readonly string
   if (activity === 'after') return ['AUTHOR', 'REPORTER', 'ROBOT'].some(id => enabled.includes(id));
   // Every book has a reader. The server does not list it as an activity.
   if (activity === 'reading') return true;
+  // 계정 화면은 책마다 여는 활동이 아니다.
+  if (activity === 'account') return false;
   return enabled.includes(activity === 'before' ? 'PRE_READING' : activity.toUpperCase());
 }
 

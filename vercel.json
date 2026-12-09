@@ -60,6 +60,43 @@
           "key": "Permissions-Policy",
           "value": "microphone=(self), camera=(self), geolocation=()"
         }
+      ],
+      "missing": [
+        {
+          "type": "host",
+          "value": "(?:admin|qa)\\.qstory\\.ai\\.kr"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client https://developers.kakao.com/sdk/js/kakao.js https://t1.kakaocdn.net/kakao_js_sdk/ https://js.tosspayments.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://kbghxgejrkebdhjwizbr.supabase.co https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self' data: blob: https://kbghxgejrkebdhjwizbr.supabase.co; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com wss://demo.api.qstory.ai.kr wss://dev.api.qstory.ai.kr https://kbghxgejrkebdhjwizbr.supabase.co https://accounts.google.com/gsi/ https://kauth.kakao.com https://*.tosspayments.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/ https://*.tosspayments.com https://toss.im https://*.toss.im; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "microphone=(self), camera=(self), geolocation=()"
+        }
+      ],
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:admin|qa)\\.qstory\\.ai\\.kr"
+        }
       ]
     },
     {

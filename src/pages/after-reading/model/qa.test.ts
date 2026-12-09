@@ -23,3 +23,12 @@ test('QA can open the greeting, picker, and each selected activity without readi
   }
   assert.equal(activityToStart(afterReadingQaState({ ...session, step: 'robot' }), ['reporter', 'author']), 'reporter');
 });
+test('집 짓기 테마면 로봇 카드 삽화가 집 그림으로 바뀐다', async () => {
+  const { activitiesFor } = await import('./script');
+  const { pickCopy } = await import('@/entities/story-activity');
+  const house = activitiesFor(pickCopy({ ROBOT: { theme: 'HOUSE' }, PICK: { cards: { ROBOT: { title: '나만의 집 짓기', lines: ['과자집처럼 신기한', '나만의 집을 지어요'] } } } }));
+  const robot = house.find(activity => activity.id === 'robot')!;
+  assert.equal(robot.illustration, 'after-reading/activity-house.png');
+  assert.equal(robot.title, '나만의 집 짓기');
+  assert.equal(activitiesFor(pickCopy(null)).find(activity => activity.id === 'robot')?.illustration, 'after-reading/activity-robot.png');
+});

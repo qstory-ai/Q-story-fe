@@ -75,3 +75,13 @@ export function sceneGroups(pages: ScenePage[]) {
     .map((scene) => ({ scene, pages: pages.filter((page) => page.scene === scene) }))
     .filter((group) => group.pages.length > 0);
 }
+
+/**
+ * 장면 지도 카드에 띄울 그림. 아이 말로 새로 그린 쪽(turn 있음) 중 마지막 그림을 먼저 쓴다.
+ * 시작 컷(turn 없음)은 고른 책 장면의 원래 삽화를 깔아 둔 쪽이라, 그것을 고르면 아이가 만든 장면 대신 책 삽화가 뜬다(QA 12-08 무지개 깃발).
+ * 새 그림이 아직 없을 때만 시작 컷 그림으로 물러난다.
+ */
+export function groupPicture(pages: ScenePage[]): string | undefined {
+  const drawn = [...pages].reverse().find((page) => page.turn !== null && page.imageUrl);
+  return drawn?.imageUrl ?? pages.find((page) => page.imageUrl)?.imageUrl;
+}

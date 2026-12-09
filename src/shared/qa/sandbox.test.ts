@@ -16,7 +16,7 @@ test('account checkpoints open app routes on the same origin', () => {
   }
   assert.equal(qaPath(QA_ACCOUNT_STORY_ID, 'account', 'login'), '/admin/qa/ACCOUNT/account?step=login');
   assert.equal(qaSelection('account', 'unknown'), null);
-  assert.equal(qaActivityEnabled('account'), false);
+  assert.equal(qaActivityEnabled('account', ['AUTHOR', 'REPORTER', 'ROBOT', 'BEFORE']), false);
 });
 
 test('only a named frame on a QA host becomes the in-memory auth sandbox', () => {

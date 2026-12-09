@@ -93,7 +93,7 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
   );
   const talk = (
       <View style={[styles.talk, { gap: k(20), width: compact ? '100%' : undefined }]}>
-        {step === 'ask' ? <BuddyBubble text={state.prompt || question.error || '네 로봇을 함께 상상할 이야깃거리를 찾고 있어…'} /> : null}
+        {step === 'ask' ? <BuddyBubble text={state.prompt || question.error || copy.askLoading} /> : null}
         {step === 'requesting' ? <BuddyBubble text="마이크를 준비하고 있어. 권한 안내가 뜨면 허용해 줘." /> : null}
         {listening ? <ListeningBubble /> : null}
         {listening && conversation.partial ? <ThoughtBubble text={conversation.partial} /> : null}
@@ -103,7 +103,7 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
         {step === 'reply' && last ? <><PastAnswerBubble text={last.child} /><BuddyBubble text={last.buddy} /></> : null}
         {state.error ? <Text accessibilityLiveRegion="assertive" style={{ color: kidColor.neutral900, fontSize: Math.max(16, k(28)), backgroundColor: kidColor.white, padding: 12 }}>{state.error}</Text> : null}
         {showDraft ? (
-          <DraftBubble guide={state.inputMode === 'VOICE' ? '보내지 못한 말이야. 고치거나 다시 보내 줘.' : '네 로봇에 대한 생각을 적어 줘.'}
+          <DraftBubble guide={state.inputMode === 'VOICE' ? '보내지 못한 말이야. 고치거나 다시 보내 줘.' : copy.typeGuide}
             value={state.draft} maxLength={MAX_ROBOT_TEXT} onChange={text => dispatch({ type: 'edit', text })} />
         ) : null}
         {/* 시안에 없는 보조 버튼은 말풍선 아래 오른쪽에 둔다. 아래 줄은 시안처럼 마이크나 두 버튼만 남긴다. */}
@@ -149,7 +149,7 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
           {/* 08 아래 줄. 더 말할래는 지금 질문의 답에 이어 말하고, 로봇 만들기는 활동지로 간다. */}
           {review ? <>
             <KidChoiceButton label={COPY.speakMore} icon={robotIcon('icon-bg-mic')} onPress={moreTalk} />
-            <KidChoiceButton label={COPY.build} icon={robotIcon('icon-bg-robot')} disabled={!hasRobotIdeas(state)} tone="orange" onPress={() => { help.close(); dispatch({ type: 'build' }); }} />
+            <KidChoiceButton label={copy.build} icon={robotIcon('icon-bg-robot')} disabled={!hasRobotIdeas(state)} tone="orange" onPress={() => { help.close(); dispatch({ type: 'build' }); }} />
           </> : <KidChoiceButton label="닫기" onPress={() => dispatch({ type: 'closeNote' })} />}
         </View>
       </> : null}

@@ -9,10 +9,13 @@ import { CredentialCard } from '@/widgets/credential';
 import type { PickCopy } from '@/entities/story-activity';
 
 import type { GeneratingRow } from '../model/flow';
-import { COPY, pickActivities, type ActivityId } from '../model/script';
+import { COPY, pickActivities, robotArt, type ActivityId } from '../model/script';
 import { sheetFit } from '../model/sheet-fit';
 import { CenteredPattern, CoverBackground, LabTag, PillButton } from './parts';
 import { useRobotCopy } from './robot-copy';
+
+/** 소개 · 만드는 중 · 확인 · 자격증에 서는 큐돌이. 집 짓기는 안전모를 쓴 건축가 큐돌이다. */
+const useBuddyImage = () => robotAsset(robotArt(useRobotCopy().theme).buddy);
 import { hardShadow, kidType, robotAsset, robotColor, robotIcon } from './tokens';
 
 /** 제목(위 92)과 아래 버튼(아래 90) 사이에 내용을 세로로 쌓는 틀 */
@@ -109,6 +112,7 @@ export function LabCardScreen({
 }) {
   const { k, border } = useKidScale();
   const { width } = useKidViewport();
+  const buddyImage = useBuddyImage();
   const background = lab ? <CoverBackground image="bg-lab.png" blur={5} /> : <CoverBackground image="bg-room.png" blur={2.5} />;
   if (width < 900) {
     return (
@@ -118,7 +122,7 @@ export function LabCardScreen({
           <View style={[kidModalSurface(k, border), styles.compactLabCard]}>
             {tag ? <View style={styles.compactLabTag}><LabTag label={tag} /></View> : null}
             <Text style={[styles.labHeading, { fontSize: 16, lineHeight: 24 }]}>{heading}</Text>
-            <Image source={{ uri: robotAsset('qdori-scholar.png') }} style={{ width: 130, height: 130 }} resizeMode="contain" accessibilityLabel={KID_BUDDY_NAME} />
+            <Image source={{ uri: buddyImage }} style={{ width: 130, height: 130 }} resizeMode="contain" accessibilityLabel={KID_BUDDY_NAME} />
             <Text style={[styles.labText, { flex: 0, fontSize: 22, lineHeight: 34, textAlign: 'center' }]}>{text}</Text>
           </View>
           {children}
@@ -141,7 +145,7 @@ export function LabCardScreen({
           <Text style={[styles.labHeading, kidType(k, 26)]}>{heading}</Text>
           <View style={[styles.rowCenter, { gap: k(32) }]}>
             <Image
-              source={{ uri: robotAsset('qdori-scholar.png') }}
+              source={{ uri: buddyImage }}
               style={{ width: k(240), height: k(240) }}
               accessibilityLabel={KID_BUDDY_NAME}
             />
@@ -226,6 +230,7 @@ function BlueprintRow({ label, value, size, last }: { label: string; value: stri
 export function GeneratingScreen({ rows }: { rows: GeneratingRow[] }) {
   const { k, border } = useKidScale();
   const copy = useRobotCopy();
+  const buddyImage = useBuddyImage();
   const compact = useKidViewport().width < 900;
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.skyblue50 }]}>
@@ -236,7 +241,7 @@ export function GeneratingScreen({ rows }: { rows: GeneratingRow[] }) {
         <View accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}>
           <View style={{ width: k(589), height: k(589), marginTop: k(70) }}>
             <Image source={{ uri: robotAsset('floor-shadow.svg') }} style={{ position: 'absolute', left: k(191), top: k(444), width: k(208), height: k(78) }} />
-            <Image source={{ uri: robotAsset('qdori-scholar.png') }} style={styles.full} accessibilityLabel={KID_BUDDY_NAME} />
+            <Image source={{ uri: buddyImage }} style={styles.full} accessibilityLabel={KID_BUDDY_NAME} />
           </View>
           <Text style={[styles.subtitle, kidType(k, 26), { fontSize: Math.max(16, k(26)), lineHeight: Math.max(24, k(39)), marginTop: k(-22), paddingHorizontal: 16 }]}>{copy.generatingText}</Text>
           <View style={[styles.rowCenter, styles.wrap, { gap: k(24), marginTop: k(40), flexDirection: compact ? 'column' : 'row' }]}>
@@ -300,9 +305,9 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
             <View style={[styles.paper, paperShadow, { width: k(552), maxWidth: '100%', alignItems: 'center', gap: k(16), paddingTop: k(24), paddingHorizontal: k(24), paddingBottom: k(20), borderRadius: k(16) }]}>
               <View style={[styles.sheetImage, { width: '100%', height: k(450), borderRadius: k(32), borderWidth: border(3), borderColor: robotColor.skyblue300 }]}>
                 {imageUrl ? (
-                  <Image accessibilityLabel="내 생각으로 만든 로봇" source={{ uri: imageUrl }} style={styles.full} resizeMode="contain" />
+                  <Image accessibilityLabel={copy.imageLabel} source={{ uri: imageUrl }} style={styles.full} resizeMode="contain" />
                 ) : (
-                  <Text style={[styles.bold, styles.textCenter, { fontSize: k(22), lineHeight: k(32), color: kidColor.neutral500, paddingHorizontal: k(24) }]}>{imageMessage || COPY.imageSlot}</Text>
+                  <Text style={[styles.bold, styles.textCenter, { fontSize: k(22), lineHeight: k(32), color: kidColor.neutral500, paddingHorizontal: k(24) }]}>{imageMessage || copy.imageSlot}</Text>
                 )}
               </View>
               <Text style={[styles.extra, styles.textCenter, { fontSize: k(26), lineHeight: k(36) }]}>{name}</Text>
@@ -315,7 +320,7 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
             <View style={[styles.paper, paperShadow, { width: k(579.6), maxWidth: '100%', padding: k(18.9), borderRadius: k(16) }]}>
               <View style={{ minHeight: k(560.7), paddingTop: k(25.8), paddingHorizontal: k(34.8), paddingBottom: k(36), borderRadius: k(4), borderWidth: border(3), borderColor: robotColor.skyblue700 }}>
                 <View style={{ gap: k(4) }}>
-                  <Text style={[styles.bold, { fontSize: k(17), lineHeight: k(26), color: robotColor.skyblue700 }]}>{COPY.blueprintBrand}</Text>
+                  <Text style={[styles.bold, { fontSize: k(17), lineHeight: k(26), color: robotColor.skyblue700 }]}>{copy.blueprintBrand}</Text>
                   <Text accessibilityRole="header" style={[styles.bold, { fontSize: k(44), lineHeight: k(56), color: kidColor.neutral900 }]}>{name}</Text>
                 </View>
                 <View style={{ gap: k(28), marginTop: k(24) }}>
@@ -323,13 +328,13 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
                   <BlueprintItem index={2} label={`${copy.questions[1].stepLabel} · ${copy.questions[1].noteQuestion}`} answer={answers[1]} />
                 </View>
                 <View style={{ marginTop: k(28), overflow: 'hidden', backgroundColor: robotColor.neutral50, borderRadius: k(16), borderWidth: border(3), borderColor: robotColor.skyblue600 }}>
-                  <BlueprintRow label={COPY.reasonRow} value={answers[2]} size={22} />
+                  <BlueprintRow label={copy.reasonRow} value={answers[2]} size={22} />
                   <BlueprintRow label={COPY.designerRow} value={copy.designer} size={20} />
                   <BlueprintRow label={COPY.dateRow} value={today()} size={20} last />
                 </View>
               </View>
               <View pointerEvents="none" style={[styles.rowCenter, { position: 'absolute', right: k(27), bottom: k(27), width: k(95.4), height: k(95.4), borderRadius: k(47.7), borderWidth: border(4), borderColor: robotColor.pink600, transform: [{ rotate: '12deg' }] }]}>
-                <Text style={[styles.bold, styles.textCenter, { fontSize: k(20), lineHeight: k(30), color: robotColor.pink600 }]}>{COPY.stamp}</Text>
+                <Text style={[styles.bold, styles.textCenter, { fontSize: k(20), lineHeight: k(30), color: robotColor.pink600 }]}>{copy.stamp}</Text>
               </View>
             </View>
             <Tape left={253} top={-28} rotate={-3} />
@@ -343,7 +348,7 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
         {aux.length ? <View style={[styles.rowCenter, styles.wrap, { gap: 12 }]}>{aux}</View> : null}
         <View style={[styles.rowCenter, styles.wrap, { gap: compact ? 12 : k(16) }]}>
           {onRead ? <KidPillButton label={readLabel ?? COPY.sheetRead} tone="orange" onPress={onRead} /> : null}
-          <KidPillButton label={COPY.sheetDone} tone="purple" arrow disabled={generating} onPress={onDone} />
+          <KidPillButton label={copy.sheetDone} tone="purple" arrow disabled={generating} onPress={onDone} />
         </View>
       </View>
     </View>
@@ -359,6 +364,7 @@ export function CertificateScreen({ credential, photo, footer }: {
 }) {
   const { k } = useKidScale();
   const { width, height } = useKidViewport();
+  const buddyImage = useBuddyImage();
   const compact = width < 900;
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.yellow50 }]}>
@@ -367,12 +373,12 @@ export function CertificateScreen({ credential, photo, footer }: {
         <View style={{ marginTop: k(47), maxWidth: '100%' }}>
           <CredentialCard content={credential} compact={compact} photo={photo} />
         </View>
-        {compact ? <Image source={{ uri: robotAsset('qdori-scholar.png') }} style={{ marginTop: 24, width: 128, height: 128 }} accessibilityLabel={KID_BUDDY_NAME} /> : null}
+        {compact ? <Image source={{ uri: buddyImage }} style={{ marginTop: 24, width: 128, height: 128 }} accessibilityLabel={KID_BUDDY_NAME} /> : null}
       </TitledColumn>
       {/* 2차 시안: 큐돌이 박사가 카드 왼쪽 아래에 겹쳐 선다. */}
       {!compact ? <Image
         pointerEvents="none"
-        source={{ uri: robotAsset('qdori-scholar.png') }}
+        source={{ uri: buddyImage }}
         style={{ position: 'absolute', left: k(279), top: k(540), width: k(380), height: k(380) }}
         accessibilityLabel={KID_BUDDY_NAME}
       /> : null}

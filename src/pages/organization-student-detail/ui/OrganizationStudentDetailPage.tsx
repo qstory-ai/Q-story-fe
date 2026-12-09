@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { AppNavShell, Card, ErrorState, LoadingState, Pill, radius, storybookTheme } from '@/shared/ui';
+import { AppNavShell, ErrorState, LoadingState } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { useBackOr } from '@/shared/lib';
 import {
@@ -18,10 +17,20 @@ import {
 } from '@/entities/auth';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
 import { formatReportDuration } from '@/widgets/session-report';
-import { StudentReportList, sessionKindLabel } from '@/features/student-reports';
-import { ClassHistoryCard } from '@/features/class-lifecycle';
-import { HomeSection } from '@/features/home-section';
-import { pastMemberLabel } from '@/entities/class-lifecycle';
+import { sessionKindLabel } from '@/features/student-reports';
+import { classHistoryRows, listStudentClassHistory, pastMemberLabel, type ClassHistoryRow } from '@/entities/class-lifecycle';
+import {
+  OrgCard,
+  OrgCardHeading,
+  OrgChip,
+  OrgColumns,
+  OrgEmpty,
+  OrgHeader,
+  OrgInfoNote,
+  OrgList,
+  OrgPage,
+  OrgRow,
+} from '@/widgets/org-console';
 
 type LoadState =
   | { requestKey: string; status: 'loading' }
@@ -90,60 +99,85 @@ export function OrganizationStudentDetailPage() {
   const effective: LoadState = load.requestKey === requestKey ? load : { requestKey, status: 'loading' };
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(director.user, navigate, pathname)} onBack={goBack}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <AppNavShell tone="console" items={dashboardNavItems(director.user, navigate, pathname)} onBack={goBack}>
+      <OrgPage>
         {effective.status === 'loading' && <LoadingState label="학생 정보를 불러오는 중이에요…" />}
         {effective.status === 'error' && (
           <ErrorState message={effective.message} onRetry={() => setAttempt((n) => n + 1)} />
         )}
         {effective.status === 'ready' && (
           <>
-            <Card variant="tinted" style={styles.headerCard}>
-              <View style={styles.headerRow}>
-                <View style={styles.flex}>
-                  <Text style={styles.eyebrow}>{effective.className}</Text>
-                  <Text style={styles.title} accessibilityRole="header">{effective.student.name}</Text>
-                  <Text style={styles.meta}>{effective.student.ageBand}</Text>
-                </View>
-                {effective.student.endedAt ? (
-                  <Pill label={pastMemberLabel(effective.student)} tone="onLight" />
+            <OrgHeader
+              eyebrow={effective.className}
+              title={effective.student.name}
+              subtitle={effective.student.ageBand}
+              right={
+                effective.student.endedAt ? (
+                  <OrgChip label={pastMemberLabel(effective.student)} tone="neutral" />
                 ) : (
-                  <Pill
+                  <OrgChip
                     label={effective.student.status === 'CONFIRMED' ? '연결됨' : '보호자 연결 대기'}
-                    tone={effective.student.status === 'CONFIRMED' ? 'accent' : 'onCard'}
+                    tone={effective.student.status === 'CONFIRMED' ? 'success' : 'warning'}
+                    icon={effective.student.status === 'CONFIRMED' ? 'check' : undefined}
                   />
-                )}
-              </View>
-              <Text style={styles.body}>
-                {effective.student.parentDisplayName
-                  ? `보호자 ${effective.student.parentDisplayName}${effective.student.parentEmail ? ` · ${effective.student.parentEmail}` : ''}`
-                  : '아직 보호자가 반 초대 링크로 들어오지 않았어요.'}
-              </Text>
-            </Card>
+                )
+              }
+            />
 
-            <ClassHistoryCard token={director.token} studentId={effective.student.id} />
-
-            <HomeSection title="리포트" layout="list">
-              <StudentReportList
-                rows={effective.reports.map((report) => ({
-                  id: report.id,
-                  title: effective.titleByStoryId[report.storyId] ?? report.storyId,
-                  meta: [
-                    formatCompletedAt(report.completedAt),
-                    // 그때 반 이름 - 반을 옮겼거나 이름을 바꿨어도 기록 당시 반.
-                    ...(report.className ? [report.className] : []),
-                    formatReportDuration(report.durationSeconds),
-                    sessionKindLabel(report.sessionKind),
-                    `${report.tutorDisplayName} 선생님`,
-                  ].join(' · '),
-                }))}
-                emptyMessage="아직 이 학생이 참여한 수업 리포트가 없어요."
-                onOpen={(completionId) => navigate(reportDetailPath(completionId))}
-              />
-            </HomeSection>
+            <OrgColumns
+              sideWidth={480}
+              main={
+                <OrgCard>
+                  <OrgCardHeading number={1} title="리포트" right={<OrgChip label={`${effective.reports.length}개`} />} />
+                  {effective.reports.length === 0 ? (
+                    <OrgEmpty text="아직 이 학생이 참여한 수업 리포트가 없어요." />
+                  ) : (
+                    <OrgList>
+                      {effective.reports.map((report) => {
+                        const title = effective.titleByStoryId[report.storyId] ?? report.storyId;
+                        return (
+                          <OrgRow
+                            key={report.id}
+                            icon="report"
+                            title={title}
+                            meta={[
+                              formatCompletedAt(report.completedAt),
+                              // 그때 반 이름 - 반을 옮겼거나 이름을 바꿨어도 기록 당시 반.
+                              ...(report.className ? [report.className] : []),
+                              formatReportDuration(report.durationSeconds),
+                              sessionKindLabel(report.sessionKind),
+                              `${report.tutorDisplayName} 선생님`,
+                            ].join(' · ')}
+                            accessibilityLabel={`${title} 리포트 열기`}
+                            onPress={() => navigate(reportDetailPath(report.id))}
+                          />
+                        );
+                      })}
+                    </OrgList>
+                  )}
+                </OrgCard>
+              }
+              side={
+                <>
+                  <OrgCard>
+                    <OrgCardHeading icon="users" title="보호자" />
+                    {effective.student.parentDisplayName ? (
+                      <OrgRow
+                        icon="user"
+                        title={`보호자 ${effective.student.parentDisplayName}`}
+                        meta={effective.student.parentEmail ?? null}
+                      />
+                    ) : (
+                      <OrgEmpty text="아직 보호자가 반 초대 링크로 들어오지 않았어요." />
+                    )}
+                  </OrgCard>
+                  <ClassHistorySection token={director.token} studentId={effective.student.id} />
+                </>
+              }
+            />
           </>
         )}
-      </ScrollView>
+      </OrgPage>
     </AppNavShell>
   );
 }
@@ -154,35 +188,55 @@ function formatCompletedAt(iso: string) {
   return COMPLETED_AT_FORMAT.format(new Date(iso));
 }
 
-const styles = StyleSheet.create({
-  content: {
-    width: '100%',
-    // 보호자 하위 화면(LibraryPage/ReportHistoryPage)과 같은 폭.
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-    gap: 20,
-  },
-  // 학생 요약 - 보호자 홈 인사 카드와 같은 옅은 보라 카드(radius 24).
-  headerCard: { borderRadius: radius[24], gap: storybookTheme.spacing.sm },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: storybookTheme.spacing.sm },
-  flex: { flex: 1, gap: 2 },
-  eyebrow: {
-    fontSize: storybookTheme.type.xs,
-    fontWeight: storybookTheme.type.weight.bold,
-    color: storybookTheme.color.goldText,
-  },
-  title: {
-    fontSize: storybookTheme.type.xl,
-    fontWeight: storybookTheme.type.weight.black,
-    color: storybookTheme.color.onCardTitle,
-  },
-  meta: { fontSize: storybookTheme.type.xs, color: storybookTheme.color.onCardMuted },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
-});
+type HistoryLoad = { key: string; status: 'loading' } | { key: string; status: 'ready'; rows: ClassHistoryRow[] } | { key: string; status: 'error' };
+
+/**
+ * 반 이력 - features/class-lifecycle의 ClassHistoryCard와 같은 동작(최신이 위, 403·404나 빈 이력이면 숨김)을
+ * 새 스타일 카드로 그린다. ClassHistoryCard는 선생님 학생 상세도 쓰므로 고치지 않았다.
+ */
+function ClassHistorySection({ token, studentId }: { token: string; studentId: string }) {
+  const key = studentId;
+  const [load, setLoad] = useState<HistoryLoad>({ key, status: 'loading' });
+
+  useEffect(() => {
+    let cancelled = false;
+    listStudentClassHistory(token, studentId)
+      .then((history) => {
+        if (!cancelled) setLoad({ key, status: 'ready', rows: classHistoryRows(history) });
+      })
+      .catch(() => {
+        if (!cancelled) setLoad({ key, status: 'error' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, studentId, key]);
+
+  const value: HistoryLoad = load.key === key ? load : { key, status: 'loading' };
+  if (value.status === 'error') return null;
+  if (value.status === 'ready' && value.rows.length === 0) return null;
+
+  return (
+    <OrgCard>
+      <OrgCardHeading icon="graduationCap" title="반 이력" />
+      {value.status === 'loading' ? <LoadingState compact label="반 이력을 불러오는 중이에요…" /> : null}
+      {value.status === 'ready' ? (
+        <>
+          <OrgList>
+            {value.rows.map((row) => (
+              <OrgRow
+                key={`${row.classId}:${row.period}`}
+                icon="graduationCap"
+                title={row.className}
+                meta={row.note ? `${row.period} · ${row.note}` : row.period}
+                selected={row.current}
+                trailing={row.current ? <OrgChip label="지금 반" /> : row.archived ? <OrgChip label="지난 반" tone="neutral" /> : null}
+              />
+            ))}
+          </OrgList>
+          <OrgInfoNote text="반을 옮기거나 수료해도 지난 반의 수업 기록과 리포트는 리포트 목록에서 그대로 볼 수 있어요." />
+        </>
+      ) : null}
+    </OrgCard>
+  );
+}

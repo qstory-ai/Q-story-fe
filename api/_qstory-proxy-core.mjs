@@ -80,6 +80,11 @@ const ALLOWED_ROUTES = new Map([
   ['GET v1/parents/me/children', true],
   ['POST v1/parents/me/children', true],
   ['GET v1/me/notification-settings', true],
+  // 부모 리포트 비밀번호(features/parent-pin) - 숫자 6자리만 오간다. DELETE 본문은 계정 비밀번호.
+  ['GET v1/me/parent-pin', true],
+  ['PUT v1/me/parent-pin', true],
+  ['DELETE v1/me/parent-pin', true],
+  ['POST v1/me/parent-pin/verify', true],
   ['PATCH v1/me/notification-settings', true],
   // 안드로이드 앱의 FCM 토큰 등록·해제(features/push-notifications) - 본문은 토큰 한 줄.
   ['POST v1/me/push-tokens', true],

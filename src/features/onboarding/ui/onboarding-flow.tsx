@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
 import { afterSignUpPath } from '../model/after-sign-up';
+import { isEmailVerificationFailure, useEmailVerification } from '../model/email-verification';
 import { loginErrorMessage } from '../model/login-error';
 import type { OnboardingRole } from '../model/role-cards';
 import { normalizeWorkPhone, ROLE_SELECT_CARDS, SIGNUP_INTRO, type RoleSelectCard } from '../model/signup-copy';
@@ -351,7 +352,13 @@ function SignUpStep({
   const normalizedWorkPhone = role === 'DIRECTOR' ? normalizeWorkPhone(workPhone) : null;
   const workPhoneInvalid = normalizedWorkPhone === undefined;
 
-  const basicsDone = Boolean(displayName.trim()) && Boolean(email.trim()) && !emailInvalid && !workPhoneInvalid;
+  // 서버가 가입 이메일 인증을 켜 두었으면 1단계에서 코드를 확인해야 다음으로 간다. 꺼져 있으면 verified가 늘 true.
+  const verification = useEmailVerification(email);
+  const emailCheckable = Boolean(email.trim()) && !emailInvalid;
+  const { token: verificationToken, invalidate: invalidateVerification } = verification;
+
+  const basicsDone =
+    Boolean(displayName.trim()) && emailCheckable && !workPhoneInvalid && verification.verified;
   const loginDone = Boolean(loginId.trim()) && isPasswordLongEnough(password) && passwordConfirm === password;
   const canSubmit = basicsDone && loginDone && termsValid && (useJoinFlow ? classCode.trim().length > 0 : true);
 
@@ -365,6 +372,7 @@ function SignUpStep({
         password,
         displayName: displayName.trim(),
         consents: toConsentPayload(terms),
+        emailVerificationToken: verificationToken,
       };
       if (role === 'DIRECTOR') {
         // 시안 순서대로 계정만 만든다. 기관 이름·유형·운영자 권한 확인은 다음 단계인 기관 등록 화면
@@ -406,6 +414,12 @@ function SignUpStep({
             : useJoinFlow
               ? '가입하지 못했어요. 반 코드와 입력값을 확인해 주세요.'
               : '보호자 계정을 만들지 못했어요. 잠시 후 다시 시도해 주세요.';
+      if (isEmailVerificationFailure(failure)) {
+        // 인증이 만료됐거나 서버가 새로 인증을 요구한다. 1단계로 돌아가 코드를 다시 받게 한다.
+        invalidateVerification(messageForError(failure, '이메일 인증을 다시 해 주세요.'));
+        setFormStep(0);
+        return;
+      }
       setError(messageForError(failure, fallback));
     } finally {
       setSubmitting(false);
@@ -424,6 +438,8 @@ function SignUpStep({
     terms,
     allowRecording,
     onAuthed,
+    verificationToken,
+    invalidateVerification,
   ]);
 
   const fieldGap = px(26);
@@ -520,6 +536,56 @@ function SignUpStep({
         hint="비밀번호를 잊었을 때 이 주소로 안내 메일을 보내요"
         errorText={emailInvalid ? '이메일 형식을 확인해 주세요.' : undefined}
       />
+      {verification.enabled ? (
+        <View style={{ gap: px(12) }}>
+          {verification.verified ? (
+            <StatusBanner variant="success" label="이메일 인증을 마쳤어요." />
+          ) : (
+            <>
+              <AuthButton
+                label={
+                  verification.resendIn > 0
+                    ? `다시 받기 (${verification.resendIn}초)`
+                    : verification.codeSent
+                      ? '인증 코드 다시 받기'
+                      : '인증 코드 받기'
+                }
+                onPress={() => void verification.send()}
+                disabled={!emailCheckable || verification.resendIn > 0}
+                loading={verification.sending}
+                full
+              />
+              {verification.codeSent ? (
+                <>
+                  <AuthField
+                    size="md"
+                    required
+                    label="인증 코드"
+                    value={verification.code}
+                    onChangeText={verification.setCode}
+                    keyboardType="number-pad"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="메일로 받은 6자리 숫자"
+                    hint="10분 안에 입력해 주세요. 메일이 안 보이면 스팸함도 확인해 주세요."
+                    onSubmitEditing={() => {
+                      if (verification.code.length === 6) void verification.confirm();
+                    }}
+                  />
+                  <AuthButton
+                    label="확인"
+                    onPress={() => void verification.confirm()}
+                    disabled={verification.code.length !== 6}
+                    loading={verification.confirming}
+                    full
+                  />
+                </>
+              ) : null}
+            </>
+          )}
+          {verification.error ? <StatusBanner variant="warning" label={verification.error} /> : null}
+        </View>
+      ) : null}
       {role === 'DIRECTOR' ? (
         <AuthField
           size="md"

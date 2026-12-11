@@ -35,6 +35,10 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/auth/signup/parent', true],
   ['POST v1/auth/signup/tutor', true],
   ['POST v1/auth/signup/qa', true],
+  // 가입 이메일 인증(BE 150) - 켜져 있는지, 코드 받기, 코드 확인.
+  ['GET v1/auth/email-verification', true],
+  ['POST v1/auth/email-verification', true],
+  ['POST v1/auth/email-verification/confirm', true],
   ['GET v1/qa/access', true],
   ['GET v1/qa/checks', true],
   ['POST v1/qa/checks', true],

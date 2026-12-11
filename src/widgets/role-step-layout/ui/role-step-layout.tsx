@@ -204,6 +204,7 @@ export function RoleStepField({ label, required = false, errorText, onFocus, onB
         label=""
         accessibilityLabel={required ? `${label} (필수)` : label}
         errorText={errorText}
+        errorStyle={styles.error}
         style={[styles.input, !focused && !errorText && styles.inputIdle]}
         placeholderTextColor={L.text.secondary}
         {...rest}

@@ -18,7 +18,7 @@ import { primeResponseAudio } from '@/shared/lib';
 import { useActivityQuestion } from '@/features/activity-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 
-import { autoAdvanceMs, chatMessages, guideLine, guideLineKey, guideSpeakerFor, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
+import { autoAdvanceMs, canAskPreReadingHelp, chatMessages, PRE_READING_HELP_FALLBACK, PRE_READING_HELP_LABEL, preReadingHelpStep, guideLine, guideLineKey, guideSpeakerFor, MAX_PRE_READING_TEXT, MAX_PRE_READING_TURNS, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow } from '../model/flow';
 import { useGuideVoice } from '@/features/narrate-story';
 import { usePreReadingConversation } from '../model/use-pre-reading-conversation';
 import { preReadingCopy, preReadingScript as script } from '../model/script';
@@ -102,6 +102,13 @@ function PreReadingActivity() {
 
   // 말로 한 대답은 받아 적은 그대로 바로 보낸다. 예전의 "이렇게 들었어, 맞으면 보내 줘" 확인 단계는 뺐다.
   const { submit } = conversation;
+  // 도와줘(QA 12-11). 아이 말풍선에 '도와줘'를 띄우고 큐돌이가 지금 질문을 쉽게 바꿔 묻거나 질문 예시를 들려준다.
+  const askHelp = () => {
+    if (!canAskPreReadingHelp(state)) return;
+    const step = preReadingHelpStep(state);
+    dispatch({ type: 'help' });
+    void conversation.help(step, PRE_READING_HELP_FALLBACK, PRE_READING_HELP_LABEL);
+  };
   const autoSubmit = shouldAutoSubmit(state);
   useEffect(() => {
     if (autoSubmit) void submit();
@@ -229,6 +236,7 @@ function PreReadingActivity() {
           <View style={styles.alternatives}>
             {['ask', 'prompt'].includes(stage) ? <KidChoiceButton label={generatedQuestion.error ? '질문 다시 준비하기' : '다른 질문 보기'} disabled={generatedQuestion.loading} glyph="restart" tone="white" onPress={generatedQuestion.regenerate} /> : null}
             {stage === 'ask' || stage === 'prompt' ? <KidChoiceButton label="글로 쓰기" glyph="activity-reporter/icon-write" onPress={conversation.type} /> : null}
+            {canAskPreReadingHelp(state) ? <KidChoiceButton label="도와줘!" tone="white" onPress={askHelp} /> : null}
             <KidChoiceButton label="책 읽으러 가기" glyph="glyph-book" tone="white" onPress={conversation.stop} />
           </View>
         ) : null}
@@ -267,6 +275,7 @@ function PreReadingActivity() {
                   <>
                     <KidChoiceButton label={stage === 'reply' ? script.speakLabel : '다시 말하기'} icon="choice-speak" onPress={() => void conversation.startMic()} />
                     {stage !== 'heard' && !state.draft ? <KidChoiceButton label="글로 쓰기" glyph="activity-reporter/icon-write" onPress={conversation.type} /> : null}
+                    {canAskPreReadingHelp(state) ? <KidChoiceButton label="도와줘!" tone="white" onPress={askHelp} /> : null}
                   </>
                 ) : null}
                 {state.wantsToEnd ? (

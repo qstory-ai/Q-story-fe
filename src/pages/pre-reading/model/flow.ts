@@ -15,7 +15,7 @@ export type PreReadingState = {
   chatOpen: boolean;
 };
 export type PreReadingAction =
-  | { type: 'start' | 'tick' | 'request-mic' | 'listening' | 'transcribing' | 'submit' | 'type' | 'stop' | 'next' | 'pause' | 'resume' }
+  | { type: 'start' | 'tick' | 'request-mic' | 'listening' | 'transcribing' | 'submit' | 'type' | 'stop' | 'next' | 'pause' | 'resume' | 'help' }
   | { type: 'transcribed' | 'edit' | 'failure'; text: string }
   | { type: 'question'; text: string }
   | { type: 'reply'; text: string; wantsToEnd?: boolean };
@@ -23,6 +23,19 @@ export type PreReadingAction =
 export const MAX_PRE_READING_TEXT = 240;
 // 활동 저장 payload(16KB)에 실제 대화를 온전히 담을 수 있는 범위.
 export const MAX_PRE_READING_TURNS = 10;
+/** 도와줘를 누르면 아이 말풍선에 남는 말. 대화 기록에도 이 말로 남는다. */
+export const PRE_READING_HELP_LABEL = '도와줘';
+/** 도와줘 답을 못 받았을 때 큐돌이가 하는 말. */
+export const PRE_READING_HELP_FALLBACK = '괜찮아, 천천히 해도 돼. 표지에서 눈에 띄는 걸 하나 골라서 말해 줘!';
+/** 도와줘를 쓸 수 있는 단계. 질문을 보여 줄 때와 큐돌이가 답한 뒤다(QA 12-11). */
+export function canAskPreReadingHelp(state: Pick<PreReadingState, 'stage' | 'wantsToEnd' | 'turns' | 'paused'>): boolean {
+  return ['ask', 'prompt', 'reply', 'error'].includes(state.stage) && !state.wantsToEnd && !state.paused
+    && state.turns.length < MAX_PRE_READING_TURNS;
+}
+/** 이번이 몇 번째 도와줘인지. 서버는 같은 도움을 또 누르면 다른 단서를 준다. */
+export function preReadingHelpStep(state: Pick<PreReadingState, 'turns'>): number {
+  return state.turns.filter(turn => turn.child === PRE_READING_HELP_LABEL).length + 1;
+}
 export const initialPreReadingState: PreReadingState = {
   stage: 'intro', question: '', turns: [], draft: '', inputMode: 'VOICE', error: null, paused: false, wantsToEnd: false, chatOpen: false,
 };
@@ -80,6 +93,9 @@ export function preReadingReducer(state: PreReadingState, action: PreReadingActi
     case 'edit':
       return state.stage === 'heard' || state.stage === 'error'
         ? { ...state, stage: 'heard', draft: action.text.slice(0, MAX_PRE_READING_TEXT), inputMode: 'TEXT', error: null } : state;
+    case 'help':
+      return canAskPreReadingHelp(state)
+        ? { ...state, stage: 'thinking', draft: PRE_READING_HELP_LABEL, inputMode: 'TEXT', error: null, chatOpen: true } : state;
     case 'submit':
       return (state.stage === 'heard' || state.stage === 'error') && state.draft.trim()
         ? { ...state, stage: 'thinking', draft: state.draft.trim(), error: null } : state;

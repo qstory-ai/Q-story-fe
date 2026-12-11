@@ -215,24 +215,39 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
     }
   }, [storyId, state.paused, state.stage, dispatch, finishPcmCapture, stopMic, sceneId, conversationId, childId, tutorStudentId, lessonId, autoSubmitVoice]);
 
-  const submit = useCallback(async () => {
-    if (!storyId || busyRef.current || state.paused || !canSpeak || !state.draft.trim() ||
-      !['heard', 'error'].includes(state.stage)) return;
-    cancel();
+  /**
+   * 큐돌이에게 보내고 답을 받아 읽는다. help가 있으면 아이가 누른 도와줘다(QA 12-11).
+   * 도와줘가 실패하면 오류 대신 helpFallback 한 줄로 답한다. 화면은 미리 'thinking'으로 옮겨 둔다.
+   */
+  const send = useCallback(async (transcript: string, inputMode: 'VOICE' | 'TEXT',
+    help?: { step: number; total: number; hint: string }, helpFallback?: string) => {
+    if (!storyId) return;
     primeResponseAudio();
     const controller = new AbortController();
     requestRef.current = controller;
     busyRef.current = true;
-    dispatch({ type: 'submit' });
-    append?.({ role: 'CHILD', text: state.draft.trim() });
+    append?.({ role: 'CHILD', text: transcript });
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 45_000);
+    const speak = (text: string, audio: Parameters<typeof playResponseAudio>[0] | null | undefined, voice?: string | null) => {
+      if (!audio && !voice) return;
+      const audioController = new AbortController();
+      audioRef.current = audioController;
+      // 음성을 미뤘으면 답 글을 먼저 보여 주고 음성은 문장 조각으로 나눠 받으며 차례로 읽는다(QA 12-07).
+      // 음성 재생 실패가 이미 받은 실제 답을 없애거나 다시 전송하게 만들지는 않는다.
+      const played = audio
+        ? playResponseAudio(audio, audioController.signal)
+        : playNarrationInChunks({ storyId: storyId as StoryId, speakerId: voice ?? '', text },
+          audioController.signal, { mergeUpTo: REPLY_CHUNK_MERGE_CHARS });
+      void played.catch(() => undefined);
+    };
     try {
       const reply = await sendCompanionChatMessage({
         activity, robot, workshop, speakerId, storyId, sceneId, conversationId,
-        transcript: state.draft.trim(), inputMode: state.inputMode, history,
+        transcript, inputMode, history,
         childId, tutorStudentId, lessonId,
         deferAudio: true,
+        ...(help ? { help } : {}),
       }, controller.signal);
       if (controller.signal.aborted) return;
       if (reply.activity !== activity || reply.fallbackCode || !reply.responseText?.trim()) {
@@ -242,30 +257,42 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
       dispatch({ type: 'reply', text: reply.responseText, wantsToEnd: reply.dialogue.childWantsToEnd,
         asksForHelp: reply.dialogue.asksForHelp, redirected: reply.safetyMode === 'GENTLE_REDIRECT',
         ...(reply.dialogue.imageJobId ? { imageJobId: reply.dialogue.imageJobId } : {}) });
-      const voice = voiceSpeakerId || reply.deferredSpeakerId;
-      if (reply.audio || voice) {
-        const audioController = new AbortController();
-        audioRef.current = audioController;
-        // 음성을 미뤘으면 답 글을 먼저 보여 주고 음성은 문장 조각으로 나눠 받으며 차례로 읽는다(QA 12-07).
-        // 음성 재생 실패가 이미 받은 실제 답을 없애거나 다시 전송하게 만들지는 않는다.
-        const played = reply.audio
-          ? playResponseAudio(reply.audio, audioController.signal)
-          : playNarrationInChunks({ storyId: storyId as StoryId, speakerId: voice ?? '', text: reply.responseText },
-            audioController.signal, { mergeUpTo: REPLY_CHUNK_MERGE_CHARS });
-        void played.catch(() => undefined);
-      }
+      speak(reply.responseText, reply.audio, voiceSpeakerId || reply.deferredSpeakerId);
     } catch (error) {
-      if (!controller.signal.aborted) dispatch({
+      if (controller.signal.aborted && !timedOut) return;
+      if (helpFallback) {
+        append?.({ role: 'CHARACTER', text: helpFallback });
+        dispatch({ type: 'reply', text: helpFallback });
+        speak(helpFallback, undefined, voiceSpeakerId);
+      } else if (!controller.signal.aborted) dispatch({
         type: 'failure', text: error instanceof Error ? error.message : '큐돌이의 답을 준비하지 못했어. 다시 보내 줘.',
       });
     } finally {
       clearTimeout(timer);
       if (requestRef.current === controller) {
         busyRef.current = false;
-        if (timedOut) dispatch({ type: 'failure', text: '답을 준비하는 데 오래 걸리고 있어. 잠시 뒤 다시 보내 줘.' });
+        if (timedOut && !helpFallback) dispatch({ type: 'failure', text: '답을 준비하는 데 오래 걸리고 있어. 잠시 뒤 다시 보내 줘.' });
       }
     }
-  }, [storyId, state, canSpeak, cancel, dispatch, conversationId, activity, history, robot, workshop, speakerId, sceneId, childId, tutorStudentId, lessonId, voiceSpeakerId, append]);
+  }, [storyId, dispatch, conversationId, activity, history, robot, workshop, speakerId, sceneId, childId, tutorStudentId, lessonId, voiceSpeakerId, append]);
+
+  const submit = useCallback(async () => {
+    if (!storyId || busyRef.current || state.paused || !canSpeak || !state.draft.trim() ||
+      !['heard', 'error'].includes(state.stage)) return;
+    cancel();
+    dispatch({ type: 'submit' });
+    await send(state.draft.trim(), state.inputMode);
+  }, [storyId, state, canSpeak, cancel, dispatch, send]);
+
+  /**
+   * 도와줘. 미리 쓴 도움 대사가 없으니 서버가 앞 질문과 아이 답만 보고 돕는다(자유 도움, total 0).
+   * 화면 reducer가 먼저 'thinking'으로 옮긴 뒤 부른다. 실패하면 fallback 한 줄로 답한다.
+   */
+  const help = useCallback(async (step: number, fallback: string, label = '도와줘') => {
+    if (!storyId || state.paused || !canSpeak) return;
+    cancel();
+    await send(label, 'TEXT', { step: Math.min(Math.max(step, 1), 10), total: 0, hint: '' }, fallback);
+  }, [storyId, state.paused, canSpeak, cancel, send]);
 
   // heard 상태만으로 보내면 멈춤·노트에서 돌아온 지난 답도 다시 전송된다.
   // 이번 녹음에서 성공한 받아쓰기에만 예약하고, 취소·전송을 시작하면 예약을 지운다.
@@ -312,5 +339,5 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
     cancel();
     if (waiting) dispatch({ type: 'stop' });
   };
-  return { startMic, finishMic, submit, pause, stop, type, cancel: interrupt, partial, reprompted, autoSubmitting };
+  return { startMic, finishMic, submit, help, pause, stop, type, cancel: interrupt, partial, reprompted, autoSubmitting };
 }

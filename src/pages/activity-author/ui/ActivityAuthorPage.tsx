@@ -490,10 +490,9 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           line: turn.child,
           onEdit: busy ? undefined : () => editTurn(index, false),
         }]));
-        const sceneTotal = new Set(state.turns.flatMap((turn, index) => (turn.ignored ? [] : [sceneOfTurn(index, boundary)]))).size;
         return (
           <AuthorShell label={author.title} background={authorColor.pink100} backdrop={deskBackdrop} chip={fixing ? '고치는 중' : `장면 ${scene}`} {...shell}
-            overlay={notesOpen ? <NotesOverlay title={author.notesTitle} count={`장면 ${sceneTotal}개`} rows={noteRows} onClose={() => setNotesOpen(false)} />
+            overlay={notesOpen ? <NotesOverlay title={author.notesTitle} rows={noteRows} onClose={() => setNotesOpen(false)} />
               : help.open ? <HelpOverlay question={state.question} hints={help.hints} loading={help.loading} error={help.error}
                 onPick={pickHelp} onRetry={help.show} onOtherQuestion={askAgain} onClose={help.close} /> : null}>
             <WorkScreen

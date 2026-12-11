@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { SafeAreaView, ThemeModeProvider } from '@/shared/ui';
 import type { StoryRuntimePackage } from '@/entities/story';
 import type { PlayEntrySource, PlaySetting } from '@/entities/play-session';
+import { useTrialSession, type TrialResult } from '@/entities/trial-session';
+import { toReadingActivity } from '@/widgets/session-report';
 import { CompletionSurveyModal } from '@/features/completion-survey-modal';
 import { StoryReadingGate } from '@/features/reading-flow';
 import { useQaRuntime, useQaSession } from '@/shared/qa';
@@ -94,11 +96,19 @@ function StoryReader({
   // 이야기 중(시작 전·리포트 제외)에는 피그마 플레이어 틀을 쓴다. 시작 화면과 리포트는 예전 상단 바를 그대로 둔다.
   const inStory = runtime.runtimeState.status !== 'idle' && !isParentReport;
   // 체험 후기 뒤 기록 저장 권유(FB-05) 카드 - 방금 읽은 이야기 제목·첫 그림·아이가 처음 남긴 말.
+  // 로봇 만들기를 했으면 로봇 이름도 넘겨 설계도 카드를 함께 그린다(리포트 패널과 같은 체험 결과를 읽는다).
+  const trial = useTrialSession();
+  const trialResults = useSyncExternalStore(trial?.subscribe ?? noSubscribe, () => JSON.stringify(trial?.results() ?? []));
+  const robotTitle = useMemo(
+    () => (JSON.parse(trialResults) as TrialResult[]).flatMap((row) => toReadingActivity(row) ?? []).find((a) => a.activityType === 'ROBOT')?.title ?? null,
+    [trialResults],
+  );
   const surveyPreview = useMemo(() => ({
     title: storyPackage.manifest.title,
     imageUri: Object.values(storyPackage.imageAssets)[0]?.uri ?? null,
     childQuestion: runtime.liveTurns.find((turn) => turn.role === 'CHILD' && turn.text?.trim())?.text?.trim() ?? null,
-  }), [storyPackage, runtime.liveTurns]);
+    robotTitle,
+  }), [storyPackage, runtime.liveTurns, robotTitle]);
   const closeChapters = useCallback(() => setChaptersOpen(false), [setChaptersOpen]);
   // 글씨 크기(lib/reader-text-scale) - 반 수업은 "크게"로 시작한다. 상단 [글씨] 버튼이 돌아가며 바꾼다.
   const isClassLesson = runtime.isClassLesson;
@@ -226,3 +236,5 @@ function StoryReader({
     </SafeAreaView>
   );
 }
+
+const noSubscribe = () => () => {};

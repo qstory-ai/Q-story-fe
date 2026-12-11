@@ -27,6 +27,7 @@ const CODE_MESSAGES: Record<string, string> = {
   LOGIN_ID_ALREADY_REGISTERED: '이미 사용 중인 아이디예요. 다른 아이디로 시도해 주세요.',
   OAUTH_TOKEN_INVALID: '소셜 로그인 확인이 만료됐어요. 다시 로그인해 주세요.',
   OAUTH_ROLE_REQUIRED: '소셜 가입에는 가입 유형(보호자/기관/선생님) 선택이 필요해요.',
+  EMAIL_ALREADY_REGISTERED: '이미 가입된 이메일이에요. 로그인하거나 비밀번호 찾기를 이용해 주세요.',
   OAUTH_EMAIL_ALREADY_REGISTERED: '이 이메일은 이미 다른 계정으로 가입돼 있어요. 그 계정으로 로그인해 주세요.',
   OAUTH_PROVIDER_NOT_CONFIGURED: '이 소셜 로그인은 아직 열리지 않았어요. 다른 방법으로 로그인해 주세요.',
   UNAUTHENTICATED: '로그인이 필요해요. 다시 로그인 후 시도해 주세요.',

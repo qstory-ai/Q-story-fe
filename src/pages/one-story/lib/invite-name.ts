@@ -1,8 +1,11 @@
 import { hasKoreanBatchim } from '@/shared/lib';
 
 const HANGUL_END = /[가-힣]$/;
-// 문장 처음이나 띄어쓰기·문장부호 뒤에 오는 "너도", "너라면", "너는"만 바꾼다("너무", "너희"는 그대로).
-const YOU_WITH_PARTICLE = /(^|[\s.,!?])너(도|라면|는)(?=\s)/g;
+// 문장 처음이나 띄어쓰기·문장부호·여는 따옴표 뒤에 오는 "너도", "너라면", "너는"만 바꾼다("너무", "너희"는 그대로).
+// 헨젤과 그레텔 원고는 질문을 “ ”로 감싸서 따옴표 바로 뒤도 문장 처음으로 본다(QA 12-11).
+const YOU_WITH_PARTICLE = /(^|[\s.,!?“"‘'])너(도|라면|는)(?=\s)/g;
+// "네가"는 "민준이가", "서아가"로 바꾼다.
+const YOU_AS_SUBJECT = /(^|[\s.,!?“"‘'])네가(?=\s)/g;
 
 /** 아이를 부르는 이름 - 받침이 있으면 "이"를 붙인다(민준 → 민준이, 서아 → 서아). 한글로 끝나지 않으면 그대로. */
 export function childNickname(childName: string): string {
@@ -19,5 +22,7 @@ export function childNickname(childName: string): string {
 export function nameInvitePrompt(text: string, childName: string): string {
   const nick = childNickname(childName);
   if (!nick) return text;
-  return text.replace(YOU_WITH_PARTICLE, (_match, lead: string, particle: string) => `${lead}${nick}${particle}`);
+  return text
+    .replace(YOU_WITH_PARTICLE, (_match, lead: string, particle: string) => `${lead}${nick}${particle}`)
+    .replace(YOU_AS_SUBJECT, (_match, lead: string) => `${lead}${nick}가`);
 }

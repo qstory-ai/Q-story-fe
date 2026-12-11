@@ -13,6 +13,7 @@ test('인증 토큰 문제로 막힌 가입만 1단계로 돌린다', () => {
   assert.equal(isEmailVerificationFailure({ status: 410, code: 'EMAIL_VERIFICATION_EXPIRED' }), true);
   assert.equal(isEmailVerificationFailure({ status: 400, code: 'EMAIL_VERIFICATION_REQUIRED' }), true);
   assert.equal(isEmailVerificationFailure({ status: 409, code: 'LOGIN_ID_TAKEN' }), false);
+  assert.equal(isEmailVerificationFailure({ status: 409, code: 'EMAIL_ALREADY_REGISTERED' }), true);
   assert.equal(isEmailVerificationFailure(null), false);
 });
 

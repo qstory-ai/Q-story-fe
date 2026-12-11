@@ -28,10 +28,17 @@ export function secondsLeft(until: number | null, now: number): number {
   return Math.max(0, Math.ceil((until - now) / 1000));
 }
 
-/** 가입 요청이 인증 토큰 문제로 막혔는지. 그러면 1단계로 돌아가 코드를 다시 받게 한다. */
+/**
+ * 가입 요청이 이메일 문제로 막혔는지. 인증 토큰이 없거나 만료됐을 때, 그 사이 같은 이메일로 다른 계정이 생겼을 때다.
+ * 그러면 1단계로 돌아가 이메일을 고치거나 코드를 다시 받게 한다.
+ */
 export function isEmailVerificationFailure(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code;
-  return code === 'EMAIL_VERIFICATION_REQUIRED' || code === 'EMAIL_VERIFICATION_EXPIRED';
+  return (
+    code === 'EMAIL_VERIFICATION_REQUIRED' ||
+    code === 'EMAIL_VERIFICATION_EXPIRED' ||
+    code === 'EMAIL_ALREADY_REGISTERED'
+  );
 }
 
 export type EmailVerification = {

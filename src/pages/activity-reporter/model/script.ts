@@ -235,6 +235,8 @@ const interviewBase = {
   typeInstead: '글로 쓰기',
   typePlaceholder: '궁금한 걸 적어 줘',
   micGuide: '눌러서 질문해줘!',
+  /** 마이크 아래 작은 버튼(시안 TR-A01). 누르면 취재 마치기 확인 카드가 뜬다. */
+  finishActivity: '활동 마치기',
   questionLabel: (owner: string) => `${owner}의 질문`,
   askMore: '더 물어보기',
   askMoreIcon: `${DIR}icon-ask`,

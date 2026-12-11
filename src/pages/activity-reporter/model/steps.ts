@@ -36,7 +36,7 @@ export type ReporterState = {
 };
 
 export type ReporterAction =
-  | { type: 'next' | 'issuePass' | 'retakePhoto' | 'openHint' | 'openNote' | 'closeOverlay' | 'writeArticle' | 'finishInterview' | 'backToInterview' | 'generated' }
+  | { type: 'next' | 'issuePass' | 'retakePhoto' | 'openHint' | 'openNote' | 'closeOverlay' | 'writeArticle' | 'finishInterview' | 'backToInterview' | 'generated' | 'askFinish' }
   | { type: 'pick'; guest: string }
   /** 취재거리 카드(2차 수정안 23-2). 인물과 취재 방향을 한 번에 정하고 인터뷰실로 간다. */
   | { type: 'pickTopic'; guest: string; angle: string; opening?: string }
@@ -69,6 +69,8 @@ export function reporterReducer(state: ReporterState, action: ReporterAction): R
     if (action.type === 'finishInterview' && state.overlay === 'finish') return { ...state, overlay: null, screen: 'pass' };
     return state;
   }
+  // 인터뷰 아래 "활동 마치기"(시안 TR-A01). 취재 노트를 거치지 않고 바로 취재 마치기 확인 카드를 띄운다.
+  if (action.type === 'askFinish') return state.screen === 'interview' ? { ...state, overlay: 'finish' } : state;
   switch (action.type) {
     // 사진을 찍으면 그 사진으로 바로 발급한다. 카메라를 못 쓰는 기기는 issuePass로 사진 없이 발급한다.
     case 'photo': return state.screen === 'pass' && action.uri ? { ...state, photo: action.uri, passIssued: true, retaking: false } : state;

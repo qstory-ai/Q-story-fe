@@ -170,6 +170,8 @@ type AuthFieldProps = TextInputProps & {
   size?: 'lg' | 'md';
   /** 입력칸 둥글기(시안 px). 기본 lg 24, md 32. */
   radiusPx?: number;
+  /** 입력칸 오른쪽 안에 붙는 작은 버튼(이메일 "인증하기", 인증번호 "확인"). 글자가 버튼 밑으로 가지 않게 오른쪽 여백을 버튼 폭만큼 둔다. */
+  trailing?: ReactNode;
 };
 
 /**
@@ -183,6 +185,7 @@ export function AuthField({
   errorText,
   size = 'lg',
   radiusPx,
+  trailing,
   style,
   accessibilityLabel,
   onFocus,
@@ -198,6 +201,9 @@ export function AuthField({
   const lg = size === 'lg';
   const height = Math.max(48, px(lg ? 72 : 64.8));
   const invalid = Boolean(errorText);
+  const [trailingWidth, setTrailingWidth] = useState(0);
+  const inset = Math.max(6, px(10));
+  const paddingHorizontal = Math.max(14, px(lg ? 24 : 20));
   return (
     <View style={{ gap: px(8) }}>
       <View style={styles.labelRow}>
@@ -208,6 +214,7 @@ export function AuthField({
           </Text>
         ) : null}
       </View>
+      <View style={styles.inputWrap}>
       <TextInput
         dataSet={FIELD_RING_DATASET}
         placeholderTextColor={authColors.textMuted}
@@ -223,7 +230,8 @@ export function AuthField({
           {
             height,
             borderRadius: px(radiusPx ?? (lg ? 24 : 32)),
-            paddingHorizontal: Math.max(14, px(lg ? 24 : 20)),
+            paddingHorizontal,
+            paddingRight: trailing ? trailingWidth + inset * 2 : paddingHorizontal,
             // 16 아래로 내리지 않는다 - 모바일 사파리는 16px 미만 입력칸에 포커스하면 확대한다.
             fontSize: font(lg ? 26.4 : 20, 16),
           },
@@ -243,6 +251,15 @@ export function AuthField({
           onBlur?.(event);
         }}
       />
+      {trailing ? (
+        <View
+          style={[styles.trailing, { right: inset }]}
+          onLayout={(event) => setTrailingWidth(event.nativeEvent.layout.width)}
+        >
+          {trailing}
+        </View>
+      ) : null}
+      </View>
       {errorText ? (
         <Text nativeID={errorId} style={[styles.errorText, { fontSize: font(17, 13) }]} accessibilityLiveRegion="polite">
           {errorText}
@@ -371,6 +388,55 @@ export function AuthButton({ label, onPress, disabled, loading, arrow, full, lab
   );
 }
 
+type AuthFieldButtonProps = {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  /** done: 인증을 마친 뒤 초록 글자 표시(누를 수 없음). */
+  tone?: 'brand' | 'done';
+  accessibilityLabel?: string;
+};
+
+/** 입력칸 안 오른쪽에 붙는 작은 알약 버튼(AuthField trailing). 가입 입력칸(64.8) 안에 위아래 10씩 띄운 높이다. */
+export function AuthFieldButton({ label, onPress, disabled, loading, tone = 'brand', accessibilityLabel }: AuthFieldButtonProps) {
+  const { px, font } = useAuthScale();
+  const height = Math.max(34, px(44.8));
+  const done = tone === 'done';
+  const inactive = (Boolean(disabled) || done) && !loading;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      aria-disabled={inactive || loading}
+      aria-busy={loading || undefined}
+      disabled={inactive || loading}
+      onPress={onPress}
+      hitSlop={4}
+      style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
+        styles.fieldButton,
+        { height, borderRadius: height / 2, paddingHorizontal: Math.max(12, px(20)), minWidth: Math.max(64, px(96)) },
+        done ? styles.fieldButtonDone : inactive ? styles.buttonDisabled : null,
+        !inactive && !done && (hovered || pressed) && { backgroundColor: L.bg.interactive.primary.hover },
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={authColors.onBrand} />
+      ) : (
+        <Text
+          style={[
+            styles.fieldButtonLabel,
+            { fontSize: font(17, 13) },
+            done ? styles.fieldButtonLabelDone : inactive ? styles.buttonLabelDisabled : null,
+          ]}
+        >
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
 /** 문장 사이 링크("아직 계정이 없으신가요? 회원가입"). */
 export function AuthInlineLink({
   prefix,
@@ -423,6 +489,12 @@ const styles = StyleSheet.create({
     backgroundColor: L.bg.primary,
     color: L.text.primary,
   },
+  inputWrap: { width: '100%', justifyContent: 'center' },
+  trailing: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
+  fieldButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: L.bg.brand },
+  fieldButtonDone: { backgroundColor: L.bg.successSubtle },
+  fieldButtonLabel: { color: L.text.interactive.inverse, fontWeight: '700' },
+  fieldButtonLabelDone: { color: L.text.success },
   inputFocused: { borderColor: L.border.interactive.primary.default, backgroundColor: L.bg.brandSubtle },
   inputError: { borderColor: L.border.error, backgroundColor: L.bg.errorSubtle },
   hint: { color: L.text.tertiary, fontWeight: '400' },

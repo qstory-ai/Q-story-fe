@@ -14,6 +14,7 @@ import {
   AuthButton,
   AuthCheck,
   AuthField,
+  AuthFieldButton,
   AuthInlineLink,
   AuthLogo,
   AuthPage,
@@ -526,68 +527,73 @@ function SignUpStep({
         autoComplete="name"
         placeholder="이름을 입력해 주세요"
       />
-      <AuthField
-        size="md"
-        required
-        label={intro.emailLabel}
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoComplete="email"
-        placeholder={intro.emailPlaceholder}
-        hint="비밀번호를 잊었을 때 이 주소로 안내 메일을 보내요"
-        errorText={emailInvalid ? '이메일 형식을 확인해 주세요.' : undefined}
-      />
-      {verification.enabled ? (
-        <View style={{ gap: px(12) }}>
-          {verification.verified ? (
-            <StatusBanner variant="success" label="이메일 인증을 마쳤어요." />
-          ) : (
-            <>
-              <AuthButton
-                label={
-                  verification.resendIn > 0
-                    ? `다시 받기 (${verification.resendIn}초)`
-                    : verification.codeSent
-                      ? '인증 코드 다시 받기'
-                      : '인증 코드 받기'
-                }
-                onPress={() => void verification.send()}
-                disabled={!emailCheckable || verification.resendIn > 0}
-                loading={verification.sending}
-                full
+      {/* 이메일 칸 안쪽 "인증하기"를 누르면 바로 아래에 인증번호 칸이 열린다. 인증이 꺼진 서버면 버튼 없이 예전과 같다. */}
+      <View style={{ gap: px(20) }}>
+        <AuthField
+          size="md"
+          required
+          label={intro.emailLabel}
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoComplete="email"
+          placeholder={intro.emailPlaceholder}
+          hint={
+            verification.enabled && verification.verified
+              ? '인증을 마쳤어요. 주소를 고치면 다시 인증해야 해요.'
+              : '비밀번호를 잊었을 때 이 주소로 안내 메일을 보내요'
+          }
+          errorText={emailInvalid ? '이메일 형식을 확인해 주세요.' : undefined}
+          trailing={
+            verification.enabled ? (
+              verification.verified ? (
+                <AuthFieldButton label="인증 완료" tone="done" onPress={() => undefined} />
+              ) : (
+                <AuthFieldButton
+                  label={
+                    verification.codeSent
+                      ? verification.resendIn > 0
+                        ? `재전송 ${verification.resendIn}초`
+                        : '재전송'
+                      : '인증하기'
+                  }
+                  accessibilityLabel={verification.codeSent ? '인증번호 다시 받기' : '이메일 인증번호 받기'}
+                  onPress={() => void verification.send()}
+                  disabled={!emailCheckable || verification.resendIn > 0}
+                  loading={verification.sending}
+                />
+              )
+            ) : undefined
+          }
+        />
+        {verification.enabled && verification.codeSent && !verification.verified ? (
+          <AuthField
+            size="md"
+            required
+            label="인증번호"
+            value={verification.code}
+            onChangeText={verification.setCode}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="메일로 받은 6자리 숫자"
+            hint="10분 안에 입력해 주세요. 메일이 안 보이면 스팸함도 확인해 주세요."
+            onSubmitEditing={() => {
+              if (verification.code.length === 6) void verification.confirm();
+            }}
+            trailing={
+              <AuthFieldButton
+                label="확인"
+                accessibilityLabel="인증번호 확인"
+                onPress={() => void verification.confirm()}
+                disabled={verification.code.length !== 6}
+                loading={verification.confirming}
               />
-              {verification.codeSent ? (
-                <>
-                  <AuthField
-                    size="md"
-                    required
-                    label="인증 코드"
-                    value={verification.code}
-                    onChangeText={verification.setCode}
-                    keyboardType="number-pad"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    placeholder="메일로 받은 6자리 숫자"
-                    hint="10분 안에 입력해 주세요. 메일이 안 보이면 스팸함도 확인해 주세요."
-                    onSubmitEditing={() => {
-                      if (verification.code.length === 6) void verification.confirm();
-                    }}
-                  />
-                  <AuthButton
-                    label="확인"
-                    onPress={() => void verification.confirm()}
-                    disabled={verification.code.length !== 6}
-                    loading={verification.confirming}
-                    full
-                  />
-                </>
-              ) : null}
-            </>
-          )}
-          {verification.error ? <StatusBanner variant="warning" label={verification.error} /> : null}
-        </View>
-      ) : null}
+            }
+          />
+        ) : null}
+        {verification.error ? <StatusBanner variant="warning" label={verification.error} /> : null}
+      </View>
       {role === 'DIRECTOR' ? (
         <AuthField
           size="md"
@@ -765,7 +771,7 @@ function SignUpStep({
             style={[
               styles.formCard,
               wide ? { width: Math.max(560, px(760)) } : styles.formCardNarrow,
-              { padding: wide ? px(46) : Math.max(20, px(46)), borderRadius: px(44), gap: px(32) },
+              { padding: wide ? px(44) : Math.max(20, px(44)), borderRadius: px(40), gap: px(32) },
               // 넓은 화면은 시안 카드 높이를 잡아 단계마다 카드 크기가 출렁이지 않게 한다.
               wide ? { minHeight: px(758) } : null,
             ]}
@@ -947,7 +953,7 @@ const styles = StyleSheet.create({
   stepNumberOn: { color: authColors.onBrand },
   stepLabel: { color: authColors.textMuted },
   stepLabelOn: { color: authColors.text, fontWeight: '700' },
-  formCard: { backgroundColor: authColors.surface, borderWidth: 1.2, borderColor: authColors.borderStrong },
+  formCard: { backgroundColor: authColors.surface, borderWidth: 2, borderColor: authColors.brand },
   formCardNarrow: { width: '100%' },
   progressBar: { flexDirection: 'row' },
   progressSeg: { flex: 1, backgroundColor: authColors.border },

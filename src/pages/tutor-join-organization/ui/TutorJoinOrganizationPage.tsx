@@ -103,7 +103,6 @@ export function TutorJoinOrganizationPage() {
               void goToCode();
             }}
             loading={checking}
-            disabled={codeInput.trim().length === 0}
           />
           <RoleStepButton
             label="초대 없이 시작하기"

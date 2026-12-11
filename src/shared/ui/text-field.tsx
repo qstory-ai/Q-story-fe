@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import type { TextInputProps } from 'react-native';
+import type { StyleProp, TextInputProps, TextStyle } from 'react-native';
 
 import { FieldDescription, FieldError, FieldLabel, fieldBackgroundColor, fieldBorderColor, fieldFocusRing, fieldTextColor, FIELD_RING_DATASET } from './field-primitives';
 import { storybookTheme } from './theme';
@@ -9,10 +9,12 @@ type TextFieldProps = TextInputProps & {
   label: string;
   description?: string;
   errorText?: string;
+  /** 큰 입력칸(역할 단계 화면 등)에서 오류 글자 크기를 칸에 맞출 때. */
+  errorStyle?: StyleProp<TextStyle>;
 };
 
 /** 라벨/설명/에러 텍스트가 딸린 한 줄 입력 필드. */
-export function TextField({ label, description, errorText, style, editable, accessibilityLabel, onFocus, onBlur, ...rest }: TextFieldProps) {
+export function TextField({ label, description, errorText, errorStyle, style, editable, accessibilityLabel, onFocus, onBlur, ...rest }: TextFieldProps) {
   const fieldId = useId();
   const descriptionId = `${fieldId}-description`;
   const errorId = `${fieldId}-error`;
@@ -51,7 +53,7 @@ export function TextField({ label, description, errorText, style, editable, acce
           onBlur?.(event);
         }}
       />
-      {errorText ? <FieldError nativeID={errorId}>{errorText}</FieldError> : null}
+      {errorText ? <FieldError nativeID={errorId} style={errorStyle}>{errorText}</FieldError> : null}
     </View>
   );
 }

@@ -9,3 +9,4 @@ export { QaCheckControl } from './ui/QaCheckControl';
 export { QaSavedScreens } from './ui/QaSavedScreens';
 export { useQaResource } from './model/use-qa-resource';
 export { qaRequest, type QaIssue, type QaCheck } from './model/toolkit-api';
+export { QaIssueShot } from './ui/QaIssueShot';

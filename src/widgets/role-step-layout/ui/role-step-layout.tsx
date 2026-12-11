@@ -12,7 +12,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 
-import { SafeAreaView, semanticColors, TextField } from '@/shared/ui';
+import { SafeAreaView, semanticColors, TextField, webColors } from '@/shared/ui';
 
 import iconBack from './icon-back.svg';
 
@@ -188,8 +188,12 @@ type RoleStepFieldProps = Omit<TextInputProps, 'style'> & {
   errorText?: string;
 };
 
-/** 시안 입력칸 - 20px 굵은 라벨(필수면 분홍 *) + 높이 60 입력. 입력 자체는 공용 TextField를 쓴다. */
-export function RoleStepField({ label, required = false, errorText, ...rest }: RoleStepFieldProps) {
+/**
+ * 시안 입력칸 - 20px 굵은 라벨(필수면 분홍 *) + 높이 64 입력. 입력 자체는 공용 TextField를 쓴다.
+ * 평소 테두리는 시안처럼 옅은 Neutral 200이다. 포커스와 오류일 때는 TextField 색(보라·빨강)을 그대로 쓴다.
+ */
+export function RoleStepField({ label, required = false, errorText, onFocus, onBlur, ...rest }: RoleStepFieldProps) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>
@@ -200,8 +204,17 @@ export function RoleStepField({ label, required = false, errorText, ...rest }: R
         label=""
         accessibilityLabel={required ? `${label} (필수)` : label}
         errorText={errorText}
-        style={styles.input}
+        style={[styles.input, !focused && !errorText && styles.inputIdle]}
+        placeholderTextColor={L.text.secondary}
         {...rest}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
       />
     </View>
   );
@@ -365,9 +378,11 @@ const styles = StyleSheet.create({
     minHeight: 60,
     borderRadius: 16,
     paddingHorizontal: 20,
-    paddingVertical: 14,
+    paddingVertical: 16,
     fontSize: 20,
+    lineHeight: 30,
   },
+  inputIdle: { borderColor: webColors.neutral200 },
   button: {
     minHeight: 62.4,
     paddingHorizontal: 28,

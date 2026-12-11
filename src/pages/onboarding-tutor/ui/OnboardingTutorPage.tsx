@@ -174,9 +174,15 @@ function CreateClassStep({
   const [ageBand, setAgeBand] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   async function submit() {
-    if (!name.trim() || submitting) return;
+    if (submitting) return;
+    // 시안처럼 버튼은 늘 켜 두고, 이름이 비었으면 눌렀을 때 칸 아래에 알린다.
+    if (!name.trim()) {
+      setNameError('반 이름을 입력해 주세요.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -207,14 +213,27 @@ function CreateClassStep({
               void submit();
             }}
             loading={submitting}
-            disabled={!name.trim()}
           />
           <RoleStepButton label="나중에 할게요" variant="secondary" onPress={onLater} />
         </>
       }
     >
       <RoleStepHeading>반 기본 정보</RoleStepHeading>
-      <RoleStepField label="반 이름" required value={name} onChangeText={setName} placeholder="예: 햇살반" maxLength={60} />
+      <RoleStepField
+        label="반 이름"
+        required
+        value={name}
+        onChangeText={(value) => {
+          setName(value);
+          if (nameError) setNameError(null);
+        }}
+        placeholder="예: 햇살반"
+        maxLength={60}
+        errorText={nameError ?? undefined}
+        onSubmitEditing={() => {
+          void submit();
+        }}
+      />
       <RoleStepField label="대상 연령 (선택)" value={ageBand} onChangeText={setAgeBand} placeholder="예: 만 5세" maxLength={20} />
       <RoleStepBox
         variant="note"
@@ -262,7 +281,6 @@ function InviteCodeStep({ onBack, onWithoutInvite }: { onBack: () => void; onWit
               void confirm();
             }}
             loading={checking}
-            disabled={code.trim().length === 0}
           />
           <RoleStepButton label="초대 없이 시작하기" variant="secondary" onPress={onWithoutInvite} />
         </>

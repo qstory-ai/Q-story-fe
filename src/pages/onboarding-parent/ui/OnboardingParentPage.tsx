@@ -12,6 +12,7 @@ import {
   type WebText,
 } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
+import { qaSandboxParam } from '@/shared/qa';
 import { loadTrials, rememberTrialChild } from '@/entities/trial-session';
 import {
   CONSENT_VERSION,
@@ -70,11 +71,12 @@ export function OnboardingParentPage() {
   const [consentReport, setConsentReport] = useState(false);
   const [triedSubmit, setTriedSubmit] = useState(false);
 
+  // QA iframe에서 ?qaPreview=1로 열면 이미 마친 계정도 이 화면을 다시 볼 수 있다.
   useEffect(() => {
     if (state.status === 'loading') return;
     if (state.status !== 'authenticated' || state.user.role !== 'PARENT') {
       navigate('/', { replace: true });
-    } else if (hasCompletedOnboarding('parent', state.user.id)) {
+    } else if (hasCompletedOnboarding('parent', state.user.id) && qaSandboxParam('qaPreview') !== '1') {
       navigate(next ?? homePathFor(state.user), { replace: true });
     }
   }, [state, navigate, next]);

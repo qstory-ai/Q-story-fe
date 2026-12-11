@@ -53,7 +53,10 @@ export const QA_ACCOUNT_ACTIVITY: QaAppActivity = {
   id: 'account', storyId: QA_ACCOUNT_STORY_ID, title: QA_ACCOUNT_TITLE, label: '로그인·회원가입', description: '로그인, 역할 고르기, 역할별 가입, 비밀번호 찾기', checkpoints: [
     { id: 'login', label: '로그인', url: '/login' },
     { id: 'signup', label: '회원가입 · 역할 고르기', url: '/?flow=sign-up' },
-    { id: 'signupParent', label: '보호자 가입', url: '/?flow=sign-up&role=parent' },
+    { id: 'signupParent', label: '보호자 가입 1 · 기본 정보', url: '/?flow=sign-up&role=parent' },
+    { id: 'signupParentLogin', label: '보호자 가입 2 · 로그인 정보', url: '/?flow=sign-up&role=parent&qaStep=1', hint: '앞 단계를 채우지 않아도 이 단계부터 보여요. 버튼은 실제로 동작해요.' },
+    { id: 'signupParentTerms', label: '보호자 가입 3 · 약관 동의', url: '/?flow=sign-up&role=parent&qaStep=2', hint: '앞 단계를 채우지 않아도 이 단계부터 보여요. 가입 완료를 누르려면 앞 단계 칸이 필요해요.' },
+    { id: 'onboardingParent', label: '보호자 가입 4 · 아이 등록', url: '/onboarding/parent?qaPreview=1', login: '보호자', hint: '이미 아이를 등록한 계정이면 동의 화면만 보여요. 등록하면 실제 아이 프로필이 만들어져요.' },
     { id: 'signupTutor', label: '선생님 가입', url: '/?flow=sign-up&role=tutor' },
     { id: 'signupOrganization', label: '기관 가입', url: '/?flow=sign-up&role=organization' },
     { id: 'reset', label: '비밀번호 찾기', url: '/reset-password' },
@@ -112,7 +115,7 @@ export const QA_PAGES_ACTIVITY: QaAppActivity = {
  * 체험 기록, 가입 메모, 후기 보냄 표시, 읽던 위치는 QA 칸 메모리에 남는다. 그래서 단계를 옮겨도 이어지고, 처음부터 다시를 누르면 새 체험이 된다.
  * BE는 pages와 같이 단계 이름 모양만 검사한다.
  */
-export const QA_TRIAL_DEFAULT_STORY_ID = 'HG';
+export const QA_TRIAL_DEFAULT_STORY_ID = 'SLEEP';
 export const QA_TRIAL_ACTIVITY: QaAppActivity = {
   id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '무료 체험', label: '무료 체험 흐름', description: '체험 시작부터 보호자 리포트, 1분 후기, 가입, 체험 기록 저장까지', checkpoints: [
     { id: 'start', group: '아이 체험', label: '체험 시작 · 독서 전 활동', url: '/stories/:story/before', hint: '로그인하지 않은 상태로 시작해요. 처음부터 다시를 누르면 새 체험이 돼요.' },
@@ -120,7 +123,9 @@ export const QA_TRIAL_ACTIVITY: QaAppActivity = {
     { id: 'after', group: '아이 체험', label: '독후활동 고르기', url: '/stories/:story/after' },
     { id: 'finish', group: '아이 체험', label: '체험 마무리 · 부모님께 보여드리기', url: '/stories/:story/finish', hint: '독후활동을 하나 끝낸 뒤에 보는 화면이에요. 보호자 코드를 정하는 화면까지 이어져요.' },
     { id: 'report', group: '보호자', label: '보호자 리포트 · 1분 후기', url: '/stories/:story/play?resume=1&report=1', hint: '이 칸에서 체험을 끝낸 뒤에 열어야 리포트가 채워져요.' },
-    { id: 'signup', group: '보호자', label: '보호자 회원가입', url: '/?flow=sign-up&role=parent', hint: '가입하면 실제 계정이 만들어져요. 테스트용 아이디를 써 주세요.' },
+    { id: 'signup', group: '보호자', label: '회원가입 1 · 기본 정보', url: '/?flow=sign-up&role=parent', hint: '가입하면 실제 계정이 만들어져요. 테스트용 아이디를 써 주세요.' },
+    { id: 'signupLogin', group: '보호자', label: '회원가입 2 · 로그인 정보', url: '/?flow=sign-up&role=parent&qaStep=1', hint: '화면만 볼 때는 앞 단계를 채우지 않아도 돼요.' },
+    { id: 'signupTerms', group: '보호자', label: '회원가입 3 · 약관 동의', url: '/?flow=sign-up&role=parent&qaStep=2', hint: '화면만 볼 때는 앞 단계를 채우지 않아도 돼요. 가입 완료를 누르려면 1, 2단계 칸이 필요해요.' },
     { id: 'login', group: '보호자', label: '로그인', url: '/login' },
     { id: 'saveTrial', group: '보호자', label: '아이 등록 · 체험 기록 저장', url: '/parent/save-trial', login: '보호자', hint: '이 칸에서 한 체험이 가입한 보호자 계정으로 옮겨져요.' },
     { id: 'saved', group: '보호자', label: '체험 기록 저장 완료', url: '/parent/trial-saved', login: '보호자' },

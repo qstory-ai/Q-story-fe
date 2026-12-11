@@ -108,7 +108,8 @@ export function ReportDocument(props: ReportDocumentProps) {
 
   const sidebar = (
     <View style={[s.sidebar, sideBySide ? s.sidebarSide : s.sidebarTop, sideBySide && webOnly({ position: 'sticky', top: 24 })]}>
-      <View style={s.sideCard}>
+      {/* 표지는 세로(3:4) 그림이다. 가로로 긴 칸에 채우면 인물 머리가 잘려서(12-12 토니) 세로 썸네일로 제목 옆에 둔다. */}
+      <View style={[s.sideCard, s.coverCard]}>
         {props.cover ? (
           <Image source={props.cover} style={s.cover} resizeMode="cover" accessibilityLabel={`${storyPackage.reportCopy.storyTitle} 표지`} />
         ) : null}
@@ -468,8 +469,9 @@ const s = StyleSheet.create({
   main: { gap: 24, minWidth: 0 },
   mainSide: { flex: 1 },
   sideCard: { backgroundColor: RP.white, borderWidth: 2, borderColor: RP.neutral100, borderRadius: 32, padding: 20, gap: 16 },
-  cover: { width: '100%', height: 180, borderRadius: 20, backgroundColor: RP.neutral100 },
-  coverText: { gap: 4, paddingHorizontal: 4 },
+  coverCard: { flexDirection: 'row', alignItems: 'center' },
+  cover: { width: 96, aspectRatio: 3 / 4, borderRadius: 16, backgroundColor: RP.neutral100 },
+  coverText: { flex: 1, minWidth: 0, gap: 4, paddingHorizontal: 4 },
   coverTitle: { ...RT.bodyM, color: RP.neutral900 },
   coverMeta: { ...RT.bodySRegular, fontSize: 15, lineHeight: 22, color: RP.neutral500 },
   toc: { padding: 16, gap: 4 },

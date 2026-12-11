@@ -67,14 +67,14 @@ test('반 수업의 독서 전 진입에서도 수업과 진행 형태·녹화 �
   }
 });
 
-test('SLEEP의 챕터를 골라도 독서 전 활동으로 가며 아이와 선택한 장을 유지한다', () => {
+test('2장 이후를 고르면 독서 전 활동 없이 아이와 고른 장으로 바로 간다', () => {
   const query = '?childId=child-2&scene=SLEEP-F02';
-  assert.equal(startPath(`/stories/SLEEP/play${query}`, true), `/stories/SLEEP/before${query}`);
+  assert.equal(startPath(`/stories/SLEEP/play${query}`, true), `/stories/SLEEP/play${query}`);
 });
 
-test('챕터 선택과 반 수업 설정을 함께 독서 전 활동에 넘긴다', () => {
+test('반 수업에서 2장 이후를 골라도 수업 설정을 유지한 채 바로 그 장으로 간다', () => {
   const query = '?lessonId=lesson-1&setting=SMALL_GROUP&rec=1&scene=SLEEP-F02';
-  assert.equal(startPath(`/stories/SLEEP/play${query}`, true), `/stories/SLEEP/before${query}`);
+  assert.equal(startPath(`/stories/SLEEP/play${query}`, true), `/stories/SLEEP/play${query}`);
   assert.equal(startPath(`/stories/HG/play${query}`, false), `/stories/HG/play${query}`);
 });
 

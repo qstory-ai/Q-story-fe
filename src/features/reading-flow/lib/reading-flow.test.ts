@@ -10,7 +10,6 @@ test('every fresh entry uses pre-reading, including kiosk, home, library, lesson
   for (const search of [
     '', '?from=home&childId=child-1', '?from=library', '?from=report&childId=child-1',
     '?lessonId=lesson-1&setting=GROUP&rec=1', '?tutorStudentId=student-1&kiosk=class-1',
-    '?tutorStudentId=student-1&scene=SLEEP-F02',
   ]) {
     const url = new URL(`/stories/SLEEP/play${search}`, 'https://qstory.ai.kr');
     assert.equal(needsPreReading(storyId, url.search, null), true, url.href);
@@ -19,6 +18,12 @@ test('every fresh entry uses pre-reading, including kiosk, home, library, lesson
     const done = completedPreReadingNavigation(storyId, url.search, before.state);
     assert.equal(done.to, url.pathname + url.search);
     assert.equal(needsPreReading(storyId, url.search, done.state), false);
+  }
+});
+
+test('2장 이후를 고른 입장(scene=)은 독서 전 활동으로 보내지 않는다', () => {
+  for (const search of ['?tutorStudentId=student-1&scene=SLEEP-F02', '?childId=child-1&scene=SLEEP-F03', kioskSearch]) {
+    assert.equal(needsPreReading(storyId, search, null), false, search);
   }
 });
 
@@ -33,14 +38,15 @@ test('kiosk pre-reading preserves student name, chosen chapter and unrelated pla
   assert.deepEqual(playerState, { kioskChildName: '아름', chapterReturnSessionId: 'session-1' });
 });
 
+const scopeSearch = '?tutorStudentId=student-1&kiosk=class-1';
 test('another child, class, lesson or story cannot inherit completion', () => {
-  const done = completedPreReadingNavigation(storyId, kioskSearch, null);
+  const done = completedPreReadingNavigation(storyId, scopeSearch, null);
   for (const search of [
-    kioskSearch.replace('student-1', 'student-2'), kioskSearch.replace('class-1', 'class-2'),
-    kioskSearch + '&lessonId=lesson-2', kioskSearch + '&childId=child-2', kioskSearch + '&setting=GROUP',
+    scopeSearch.replace('student-1', 'student-2'), scopeSearch.replace('class-1', 'class-2'),
+    scopeSearch + '&lessonId=lesson-2', scopeSearch + '&childId=child-2', scopeSearch + '&setting=GROUP',
   ]) assert.equal(needsPreReading(storyId, search, done.state), true);
-  assert.equal(needsPreReading('HG', kioskSearch, done.state), true);
-  assert.equal(needsPreReading(storyId, kioskSearch, null), true, 'a new start still offers the activity');
+  assert.equal(needsPreReading('HG', scopeSearch, done.state), true);
+  assert.equal(needsPreReading(storyId, scopeSearch, null), true, 'a new start still offers the activity');
 });
 
 test('demo returns to /demo and retains acquisition parameters', () => {
@@ -63,7 +69,7 @@ test('resuming and returning from chapters continues the current reading', () =>
   for (const search of ['?resume=1', kioskSearch + '&resume=1']) {
     assert.equal(needsPreReading(storyId, search, null), false);
   }
-  assert.equal(needsPreReading(storyId, '?scene=SLEEP-F02&resume=0', null), true);
+  assert.equal(needsPreReading(storyId, '?childId=child-1&resume=0', null), true);
 });
 
 test('malformed or foreign return destinations cannot change the book or leave the app', () => {
@@ -73,7 +79,7 @@ test('malformed or foreign return destinations cannot change the book or leave t
     assert.equal(readingPlayerPath(storyId, kioskSearch, state), `/stories/SLEEP/play${kioskSearch}`);
   }
   for (const state of [null, false, 'bad', [], { readingFlow: null }]) {
-    assert.equal(needsPreReading(storyId, kioskSearch, state), true);
+    assert.equal(needsPreReading(storyId, '?tutorStudentId=student-1&kiosk=class-1', state), true);
   }
 });
 

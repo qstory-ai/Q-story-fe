@@ -52,14 +52,20 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
     ? bestAspectOtherText.trim().length > 0
     : bestAspect.length > 0;
 
+  // 보호자만 체험했으면 아이를 지켜본 2~6번 문항은 묻지 않는다(12-12 토니 요청).
+  const guardianOnly = experiencedBy === 'GUARDIAN_ONLY';
+  const childObservationValid =
+    guardianOnly ||
+    (childEngagement !== null &&
+      inputUnderstanding.length > 0 &&
+      helpNeeded.length > 0 &&
+      childReactionsValid &&
+      disruptions.length > 0);
+
   const canSubmit =
     experiencedBy !== null &&
     childAgeBand.length > 0 &&
-    childEngagement !== null &&
-    inputUnderstanding.length > 0 &&
-    helpNeeded.length > 0 &&
-    childReactionsValid &&
-    disruptions.length > 0 &&
+    childObservationValid &&
     reportHelpfulness !== null &&
     bestAspectValid &&
     retryInterest.length > 0 &&
@@ -92,7 +98,7 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
 
   const submit = useCallback(async () => {
     const interview = interviewAnswers(interviewParticipation, interviewPhone, interviewContactConsent);
-    if (submittingRef.current || !canSubmit || !interview || childEngagement === null || reportHelpfulness === null) return;
+    if (submittingRef.current || !canSubmit || !interview || reportHelpfulness === null) return;
     submittingRef.current = true;
     setError(null);
     setSubmitting(true);
@@ -106,11 +112,11 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
         storyId,
         experiencedBy: experiencedBy ?? undefined,
         childAgeBand,
-        childEngagement,
-        inputUnderstanding,
-        helpNeeded,
-        childReactions: resolvedChildReactions,
-        disruptions,
+        childEngagement: guardianOnly ? null : childEngagement,
+        inputUnderstanding: guardianOnly ? null : inputUnderstanding,
+        helpNeeded: guardianOnly ? null : helpNeeded,
+        childReactions: guardianOnly ? null : resolvedChildReactions,
+        disruptions: guardianOnly ? null : disruptions,
         reportHelpfulness,
         bestAspect: resolvedBestAspect,
         topPriority: topPriority.trim() || undefined,
@@ -131,6 +137,7 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
     }
   }, [
     canSubmit,
+    guardianOnly,
     storyId,
     experiencedBy,
     childAgeBand,
@@ -157,6 +164,7 @@ export function useCompletionSurvey(storyId: string, formVersion: number | null 
 
   return {
     experiencedBy,
+    guardianOnly,
     setExperiencedBy,
     childAgeBand,
     setChildAgeBand,

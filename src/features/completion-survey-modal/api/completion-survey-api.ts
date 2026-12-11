@@ -8,11 +8,12 @@ export type CompletionSurveySubmission = {
   storyId: string;
   experiencedBy?: SurveyExperiencedBy;
   childAgeBand: string;
-  childEngagement: number;
-  inputUnderstanding: string;
-  helpNeeded: string;
-  childReactions: string[];
-  disruptions: string[];
+  /** 2~6번 아이 관찰 문항. 보호자만 체험했으면(GUARDIAN_ONLY) 묻지 않고 null로 보낸다(12-12). */
+  childEngagement: number | null;
+  inputUnderstanding: string | null;
+  helpNeeded: string | null;
+  childReactions: string[] | null;
+  disruptions: string[] | null;
   reportHelpfulness: number;
   bestAspect: string;
   /** 선택 입력. */

@@ -11,3 +11,4 @@ export * from './tutorial-seen';
 export * from './jitter-buffer';
 export * from './play-response-audio';
 export * from './format-date';
+export * from './pin-keypad';

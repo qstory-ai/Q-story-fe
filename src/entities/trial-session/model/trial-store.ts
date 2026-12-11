@@ -1,5 +1,6 @@
 import { apiBaseUrl } from '@/shared/config';
 import { authorizationHeader } from '@/shared/api';
+import { authStorages } from '@/shared/qa';
 
 export type TrialActivity = 'PRE_READING' | 'READING' | 'ROBOT' | 'AUTHOR' | 'REPORTER';
 export type Snapshot = Record<string, unknown>;
@@ -10,7 +11,8 @@ export type TrialLocal = { id: string; token: string; betaSessionId: string; sto
 const KEY = 'qstory.trials.v1';
 const claimedIds = new Set<string>();
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
-function storage(): Storage | null { try { return globalThis.localStorage ?? null; } catch { return null; } }
+// QA 칸(iframe) 안의 체험은 바깥 창 메모리에 둔다. 같은 브라우저의 다른 체험·QA와 섞이지 않는다.
+function storage(): Storage | null { try { return authStorages().local() ?? null; } catch { return null; } }
 export function loadTrials(target: Storage | null = storage()): TrialLocal[] {
   try { const rows: unknown = JSON.parse(target?.getItem(KEY) ?? '[]'); return Array.isArray(rows) ? rows.filter((v): v is TrialLocal => Boolean(v && typeof v.id === 'string' && typeof v.token === 'string' && typeof v.storyId === 'string' && v.parts && Array.isArray(v.pending))) : []; } catch { return []; }
 }

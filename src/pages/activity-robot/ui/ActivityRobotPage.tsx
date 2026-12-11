@@ -147,7 +147,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
     : step === 'pick' ? picked ? `${picked.title}. ${picked.description}` : pick.pickSubtitle
     : step === 'intro' ? copy.introText
     : step === 'ask' ? state.prompt
-    : step === 'heard' ? state.inputMode === 'VOICE' ? '이렇게 들었어. 맞으면 보내 줘! 틀린 말은 고칠 수 있어.' : '네 로봇에 대한 생각을 적어 줘.'
+    : step === 'heard' ? state.inputMode === 'VOICE' ? '이렇게 들었어. 맞으면 보내 줘! 틀린 말은 고칠 수 있어.' : copy.typeGuide
     : step === 'sheet' ? making ? '' : copy.madeTitle
     : step === 'confirm' ? copy.confirmText
     : step === 'done' ? `${copy.doneTitle} ${copy.doneText}` : '';
@@ -201,7 +201,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
         onCheckImage={generatedWork?.imageJobId && !generatedWork.imageUrl ? work.retryImage : undefined}
         onDone={() => { work.pause(); dispatch({ type: 'sheetDone' }); }} /> : null}
       {step === 'saved' && generatedWork ? <ScrollView contentContainerStyle={{ padding: 30, paddingTop: 130, gap: 20, backgroundColor: kidColor.ivory }}>
-        {generatedWork.imageUrl ? <Image source={{ uri: generatedWork.imageUrl }} accessibilityLabel="저장한 로봇 그림" style={{ width: '100%', height: 300 }} resizeMode="contain" /> : null}
+        {generatedWork.imageUrl ? <Image source={{ uri: generatedWork.imageUrl }} accessibilityLabel={copy.imageLabel} style={{ width: '100%', height: 300 }} resizeMode="contain" /> : null}
         <Text style={{ fontSize: 28, fontWeight: '800' }}>{generatedWork.title}</Text><Text style={{ fontSize: 20, lineHeight: 32 }}>{generatedWork.body}</Text>
         {work.error ? <Text accessibilityLiveRegion="assertive" style={{ fontSize: 18, color: kidColor.neutral900 }}>{work.error}</Text> : null}
         <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(`${generatedWork.title}. ${generatedWork.body}`)} /><KidChoiceButton label="PDF로 저장 / 인쇄" icon={robotIcon('icon-bg-download')} tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label={exit.label} onPress={goLibrary} />
@@ -211,7 +211,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
           <ConfirmButtons onKeep={() => dispatch({ type: 'keep' })} onFix={() => dispatch({ type: 'fix' })} />
         </LabCardScreen>
       ) : null}
-      {step === 'certificate' ? <RobotCertificatePhoto storyId={storyId} speakerId={activityGuideVoice(work.context)} paused={paused} storage={photoStorage} credential={robotCredential(generatedWork?.credential, designer, copy.robotName)} photoLabel={`${designer} 사진`} onReceive={() => dispatch({ type: 'receive' })} /> : null}
+      {step === 'certificate' ? <RobotCertificatePhoto storyId={storyId} speakerId={activityGuideVoice(work.context)} paused={paused} storage={photoStorage} credential={robotCredential(generatedWork?.credential, designer, copy.robotName, copy)} photoLabel={`${designer} 사진`} onReceive={() => dispatch({ type: 'receive' })} /> : null}
       {step === 'done' ? <DoneScreen onLibrary={goLibrary} /> : null}
 
       {/* 홈 버튼 하나만 둔다. 활동 중에는 바로 나가지 않고 이어하기/마치기 덮개를 띄운다. 예전엔 홈(바로 나감)과 일시정지(덮개)가 따로 있어 겹쳤다(QA 12-02). */}

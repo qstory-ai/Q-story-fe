@@ -22,16 +22,17 @@ import {
   workshopHistory, workshopNotes, workshopReducer, type BookPage,
 } from '@/widgets/activity-workshop';
 import { CredentialCard, CredentialPhoto, useCredentialPhoto } from '@/widgets/credential';
-import { KidCtaButton, KidTag, kidColor, useKidScale } from '@/shared/ui';
+import { KidCtaButton, KidTag, useKidScale } from '@/shared/ui';
 
-import { sceneGroups, sceneIdea, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, sceneWords, type SceneNo } from '../model/scenes';
+import { groupPicture, sceneGroups, sceneIdea, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, sceneWords, type SceneNo } from '../model/scenes';
 import { useAuthorHelp } from '../model/use-author-help';
-import { SceneMap } from './scene-map';
+import { mapLayoutOf } from './map-layouts';
+import { MAP_BACKGROUND, MAP_GROUND, ScenePopup, StoryMap, type MapStop } from './scene-map';
 import {
   AuthorShell, BuddyFigure, CardIcon, PatternBackdrop, PauseOverlay, PhotoBackdrop, PillButton, PinkCard, authorArt, authorAsset, authorColor,
 } from './author-parts';
 import {
-  BuddyCard, ChangeButton, CardRow, CompletionScreen, IngredientsScreen, FigureBlock, HelpOverlay, MicBlock, NotesOverlay, OverviewCards, PillRow, SceneView, StepPills, WorkScreen, type ThoughtView,
+  BuddyCard, ChangeButton, CardRow, CompletionScreen, IngredientsScreen, FigureBlock, HelpOverlay, MicBlock, NotesOverlay, OverviewCards, PillRow, StepPills, WorkScreen, type ThoughtView,
 } from './author-screens';
 
 export type ActivityAuthorPageProps = { childName?: string; sceneImages?: { scene1?: string; scene2?: string } };
@@ -104,7 +105,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const [savedView, setSavedView] = useState(trial?.read('AUTHOR', 'savedView', false) ?? false);
   const [savedPages, setSavedPages] = useState<BookPage[]>(trial?.read('AUTHOR', 'savedPages', []) ?? []);
   useTrialCheckpoint('AUTHOR', { state, phase, fromPlan, retell, selection, themeChoice, boundary, scene, view, viewed, savedView, savedPages });
-  const needsPlan = !qa || ['intro', 'overview', 'plan'].includes(initial.phase);
+  const needsPlan = !qa || ['intro', 'map', 'overview', 'plan'].includes(initial.phase);
 
   useEffect(() => {
     if (!storyId || !needsPlan) return;
@@ -335,14 +336,13 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const exportWork = () => { if (work.work) downloadActivityWork({ ...work.work,
     panels: bookPages.map(page => ({ turn: null, text: page.text, imageUrl: page.imageUrl })),
   }, owner); };
-  const openGroup = (group: number) => { stop(); setView({ group, page: 0 }); setPhase('view'); };
-  const nextPage = () => {
+  // 팝업에서 장면의 마지막 쪽까지 보면 그 장면을 본 것으로 친다. 지도 아래 버튼이 다음 안 본 장면으로 바뀐다.
+  const showPage = (group: number, page: number) => {
     stop();
-    const current = groups[view.group];
-    if (current && viewPage + 1 < current.pages.length) { setView({ group: view.group, page: viewPage + 1 }); return; }
-    setViewed((list) => (list.includes(view.group) ? list : [...list, view.group]));
-    setPhase('scenes');
+    setView({ group, page });
+    if (page + 1 >= (groups[group]?.pages.length ?? 0)) setViewed((list) => (list.includes(group) ? list : [...list, group]));
   };
+  const openGroup = (group: number) => { showPage(group, 0); setPhase('view'); };
 
   const shell = {
     onHome: leaveHome,
@@ -351,6 +351,15 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   };
   const pauseLayer = state.paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={leaveHome} /> : null;
   const deskBackdrop = <PhotoBackdrop name={authorArt.desk} blur={5} />;
+  const mapBackdrop = <PhotoBackdrop name={MAP_BACKGROUND} />;
+  // 지도의 원래 이야기 회차 수와 바꾼 이야기가 매달릴 회차. 고르기 전에는 시작 계획의 회차, 마지막(ENDING)이나 모르면 마지막 회차다.
+  const chapters = context?.scenes.length ?? 0;
+  const branchId = selection || plan.value?.sceneId;
+  const branchFound = context?.scenes.findIndex(item => item.id === branchId) ?? -1;
+  const branchAt = branchFound >= 0 ? branchFound : chapters - 1;
+  // 동화마다 다른 지도 배치(길·섬·회차 자리)와 두 장면 이름. 따로 없는 동화는 회차를 한 줄로 놓는 기본 배치다.
+  const mapLayout = mapLayoutOf(storyId);
+  const sceneTag = (no: SceneNo) => mapLayout.tags[no - 1];
 
   const screen = (() => {
     if (!context) {
@@ -374,7 +383,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       case 'intro':
         return (
           <AuthorShell label={author.title} background={authorColor.pink100} backdrop={<PhotoBackdrop name={authorArt.room} blur={2.5} />} {...shell}
-            footer={<KidCtaButton label="시작하기" onPress={() => { stop(); setPhase('overview'); }} />}>
+            footer={<KidCtaButton label="시작하기" onPress={() => { stop(); setPhase('map'); }} />}>
             <BuddyCard tag="새 이야기" eyebrow={author.introLabel} text={intro}
               actions={(
                 <ScrollView style={{ maxHeight: k(230) }} contentContainerStyle={{ alignItems: 'center' }}>
@@ -382,12 +391,22 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
                     stop();
                     setSavedView(true);
                     setSavedPages(bookPagesOf(payload));
+                    if (typeof payload.selection === 'string') setSelection(payload.selection);
+                    if (typeof payload.theme === 'string') setTheme(payload.theme);
                     work.open(value);
                     setViewed([]);
                     setPhase('scenes');
                   }} />
                 </ScrollView>
               )} />
+          </AuthorShell>
+        );
+      // 나만의 동화 지도(만들기 전). 원래 이야기 회차 옆에 오늘 만들 두 장면 자리가 물음표로 비어 있다.
+      case 'map':
+        return (
+          <AuthorShell label="나만의 동화 지도" background={MAP_GROUND} backdrop={mapBackdrop} {...shell}>
+            <StoryMap layout={mapLayout} input={{ chapters, branchAt }} stops={[null, null]} current={0}
+              cta={{ label: '활동 시작하기', onPress: () => { stop(); setPhase('overview'); } }} />
           </AuthorShell>
         );
       // 03 오늘은 두 장면.
@@ -574,46 +593,51 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           </AuthorShell>
         );
       }
-      // 25 새 장면이 생겼어.
-      case 'scenes': {
-        const highlight = groups.findIndex((_, index) => !viewed.includes(index));
-        const pick = Math.min(view.group, Math.max(0, groups.length - 1));
-        const fixTurn = groups[pick]?.pages.find(page => page.turn !== null)?.turn;
-        return (
-          <AuthorShell label={author.scenesTitle} background={authorColor.pink100} {...shell}>
-            <View style={{ position: 'absolute', top: Math.max(90, k(180)), bottom: 0, left: 0, right: 0 }}>
-              <SceneMap groups={groups} selected={pick} viewed={viewed}
-                titles={groups.map(group => group.scene === 1 ? author.sceneOneTitle : savedView ? author.sceneTwoTitle : theme)}
-                onSelect={group => { stop(); setView({ group, page: 0 }); }} onOpen={() => openGroup(pick)}
-                onEdit={!savedView && fixTurn != null ? () => editTurn(fixTurn, true) : undefined}
-                doneLabel={savedView ? exit.label : '다 봤어!'}
-                onDone={highlight < 0 && groups.length ? () => { stop(); if (savedView) goLibrary(); else setPhase('done'); } : undefined} />
-            </View>
-          </AuthorShell>
-        );
-      }
-      // 26 새로운 장면 보기 (27 고치기는 talk에서 그린다).
+      // 25 나만의 동화 지도(만든 뒤) · 26 장면 팝업(13-1). 팝업은 지도 위에 덮는다.
+      case 'scenes':
       case 'view': {
-        const page = groups[view.group]?.pages[viewPage];
-        // 시작 컷은 아이 말(턴)에서 나온 쪽이 아니라 턴이 없다. 그래도 고칠 수 있게 같은 장면의 첫 턴을 연다.
-        // 예전엔 시작 컷에만 "고칠래"가 없어 두 카드 버튼이 달라 보였다(QA 12-02).
-        const fixTurn = page?.turn ?? groups[view.group]?.pages.find(item => item.turn !== null)?.turn ?? null;
-        const canFix = !savedView && fixTurn !== null;
+        const highlight = groups.findIndex((_, index) => !viewed.includes(index));
+        const stopOf = (no: SceneNo): MapStop | null => {
+          const index = groups.findIndex(group => group.scene === no);
+          const group = groups[index];
+          if (!group) return null;
+          return {
+            label: mapLayout.stopLabels[no - 1], picture: groupPicture(group.pages), drawing: group.pages.some(page => page.drawing),
+            onPress: () => openGroup(index),
+          };
+        };
+        const cta = highlight >= 0
+          ? { label: '장면 보기', onPress: () => openGroup(highlight) }
+          : { label: savedView ? exit.label : '다 봤어!', disabled: !groups.length, onPress: () => { stop(); if (savedView) goLibrary(); else setPhase('done'); } };
+        const group = groups[view.group];
+        const page = group?.pages[viewPage];
+        // 시작 컷은 아이 말(턴)에서 나온 쪽이 아니라 턴이 없다. 그래도 고칠 수 있게 같은 장면의 첫 턴을 연다(QA 12-02).
+        const fixTurn = page?.turn ?? group?.pages.find(item => item.turn !== null)?.turn ?? null;
+        const pageCount = group?.pages.length ?? 0;
+        const tag = group ? sceneTag(group.scene) : '';
+        const captionName = group ? mapLayout.captions[group.scene - 1] : '';
+        const popup = phase === 'view' && group && page ? (
+          <ScenePopup
+            tag={tag}
+            title={group.scene === 1 ? work.work?.title || author.sceneOneTitle : savedView ? author.sceneTwoTitle : theme}
+            text={page.text}
+            quote={savedView ? undefined : page.turn !== null ? state.turns[page.turn]?.child : sceneIdea(state.turns, boundary, group.scene)}
+            quoteLabel="내가 직접 말한 생각"
+            picture={page.imageUrl ?? (page.drawing ? sceneImage : null)}
+            drawing={page.drawing}
+            caption={viewPage + 1 >= pageCount ? `${captionName}의 마지막 장면이야` : `${captionName} ${viewPage + 1}/${pageCount}`}
+            prev={viewPage > 0 ? () => showPage(view.group, viewPage - 1) : undefined}
+            next={viewPage + 1 < pageCount ? () => showPage(view.group, viewPage + 1) : undefined}
+            reading={work.reading}
+            onRead={() => void work.read(page.text)}
+            onChange={!savedView && fixTurn !== null ? () => editTurn(fixTurn, true) : undefined}
+            onClose={() => { showPage(view.group, viewPage); setPhase('scenes'); }}
+          />
+        ) : null;
         return (
-          <AuthorShell label="새로운 장면" background={kidColor.white} chip="새로운 장면" {...shell}>
-            <SceneView
-              picture={page?.imageUrl ? { uri: page.imageUrl } : page?.drawing ? { uri: sceneImage, drawing: true } : {}}
-              caption={page?.text ?? ''}
-              reading={work.reading}
-              onRead={() => void work.read(page?.text ?? '')}
-              actions={(
-                <>
-                  <PillButton label="장면 지도" glyph="glyph-note.svg" width={250} onPress={() => { stop(); setPhase('scenes'); }} />
-                  <PillButton label="마음에 들어!" glyph="glyph-check.svg" width={292} onPress={nextPage} />
-                  {canFix ? <PillButton label="고칠래" glyph="glyph-mic.svg" tone="orange" width={292} onPress={() => editTurn(fixTurn as number, true)} /> : null}
-                </>
-              )}
-            />
+          <AuthorShell label={phase === 'view' ? tag : '나만의 동화 지도'} background={MAP_GROUND} backdrop={mapBackdrop} overlay={popup} {...shell}>
+            <StoryMap layout={mapLayout} input={{ chapters, branchAt, destination: author.themes.includes(theme) ? theme : undefined }} stops={[stopOf(1), stopOf(2)]}
+              current={highlight >= 0 ? (groups[highlight].scene === 1 ? 0 : 1) : undefined} cta={cta} />
           </AuthorShell>
         );
       }

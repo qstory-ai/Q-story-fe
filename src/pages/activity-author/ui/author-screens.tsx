@@ -369,35 +369,6 @@ export function ChangeButton({ label, onPress }: { label: string; onPress: () =>
   );
 }
 
-/** 26 장면을 화면 가득 보는 화면. 아래에 한 줄 글과 두 버튼, 오른쪽에 읽어 주는 큐돌이가 있다. */
-export function SceneView({
-  picture, caption, actions, reading, onRead,
-}: {
-  picture: { uri?: string | null; drawing?: boolean };
-  caption: string;
-  actions: ReactNode;
-  reading: boolean;
-  onRead: () => void;
-}) {
-  const { k, border } = useKidScale();
-  return (
-    <View pointerEvents="box-none" style={fill}>
-      {picture.uri ? <Image source={{ uri: picture.uri }} style={[fill, picture.drawing ? styles.faded : null]} resizeMode="cover" accessibilityLabel="새로운 장면 그림" /> : null}
-      {picture.drawing ? <View style={[fill, styles.center]}><Text accessibilityLiveRegion="polite" style={aText(k, 40, '800', kidColor.purple500)}>큐돌이가 그리는 중…</Text></View> : null}
-      <View pointerEvents="none" style={[styles.shade, { height: k(403), backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.2))' } as never]} />
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: k(90), right: k(90), bottom: k(120), gap: k(48) }}>
-        <View style={[styles.row, styles.wrap, { gap: k(48), justifyContent: 'center' }]}>{actions}</View>
-        <View style={[styles.row, { gap: k(92), alignItems: 'flex-end' }]}>
-          <View style={[styles.caption, { minHeight: k(144), marginBottom: k(5), borderRadius: k(48), borderWidth: border(6), paddingHorizontal: k(60), paddingVertical: k(20) }, shadow(k)]}>
-            <Text style={aText(k, 45, '700', kidColor.neutral800)}>{caption ? `“${caption}”` : ''}</Text>
-          </View>
-          <BuddyHelper label={reading ? '읽기 멈추기' : '장면 글 읽어줘'} onPress={onRead} />
-        </View>
-      </View>
-    </View>
-  );
-}
-
 /** 완성 화면은 실제 남은 높이에 맞춰 그림을 줄이고, 안내와 버튼은 문서 흐름 안에 둔다. */
 export function CompletionScreen({ title, caption, actions }: { title: string; caption: string; actions: ReactNode }) {
   const { k } = useKidScale();

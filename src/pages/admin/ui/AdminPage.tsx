@@ -80,6 +80,7 @@ export function AdminPage() {
             {qaActivityEnabled('before', enabled) && <Link className="qa-text-link" state={returnState} to={qaPath(story.storyId, 'before')}>독서 전 활동 시작 <ArrowRight size={14} aria-hidden="true" /></Link>}
             <Link className="qa-text-link" state={returnState} to={qaPath(story.storyId, 'reading')}>독서 중 플레이어 <ArrowRight size={14} aria-hidden="true" /></Link>
             {qaActivityEnabled('after', enabled) && <Link className="qa-text-link" state={returnState} to={qaPath(story.storyId, 'after', 'pick')}>독후활동 선택 화면 <ArrowRight size={14} aria-hidden="true" /></Link>}
+            <Link className="qa-text-link" state={returnState} to={qaPath(story.storyId, 'trial', 'start')}>이 책으로 무료 체험 흐름 <ArrowRight size={14} aria-hidden="true" /></Link>
           </div>
         </div>
         <nav className="qa-activity-groups" aria-label="QA 활동">

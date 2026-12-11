@@ -1,6 +1,6 @@
 import type { CredentialContent, IssuedCredential } from '@/entities/credential';
 
-import { copyFiller, mergeCopy, pickCopy, type ActivityContent, type PickCopy } from '@/entities/story-activity';
+import { copyFiller, mergeCopy, pickCopy, robotThemeOf, type ActivityContent, type PickCopy, type RobotTheme } from '@/entities/story-activity';
 
 /** 로봇 만들기의 안내 문구. 답과 응답은 실제 대화로 채운다. */
 
@@ -15,9 +15,16 @@ const CARD_IMAGES: { id: ActivityId; key: 'REPORTER' | 'AUTHOR' | 'ROBOT'; image
   { id: 'robot', key: 'ROBOT', image: 'card-robot.png' },
 ];
 export const pickActivities = (copy: PickCopy): ActivityCardData[] => CARD_IMAGES.map(({ id, key, image }) => ({
-  id, image, title: copy.cards[key].title, description: copy.cards[key].lines.join('\n'),
+  id, image: id === 'robot' ? robotArt(copy.robotTheme).card : image, title: copy.cards[key].title, description: copy.cards[key].lines.join('\n'),
 }));
 export const ACTIVITIES = pickActivities(pickCopy(null));
+
+/** 테마마다 다른 그림. 집 짓기(HOUSE)는 안전모를 쓴 건축가 큐돌이와 블록 집 카드다. */
+export function robotArt(theme: RobotTheme) {
+  return theme === 'HOUSE'
+    ? { buddy: 'qdori-builder.png', card: 'card-house.png' }
+    : { buddy: 'qdori-scholar.png', card: 'card-robot.png' };
+}
 
 /** 질문 주제(topic)는 서버 질문 생성이 알아보는 값이라 코드에 둔다. 글은 ROBOT 문구에서 바꿀 수 있다. */
 export const QUESTIONS = [
@@ -70,11 +77,29 @@ export const ROBOT_COPY = {
   helpText: '이렇게 말해 봐도 좋아!',
   // 08 설계 노트에서 더 말할래를 누르면 큐돌이가 건네는 말
   moreTalkPrompt: '좋아! 설계 노트에 더 보태고 싶은 생각을 들려줘.',
+  // 설계 노트 · 활동지 버튼과 활동지 그림 칸. 집 짓기는 「집 짓기」 「MY DREAM HOUSE」처럼 바꾼다.
+  build: '로봇 만들기',
+  sheetDone: '다 했어!',
+  blueprintBrand: 'ROBOT BLUEPRINT',
+  imageSlot: 'AI가 그린 로봇 그림 자리',
+  reasonRow: '만든 이유',
+  imageLabel: '내 생각으로 만든 로봇',
+  // 질문을 기다릴 때와 글로 적을 때 큐돌이 말풍선
+  askLoading: '네 로봇을 함께 상상할 이야깃거리를 찾고 있어…',
+  typeGuide: '네 로봇에 대한 생각을 적어 줘.',
+  stamp: 'Q-LAB\n승인',
+  // 서버 자격증 카드가 없을 때 쓰는 기본 자격증 글. 보통은 credential_template이 정한다.
+  certScreenTitle: '로봇공학자 자격증이 나왔어!',
+  certCardTitle: '로봇공학자 자격증',
+  certBrand: 'Q-STORY ROBOT LAB',
+  certWorkLabel: '만든 로봇',
+  certIssuer: '큐스토리 로봇 연구소',
   questions: QUESTIONS.map(({ ask, stepLabel, noteQuestion }) => ({ ask, stepLabel, noteQuestion })),
 };
 
 export type RobotCopy = Record<Exclude<keyof typeof ROBOT_COPY, 'questions' | 'generatingSteps'>, string> & {
   designer: string;
+  theme: RobotTheme;
   generatingSteps: string[];
   questions: RobotQuestion[];
 };
@@ -93,6 +118,7 @@ export function robotCopy(content: ActivityContent | null | undefined, who: { ch
   return {
     ...filled,
     designer,
+    theme: robotThemeOf(content),
     generatingSteps: generatingSteps.map(step => fill(step, vars)),
     questions: QUESTIONS.map((question, index) => ({
       topic: question.topic,
@@ -109,21 +135,21 @@ export function robotDesigner(childName: string | null, isGroup = false) {
   return robotCopy(null, { childName, isGroup }).designer;
 }
 export const robotName = (designer: string) => `${designer}의 로봇`;
-export const certificateFields = (designer: string, name = robotName(designer)) => [
+export const certificateFields = (designer: string, name = robotName(designer), copy: RobotCopy = DEFAULT_ROBOT_COPY) => [
   { label: '이름', value: designer },
-  { label: '만든 로봇', value: name },
-  { label: '발급', value: '큐스토리 로봇 연구소' },
+  { label: copy.certWorkLabel, value: name },
+  { label: '발급', value: copy.certIssuer },
 ];
 /**
  * 로봇공학자 자격증. 서버가 발급한 카드(work.credential)가 있으면 그대로 그린다.
  * 자격증 글은 credential_template이 맡는다. 아래 기본 문구는 서버 카드가 없을 때(예전 서버 · 발급 실패)만 쓴다.
  */
-export function robotCredential(issued: IssuedCredential | undefined, designer: string, name = robotName(designer)): CredentialContent {
+export function robotCredential(issued: IssuedCredential | undefined, designer: string, name = robotName(designer), copy: RobotCopy = DEFAULT_ROBOT_COPY): CredentialContent {
   if (issued?.kind === 'LICENSE') return issued.rendered;
   return {
-    screenTitle: '로봇공학자 자격증이 나왔어!', cardTitle: '로봇공학자 자격증', brand: 'Q-STORY ROBOT LAB', theme: 'license',
+    screenTitle: copy.certScreenTitle, cardTitle: copy.certCardTitle, brand: copy.certBrand, theme: 'license',
     icon: 'activity-robot/icon-robot', stamp: '합격', photo: 'none',
-    fields: certificateFields(designer, name), guide: '', cta: '자격증 받기',
+    fields: certificateFields(designer, name, copy), guide: '', cta: '자격증 받기',
   };
 }
 
@@ -140,15 +166,9 @@ export const COPY = {
   nextQuestion: '다음 질문',
   reviewChipLabel: '설계 노트',
   noteDone: '설계 완료',
-  build: '로봇 만들기',
   sheetRead: '활동지 읽어줘',
-  sheetDone: '다 했어!',
-  blueprintBrand: 'ROBOT BLUEPRINT',
-  imageSlot: 'AI가 그린 로봇 그림 자리',
-  reasonRow: '만든 이유',
   designerRow: '설계자',
   dateRow: '날짜',
-  stamp: 'Q-LAB\n승인',
   keep: '이대로 좋아!',
   fix: '말로 고칠래',
   toLibraryCta: '서재로 돌아가기',

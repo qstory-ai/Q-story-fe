@@ -11,8 +11,8 @@ import { PushNotificationsBridge } from '@/features/push-notifications';
 import { PwaInstallPrompt } from '@/features/pwa-install';
 import { ReconsentGate } from '@/features/reconsent';
 import { SyncDemoCompletionOnAuth } from '@/features/sync-demo-completion';
-import { AdminGate, QaFrame } from '@/features/qa-workspace';
-import { isAdminHost } from '@/shared/qa';
+import { AdminGate, QaAppFrame, QaFrame } from '@/features/qa-workspace';
+import { isAdminHost, isQaAccountSandbox, qaAppActivity, qaAppStoryAllowed } from '@/shared/qa';
 import { LEGACY_ROUTE_PATHS, legacyRedirectPath } from '@/shared/config';
 import { KidViewport, LoadingState, SafeAreaView, storybookTheme } from '@/shared/ui';
 
@@ -109,6 +109,13 @@ function RouteLoadingFallback() {
 
 function QaActivityRoute() {
   const { activity, storyId } = useParams();
+  const appActivity = qaAppActivity(activity);
+  if (appActivity) {
+    // 무료 체험은 고른 책으로 연다. 책을 바꾸면 화면을 새로 만든다.
+    return storyId && qaAppStoryAllowed(appActivity, storyId)
+      ? <QaAppFrame key={`${appActivity.id}:${storyId}`} activity={{ ...appActivity, storyId }} />
+      : <Navigate to="/admin" replace />;
+  }
   return <QaFrame key={`${storyId}:${activity}`}>
     {activity === 'reading' ? <QaStoryPlayer /> : <KidViewport embedded>
       {activity === 'before' ? <PreReadingPage /> : activity === 'after' ? <AfterReadingPage /> : activity === 'author' ? <ActivityAuthorPage />
@@ -118,7 +125,8 @@ function QaActivityRoute() {
 }
 
 function RootPage() {
-  return isAdminHost(window.location.hostname) ? <Navigate to="/admin" replace /> : <HomePage />;
+  // QA 계정 화면 iframe 안에서는 관리자 주소여도 실제 첫 화면(가입 흐름)을 보여 준다.
+  return isAdminHost(window.location.hostname) && !isQaAccountSandbox() ? <Navigate to="/admin" replace /> : <HomePage />;
 }
 
 /**

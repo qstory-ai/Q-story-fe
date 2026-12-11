@@ -1,3 +1,4 @@
+import { authStorages } from '@/shared/qa';
 import type { StoryRuntimeState } from '@/entities/story-runtime';
 
 import type { QuestionOutcome } from '@/entities/report';
@@ -49,9 +50,8 @@ export type LocalStoryProgress = {
 
 function browserStorage(): StorageLike | null {
   try {
-    return typeof globalThis.localStorage === 'undefined'
-      ? null
-      : globalThis.localStorage;
+    // QA 칸 안에서 읽은 위치는 바깥 창 메모리에 둔다(무료 체험 QA를 몇 번이고 처음부터).
+    return authStorages().local() ?? null;
   } catch {
     return null;
   }

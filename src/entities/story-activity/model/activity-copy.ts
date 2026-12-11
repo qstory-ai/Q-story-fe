@@ -60,3 +60,12 @@ export function copyFiller(content: ActivityContent | null | undefined) {
   const base = storyVars(content);
   return (template: string, vars: TemplateVars = {}) => fillTemplate(template, { ...base, ...vars });
 }
+
+/**
+ * 로봇 활동(ROBOT)의 겉모습. 헨젤과 그레텔은 같은 활동 흐름으로 로봇 대신 집을 짓는다(HOUSE).
+ * 문구는 ROBOT 문구가 바꾸고, 이 값은 그림(큐돌이 모습 · 카드 삽화)만 고른다. 모르는 값이면 ROBOT이다.
+ */
+export type RobotTheme = 'ROBOT' | 'HOUSE';
+export function robotThemeOf(content: ActivityContent | null | undefined): RobotTheme {
+  return content?.ROBOT?.theme === 'HOUSE' ? 'HOUSE' : 'ROBOT';
+}

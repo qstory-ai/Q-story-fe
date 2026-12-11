@@ -1,7 +1,7 @@
 // @ts-nocheck -- Node test runner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sceneGroups, sceneIdea, scenePages, scenePicture, sceneTurnCount } from './scenes';
+import { groupPicture, sceneGroups, sceneIdea, scenePages, scenePicture, sceneTurnCount } from './scenes';
 
 const turn = (child, extra = {}) => ({ child, buddy: '좋아', topic: '', inputMode: 'VOICE', ignored: false, ...extra });
 
@@ -32,4 +32,14 @@ test('장면 완성 화면에는 그 장면에서 아이가 마지막으로 한 
   assert.equal(sceneIdea(turns, 2, 2), '과자 섬');
   assert.equal(sceneIdea([turn('가'.repeat(50))], null, 1, 10), `${'가'.repeat(10)}…`);
   assert.equal(sceneIdea([], null, 1), '');
+});
+
+test('장면 지도 카드는 시작 컷의 책 삽화보다 아이 말로 그린 그림을 쓴다 (QA 12-08)', () => {
+  const opening = { text: '책 장면', imageUrl: 'book.jpg', scene: 1 as const, turn: null };
+  const drawn = { text: '무지개 깃발', imageUrl: 'flag.jpg', scene: 1 as const, turn: 0 };
+  const later = { text: '더 꾸민 깃발', imageUrl: 'flag2.jpg', scene: 1 as const, turn: 1 };
+  assert.equal(groupPicture([opening, drawn]), 'flag.jpg');
+  assert.equal(groupPicture([opening, drawn, later]), 'flag2.jpg');
+  assert.equal(groupPicture([opening, { text: '그리는 중', scene: 1 as const, turn: 0, drawing: true }]), 'book.jpg');
+  assert.equal(groupPicture([]), undefined);
 });

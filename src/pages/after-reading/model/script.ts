@@ -65,7 +65,12 @@ const ART: ActivityArt[] = [
 
 /** 고르기 화면 문구(DB 또는 기본)를 카드 그림 표에 입힌다. */
 export function activitiesFor(copy: PickCopy): Activity[] {
-  return ART.map((art) => ({ ...art, ...copy.cards[art.key] }));
+  return ART.map((art) => ({
+    ...art,
+    // 헨젤과 그레텔은 로봇 대신 집을 짓는다. 글은 PICK 문구가, 그림만 여기서 바꾼다.
+    ...(art.id === 'robot' && copy.robotTheme === 'HOUSE' ? { illustration: 'after-reading/activity-house.png' } : {}),
+    ...copy.cards[art.key],
+  }));
 }
 
 export const ACTIVITIES: Activity[] = activitiesFor(DEFAULT_PICK);

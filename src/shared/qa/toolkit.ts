@@ -17,7 +17,7 @@ export function qaScenario(value: string | null): QaScenario | null {
   return value === null ? 'normal' : Object.hasOwn(QA_SCENARIOS, value) ? value as QaScenario : null;
 }
 export function qaScenarioStep(activity: QaActivity, step: string): string | null {
-  if (activity === 'after' || activity === 'reading') return null;
+  if (activity === 'after' || activity === 'reading' || activity === 'account' || activity === 'pages' || activity === 'trial') return null;
   if (activity === 'before') return 'heard';
   if (activity === 'author') return step === 'talk2' || ['theme', 'scenes', 'view', 'done', 'credential'].includes(step) ? 'talk2' : 'talk';
   if (activity === 'reporter') return step === 'thought' ? 'thought' : 'interview';

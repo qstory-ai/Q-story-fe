@@ -1,3 +1,5 @@
+import { authStorages } from '@/shared/qa';
+
 /**
  * 체험 기록을 계정에 옮길 때(claim) 쓰는 탭 단위 메모. 모두 sessionStorage라 탭을 닫으면 사라진다.
  *
@@ -12,7 +14,7 @@ const SAVED_KEY = 'qstory.trial.savedNote';
 export type TrialSavedNote = { storyIds: string[]; childId: string | null; childName: string | null; savedAt: string };
 
 function session(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null {
-  try { return globalThis.sessionStorage ?? null; } catch { return null; }
+  try { return authStorages().session() ?? null; } catch { return null; }
 }
 
 export function rememberTrialChild(childId: string) { try { session()?.setItem(CHILD_KEY, childId); } catch { /* 없으면 TR-S01에서 다시 묻는다. */ } }

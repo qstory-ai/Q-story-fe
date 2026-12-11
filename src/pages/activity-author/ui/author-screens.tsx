@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { KID_BUDDY_NAME, KidHintButton, KidMicButton, KidSpeechBubble, KidTag, kidAsset, kidColor, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidHintButton, KidMicButton, KidPillButton, KidSpeechBubble, KidTag, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 import { BuddyFigure, BuddyHelper, PillButton, SmallTag, aText, authorAsset, authorColor, fill } from './author-parts';
 
@@ -40,8 +40,10 @@ export function BuddyCard({
  * 마이크와 "눌러서 말해줘!" 안내. 듣는 중이면 후광이 생기고 안내는 숨긴다.
  * "글로 쓸래"는 시안에 없는 버튼이다. 마이크가 가운데에 그대로 있도록 마이크 오른쪽에 띄워 둔다.
  */
-export function MicBlock({ listening, disabled, hint = '눌러서 말해줘!', onPress, onType }: {
+export function MicBlock({ listening, disabled, hint = '눌러서 말해줘!', onPress, onType, finish }: {
   listening: boolean; disabled?: boolean; hint?: string; onPress: () => void; onType?: () => void;
+  /** 안내 문구 아래 작은 보라 버튼(시안 TR-A02 "활동 마치기"). */
+  finish?: { label: string; onPress: () => void };
 }) {
   const { k } = useKidScale();
   return (
@@ -55,6 +57,7 @@ export function MicBlock({ listening, disabled, hint = '눌러서 말해줘!', o
         ) : null}
       </View>
       {listening ? null : <Text style={[aText(k, 26, '700'), styles.centerText]}>{hint}</Text>}
+      {finish && !listening ? <KidPillButton label={finish.label} size="s" onPress={finish.onPress} /> : null}
     </View>
   );
 }

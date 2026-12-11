@@ -1,6 +1,6 @@
 import { useCallback, useRef, type ComponentRef, type Dispatch } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { KidBuddyButton, KidChoiceButton, KidIcon, KidMicButton, KidTag, kidColor, modalBackdropStyle, useKidScale } from '@/shared/ui';
+import { KidBuddyButton, KidChoiceButton, KidIcon, KidMicButton, KidPillButton, KidTag, kidColor, modalBackdropStyle, useKidScale } from '@/shared/ui';
 import type { useActivityQuestion } from '@/features/activity-question';
 import type { useActivityConversation } from '@/features/record-question';
 import { blueprintRobot, blueprintRows, hasRobotIdeas, canSpeak, isNoteComplete, MAX_ROBOT_TEXT, noteItems, robotAnswers, type RobotAction, type RobotState } from '../model/flow';
@@ -135,6 +135,8 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
           <View style={{ alignItems: 'center', gap: k(24) }}>
             <KidMicButton listening={listening} disabled={waiting} onPress={() => void (listening ? conversation.finishMic() : conversation.startMic())} />
             {step === 'ask' ? <Text style={[styles.hint, kidType(k, 26)]}>{COPY.micHint}</Text> : null}
+            {/* 답이 하나라도 있으면 마이크 아래에 결과물 보기(시안 TR-A03). 답 화면의 "이 생각으로 만들기"처럼 설계 노트 확인으로 간다. */}
+            {step === 'ask' && hasRobotIdeas(state) ? <KidPillButton label={COPY.showResult} size="s" disabled={waiting} onPress={conversation.stop} /> : null}
           </View>
         ) : null}
         {main.length ? <View style={[styles.row, { flexWrap: 'wrap', gap: Math.max(8, k(24)) }]}>{main}</View> : null}

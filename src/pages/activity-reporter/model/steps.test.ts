@@ -24,6 +24,18 @@ test('취재 요청 다음은 바로 인물 고르기이고, 인물을 골라야
   assert.equal(run(toInterview).screen, 'interview');
 });
 
+test('인터뷰 아래 활동 마치기는 취재 마치기 확인 카드를 바로 띄우고, 그만할래로 기자증 화면에 간다', () => {
+  const asked = run([...toInterview, { type: 'askFinish' }]);
+  assert.equal(asked.overlay, 'finish');
+  assert.equal(run([{ type: 'finishInterview' }], asked).screen, 'pass');
+  // 계속할래(덮개 닫기)를 누르면 인터뷰로 돌아간다.
+  const back = run([{ type: 'closeOverlay' }], asked);
+  assert.equal(back.screen, 'interview');
+  assert.equal(back.overlay, null);
+  // 인터뷰가 아닌 화면에서는 아무 일도 없다.
+  assert.equal(run([{ type: 'askFinish' }]).overlay, null);
+});
+
 test('취재거리 카드를 고르면 인물과 방향을 함께 들고 바로 인터뷰실로 간다', () => {
   const who = run([{ type: 'next' }]);
   const picked = run([{ type: 'pickTopic', guest: 'dudu', angle: ' 신기한 깃발의 비밀 ' }], who);

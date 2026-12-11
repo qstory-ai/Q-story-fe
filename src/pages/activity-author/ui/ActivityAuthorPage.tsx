@@ -455,7 +455,10 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
         let thought: ThoughtView | undefined;
         let bottom: ReactNode = null;
         if (state.stage === 'ask') {
-          bottom = <MicBlock listening={false} disabled={waitingQuestion || !canSpeak} onPress={() => void conversation.startMic()} onType={conversation.type} />;
+          // 이 장면에 말한 게 있으면 마이크 아래에 마치기 버튼을 둔다(시안 TR-A02). 답 화면의 "다 말했어"와 같은 일을 한다.
+          // 장면 1에서는 활동이 끝나지 않고 장면 2로 넘어가서 "장면 마치기"라고 쓴다.
+          const finish = sceneCount && !fixing ? { label: scene === 2 ? author.finishActivity : author.finishScene, onPress: sayDone } : undefined;
+          bottom = <MicBlock listening={false} disabled={waitingQuestion || !canSpeak} onPress={() => void conversation.startMic()} onType={conversation.type} finish={finish} />;
         } else if (state.stage === 'requesting' || state.stage === 'listening') {
           buddy = state.stage === 'requesting' ? '마이크를 준비하고 있어. 권한을 허용해 줘.' : '응응, 듣고 있어…';
           buddySmall = state.stage === 'listening';

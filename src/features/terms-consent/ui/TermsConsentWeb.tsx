@@ -25,6 +25,25 @@ function splitBadge(label: string): { badge?: { text: string; tone: 'required' |
   return { badge: { text: `[${match[1]}]`, tone: match[1] === '필수' ? 'required' : 'optional' }, text: match[2] };
 }
 
+/**
+ * 기관 등록 확인 화면(ORG-S2)의 원아 보호자 동의 확인. 웹 가입 화면 동의 줄과 같은 크기(체크 36, 라벨 17)로 그린다.
+ * 작은 화면용은 OrgGuardianAck.
+ */
+export function OrgGuardianAckWeb({ checked, onChange }: { checked: boolean; onChange: (next: boolean) => void }) {
+  const { badge, text } = splitBadge(ORG_GUARDIAN_ACK_LABEL);
+  return (
+    <AuthCheck
+      checked={checked}
+      onChange={onChange}
+      label={text}
+      badge={badge}
+      description={ORG_GUARDIAN_ACK_DESCRIPTION}
+      boxPx={36}
+      labelPx={20}
+    />
+  );
+}
+
 type Props = {
   value: TermsConsentState;
   onChange: (next: TermsConsentState) => void;

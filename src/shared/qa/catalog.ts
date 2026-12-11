@@ -1,4 +1,4 @@
-export type QaActivity = 'before' | 'reading' | 'after' | 'author' | 'reporter' | 'robot' | 'account' | 'pages';
+export type QaActivity = 'before' | 'reading' | 'after' | 'author' | 'reporter' | 'robot' | 'account' | 'pages' | 'trial';
 export type QaCheckpoint = { id: string; label: string; sample?: boolean; requires?: 'AUTHOR' | 'REPORTER' | 'ROBOT' };
 export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string; checkpoints: QaCheckpoint[] }[] = [
   { id: 'before', label: '독서 전 활동', description: '표지 보고 상상하기', checkpoints: [
@@ -60,8 +60,9 @@ export const QA_ACCOUNT_ACTIVITY: QaAppActivity = {
   ],
 };
 
-export type QaAppCheckpoint = QaCheckpoint & { url: string; group?: string; login?: string };
-export type QaAppActivity = { id: 'account' | 'pages'; storyId: string; title: string; label: string; description: string; checkpoints: QaAppCheckpoint[] };
+/** url의 :story는 고른 책 ID, :lastScene은 그 책의 마지막 장면 ID로 바꿔 연다. hint는 이 단계를 보기 전에 해 둘 일. */
+export type QaAppCheckpoint = QaCheckpoint & { url: string; group?: string; login?: string; hint?: string };
+export type QaAppActivity = { id: 'account' | 'pages' | 'trial'; storyId: string; title: string; label: string; description: string; checkpoints: QaAppCheckpoint[] };
 
 /**
  * 책 활동이 아닌 나머지 앱 화면. 계정 화면처럼 iframe 안에서 연다.
@@ -105,9 +106,42 @@ export const QA_PAGES_ACTIVITY: QaAppActivity = {
   ],
 };
 
-export const QA_APP_ACTIVITIES = { account: QA_ACCOUNT_ACTIVITY, pages: QA_PAGES_ACTIVITY } as const;
+/**
+ * 로그인하지 않은 보호자가 무료 체험을 하고 가입해 기록을 옮기기까지. 순서는 보호자 안내 자료(12-12)를 따른다.
+ * 책마다 여는 흐름이라 storyId 자리에 실제 책 ID가 들어간다. 여기 storyId는 기본 책이다.
+ * 체험 기록, 가입 메모, 후기 보냄 표시, 읽던 위치는 QA 칸 메모리에 남는다. 그래서 단계를 옮겨도 이어지고, 처음부터 다시를 누르면 새 체험이 된다.
+ * BE는 pages와 같이 단계 이름 모양만 검사한다.
+ */
+export const QA_TRIAL_DEFAULT_STORY_ID = 'HG';
+export const QA_TRIAL_ACTIVITY: QaAppActivity = {
+  id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '무료 체험', label: '무료 체험 흐름', description: '체험 시작부터 보호자 리포트, 1분 후기, 가입, 체험 기록 저장까지', checkpoints: [
+    { id: 'start', group: '아이 체험', label: '체험 시작 · 독서 전 활동', url: '/stories/:story/before', hint: '로그인하지 않은 상태로 시작해요. 처음부터 다시를 누르면 새 체험이 돼요.' },
+    { id: 'lastScene', group: '아이 체험', label: '마지막 장면부터 읽기', url: '/stories/:story/play?resume=1&scene=:lastScene', hint: '독서 전 활동을 건너뛰고 마지막 장면부터 읽어요. 처음부터 읽으려면 앞 단계에서 이어 가세요.' },
+    { id: 'after', group: '아이 체험', label: '독후활동 고르기', url: '/stories/:story/after' },
+    { id: 'finish', group: '아이 체험', label: '체험 마무리 · 부모님께 보여드리기', url: '/stories/:story/finish', hint: '독후활동을 하나 끝낸 뒤에 보는 화면이에요. 보호자 코드를 정하는 화면까지 이어져요.' },
+    { id: 'report', group: '보호자', label: '보호자 리포트 · 1분 후기', url: '/stories/:story/play?resume=1&report=1', hint: '이 칸에서 체험을 끝낸 뒤에 열어야 리포트가 채워져요.' },
+    { id: 'signup', group: '보호자', label: '보호자 회원가입', url: '/?flow=sign-up&role=parent', hint: '가입하면 실제 계정이 만들어져요. 테스트용 아이디를 써 주세요.' },
+    { id: 'login', group: '보호자', label: '로그인', url: '/login' },
+    { id: 'saveTrial', group: '보호자', label: '아이 등록 · 체험 기록 저장', url: '/parent/save-trial', login: '보호자', hint: '이 칸에서 한 체험이 가입한 보호자 계정으로 옮겨져요.' },
+    { id: 'saved', group: '보호자', label: '체험 기록 저장 완료', url: '/parent/trial-saved', login: '보호자' },
+  ],
+};
+
+export const QA_APP_ACTIVITIES = { account: QA_ACCOUNT_ACTIVITY, pages: QA_PAGES_ACTIVITY, trial: QA_TRIAL_ACTIVITY } as const;
 export function qaAppActivity(activity: string | undefined): QaAppActivity | null {
-  return activity === 'account' || activity === 'pages' ? QA_APP_ACTIVITIES[activity] : null;
+  return activity === 'account' || activity === 'pages' || activity === 'trial' ? QA_APP_ACTIVITIES[activity] : null;
+}
+
+/** 무료 체험은 아무 책에서나 열고, 계정·앱 화면은 정해진 storyId에서만 연다. */
+export function qaAppStoryAllowed(activity: QaAppActivity, storyId: string | undefined) {
+  return activity.id === 'trial' ? Boolean(storyId && /^[A-Za-z0-9_-]{1,40}$/.test(storyId)) : storyId === activity.storyId;
+}
+
+/** 무료 체험 단계 주소의 :story, :lastScene 자리를 채운다. 마지막 장면을 모르면 처음부터 읽는다. */
+export function qaAppUrl(url: string, storyId: string, lastSceneId?: string | null) {
+  const withStory = url.replaceAll(':story', encodeURIComponent(storyId));
+  if (!withStory.includes(':lastScene')) return withStory;
+  return lastSceneId ? withStory.replace(':lastScene', encodeURIComponent(lastSceneId)) : withStory.replace(/[?&]scene=:lastScene/, '');
 }
 
 export function qaSelection(activity: string | undefined, step: string | null) {
@@ -126,7 +160,7 @@ export function qaActivityEnabled(activity: QaActivity, enabled: readonly string
   // Every book has a reader. The server does not list it as an activity.
   if (activity === 'reading') return true;
   // 계정 화면과 앱 화면은 책마다 여는 활동이 아니다.
-  if (activity === 'account' || activity === 'pages') return false;
+  if (activity === 'account' || activity === 'pages' || activity === 'trial') return false;
   return enabled.includes(activity === 'before' ? 'PRE_READING' : activity.toUpperCase());
 }
 

@@ -122,6 +122,7 @@ export function signupOrganizationOwner(
     displayName: string;
     consents: ConsentPayload;
     workPhone?: string | null;
+    emailVerificationToken?: string | null;
   },
   options?: RequestOptions,
 ): Promise<AuthResponse> {
@@ -130,7 +131,14 @@ export function signupOrganizationOwner(
 
 /** 반 코드 없이 가입하는 "독립" 학부모용 - 반 코드로 가입하려면 joinClass()를 대신 쓴다. */
 export function signupParent(
-  input: { loginId: string; email: string; password: string; displayName: string; consents: ConsentPayload },
+  input: {
+    loginId: string;
+    email: string;
+    password: string;
+    displayName: string;
+    consents: ConsentPayload;
+    emailVerificationToken?: string | null;
+  },
   options?: RequestOptions,
 ): Promise<AuthResponse> {
   return request('/v1/auth/signup/parent', { method: 'POST', body: JSON.stringify(input) }, options);
@@ -138,10 +146,39 @@ export function signupParent(
 
 /** 선생님 - 1:1 수업을 진행하는 셀프서비스 역할. 조직/반 없이 바로 가입된다. */
 export function signupTutor(
-  input: { loginId: string; email: string; password: string; displayName: string; consents: ConsentPayload },
+  input: {
+    loginId: string;
+    email: string;
+    password: string;
+    displayName: string;
+    consents: ConsentPayload;
+    emailVerificationToken?: string | null;
+  },
   options?: RequestOptions,
 ): Promise<AuthResponse> {
   return request('/v1/auth/signup/tutor', { method: 'POST', body: JSON.stringify(input) }, options);
+}
+
+/**
+ * 가입 이메일 인증(BE 150). enabled가 false면 인증 없이 가입한다(서버 설정이 꺼졌거나 메일 서버가 없다).
+ * 코드는 10분, 확인하고 받은 토큰은 30분 동안 쓸 수 있다. 토큰은 가입 요청의 emailVerificationToken에 싣는다.
+ */
+export function fetchEmailVerificationStatus(options?: RequestOptions): Promise<{ enabled: boolean }> {
+  return request('/v1/auth/email-verification', { method: 'GET' }, options);
+}
+
+export function sendEmailVerificationCode(
+  input: { email: string },
+  options?: RequestOptions,
+): Promise<{ expiresInSeconds: number; resendAfterSeconds: number }> {
+  return request('/v1/auth/email-verification', { method: 'POST', body: JSON.stringify(input) }, options);
+}
+
+export function confirmEmailVerificationCode(
+  input: { email: string; code: string },
+  options?: RequestOptions,
+): Promise<{ verificationToken: string; expiresInSeconds: number }> {
+  return request('/v1/auth/email-verification/confirm', { method: 'POST', body: JSON.stringify(input) }, options);
 }
 
 /** rememberMe(기본 true) - false면 짧은 토큰(백엔드 qstory.auth.session-ttl-hours)을 받고 sessionStorage에 둔다(session.ts). */

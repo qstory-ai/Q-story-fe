@@ -12,7 +12,7 @@ import { PwaInstallPrompt } from '@/features/pwa-install';
 import { ReconsentGate } from '@/features/reconsent';
 import { SyncDemoCompletionOnAuth } from '@/features/sync-demo-completion';
 import { AdminGate, QaAppFrame, QaFrame } from '@/features/qa-workspace';
-import { isAdminHost, isQaAccountSandbox, qaAppActivity } from '@/shared/qa';
+import { isAdminHost, isQaAccountSandbox, qaAppActivity, qaAppStoryAllowed } from '@/shared/qa';
 import { LEGACY_ROUTE_PATHS, legacyRedirectPath } from '@/shared/config';
 import { KidViewport, LoadingState, SafeAreaView, storybookTheme } from '@/shared/ui';
 
@@ -110,7 +110,12 @@ function RouteLoadingFallback() {
 function QaActivityRoute() {
   const { activity, storyId } = useParams();
   const appActivity = qaAppActivity(activity);
-  if (appActivity) return storyId === appActivity.storyId ? <QaAppFrame key={appActivity.id} activity={appActivity} /> : <Navigate to="/admin" replace />;
+  if (appActivity) {
+    // 무료 체험은 고른 책으로 연다. 책을 바꾸면 화면을 새로 만든다.
+    return storyId && qaAppStoryAllowed(appActivity, storyId)
+      ? <QaAppFrame key={`${appActivity.id}:${storyId}`} activity={{ ...appActivity, storyId }} />
+      : <Navigate to="/admin" replace />;
+  }
   return <QaFrame key={`${storyId}:${activity}`}>
     {activity === 'reading' ? <QaStoryPlayer /> : <KidViewport embedded>
       {activity === 'before' ? <PreReadingPage /> : activity === 'after' ? <AfterReadingPage /> : activity === 'author' ? <ActivityAuthorPage />

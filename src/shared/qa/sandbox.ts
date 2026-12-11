@@ -63,7 +63,10 @@ function sandboxAuth(): SandboxAuth {
   return fallback ??= { local: new Map(), session: new Map() };
 }
 
-/** 로그인 토큰과 사용자 요약을 둘 저장소. QA iframe 안에서는 메모리, 그 밖에서는 브라우저 저장소. */
+/**
+ * 로그인 토큰과 사용자 요약, 무료 체험 기록처럼 QA 칸마다 따로 둬야 하는 값을 둘 저장소.
+ * QA iframe 안에서는 바깥 창 메모리, 그 밖에서는 브라우저 저장소. "처음부터 다시"를 누르면 함께 비워진다.
+ */
 export function authStorages(): { local: () => MemoryStorage | undefined; session: () => MemoryStorage | undefined } {
   return isQaAccountSandbox()
     ? { local: () => mapStorage(sandboxAuth().local), session: () => mapStorage(sandboxAuth().session) }

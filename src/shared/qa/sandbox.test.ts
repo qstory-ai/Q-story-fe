@@ -40,7 +40,7 @@ test('app page checkpoints are unique simple names with same-origin urls', () =>
 
 test('trial checkpoints follow the guide order and open on any book', () => {
   const ids = QA_TRIAL_ACTIVITY.checkpoints.map(item => item.id);
-  assert.deepEqual(ids, ['start', 'lastScene', 'after', 'finish', 'report', 'signup', 'signupLogin', 'signupTerms', 'login', 'saveTrial', 'saved']);
+  assert.deepEqual(ids, ['start', 'lastScene', 'after', 'finish', 'report', 'signup', 'signupLogin', 'signupTerms', 'onboardingParent', 'login', 'saveTrial', 'saved']);
   for (const checkpoint of QA_TRIAL_ACTIVITY.checkpoints) {
     assert.match(checkpoint.id, /^[A-Za-z][A-Za-z0-9]{0,39}$/);
     assert.ok(checkpoint.url.startsWith('/') && !checkpoint.url.startsWith('//') && !checkpoint.url.startsWith('/admin'));

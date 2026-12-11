@@ -126,6 +126,7 @@ export const QA_TRIAL_ACTIVITY: QaAppActivity = {
     { id: 'signup', group: '보호자', label: '회원가입 1 · 기본 정보', url: '/?flow=sign-up&role=parent', hint: '가입하면 실제 계정이 만들어져요. 테스트용 아이디를 써 주세요.' },
     { id: 'signupLogin', group: '보호자', label: '회원가입 2 · 로그인 정보', url: '/?flow=sign-up&role=parent&qaStep=1', hint: '화면만 볼 때는 앞 단계를 채우지 않아도 돼요.' },
     { id: 'signupTerms', group: '보호자', label: '회원가입 3 · 약관 동의', url: '/?flow=sign-up&role=parent&qaStep=2', hint: '화면만 볼 때는 앞 단계를 채우지 않아도 돼요. 가입 완료를 누르려면 1, 2단계 칸이 필요해요.' },
+    { id: 'onboardingParent', group: '보호자', label: '회원가입 4 · 아이 등록', url: '/onboarding/parent?qaPreview=1', login: '보호자', hint: '가입하면 이어지는 화면이에요. 등록을 누르면 실제 아이 프로필이 만들어져요.' },
     { id: 'login', group: '보호자', label: '로그인', url: '/login' },
     { id: 'saveTrial', group: '보호자', label: '아이 등록 · 체험 기록 저장', url: '/parent/save-trial', login: '보호자', hint: '이 칸에서 한 체험이 가입한 보호자 계정으로 옮겨져요.' },
     { id: 'saved', group: '보호자', label: '체험 기록 저장 완료', url: '/parent/trial-saved', login: '보호자' },

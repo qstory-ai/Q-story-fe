@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "source": {
     "package": "content/stories/hansel-gretel",
-    "digest": "e3c8b3becf388f8b14b27623ed04573b7f996871e5b0bba53f8cea82034da0a2"
+    "digest": "6ac66d00dff8fee4a49ebebc5506aa2645772a560f6b6fa3816b7e00fac0648b"
   },
   "story": {
     "id": "HG",
@@ -1016,7 +1016,7 @@
           "visualId": "HG-VIS-F04-05",
           "speaker": "GRETEL",
           "role": "DIALOGUE",
-          "text": "“오빠 문을 열고, 부엌 문도 열어야 해.”"
+          "text": "“오빠 우리가 탈출하기 위해선 은색 열쇠와 검정 열쇠 모두 필요할 것 같아.”"
         },
         {
           "kind": "utterance",

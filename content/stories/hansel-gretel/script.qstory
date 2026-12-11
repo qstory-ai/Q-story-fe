@@ -156,7 +156,7 @@
 [VISUAL | HG-VIS-F04-05 | asset=p20-gretel-whispers-keys | mode=p20-siblings-share-two-door-goal | time=day | location=candy-house-kitchen | characters=HANSEL,GRETEL,WITCH | entry=gretel-sees-two-keys | action=p20-siblings-share-two-door-goal | exit=siblings-share-two-door-goal]
 
 [GRETEL | DIALOGUE]
-“오빠 문을 열고, 부엌 문도 열어야 해.”
+“오빠 우리가 탈출하기 위해선 은색 열쇠와 검정 열쇠 모두 필요할 것 같아.”
 
 [NARRATOR | FIXED]
 그레텔이 속삭이자 헨젤이 고개를 끄덕였어요.

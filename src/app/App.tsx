@@ -8,6 +8,7 @@ import { AuthProvider } from '@/entities/auth';
 import { BookmarksProvider } from '@/entities/bookmark';
 import { ChildrenProvider } from '@/entities/child';
 import { PushNotificationsBridge } from '@/features/push-notifications';
+import { ParentPinGate } from '@/features/parent-pin';
 import { PwaInstallPrompt } from '@/features/pwa-install';
 import { ReconsentGate } from '@/features/reconsent';
 import { SyncDemoCompletionOnAuth } from '@/features/sync-demo-completion';
@@ -219,8 +220,8 @@ export function App() {
             <Route path="/mypage/classes" element={<MyPageClassesPage />} />
             <Route path="/mypage/settings" element={<MyPageSettingsPage />} />
             <Route path="/mypage/support" element={<MyPageSupportPage />} />
-            <Route path="/reports" element={<ReportHistoryPage />} />
-            <Route path="/reports/:completionId" element={<ReportHistoryDetailPage />} />
+            <Route path="/reports" element={<ParentPinGate><ReportHistoryPage /></ParentPinGate>} />
+            <Route path="/reports/:completionId" element={<ParentPinGate><ReportHistoryDetailPage /></ParentPinGate>} />
             <Route path="/staff" element={<StaffHomePage />} />
             <Route path="/staff/:storyId" element={<StaffStoryPage />} />
             <Route path="/staff/:storyId/scenes/:sceneId" element={<StaffScenePage />} />

@@ -929,7 +929,8 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 1, borderColor: L.border.secondary, backgroundColor: authColors.surface },
   chipActive: { backgroundColor: authColors.brandPage, borderColor: authColors.brandPage },
   chipText: { color: authColors.textSecondary },
-  roleCta: { alignItems: 'center' },
+  // AuthButton(글자 폭)은 alignSelf: 'flex-start'라 alignItems로는 가운데로 안 온다. 가로 줄로 두고 가운데 맞춘다(QA 12-11).
+  roleCta: { flexDirection: 'row', justifyContent: 'center' },
   alignSelfStart: { alignSelf: 'flex-start' },
   signUp: { width: '100%', ...enterFadeUp },
   signUpRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },

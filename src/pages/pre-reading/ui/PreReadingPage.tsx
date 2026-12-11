@@ -178,6 +178,7 @@ function PreReadingActivity() {
             guide={copy.introGuide}
             pose="reading"
             poseTop={27}
+            guideOnDesk
             ctaLabel={script.startLabel}
             onCta={() => {
               // 이 누름으로 소리를 열어 둔다. 질문 음성은 몇 초 뒤 도착해서 그때는 사용자 동작이 아니다.

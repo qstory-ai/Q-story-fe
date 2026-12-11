@@ -27,6 +27,16 @@ test('trial proxy permits only creation, checkpoint, claim and owned completion 
   assert.equal(isAllowedRoute('DELETE', `v1/trial-sessions/${SAMPLE_ID}`), false);
 });
 
+test('부모 리포트 비밀번호는 조회·정하기·확인·지우기만 연다', async () => {
+  const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
+  assert.equal(isAllowedRoute('GET', 'v1/me/parent-pin'), true);
+  assert.equal(isAllowedRoute('PUT', 'v1/me/parent-pin'), true);
+  assert.equal(isAllowedRoute('DELETE', 'v1/me/parent-pin'), true);
+  assert.equal(isAllowedRoute('POST', 'v1/me/parent-pin/verify'), true);
+  assert.equal(isAllowedRoute('POST', 'v1/me/parent-pin'), false);
+  assert.equal(isAllowedRoute('GET', 'v1/me/parent-pin/verify'), false);
+});
+
 test('QA 계정 관리 프록시는 필요한 경로만 열고 STAFF 가입은 열지 않는다', async () => {
   const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
   assert.equal(isAllowedRoute('POST', 'v1/auth/signup/qa'), true);

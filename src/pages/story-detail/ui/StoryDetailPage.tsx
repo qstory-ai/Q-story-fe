@@ -152,7 +152,7 @@ export function StoryDetailPage() {
         setClassPickerOpen(true);
         return;
       }
-      // 같은 시작 버튼은 챕터 선택 여부와 관계없이 독서 전 활동을 거친다. 고른 장은 쿼리에 유지한다.
+      // 첫 장은 독서 전 활동을 거치고, 2장 이후를 골랐으면 바로 그 장으로 간다(startPath).
       navigate(startPath(storyPlayPath(targetStoryId, { childId: isParent ? children[0]?.id : null, sceneId }), preReading));
     },
     [isParent, isTutor, children, navigate, preReading, chapterNavigation, continueFromChapters],

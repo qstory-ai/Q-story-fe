@@ -99,6 +99,7 @@ export function CompletionSurveyModal({
   const f = form;
   const error = (valid: boolean, message?: string) => (checked && !valid ? (message ?? '답을 골라 주세요.') : undefined);
   const answeredWho = f.experiencedBy !== null;
+  const num = (n: number) => (f.guardianOnly ? n - 5 : n);
 
   const submit = () => {
     if (!f.canSubmit) {
@@ -138,34 +139,39 @@ export function CompletionSurveyModal({
             <>
               <SingleChoiceQuestion number={1} label={q.childAgeBand.label} options={q.childAgeBand.options ?? []}
                 value={f.childAgeBand} onChange={f.setChildAgeBand} errorText={error(f.childAgeBand.length > 0, q.childAgeBand.error)} />
-              <ScaleQuestion number={2} label={q.childEngagement.label} minLabel={q.childEngagement.minLabel ?? ''} maxLabel={q.childEngagement.maxLabel ?? ''}
-                value={f.childEngagement} onChange={f.setChildEngagement} errorText={error(f.childEngagement !== null, q.childEngagement.error)} />
-              <SingleChoiceQuestion number={3} label={q.inputUnderstanding.label} options={q.inputUnderstanding.options ?? []}
-                value={f.inputUnderstanding} onChange={f.setInputUnderstanding} errorText={error(f.inputUnderstanding.length > 0, q.inputUnderstanding.error)} />
-              <SingleChoiceQuestion number={4} label={q.helpNeeded.label} options={q.helpNeeded.options ?? []}
-                value={f.helpNeeded} onChange={f.setHelpNeeded} errorText={error(f.helpNeeded.length > 0, q.helpNeeded.error)} />
-              <MultiChoiceQuestion number={5} label={q.childReactions.label} options={q.childReactions.options ?? []}
-                values={f.childReactions} onToggle={(option) => f.setChildReactions(toggle(f.childReactions, option))}
-                allowOther otherValue={f.childReactionsOtherText} onOtherChange={f.setChildReactionsOtherText}
-                errorText={error(f.childReactionsValid, q.childReactions.error)} />
-              <MultiChoiceQuestion number={6} label={q.disruptions.label} options={q.disruptions.options ?? []}
-                values={f.disruptions} onToggle={(option) => f.setDisruptions(toggle(f.disruptions, option))}
-                errorText={error(f.disruptions.length > 0, q.disruptions.error)} />
-              <ScaleQuestion number={7} label={q.reportHelpfulness.label} minLabel={q.reportHelpfulness.minLabel ?? ''} maxLabel={q.reportHelpfulness.maxLabel ?? ''}
+              {/* 보호자만 체험했으면 아이를 지켜본 2~6번은 묻지 않고 번호를 당긴다. */}
+              {f.guardianOnly ? null : (
+                <>
+                  <ScaleQuestion number={2} label={q.childEngagement.label} minLabel={q.childEngagement.minLabel ?? ''} maxLabel={q.childEngagement.maxLabel ?? ''}
+                    value={f.childEngagement} onChange={f.setChildEngagement} errorText={error(f.childEngagement !== null, q.childEngagement.error)} />
+                  <SingleChoiceQuestion number={3} label={q.inputUnderstanding.label} options={q.inputUnderstanding.options ?? []}
+                    value={f.inputUnderstanding} onChange={f.setInputUnderstanding} errorText={error(f.inputUnderstanding.length > 0, q.inputUnderstanding.error)} />
+                  <SingleChoiceQuestion number={4} label={q.helpNeeded.label} options={q.helpNeeded.options ?? []}
+                    value={f.helpNeeded} onChange={f.setHelpNeeded} errorText={error(f.helpNeeded.length > 0, q.helpNeeded.error)} />
+                  <MultiChoiceQuestion number={5} label={q.childReactions.label} options={q.childReactions.options ?? []}
+                    values={f.childReactions} onToggle={(option) => f.setChildReactions(toggle(f.childReactions, option))}
+                    allowOther otherValue={f.childReactionsOtherText} onOtherChange={f.setChildReactionsOtherText}
+                    errorText={error(f.childReactionsValid, q.childReactions.error)} />
+                  <MultiChoiceQuestion number={6} label={q.disruptions.label} options={q.disruptions.options ?? []}
+                    values={f.disruptions} onToggle={(option) => f.setDisruptions(toggle(f.disruptions, option))}
+                    errorText={error(f.disruptions.length > 0, q.disruptions.error)} />
+                </>
+              )}
+              <ScaleQuestion number={num(7)} label={q.reportHelpfulness.label} minLabel={q.reportHelpfulness.minLabel ?? ''} maxLabel={q.reportHelpfulness.maxLabel ?? ''}
                 value={f.reportHelpfulness} onChange={f.setReportHelpfulness} errorText={error(f.reportHelpfulness !== null, q.reportHelpfulness.error)} />
-              <SingleChoiceQuestion number={8} label={q.bestAspect.label} options={q.bestAspect.options ?? []}
+              <SingleChoiceQuestion number={num(8)} label={q.bestAspect.label} options={q.bestAspect.options ?? []}
                 value={f.bestAspect} onChange={f.setBestAspect} allowOther otherValue={f.bestAspectOtherText} onOtherChange={f.setBestAspectOtherText}
                 errorText={error(f.bestAspectValid, q.bestAspect.error)} />
-              <TextQuestion number={9} label={q.topPriority.label} value={f.topPriority} onChange={f.setTopPriority} placeholder={q.topPriority.placeholder ?? ''} />
-              <SingleChoiceQuestion number={10} label={q.retryInterest.label} options={q.retryInterest.options ?? []}
+              <TextQuestion number={num(9)} label={q.topPriority.label} value={f.topPriority} onChange={f.setTopPriority} placeholder={q.topPriority.placeholder ?? ''} />
+              <SingleChoiceQuestion number={num(10)} label={q.retryInterest.label} options={q.retryInterest.options ?? []}
                 value={f.retryInterest} onChange={f.setRetryInterest} errorText={error(f.retryInterest.length > 0, q.retryInterest.error)} />
-              <TextQuestion number={11} label={q.oneLineReview.label} value={f.oneLineReview} onChange={f.setOneLineReview} placeholder={q.oneLineReview.placeholder ?? ''} />
-              <SingleChoiceQuestion number={12} label={q.reviewUsageConsent.label} options={q.reviewUsageConsent.options ?? []}
+              <TextQuestion number={num(11)} label={q.oneLineReview.label} value={f.oneLineReview} onChange={f.setOneLineReview} placeholder={q.oneLineReview.placeholder ?? ''} />
+              <SingleChoiceQuestion number={num(12)} label={q.reviewUsageConsent.label} options={q.reviewUsageConsent.options ?? []}
                 value={f.reviewUsageConsent} onChange={f.setReviewUsageConsent} errorText={error(f.reviewUsageConsent.length > 0, q.reviewUsageConsent.error)} />
 
               {/* FB-04 - 전화 인터뷰 신청. "네"를 고르면 같은 카드 안에 번호와 연락 동의가 이어진다. */}
               <QuestionBlock
-                number={13}
+                number={num(13)}
                 label="부모님의 이야기를 더 듣고 싶어요"
                 description="실제 이용 경험을 서비스 개선에 반영하고 싶어요. 짧은 전화 인터뷰에 참여해 주실 수 있을까요?"
                 errorText={f.interviewParticipation === 'YES' ? error(f.interviewValid, interviewPhone(f.interviewPhone) === null ? q.interviewPhone.error : q.interviewContactConsent.error) : undefined}

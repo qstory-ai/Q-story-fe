@@ -23,8 +23,14 @@ function flowFor(storyId: string, search: string, state: unknown): Partial<FlowS
   return flow.scope === readingScope(storyId, search) ? flow : null;
 }
 
+/**
+ * 독서 전 활동을 거쳐야 하는 입장인지. 이어 읽기(resume=1)와 2장 이후를 고른 시작(scene=)은 바로 그 장으로 간다.
+ * 책 상세는 첫 장을 고르면 scene을 싣지 않는다(pickedSceneId). 그래서 scene이 있으면 중간 장부터 읽는 것이다.
+ */
 export function needsPreReading(storyId: string, search: string, state: unknown): boolean {
-  return new URLSearchParams(search).get('resume') !== '1' && flowFor(storyId, search, state)?.preReadingComplete !== true;
+  const params = new URLSearchParams(search);
+  if (params.get('resume') === '1' || params.get('scene')) return false;
+  return flowFor(storyId, search, state)?.preReadingComplete !== true;
 }
 
 export function readingPlayerPath(storyId: string, search: string, state: unknown): string {

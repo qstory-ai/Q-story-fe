@@ -5,6 +5,7 @@ import test from 'node:test';
 import { hanselGretelManifest, hanselGretelStoryPackage as storyPackage } from '@/test-fixtures/hansel-gretel/manifest';
 
 import {
+  LINE_GAP_MS,
   LINE_PICTURE_PAUSE_MS,
   SCENE_END_PROMPTS,
   dialogueResumePlan,
@@ -68,17 +69,20 @@ test('대화를 닫으면: 장면 끝 쉼이면 다음 장면, 낭독 중이었�
 });
 
 test('장면 끝 그레텔 말은 장면마다 돌아가며 바뀐다', () => {
-  assert.deepEqual([0, 1, 2, 3].map(sceneEndPrompt), [
-    '여기까지 궁금한 거 있어?',
-    '나한테 물어볼 거 있어?',
-    '지금 하고 싶은 말이 있어?',
-    '여기까지 궁금한 거 있어?',
+  assert.deepEqual([0, 1, 2, 3].map((index) => sceneEndPrompt(index)), [
+    '여기까지 나랑 이야기해 보고 싶은 거 있어?',
+    '여기까지 듣고 나한테 물어보고 싶은 거 있어?',
+    '지금 나랑 하고 싶은 이야기 있어?',
+    '여기까지 나랑 이야기해 보고 싶은 거 있어?',
   ]);
+  // 아이 이름을 부른다(QA 12-12). 받침이 있으면 "이"를 붙인다.
+  assert.equal(sceneEndPrompt(0, '민준'), '민준이는 여기까지 나랑 이야기해 보고 싶은 거 있어?');
+  assert.equal(sceneEndPrompt(2, '서아'), '서아는 지금 나랑 하고 싶은 이야기 있어?');
   assert.equal(sceneEndPrompt(-1), SCENE_END_PROMPTS[2]);
   assert.equal(sceneEndPrompt(Number.NaN), SCENE_END_PROMPTS[0]);
 });
 
-test('같은 장면에서 그림이 바뀌는 줄로 넘어갈 때만 잠깐 쉰다', async () => {
+test('같은 장면의 다음 줄로 넘어갈 때 쉬고, 그림이 바뀌면 더 오래 쉰다', async () => {
   const { transitionStoryRuntime } = await import('@/entities/story-runtime');
   const utterances = storyPackage.presentation.utteranceByClipId;
   const clipOf = (state) => groupOf(state.audioGroupId).clips[state.clipIndex];
@@ -100,7 +104,7 @@ test('같은 장면에서 그림이 바뀌는 줄로 넘어갈 때만 잠깐 쉰
         assert.equal(pause, LINE_PICTURE_PAUSE_MS);
         changed += 1;
       } else {
-        assert.equal(pause, 0);
+        assert.equal(pause, LINE_GAP_MS);
         same += 1;
       }
       state = next.state;

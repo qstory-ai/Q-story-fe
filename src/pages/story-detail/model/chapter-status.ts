@@ -53,9 +53,13 @@ export function beforeReadingPath(playPath: string): string {
   return playPath.replace(/\/play(\?|$)/, '/before$1');
 }
 
-/** 시작 버튼이 갈 곳. 이 이야기에 독서 전 활동이 없으면 바로 플레이어로 간다. */
+/**
+ * 시작 버튼이 갈 곳. 이 이야기에 독서 전 활동이 없으면 바로 플레이어로 간다.
+ * 2장 이후를 골랐으면(scene=) 독서 전 활동 없이 그 장으로 간다(12-12 토니 요청). 첫 장은 scene을 싣지 않는다.
+ */
 export function startPath(playPath: string, preReading: boolean): string {
-  return preReading ? beforeReadingPath(playPath) : playPath;
+  const picked = new URLSearchParams(playPath.split('?')[1] ?? '').get('scene');
+  return preReading && !picked ? beforeReadingPath(playPath) : playPath;
 }
 
 /** 키워드 칩에 적을 말. 서버가 키워드를 주면 그걸, 아니면 예전처럼 갈래 하나를 쓴다. */

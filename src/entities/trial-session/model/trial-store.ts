@@ -7,7 +7,7 @@ export type Snapshot = Record<string, unknown>;
 export type TrialResult = { id: string; activityType: Exclude<TrialActivity, 'READING'>; createdAt: string; payload: Snapshot };
 type Part = { id: string; activity: TrialActivity; revision: number; snapshot: Snapshot };
 type Reply = { id: string; storyId: string; readingSessionId: string; reading: Snapshot; readingRevision: number; activities: Part[]; turns: unknown[]; results: TrialResult[] };
-export type TrialLocal = { id: string; token: string; betaSessionId: string; storyId: string; archived?: boolean; parts: Partial<Record<TrialActivity, Part>>; pending: TrialActivity[]; results?: TrialResult[] };
+export type TrialLocal = { id: string; token: string; betaSessionId: string; storyId: string; archived?: boolean; parts: Partial<Record<TrialActivity, Part>>; pending: TrialActivity[]; results?: TrialResult[]; guardianCodeSet?: boolean };
 const KEY = 'qstory.trials.v1';
 const claimedIds = new Set<string>();
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
@@ -56,6 +56,12 @@ export class TrialStore {
   getStatus = () => this.status;
   private notify(status: typeof this.status) { this.status = status; this.listeners.forEach(fn => fn()); }
   read<T>(activity: TrialActivity, field: string, fallback: T): T { return (this.local.parts[activity]?.snapshot[field] as T | undefined) ?? fallback; }
+  /** 보호자 코드를 서버에 저장했다는 표시. 상태 조회가 실패해도 이 기기에서는 코드를 묻는다. */
+  markGuardianCodeSet() {
+    if (this.local.guardianCodeSet) return;
+    this.local.guardianCodeSet = true;
+    try { persist(this.local, this.target); } catch { /* 저장 공간이 없으면 서버 상태만 믿는다 */ }
+  }
   sessionId(activity: TrialActivity) { return activity === 'READING' ? this.local.id : this.local.parts[activity]?.id; }
   results(): TrialResult[] {
     // 서버 결과와 아직 업로드되지 않은 결과를 합친다. 진행 스냅샷에 result가 없어도
@@ -163,9 +169,9 @@ export function trialActivitiesForCompletion(completionId: string, token: string
 }
 
 /**
- * 보호자 코드(시안 TR-05). 체험 시작 때 보호자가 6자리 숫자를 정하면, 아이가 활동을 마치고
- * 리포트로 넘어갈 때 그 숫자를 다시 묻는다. 서버가 아직 이 API를 모르거나 연결이 끊기면
- * 코드를 묻지 않고 예전처럼 바로 리포트로 간다(required=false).
+ * 보호자 코드(시안 TR-05). 체험 시작 때 보호자가 6자리 숫자를 정하고(필수, 12-12), 아이가 활동을 마치고
+ * 리포트로 넘어갈 때 그 숫자를 다시 묻는다. 상태 조회가 실패하면 이 기기에서 코드를 정했는지로 판단한다.
+ * 코드를 정한 적 없는 예전 체험은 묻지 않고 바로 리포트로 간다.
  */
 export const GUARDIAN_CODE_LENGTH = 6;
 export type GuardianCodeCheck = { verified: true } | { verified: false; remaining?: number; locked?: boolean };
@@ -176,14 +182,16 @@ export function isGuardianCode(code: string): boolean {
 
 export async function setTrialGuardianCode(trial: TrialStore, code: string): Promise<boolean> {
   if (!isGuardianCode(code)) return false;
-  try { await trialRequest(`${trial.local.id}/guardian-code`, { token: trial.local.token, code }); return true; } catch { return false; }
+  try { await trialRequest(`${trial.local.id}/guardian-code`, { token: trial.local.token, code }); } catch { return false; }
+  trial.markGuardianCodeSet();
+  return true;
 }
 
 export async function trialGuardianCodeRequired(trial: TrialStore): Promise<boolean> {
   try {
     const reply = await trialRequest<{ required?: unknown }>(`${trial.local.id}/guardian-code/status`, { token: trial.local.token });
-    return reply.required === true;
-  } catch { return false; }
+    return reply.required === true || trial.local.guardianCodeSet === true;
+  } catch { return trial.local.guardianCodeSet === true; }
 }
 
 export async function verifyTrialGuardianCode(trial: TrialStore, code: string): Promise<GuardianCodeCheck> {

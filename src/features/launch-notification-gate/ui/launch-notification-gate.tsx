@@ -44,22 +44,35 @@ export function LaunchNotificationGate({ children, backdrop, eyebrow = '무료 �
   const form = useLaunchNotificationGate();
   // 빈 칸이 있는 채로 한 번 누른 뒤부터 어떤 항목이 비었는지 각 항목 아래 보여 준다.
   const [showValidation, setShowValidation] = useState(false);
-  // 보호자 코드(선택). 아이가 활동을 마친 뒤 리포트를 열 때 이 숫자를 묻는다(시안 TR-05).
+  // 보호자 코드(필수, 12-12 토니 요청). 아이가 활동을 마친 뒤 리포트를 열 때 이 숫자를 묻는다(시안 TR-05).
   const trial = useTrialSession();
   const [guardianCode, setGuardianCode] = useState('');
-  const guardianCodeValid = guardianCode.length === 0 || isGuardianCode(guardianCode);
+  const [savingCode, setSavingCode] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const guardianCodeValid = !trial || isGuardianCode(guardianCode);
 
   if (form.passed) return <>{children}</>;
 
-  const start = () => {
+  const start = async () => {
     if (!form.canSubmitFor(form.wantsContact) || !guardianCodeValid) {
       setShowValidation(true);
       return;
     }
-    // 코드 저장은 신청과 따로 간다. 서버가 아직 받지 못해도 체험은 막지 않고, 그때는 리포트를 코드 없이 연다.
-    if (trial && guardianCode) void setTrialGuardianCode(trial, guardianCode);
+    // 코드를 서버에 먼저 저장한다. 저장하지 못하면 체험을 시작하지 않는다. 코드 없이 시작하면 리포트가 그냥 열린다.
+    if (trial) {
+      setSavingCode(true);
+      setCodeError(null);
+      const saved = await setTrialGuardianCode(trial, guardianCode);
+      setSavingCode(false);
+      if (!saved) {
+        setCodeError('보호자 코드를 저장하지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
+        return;
+      }
+    }
     void form.submit(form.wantsContact);
   };
+  const busy = savingCode || form.submittingIntent !== null;
+  const actionError = codeError ?? form.error;
 
   const errorFor = (valid: boolean, message: string) => (showValidation && !valid ? message : undefined);
   const ageError = errorFor(form.childAge.length > 0, '아이 나이를 골라 주세요.');
@@ -79,11 +92,11 @@ export function LaunchNotificationGate({ children, backdrop, eyebrow = '무료 �
         pinActions
         positiveAction={{
           label: '데모 시작하기',
-          onPress: start,
-          disabled: form.submittingIntent !== null,
-          loading: form.submittingIntent !== null,
+          onPress: () => { void start(); },
+          disabled: busy,
+          loading: busy,
         }}
-        actionsNote={form.error ? <Text style={styles.submitError}>{form.error}</Text> : undefined}
+        actionsNote={actionError ? <Text style={styles.submitError}>{actionError}</Text> : undefined}
         accessibilityLabel="무료 데모 시작 전 신청"
       >
         <View style={styles.body}>
@@ -102,11 +115,11 @@ export function LaunchNotificationGate({ children, backdrop, eyebrow = '무료 �
           </Question>
 
           {trial ? (
-            <Question label="보호자 코드 (선택)">
+            <Question label="보호자 코드">
               <TextField
                 label=""
                 accessibilityLabel="보호자 코드 숫자 6자리"
-                description="정해 두면 체험이 끝난 뒤 리포트를 열 때 이 숫자를 물어요."
+                description="체험이 끝난 뒤 리포트를 열 때 이 숫자를 물어요. 아이가 모르는 숫자로 정해 주세요."
                 value={guardianCode}
                 onChangeText={(value) => setGuardianCode(value.replace(/[^0-9]/g, '').slice(0, 6))}
                 keyboardType="number-pad"

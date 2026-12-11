@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { KID_BUDDY_NAME, KidMicButton, KidPillButton, KidSpeechBubble, kidAsset, kidBuddyJumpStyle, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidMicButton, KidPillButton, KidSpeechBubble, kidAsset, kidBuddyJumpStyle, kidColor, kidPauseOverlayStyle, useKidScale, useKidViewport } from '@/shared/ui';
+
+import { deskLineY, guideBottomPadding } from '../lib/desk-line';
 
 /**
  * 독서 전 활동 장면(피그마 「수정안」 독서 전01~10, 1189:2373 등).
@@ -119,10 +121,13 @@ export function TitleScene({
   poseTop,
   ctaLabel,
   onCta,
+  guideOnDesk = false,
 }: {
   title: string;
   guide: string;
   pose: Pose;
+  /** 독서 전01처럼 책상 배경 위에 놓일 때 안내 문구를 늘 책상 줄 바로 위에 둔다(QA 12-11). */
+  guideOnDesk?: boolean;
   /** 제목 아래에서 큐돌이 그림까지의 거리(시안 값). */
   poseTop: number;
   ctaLabel: string;
@@ -132,6 +137,7 @@ export function TitleScene({
   const viewport = useWindowDimensions();
   const [scene, setScene] = useState({ width: viewport.width, height: viewport.height });
   const [poseArea, setPoseArea] = useState({ width: 0, height: 0 });
+  const [buttonHeight, setButtonHeight] = useState(0);
   const portrait = scene.height > scene.width;
   const narrow = scene.width < 360;
   // Text and the action keep their space. The illustration fits what is left, including its jump.
@@ -141,10 +147,24 @@ export function TitleScene({
       <Text style={[styles.guide, { fontSize: Math.max(16, k(28)), lineHeight: Math.max(24, k(36)) }]}>{guide}</Text>
     </View>
   );
+  const ctaGap = Math.min(k(40), scene.height * 0.04);
+  const minBottom = Math.min(k(90), scene.height * 0.08);
+  // 배경은 활동 화면 전체에 깔리므로 활동 화면 폭과 장면 높이로 책상 줄을 구한다(장면 폭은 1920 안쪽으로 줄 수 있다).
+  const activity = useKidViewport();
+  const bottomPadding = guideOnDesk && !portrait
+    ? guideBottomPadding({
+      sceneHeight: scene.height,
+      deskY: deskLineY(activity.width, scene.height, k(90)),
+      gap: k(20),
+      ctaGap,
+      buttonHeight,
+      minPadding: minBottom,
+    })
+    : minBottom;
   return (
     <View onLayout={event => setScene(event.nativeEvent.layout)} style={[styles.titleScene, {
       paddingTop: narrow ? Math.max(96, k(180)) : Math.min(k(100), scene.height * 0.09),
-      paddingBottom: Math.min(k(90), scene.height * 0.08),
+      paddingBottom: bottomPadding,
       paddingHorizontal: 16,
     }]}>
       <Text accessibilityRole="header" style={[styles.title, { fontSize: Math.max(20, k(56)), lineHeight: Math.max(28, k(67.2)), paddingHorizontal: Math.min(k(180), scene.width * 0.12) }]}>
@@ -159,9 +179,11 @@ export function TitleScene({
         {/* 세로 화면에서는 안내도 큐돌이와 함께 놓아 책상 위쪽에 남긴다. */}
         {portrait ? guidePill : null}
       </View>
-      <View style={[styles.cta, { gap: Math.min(k(40), scene.height * 0.04) }, portrait && { marginTop: 'auto' }]}>
+      <View style={[styles.cta, { gap: ctaGap }, portrait && { marginTop: 'auto' }]}>
         {portrait ? null : guidePill}
-        <KidPillButton label={ctaLabel} tone="purple" arrow onPress={onCta} />
+        <View onLayout={event => setButtonHeight(event.nativeEvent.layout.height)}>
+          <KidPillButton label={ctaLabel} tone="purple" arrow onPress={onCta} />
+        </View>
       </View>
     </View>
   );

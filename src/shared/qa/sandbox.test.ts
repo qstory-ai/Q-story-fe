@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { QA_ACCOUNT_ACTIVITY, QA_ACCOUNT_STORY_ID, QA_PAGES_ACTIVITY, qaActivityEnabled, qaAppActivity, qaPath, qaSelection } from './catalog';
+import { QA_ACCOUNT_ACTIVITY, QA_ACCOUNT_STORY_ID, QA_PAGES_ACTIVITY, QA_TRIAL_ACTIVITY, qaActivityEnabled, qaAppActivity, qaAppStoryAllowed, qaAppUrl, qaPath, qaSelection } from './catalog';
 import { QA_ACCOUNT_SANDBOX_NAME, isQaAccountSandbox, qaSandboxAuth, resetQaSandboxAuth } from './sandbox';
 
 const frameOf = (name: string, hostname: string, top = false) => {
@@ -36,6 +36,29 @@ test('app page checkpoints are unique simple names with same-origin urls', () =>
   }
   assert.equal(qaAppActivity('pages')?.storyId, 'APP');
   assert.equal(qaAppActivity('author'), null);
+});
+
+test('trial checkpoints follow the guide order and open on any book', () => {
+  const ids = QA_TRIAL_ACTIVITY.checkpoints.map(item => item.id);
+  assert.deepEqual(ids, ['start', 'lastScene', 'after', 'finish', 'report', 'signup', 'login', 'saveTrial', 'saved']);
+  for (const checkpoint of QA_TRIAL_ACTIVITY.checkpoints) {
+    assert.match(checkpoint.id, /^[A-Za-z][A-Za-z0-9]{0,39}$/);
+    assert.ok(checkpoint.url.startsWith('/') && !checkpoint.url.startsWith('//') && !checkpoint.url.startsWith('/admin'));
+    assert.equal(qaSelection('trial', checkpoint.id)?.checkpoint, checkpoint);
+  }
+  assert.equal(qaPath('HG', 'trial', 'start'), '/admin/qa/HG/trial?step=start');
+  assert.equal(qaAppStoryAllowed(QA_TRIAL_ACTIVITY, 'RR'), true);
+  assert.equal(qaAppStoryAllowed(QA_TRIAL_ACTIVITY, '../x'), false);
+  assert.equal(qaAppStoryAllowed(QA_PAGES_ACTIVITY, 'HG'), false);
+  assert.equal(qaAppStoryAllowed(QA_PAGES_ACTIVITY, 'APP'), true);
+  assert.equal(qaActivityEnabled('trial', ['PRE_READING']), false);
+});
+
+test('trial urls fill in the book and its last scene', () => {
+  assert.equal(qaAppUrl('/stories/:story/before', 'HG'), '/stories/HG/before');
+  assert.equal(qaAppUrl('/stories/:story/play?resume=1&scene=:lastScene', 'HG', 's12'), '/stories/HG/play?resume=1&scene=s12');
+  assert.equal(qaAppUrl('/stories/:story/play?resume=1&scene=:lastScene', 'HG', null), '/stories/HG/play?resume=1');
+  assert.equal(qaAppUrl('/login', 'HG'), '/login');
 });
 
 test('sandbox login lives in the host window and can be cleared', () => {

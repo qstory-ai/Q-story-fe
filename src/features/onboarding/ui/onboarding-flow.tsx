@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
+import { qaSignupFormStep } from '@/shared/qa';
 import { afterSignUpPath } from '../model/after-sign-up';
 import { loginErrorMessage } from '../model/login-error';
 import type { OnboardingRole } from '../model/role-cards';
@@ -312,7 +313,8 @@ function SignUpStep({
   const [hasClass, setHasClass] = useState(Boolean(initialClassCode));
   const [classCode, setClassCode] = useState(initialClassCode ?? '');
   // 가입 폼 안의 작은 단계(0 기본 정보, 1 로그인 정보, 2 약관 동의). 한 화면에 칸이 너무 많아 나눴다.
-  const [formStep, setFormStep] = useState(0);
+  // QA iframe에서는 ?qaStep=으로 중간 단계부터 열 수 있다. 밖에서는 늘 0.
+  const [formStep, setFormStep] = useState(() => qaSignupFormStep());
   const [loginId, setLoginId] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

@@ -20,6 +20,21 @@ export function isQaAccountSandbox(win: SandboxWindow | undefined = typeof windo
   }
 }
 
+/**
+ * QA iframe 안에서만 읽는 주소 값. 예: 가입 폼을 ?qaStep=2로 열면 약관 동의 단계부터 보인다.
+ * QA iframe 밖에서는 늘 null이라 실제 사용자 주소에 붙어도 아무 일도 없다.
+ */
+export function qaSandboxParam(name: string, win: (SandboxWindow & Pick<Window, 'location'>) | undefined = typeof window === 'undefined' ? undefined : window): string | null {
+  if (!win || !isQaAccountSandbox(win)) return null;
+  return new URLSearchParams(win.location.search).get(name);
+}
+
+/** 가입 폼 안 단계(0 기본 정보, 1 로그인 정보, 2 약관 동의). QA iframe에서 ?qaStep=으로 고른다. */
+export function qaSignupFormStep(win?: SandboxWindow): number {
+  const value = Number(qaSandboxParam('qaStep', win));
+  return Number.isInteger(value) && value >= 0 && value <= 2 ? value : 0;
+}
+
 type MemoryStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type SandboxAuth = { local: Map<string, string>; session: Map<string, string> };
 

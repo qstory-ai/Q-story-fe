@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { QA_ACCOUNT_ACTIVITY, QA_ACCOUNT_STORY_ID, QA_PAGES_ACTIVITY, QA_TRIAL_ACTIVITY, qaActivityEnabled, qaAppActivity, qaAppStoryAllowed, qaAppUrl, qaPath, qaSelection } from './catalog';
-import { QA_ACCOUNT_SANDBOX_NAME, isQaAccountSandbox, qaSandboxAuth, resetQaSandboxAuth } from './sandbox';
+import { QA_ACCOUNT_SANDBOX_NAME, isQaAccountSandbox, qaSandboxAuth, qaSandboxParam, qaSignupFormStep, resetQaSandboxAuth } from './sandbox';
 
 const frameOf = (name: string, hostname: string, top = false) => {
   const win = { name, location: { hostname } } as { name: string; location: { hostname: string }; parent?: unknown };
@@ -40,7 +40,7 @@ test('app page checkpoints are unique simple names with same-origin urls', () =>
 
 test('trial checkpoints follow the guide order and open on any book', () => {
   const ids = QA_TRIAL_ACTIVITY.checkpoints.map(item => item.id);
-  assert.deepEqual(ids, ['start', 'lastScene', 'after', 'finish', 'report', 'signup', 'login', 'saveTrial', 'saved']);
+  assert.deepEqual(ids, ['start', 'lastScene', 'after', 'finish', 'report', 'signup', 'signupLogin', 'signupTerms', 'login', 'saveTrial', 'saved']);
   for (const checkpoint of QA_TRIAL_ACTIVITY.checkpoints) {
     assert.match(checkpoint.id, /^[A-Za-z][A-Za-z0-9]{0,39}$/);
     assert.ok(checkpoint.url.startsWith('/') && !checkpoint.url.startsWith('//') && !checkpoint.url.startsWith('/admin'));
@@ -67,4 +67,18 @@ test('sandbox login lives in the host window and can be cleared', () => {
   assert.equal(qaSandboxAuth(host).local.get('token'), 'abc');
   resetQaSandboxAuth(host);
   assert.equal(qaSandboxAuth(host).local.size, 0);
+});
+
+test('signup step and preview params are ignored outside the QA frame', () => {
+  const outside = { name: 'other', parent: {}, location: { hostname: 'localhost', search: '?flow=sign-up&role=parent&qaStep=2&qaPreview=1' } } as unknown as Window;
+  assert.equal(qaSandboxParam('qaPreview', outside), null);
+  assert.equal(qaSignupFormStep(outside), 0);
+  assert.equal(qaSignupFormStep(undefined), 0);
+});
+
+test('parent signup steps are listed in order in both account and trial flows', () => {
+  assert.deepEqual(QA_ACCOUNT_ACTIVITY.checkpoints.filter(item => item.url.includes('role=parent') || item.url.startsWith('/onboarding')).map(item => item.url),
+    ['/?flow=sign-up&role=parent', '/?flow=sign-up&role=parent&qaStep=1', '/?flow=sign-up&role=parent&qaStep=2', '/onboarding/parent?qaPreview=1']);
+  assert.deepEqual(QA_TRIAL_ACTIVITY.checkpoints.filter(item => item.url.includes('sign-up')).map(item => item.id), ['signup', 'signupLogin', 'signupTerms']);
+  assert.equal(QA_TRIAL_ACTIVITY.storyId, 'SLEEP');
 });

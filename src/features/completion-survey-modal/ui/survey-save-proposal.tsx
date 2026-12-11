@@ -11,6 +11,8 @@ export type SurveyStoryPreview = {
   childQuestion?: string | null;
   /** 읽은 날. 기본은 오늘. */
   date?: Date;
+  /** 이번 체험에서 만든 로봇 이름. 있으면 시안처럼 로봇 설계도 카드와 "+ 로봇 설계도 1개"를 함께 그린다. */
+  robotTitle?: string | null;
 };
 
 const CHECKS = ['오늘의 독서 리포트 저장', '아이의 활동 결과물 보관', '독서 기록 모아보기'];
@@ -22,7 +24,7 @@ function formatDay(date: Date) {
 /**
  * 시안 FB-05(1795:720) - 로그인하지 않은 체험에서 후기를 보낸 뒤 "오늘의 독서를 아이의 기록으로 만나보세요".
  * 가입하면 지금 체험 기록이 계정으로 옮겨진다(가입 뒤 sync-demo-completion이 claim). 오른쪽 카드는 방금 읽은 실제 이야기로 채운다.
- * 시안의 로봇 설계도 카드는 이야기마다 활동이 달라 그리지 않는다.
+ * 로봇 설계도 카드는 로봇 만들기를 한 체험에서만 그린다. 다른 활동만 했으면 독서 기록 카드만 보인다.
  */
 export function SurveySaveProposal({
   preview,
@@ -71,9 +73,10 @@ export function SurveySaveProposal({
                 </View>
               ))}
             </View>
-            <View style={[styles.actions, phone && styles.actionsStack]}>
-              <WebPillButton variant="white" size="lg" label="무료로 가입하고 기록 저장하기 →" onPress={onSignup} accessibilityLabel="무료로 가입하고 기록 저장하기" />
-              <WebPillButton variant="outlineOnBrand" size="lg" label="오늘은 마칠게요" onPress={onFinish} />
+            {/* 시안은 두 버튼이 한 줄(409 + 16 + 227)이다. 넓은 화면에서는 줄바꿈하지 않는다. */}
+            <View style={[styles.actions, wide && styles.actionsOneLine, phone && styles.actionsStack]}>
+              <WebPillButton variant="white" size="lg" label="무료로 가입하고 기록 저장하기 →" onPress={onSignup} accessibilityLabel="무료로 가입하고 기록 저장하기" style={{ paddingHorizontal: Math.round(40 * k) }} />
+              <WebPillButton variant="outlineOnBrand" size="lg" label="오늘은 마칠게요" onPress={onFinish} style={{ paddingHorizontal: Math.round(32 * k) }} />
             </View>
             <View style={styles.loginRow}>
               <Text style={[text.bodySBold, styles.loginHint]}>이미 계정이 있으신가요?  </Text>
@@ -85,6 +88,14 @@ export function SurveySaveProposal({
 
           <View style={{ width: 672 * previewScale, height: 768 * previewScale }} accessibilityLabel="저장될 독서 리포트 미리보기">
             <View style={[styles.previewCanvas, { transform: [{ scale: previewScale }] } as ViewStyle]}>
+              {preview?.robotTitle ? (
+                <View style={[styles.abs, styles.blueprintCard]}>
+                  <View style={styles.blueprint}>
+                    <Text style={styles.blueprintEyebrow}>ROBOT BLUEPRINT</Text>
+                    <Text style={styles.blueprintTitle} numberOfLines={2}>{preview.robotTitle}</Text>
+                  </View>
+                </View>
+              ) : null}
               <Image source={{ uri: '/guardian/star.webp' }} style={[styles.abs, { left: 0, top: 144, width: 100.8, height: 100.8 }]} accessibilityElementsHidden importantForAccessibility="no" />
               <View style={[styles.recordCard, styles.abs, { left: 48, top: 228 }]}>
                 <Text style={[styles.recordDate]}>{formatDay(preview?.date ?? new Date())} · 독서 리포트</Text>
@@ -102,6 +113,11 @@ export function SurveySaveProposal({
               <View style={[styles.abs, styles.countPill, { left: -48, top: 396 }]}>
                 <Text style={styles.countPillText}>+ 독서 리포트 1개</Text>
               </View>
+              {preview?.robotTitle ? (
+                <View style={[styles.abs, styles.countPill, styles.countPillYellow, { left: 420, top: 627.6 }]}>
+                  <Text style={[styles.countPillText, styles.countPillYellowText]}>+ 로봇 설계도 1개</Text>
+                </View>
+              ) : null}
               <Image source={{ uri: '/guardian/qdori-hello.webp' }} style={[styles.abs, { left: -108, top: 576, width: 240, height: 240 }]} accessibilityElementsHidden importantForAccessibility="no" />
             </View>
           </View>
@@ -126,6 +142,7 @@ const styles = StyleSheet.create({
   check: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   checkCircle: { borderRadius: 9999, backgroundColor: webColors.white, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  actionsOneLine: { flexWrap: 'nowrap' },
   actionsStack: { flexDirection: 'column', alignItems: 'stretch' },
   loginRow: { flexDirection: 'row', alignItems: 'center' },
   loginHint: { color: webColors.purple100 },
@@ -161,4 +178,27 @@ const styles = StyleSheet.create({
     boxShadow: '0 8px 20px rgba(46,20,115,0.18)',
   } as ViewStyle,
   countPillText: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: webColors.purple600 },
+  countPillYellow: { backgroundColor: webColors.yellow100 },
+  countPillYellowText: { color: webColors.yellow700 },
+  // 시안 1795:765 - 회전 전 크기 346x187을 8도 돌리면 시안 외곽(368.8x233, 좌상단 295,48)과 맞는다.
+  blueprintCard: {
+    left: 306.7,
+    top: 71.1,
+    width: 346,
+    padding: 24,
+    borderRadius: 32,
+    backgroundColor: webColors.white,
+    transform: [{ rotate: '8deg' }],
+    boxShadow: '0 19.2px 48px rgba(46,20,115,0.2)',
+  } as ViewStyle,
+  blueprint: {
+    padding: 20,
+    gap: 8,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: webColors.skyblue200,
+    backgroundColor: webColors.skyblue50,
+  },
+  blueprintEyebrow: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: webColors.skyblue600 },
+  blueprintTitle: { fontSize: 26, lineHeight: 36, fontWeight: '800', color: webColors.neutral900 },
 });

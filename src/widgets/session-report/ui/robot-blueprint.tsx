@@ -177,7 +177,8 @@ const styles = StyleSheet.create({
   sheetTape: { top: -32, left: 254, width: 116, transform: [{ rotate: '-2deg' }] },
   sheetFrame: { flex: 1, borderWidth: 3, borderColor: BLUEPRINT_LINE, paddingHorizontal: 36, paddingTop: 28, gap: 16 },
   eyebrow: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: BLUEPRINT_LINE, letterSpacing: 0.5 },
-  robotName: { fontSize: 44, lineHeight: 54, fontWeight: '800', color: RP.neutral900, marginTop: -8 },
+  // 시안처럼 이름 하나가 한 줄에 들어가게(안쪽 폭 462) - 44·800이면 "반짝반짝 무지개 바퀴 로봇"이 두 줄이 된다.
+  robotName: { fontSize: 40, lineHeight: 50, fontWeight: '700', color: RP.neutral900, marginTop: -8 },
   answer: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   answerNo: { width: 36, height: 36, borderRadius: 18, backgroundColor: RP.sky500, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   answerNoText: { color: RP.white, fontSize: 20, lineHeight: 24, fontWeight: '700' },

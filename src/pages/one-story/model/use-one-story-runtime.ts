@@ -76,7 +76,7 @@ import {
   splitQuestionOutcomesAtScene,
 } from '../lib/runtime-view';
 import { resolveExit } from '../lib/exit-destination';
-import { entryAction, showsParentReportInPlayer, wantsReportOnEntry } from '../lib/report-placement';
+import { entryAction, reportWaitsForReading, showsParentReportInPlayer, wantsReportOnEntry } from '../lib/report-placement';
 import { readingContextFor } from '../lib/reading-context';
 import {
   SCENE_END_PAUSE_MS,
@@ -1714,12 +1714,14 @@ export function useOneStoryRuntime(
   }, [getTurnRecorder, playSetting, prepareMicrophoneForAutoListen, resumeCandidate, stopNarration, storyManifest, storyPackage, trackStoryEvent]);
   const resumeStory = useCallback(() => restoreResumeCandidate(false), [restoreResumeCandidate]);
   const openReportOnEntry = wantsReportOnEntry(location.search);
+  const candidateKind = !resumeCandidate ? 'none' : resumeCandidate.state.status === 'complete' ? 'complete' : 'in-progress';
   const plannedEntry = entryAction({
     entry,
     startSceneId,
-    candidate: !resumeCandidate ? 'none' : resumeCandidate.state.status === 'complete' ? 'complete' : 'in-progress',
+    candidate: candidateKind,
     openReport: openReportOnEntry,
   });
+  const reportNotReady = reportWaitsForReading({ openReport: openReportOnEntry, candidate: candidateKind });
 
   // 홈에서 곧장 들어온 재생은 시작 화면·이어 듣기 질문을 건너뛴다(Q-36). 마운트 때 한 번만.
   const entryHandledRef = useRef(false);
@@ -2019,6 +2021,8 @@ export function useOneStoryRuntime(
     resumeCandidate,
     // 자동으로 이어갈 때는 첫 렌더에서도 확인 모달을 띄우지 않는다(닫힘 애니메이션 잔상 방지).
     resumePromptVisible: runtimeState.status === 'idle' && Boolean(resumeCandidate) && plannedEntry === 'none',
+    // 리포트 주소로 왔지만 아직 끝까지 읽지 않았다. 이어 듣기 창 대신 리포트가 없다는 안내를 띄운다.
+    reportNotReady,
     homeMenuVisible,
     chaptersOpen,
     setChaptersOpen,

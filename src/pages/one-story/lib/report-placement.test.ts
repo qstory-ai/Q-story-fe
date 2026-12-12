@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { entryAction, showsParentReportInPlayer, wantsReportOnEntry } from './report-placement';
+import { entryAction, reportWaitsForReading, showsParentReportInPlayer, wantsReportOnEntry } from './report-placement';
 
 const member = (role) => ({ status: 'authenticated', token: 't', user: { role } });
 const plain = { isClassLesson: false, isKiosk: false };
@@ -43,4 +43,11 @@ test('리포트 요청이 없으면 예전 들어오기 규칙 그대로다', ()
   assert.equal(entryAction({ entry: 'start', candidate: 'none', openReport: false }), 'start');
   assert.equal(entryAction({ entry: 'start', candidate: 'in-progress', openReport: false }), 'none');
   assert.equal(entryAction({ entry: 'start', startSceneId: 'SLEEP-F02', candidate: 'in-progress', openReport: false }), 'resume');
+});
+
+test('리포트 주소로 왔는데 끝까지 읽지 않은 기록만 있으면 리포트 대기 안내를 띄운다', () => {
+  assert.equal(reportWaitsForReading({ openReport: true, candidate: 'in-progress' }), true);
+  assert.equal(reportWaitsForReading({ openReport: true, candidate: 'complete' }), false);
+  assert.equal(reportWaitsForReading({ openReport: true, candidate: 'none' }), false);
+  assert.equal(reportWaitsForReading({ openReport: false, candidate: 'in-progress' }), false);
 });

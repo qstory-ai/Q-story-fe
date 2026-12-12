@@ -41,6 +41,9 @@ export function ActivityFinishPage() {
   // 코드가 필요한지는 화면이 뜰 때 미리 물어 둔다. 답이 오기 전에 누르면 그때 다시 묻는다.
   const [codeRequired, setCodeRequired] = useState<boolean | null>(null);
 
+  // 여기까지 오면 체험은 끝난 것이다. 다음 무료 체험은 처음부터 새로 연다(QA 12-12).
+  useEffect(() => { trial?.markFinished(); }, [trial]);
+
   useEffect(() => {
     if (!trial) return;
     let active = true;

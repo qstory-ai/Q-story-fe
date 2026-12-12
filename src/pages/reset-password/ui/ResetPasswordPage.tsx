@@ -37,13 +37,15 @@ export function ResetPasswordPage() {
 }
 
 /** 흰 바탕 + 위쪽 바. card면 "← 로그인으로"와 테두리 카드, 아니면(보냄 화면) 가운데 정렬 내용만. */
-function ResetScreen({ children, card = true }: { children: ReactNode; card?: boolean }) {
+/** top: 카드 화면의 위 여백(시안 px). 요청 화면은 48, 새 비밀번호 화면은 칸이 많아 시안에서 25 더 올라가 있다. */
+function ResetScreen({ children, card = true, top = 48 }: { children: ReactNode; card?: boolean; top?: number }) {
   const navigate = useNavigate();
   const { px } = useAuthScale();
   const toHome = () => navigate('/');
   return (
     <AuthPage topBar={{ onLogo: toHome, onBrowse: toHome }}>
-      <View style={[styles.column, { maxWidth: Math.max(420, px(672)), paddingTop: card ? px(48) : px(156), paddingBottom: px(72) }]}>
+      {/* 좌우 여백 16을 더해 카드 폭이 시안 672가 되게 한다. */}
+      <View style={[styles.column, { maxWidth: Math.max(420, px(672)) + 32, paddingTop: card ? px(top) : px(156), paddingBottom: px(72) }]}>
         {card ? (
           <>
             {/* replace가 아니라 push - 메일로 받은 ?token= 링크 화면을 히스토리에서 지우면 뒤로가기로 못 돌아온다. */}
@@ -51,27 +53,35 @@ function ResetScreen({ children, card = true }: { children: ReactNode; card?: bo
             <View
               style={[
                 styles.card,
-                { marginTop: px(12), borderRadius: px(44), padding: Math.max(20, px(40)), gap: px(24) },
+                { marginTop: px(34), borderRadius: px(40), padding: Math.max(20, px(40)), gap: px(20) },
               ]}
             >
               {children}
             </View>
           </>
         ) : (
-          <View style={[styles.centered, { gap: px(24) }]}>{children}</View>
+          <View style={styles.centered}>{children}</View>
         )}
       </View>
     </AuthPage>
   );
 }
 
+/** 시안의 세로 간격 조각(spacer). 카드 안에서는 앞뒤 gap 20과 더해진다. */
+function Gap({ h }: { h: number }) {
+  const { px } = useAuthScale();
+  return <View style={{ height: px(h) }} />;
+}
+
 function ResetTitle({ children, center = false }: { children: string; center?: boolean }) {
   const { font } = useAuthScale();
+  // 카드 제목 44/56(Web H2), 보냄 화면 제목 52/64(Web H1).
+  const size = font(center ? 52 : 44, 26);
   return (
     <Text
       accessibilityRole="header"
       aria-level={1}
-      style={[styles.title, { fontSize: font(center ? 57.6 : 46, 26) }, center && styles.textCenter]}
+      style={[styles.title, { fontSize: size, lineHeight: size * (center ? 64 / 52 : 56 / 44) }, center && styles.textCenter]}
     >
       {children}
     </Text>
@@ -81,7 +91,7 @@ function ResetTitle({ children, center = false }: { children: string; center?: b
 function ResetLead({ children, center = false }: { children: ReactNode; center?: boolean }) {
   const { font } = useAuthScale();
   const size = font(22, 15);
-  return <Text style={[styles.lead, { fontSize: size, lineHeight: size * 1.5 }, center && styles.textCenter]}>{children}</Text>;
+  return <Text style={[styles.lead, { fontSize: size, lineHeight: size * (32 / 22) }, center && styles.textCenter]}>{children}</Text>;
 }
 
 function RequestStep() {
@@ -113,12 +123,15 @@ function RequestStep() {
         <View style={[styles.mailCircle, { width: circle, height: circle, borderRadius: circle / 2 }]}>
           <Image source={{ uri: '/auth/mail.svg' }} resizeMode="contain" style={{ width: circle * (67.2 / 144), height: circle * (67.2 / 144) }} />
         </View>
+        <Gap h={38.4} />
         <ResetTitle center>안내를 보냈어요</ResetTitle>
+        <Gap h={16.8} />
         <ResetLead center>
           {'입력하신 아이디로 등록된 계정이 있다면,\n가입 때 적은 이메일로 재설정 방법을 안내해 드려요.\n메일이 보이지 않으면 스팸함도 확인해 주세요.'}
         </ResetLead>
-        <View style={{ marginTop: px(12) }}>
-          <AuthButton label="로그인으로 돌아가기" arrow labelPx={24} heightPx={78} onPress={() => navigate('/login')} />
+        <Gap h={48} />
+        <View style={styles.centerRow}>
+          <AuthButton label="로그인으로 돌아가기" arrow labelPx={26.4} heightPx={79.4} onPress={() => navigate('/login')} />
         </View>
       </ResetScreen>
     );
@@ -127,10 +140,11 @@ function RequestStep() {
   const ready = Boolean(loginId.trim());
   return (
     <ResetScreen>
-      <View style={{ gap: px(10) }}>
+      <View style={{ gap: px(8) }}>
         <ResetTitle>비밀번호 재설정</ResetTitle>
         <ResetLead>가입할 때 쓴 아이디를 입력해 주세요.</ResetLead>
       </View>
+      <Gap h={4.8} />
       <AuthField
         label="아이디"
         value={loginId}
@@ -139,14 +153,14 @@ function RequestStep() {
         autoComplete="username"
         returnKeyType="go"
         radiusPx={19.2}
+        style={{ paddingHorizontal: px(28.8) }}
         onSubmitEditing={() => { void onSubmit(); }}
       />
-      <View style={{ gap: px(14), marginTop: px(8) }}>
-        <AuthButton label="재설정 방법 받기" labelPx={24} heightPx={78} loading={submitting} onPress={onSubmit} disabled={!ready} />
-        {!ready ? (
-          <Text style={[styles.hint, { fontSize: font(16, 13) }]}>아이디를 입력하면 버튼이 활성화돼요.</Text>
-        ) : null}
-      </View>
+      <Gap h={4.8} />
+      <AuthButton label="재설정 방법 받기" labelPx={26.4} heightPx={79.4} loading={submitting} onPress={onSubmit} disabled={!ready} />
+      {!ready ? (
+        <Text style={[styles.hint, { fontSize: font(17, 13), lineHeight: font(17, 13) * (26 / 17) }]}>아이디를 입력하면 버튼이 활성화돼요.</Text>
+      ) : null}
     </ResetScreen>
   );
 }
@@ -181,11 +195,9 @@ function ConfirmStep({ token }: { token: string }) {
   }, [canSubmit, token, newPassword, navigate, setSession]);
 
   return (
-    <ResetScreen>
-      <View style={{ gap: px(10) }}>
-        <ResetTitle>새 비밀번호 설정</ResetTitle>
-        <ResetLead>앞으로 로그인할 때 쓸 비밀번호를 정해 주세요.</ResetLead>
-      </View>
+    <ResetScreen top={23}>
+      <ResetTitle>새 비밀번호 설정</ResetTitle>
+      <Gap h={4.8} />
       <AuthField
         label="새 비밀번호"
         value={newPassword}
@@ -193,6 +205,8 @@ function ConfirmStep({ token }: { token: string }) {
         secureTextEntry
         autoComplete="new-password"
         radiusPx={19.2}
+        notePx={20.4}
+        style={{ paddingHorizontal: px(28.8) }}
         hint={PASSWORD_RULE_HINT}
         errorText={tooShort ? PASSWORD_TOO_SHORT_MESSAGE : undefined}
       />
@@ -204,24 +218,27 @@ function ConfirmStep({ token }: { token: string }) {
         autoComplete="new-password"
         returnKeyType="go"
         radiusPx={19.2}
+        notePx={20.4}
+        style={{ paddingHorizontal: px(28.8) }}
         onSubmitEditing={() => { void onSubmit(); }}
         errorText={mismatch ? '비밀번호가 서로 달라요.' : undefined}
       />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
-      <View style={{ marginTop: px(8) }}>
-        <AuthButton label="비밀번호 바꾸기" labelPx={24} heightPx={78} loading={submitting} onPress={onSubmit} disabled={!canSubmit} />
-      </View>
+      <Gap h={4.8} />
+      <AuthButton label="비밀번호 바꾸기" labelPx={26.4} heightPx={79.4} loading={submitting} onPress={onSubmit} disabled={!canSubmit} />
     </ResetScreen>
   );
 }
 
 const styles = StyleSheet.create({
   column: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, ...enterFadeUp },
-  card: { borderWidth: 1.2, borderColor: authColors.border, backgroundColor: authColors.surface },
+  card: { borderWidth: 2, borderColor: authColors.border, backgroundColor: authColors.surface },
   centered: { alignItems: 'center' },
+  // AuthButton은 alignSelf flex-start라 부모 정렬을 무시한다. 글자 폭으로 줄어드는 View로 감싸 가운데에 둔다.
+  centerRow: { alignItems: 'center' },
   title: { color: authColors.text, fontWeight: '700' },
   lead: { color: authColors.textSecondary },
   textCenter: { textAlign: 'center' },
-  hint: { color: authColors.textMuted, textAlign: 'center' },
+  hint: { color: authColors.textMuted, textAlign: 'center', alignSelf: 'stretch' },
   mailCircle: { alignItems: 'center', justifyContent: 'center', backgroundColor: authColors.brandPage },
 });

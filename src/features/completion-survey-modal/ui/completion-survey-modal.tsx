@@ -9,20 +9,19 @@ import { useAuth } from '@/entities/auth';
 import { useCompletionSurvey } from '../model/use-completion-survey';
 import { interviewPhone } from '../model/interview';
 import {
-  AGE_OPTIONS, DISRUPTION_OPTIONS, ENJOYMENT_OPTIONS, HELP_OPTIONS, RETRY_OPTIONS, VALUE_OPTIONS, WHO_OPTIONS,
-  bestAspectAnswered, disruptionsAnswered, surveyProgress,
+  AGE_OPTIONS, DISRUPTION_OPTIONS, ENJOYMENT_OPTIONS, HELP_OPTIONS, INTEREST_OPTIONS, RETRY_OPTIONS,
+  REVIEW_USAGE_OPTIONS, TRY_WITH_CHILD_OPTIONS, VALUE_OPTIONS, WHO_OPTIONS,
+  bestAspectAnswered, disruptionsAnswered, hasDisruption, retryAnswered, reviewUsageAnswered, surveyProgress, toggleDisruption,
 } from '../model/short-survey';
 import { MultiChoiceQuestion, OptionRow, QuestionBlock, SingleChoiceQuestion, SurveyInput } from './question-controls';
 import { SurveySaveProposal } from './survey-save-proposal';
 
-function toggle(values: string[], option: string) {
-  return values.includes(option) ? values.filter((v) => v !== option) : [...values, option];
-}
-
 /**
  * 완주 후 보호자 리포트의 "1분 체험 후기". 웹사이트 개편 시안 05 수정안을 따른다.
  * - FB-01(2095:707): 보라 바탕 첫 화면. "오늘 누가 체험했나요?" 하나만 묻고 "다음으로 →"로 넘어간다
- * - FB-02(2095:721): 보라 머리띠 아래 문항 카드. 나이(모를 때만), 객관식 5문항, 자유 의견, 전화 인터뷰. 아래에 진행률 바가 붙어 있다
+ * - FB-02(2095:721): 보라 머리띠 아래 문항 카드. 아래에 진행률 바가 붙어 있다
+ *   아이가 직접 이용했으면 나이(모를 때만)와 1~5번, 보호자만 둘러봤으면 1~3번을 묻는다(노션 QA 카드, 12-12)
+ *   두 갈래 모두 뒤에 한 문장 소개, 후기 사용 동의(소개를 적었을 때만), 전화 인터뷰가 붙는다
  * 로그인하지 않은 체험에서 보내면 기록 저장을 권하는 화면(FB-05)을, 로그인했으면 감사 모달을 보여 준다.
  */
 export function CompletionSurveyModal({
@@ -118,7 +117,7 @@ export function CompletionSurveyModal({
           large={large}
           tinted={large}
           selected={a.experiencedBy === option.value}
-          onPress={() => form.set('experiencedBy', option.value)}
+          onPress={() => form.setExperiencedBy(option.value)}
         />
       ))}
     </View>
@@ -144,7 +143,7 @@ export function CompletionSurveyModal({
           <View style={[styles.introColumn, { gap: Math.round(32 * k) }]}>
             <View style={{ gap: Math.round(16 * k) }}>
               <View style={[styles.chip, { paddingHorizontal: Math.round(18 * k), paddingVertical: Math.round(8 * k) }]}>
-                <Text style={[text.bodySBold, styles.white]}>⏱ 약 1분 · 객관식 5문항</Text>
+                <Text style={[text.bodySBold, styles.white]}>⏱ 약 1분</Text>
               </View>
               <Text style={[text.h2, styles.white]} accessibilityRole="header">더 좋은 Q-Story를 함께 만들어 주세요</Text>
               <Text style={[text.bodyL, styles.onBrand]}>부모님의 솔직한 의견과 생생한 이용 경험이 큰 도움이 됩니다.</Text>
@@ -180,6 +179,22 @@ export function CompletionSurveyModal({
     ? (interviewPhone(a.interviewPhone) === null ? '010으로 시작하는 휴대전화 번호 11자리를 입력해 주세요.' : !a.interviewContactConsent ? '인터뷰를 신청하려면 연락 동의가 필요해요. 신청하지 않으려면 아니요를 골라 주세요.' : undefined)
     : undefined;
   const barHeight = phone ? 96 : Math.round(136 * k);
+  const guardian = a.experiencedBy === 'GUARDIAN_ONLY';
+  // 아이 4번, 보호자 2번. 불편을 하나라도 고르면 무엇이 나아지면 좋을지 짧게 묻는다(선택).
+  const disruptionQuestion = (number: number) => (
+    <>
+      <MultiChoiceQuestion number={number} label={`${number}. 이용 중 불편한 점이 있었나요? (복수 선택)`} options={DISRUPTION_OPTIONS}
+        values={a.disruptions} onToggle={(option) => form.set('disruptions', toggleDisruption(a.disruptions, option))}
+        allowOther otherValue={a.disruptionsOther} onOtherChange={(v) => form.set('disruptionsOther', v)}
+        errorText={error(disruptionsAnswered(a))} />
+      {hasDisruption(a) ? (
+        <QuestionBlock label="어떤 점이 나아지면 좋을지 짧게 알려주세요. (선택)" gap={20}>
+          <SurveyInput multiline accessibilityLabel="나아지면 좋을 점" value={a.improvementNote} maxLength={500}
+            onChangeText={(v) => form.set('improvementNote', v)} placeholder="예) 아이 말을 더 잘 알아들었으면 좋겠어요." />
+        </QuestionBlock>
+      ) : null}
+    </>
+  );
   // 띠는 시안 높이 300을 기본으로 둔다. 좁은 화면에서 제목이 두 줄이 되면 머리글 아래 첫 카드가 걸칠 만큼 늘린다.
 
   return createPortal(
@@ -194,39 +209,58 @@ export function CompletionSurveyModal({
           </View>
 
           <QuestionBlock label="오늘 누가 체험했나요?">{whoRows(false)}</QuestionBlock>
-          {askAge ? (
-            <SingleChoiceQuestion label="아이의 연령을 알려주세요." options={AGE_OPTIONS}
-              value={a.childAgeBand} onChange={(v) => form.set('childAgeBand', v)} />
-          ) : null}
-          <SingleChoiceQuestion number={1} label="1. 아이는 얼마나 즐겁게 이용했나요?" options={ENJOYMENT_OPTIONS}
-            value={a.childEnjoyment} onChange={(v) => form.set('childEnjoyment', v)} errorText={error(a.childEnjoyment.length > 0)} />
-          <SingleChoiceQuestion number={2} label="2. 부모님의 도움이 얼마나 필요했나요?" options={HELP_OPTIONS}
-            value={a.helpNeeded} onChange={(v) => form.set('helpNeeded', v)} errorText={error(a.helpNeeded.length > 0)} />
-          <SingleChoiceQuestion number={3} label="3. 가장 가치 있게 느낀 경험은 무엇인가요?" options={VALUE_OPTIONS}
-            value={a.bestAspect} onChange={(v) => form.set('bestAspect', v)}
-            allowOther otherValue={a.bestAspectOther} onOtherChange={(v) => form.set('bestAspectOther', v)}
-            errorText={error(bestAspectAnswered(a))} />
-          <MultiChoiceQuestion number={4} label="4. 이용 중 불편한 점이 있었나요? (복수 선택)" options={DISRUPTION_OPTIONS}
-            values={a.disruptions} onToggle={(option) => form.set('disruptions', toggle(a.disruptions, option))}
-            allowOther otherValue={a.disruptionsOther} onOtherChange={(v) => form.set('disruptionsOther', v)}
-            errorText={error(disruptionsAnswered(a))} />
-          <SingleChoiceQuestion number={5} label="5. 다음 이용에 대한 생각은 어떠신가요?" options={RETRY_OPTIONS}
-            value={a.retryInterest} onChange={(v) => form.set('retryInterest', v)} errorText={error(a.retryInterest.length > 0)} />
+          {guardian ? (
+            <>
+              <SingleChoiceQuestion number={1} label="1. 어떤 기능이 가장 관심이 갔나요?" options={INTEREST_OPTIONS}
+                value={a.bestAspect} onChange={(v) => form.set('bestAspect', v)}
+                allowOther otherValue={a.bestAspectOther} onOtherChange={(v) => form.set('bestAspectOther', v)}
+                errorText={error(bestAspectAnswered(a))} />
+              {disruptionQuestion(2)}
+              <SingleChoiceQuestion number={3} label="3. 아이와 실제로 이용해 볼 의향이 있으신가요?" options={TRY_WITH_CHILD_OPTIONS}
+                value={a.retryInterest} onChange={(v) => form.set('retryInterest', v)}
+                allowOther otherValue={a.retryInterestOther} onOtherChange={(v) => form.set('retryInterestOther', v)}
+                errorText={error(retryAnswered(a))} />
+            </>
+          ) : (
+            <>
+              {askAge ? (
+                <SingleChoiceQuestion label="아이의 연령을 알려주세요." options={AGE_OPTIONS}
+                  value={a.childAgeBand} onChange={(v) => form.set('childAgeBand', v)} />
+              ) : null}
+              <SingleChoiceQuestion number={1} label="1. 아이는 얼마나 즐겁게 이용했나요?" options={ENJOYMENT_OPTIONS}
+                value={a.childEnjoyment} onChange={(v) => form.set('childEnjoyment', v)} errorText={error(a.childEnjoyment.length > 0)} />
+              <SingleChoiceQuestion number={2} label="2. 부모님의 도움이 얼마나 필요했나요?" options={HELP_OPTIONS}
+                value={a.helpNeeded} onChange={(v) => form.set('helpNeeded', v)} errorText={error(a.helpNeeded.length > 0)} />
+              <SingleChoiceQuestion number={3} label="3. 가장 가치 있게 느낀 경험은 무엇인가요?" options={VALUE_OPTIONS}
+                value={a.bestAspect} onChange={(v) => form.set('bestAspect', v)}
+                allowOther otherValue={a.bestAspectOther} onOtherChange={(v) => form.set('bestAspectOther', v)}
+                errorText={error(bestAspectAnswered(a))} />
+              {disruptionQuestion(4)}
+              <SingleChoiceQuestion number={5} label="5. 다음 이용에 대한 생각은 어떠신가요?" options={RETRY_OPTIONS}
+                value={a.retryInterest} onChange={(v) => form.set('retryInterest', v)}
+                allowOther otherValue={a.retryInterestOther} onOtherChange={(v) => form.set('retryInterestOther', v)}
+                errorText={error(retryAnswered(a))} />
+            </>
+          )}
 
-          <QuestionBlock label="좋았거나 아쉬웠던 순간을 알려주세요. (선택)" gap={20}>
-            <SurveyInput multiline accessibilityLabel="좋았거나 아쉬웠던 순간" value={a.freeComment} maxLength={500}
-              onChangeText={(v) => form.set('freeComment', v)} placeholder="아이의 반응, 인상 깊었던 순간이나 개선 의견을 남겨주세요." />
+          <QuestionBlock label={`${guardian ? 4 : 6}. 다른 부모님께 Q-Story를 한 문장으로 소개한다면? (선택)`} gap={20}>
+            <SurveyInput multiline accessibilityLabel="다른 부모님께 Q-Story를 한 문장으로 소개" value={a.freeComment} maxLength={500}
+              onChangeText={(v) => form.set('freeComment', v)} placeholder="예) 아이가 질문하면서 동화를 끝까지 들었어요." />
           </QuestionBlock>
+          {a.freeComment.trim() ? (
+            <SingleChoiceQuestion number={guardian ? 5 : 7} label={`${guardian ? 5 : 7}. 한 줄 후기를 어떻게 써도 될까요?`} options={REVIEW_USAGE_OPTIONS}
+              value={a.reviewUsage} onChange={(v) => form.set('reviewUsage', v)} errorText={error(reviewUsageAnswered(a))} />
+          ) : null}
 
           {/* FB-04 전화 인터뷰. "네"를 고르면 같은 카드 안에 번호와 연락 동의가 이어진다. */}
           <QuestionBlock
-            label="부모님의 이야기를 더 듣고 싶어요"
+            label={`${guardian ? 6 : 8}. 부모님의 이야기를 더 듣고 싶어요`}
             description="실제 이용 경험을 서비스 개선에 반영하고 싶어요. 짧은 전화 인터뷰에 참여해 주실 수 있을까요?"
-            errorText={interviewError}
+            errorText={interviewError ?? error(a.interviewParticipation !== '')}
           >
             <View accessibilityRole="radiogroup" style={styles.rows}>
-              <OptionRow label="네, 참여할 의향이 있어요." selected={a.interviewParticipation === 'YES'} onPress={() => form.set('interviewParticipation', 'YES')} />
-              <OptionRow label="이번에는 참여하기 어려워요." selected={a.interviewParticipation === 'NO'} onPress={() => form.set('interviewParticipation', 'NO')} />
+              <OptionRow label="네, 참여할 의향이 있어요" selected={a.interviewParticipation === 'YES'} onPress={() => form.set('interviewParticipation', 'YES')} />
+              <OptionRow label="이번에는 참여하기 어려워요" selected={a.interviewParticipation === 'NO'} onPress={() => form.set('interviewParticipation', 'NO')} />
             </View>
             {a.interviewParticipation === 'YES' ? (
               <View style={[styles.interview, { gap: Math.round(12 * k) }]}>
@@ -235,7 +269,7 @@ export function CompletionSurveyModal({
                   placeholder="010-0000-0000" keyboardType="phone-pad" autoComplete="tel" maxLength={32}
                   invalid={checked && interviewPhone(a.interviewPhone) === null} />
                 <Text style={[text.bodyS, styles.muted]}>참여 의사를 남겨주시면 인터뷰 일정과 진행 방법을 별도로 안내드려요.</Text>
-                <OptionRow multiple label="인터뷰 일정 안내를 위한 휴대전화 번호 수집·이용 및 연락에 동의합니다. (인터뷰 신청 시 필수)" selected={a.interviewContactConsent}
+                <OptionRow multiple label="인터뷰 참여 안내 및 일정 조율을 위한 연락처 수집·이용에 동의합니다. (인터뷰 신청 시 필수)" selected={a.interviewContactConsent}
                   onPress={() => form.set('interviewContactConsent', !a.interviewContactConsent)} />
               </View>
             ) : null}

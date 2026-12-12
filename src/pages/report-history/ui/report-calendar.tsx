@@ -5,6 +5,7 @@ import { Icon } from '@/shared/ui';
 import { reportPalette as RP, reportType as RT } from '@/widgets/session-report';
 
 import { sameLocalDay, visibleMonthCells } from '../model/report-home';
+import { useReportLarge } from './report-home-parts';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const;
 
@@ -27,25 +28,27 @@ export function ReportCalendar({
   const cells = useMemo(() => visibleMonthCells(month), [month]);
   const today = new Date();
   const hasRecord = (day: Date) => recordDates.some((date) => sameLocalDay(date, day));
+  const large = useReportLarge();
+  const L = large ? lg : null;
   const move = (delta: number) => setMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
 
   return (
-    <View style={styles.box}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="이전 달" onPress={() => move(-1)} style={({ pressed }) => [styles.nav, pressed && styles.pressed]}>
-          <Icon name="back" size={16} color={RP.neutral700} />
+    <View style={[styles.box, L?.box]}>
+      <View style={[styles.header, L?.header]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="이전 달" onPress={() => move(-1)} style={({ pressed }) => [styles.nav, L?.nav, pressed && styles.pressed]}>
+          <Icon name="back" size={large ? 20 : 16} color={RP.neutral700} />
         </Pressable>
-        <Text style={styles.month} accessibilityRole="header" aria-live="polite">{`${month.getFullYear()}년 ${month.getMonth() + 1}월`}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="다음 달" onPress={() => move(1)} style={({ pressed }) => [styles.nav, pressed && styles.pressed]}>
-          <Icon name="chevronRight" size={16} color={RP.neutral700} />
+        <Text style={[styles.month, L?.month]} accessibilityRole="header" aria-live="polite">{`${month.getFullYear()}년 ${month.getMonth() + 1}월`}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="다음 달" onPress={() => move(1)} style={({ pressed }) => [styles.nav, L?.nav, pressed && styles.pressed]}>
+          <Icon name="chevronRight" size={large ? 20 : 16} color={RP.neutral700} />
         </Pressable>
       </View>
       <View style={styles.week}>
         {WEEKDAYS.map((label, index) => (
-          <Text key={label} style={[styles.weekday, index === 0 && styles.sunday, index === 6 && styles.saturday]}>{label}</Text>
+          <Text key={label} style={[styles.weekday, L?.weekday, index === 0 && styles.sunday, index === 6 && (L ? lg.saturday : styles.saturday)]}>{label}</Text>
         ))}
       </View>
-      <View style={styles.grid}>
+      <View style={[styles.grid, L?.grid]}>
         {cells.map((day) => {
           const inMonth = day.getMonth() === month.getMonth();
           const isSelected = sameLocalDay(day, selected);
@@ -64,20 +67,21 @@ export function ReportCalendar({
               }}
               style={styles.cell}
             >
-              <View style={[styles.day, isToday && styles.today, isSelected && styles.selected]}>
+              <View style={[styles.day, L?.day, isToday && (L ? lg.today : styles.today), isSelected && styles.selected]}>
                 <Text
                   style={[
                     styles.dayText,
+                    L?.dayText,
                     weekday === 0 && styles.sunday,
-                    weekday === 6 && styles.saturday,
-                    !inMonth && styles.outside,
+                    weekday === 6 && (L ? lg.saturday : styles.saturday),
+                    !inMonth && (L ? lg.outside : styles.outside),
                     isSelected && styles.selectedText,
                   ]}
                 >
                   {day.getDate()}
                 </Text>
               </View>
-              <View style={[styles.dot, dot && (inMonth ? styles.dotOn : styles.dotDim)]} />
+              <View style={[styles.dot, L?.dot, dot && (inMonth ? styles.dotOn : styles.dotDim)]} />
             </Pressable>
           );
         })}
@@ -107,4 +111,20 @@ const styles = StyleSheet.create({
   dotOn: { backgroundColor: RP.purple500 },
   dotDim: { backgroundColor: RP.purple200 },
   pressed: { opacity: 0.85 },
+});
+
+/** 넓은 화면(시안 1920 프레임) 달력 - 칸 원 44, 글자 17, 오늘 테두리 2 Purple 300, 다른 달 날짜 Neutral 300. */
+const lg = StyleSheet.create({
+  box: { borderWidth: 1, padding: 20, paddingTop: 20 },
+  header: { paddingBottom: 12, paddingHorizontal: 0 },
+  nav: { width: 40, height: 40, borderRadius: 20 },
+  month: { fontSize: 22, lineHeight: 32, fontWeight: '700' },
+  weekday: { fontSize: 15, lineHeight: 24, paddingVertical: 0 },
+  saturday: { color: RP.sky600 },
+  day: { width: 44, height: 44, borderRadius: 22 },
+  today: { borderWidth: 2, borderColor: RP.purple300 },
+  dayText: { fontSize: 17, lineHeight: 26 },
+  outside: { color: RP.neutral300 },
+  dot: { width: 6, height: 6 },
+  grid: { rowGap: 8 },
 });

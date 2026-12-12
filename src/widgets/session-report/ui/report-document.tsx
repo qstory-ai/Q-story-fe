@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View, type ImageSourcePropType, type LayoutChangeEvent } from 'react-native';
 
-import { ActionButton, kidAsset } from '@/shared/ui';
+import { ActionButton } from '@/shared/ui';
 import type { ParentReport } from '@/entities/report';
 import type { StoryRuntimePackage } from '@/entities/story';
 import type { ReportFollowUp } from '@/entities/story-completion';
@@ -24,7 +24,6 @@ import { ReportJourney } from './report-journey';
 import { RobotBlueprint } from './robot-blueprint';
 import { AnalysisState, FOLLOW_UP_LABEL, SavedQuestions, type SessionReportData } from './session-report';
 
-const QDORI_AVATAR = kidAsset('activity-author/qdori-avatar.png');
 
 /** 목차와 본문 구역 - 목차를 누르면 nativeID로 그 구역까지 내려간다. */
 const SECTIONS = [
@@ -39,8 +38,6 @@ const SIDEBAR_MIN = 1080;
 const SIDEBAR_W = 360;
 
 export type ReportDocumentProps = {
-  /** trial: 가입 전 체험(TR-06, 보라 한 줄 요약). saved: 가입 회원의 저장된 기록(PAR-11, 연보라 요약 상자). */
-  variant: 'trial' | 'saved';
   /** 첫 칩 - "체험 리포트" / "우리 아이 리포트". */
   kindChip: string;
   heading: string;
@@ -72,7 +69,7 @@ export type ReportDocumentProps = {
  * 아이 말·큐돌이 말·활동 결과는 저장값 그대로 쓰고, 분석이 아직이거나 실패해도 기본 기록은 먼저 보여 준다.
  */
 export function ReportDocument(props: ReportDocumentProps) {
-  const { data, storyPackage, summary, activities, variant, lockedSlot, onAction } = props;
+  const { data, storyPackage, summary, activities, lockedSlot, onAction } = props;
   const [width, setWidth] = useState(0);
   const [activeSection, setActiveSection] = useState<string>(SECTIONS[0].id);
   const [robot, setRobot] = useState<ReadingActivity | null>(null);
@@ -107,7 +104,7 @@ export function ReportDocument(props: ReportDocumentProps) {
   };
 
   const sidebar = (
-    <View style={[s.sidebar, sideBySide ? s.sidebarSide : s.sidebarTop, sideBySide && webOnly({ position: 'sticky', top: 24 })]}>
+    <View style={[s.sidebar, sideBySide ? s.sidebarSide : s.sidebarTop, sideBySide && webOnly({ position: 'sticky', top: 24, maxHeight: 'calc(100vh - 48px)', overflowY: 'auto' })]}>
       {/* 표지는 세로(3:4) 그림이다. 가로로 긴 칸에 채우면 인물 머리가 잘려서(12-12 토니) 세로 썸네일로 제목 옆에 둔다. */}
       <View style={[s.sideCard, s.coverCard]}>
         {props.cover ? (
@@ -165,20 +162,11 @@ export function ReportDocument(props: ReportDocumentProps) {
             <Text style={[s.heading, narrow && s.headingNarrow]} accessibilityRole="header">{props.heading}</Text>
             {props.subline ? <Text style={s.subline}>{props.subline}</Text> : null}
           </View>
-          {variant === 'trial' ? (
-            <View style={s.bannerSolid}>
-              <Text style={s.bannerSolidLabel}>한 줄 요약</Text>
-              <Text style={s.bannerSolidText}>{oneLine}</Text>
-            </View>
-          ) : (
-            <View style={s.bannerSoft}>
-              <Image source={{ uri: QDORI_AVATAR }} style={s.bannerAvatar} accessibilityElementsHidden importantForAccessibility="no" />
-              <View style={s.bannerSoftBody}>
-                <Text style={s.bannerSoftLabel}>한 줄 요약</Text>
-                <Text style={s.bannerSoftText}>{oneLine}</Text>
-              </View>
-            </View>
-          )}
+          {/* 체험(TR-06)과 저장된 기록(PAR-11) 모두 보라 한 줄 요약을 쓴다. PAR-11 시안이 연보라 상자에서 보라 띠로 바뀌었다. */}
+          <View style={s.bannerSolid}>
+            <Text style={s.bannerSolidLabel}>한 줄 요약</Text>
+            <Text style={s.bannerSolidText}>{oneLine}</Text>
+          </View>
         </View>
 
         <Section index={0} narrow={narrow}>
@@ -501,21 +489,6 @@ const s = StyleSheet.create({
   },
   bannerSolidLabel: { ...RT.caption, fontWeight: '400', color: RP.purple200 },
   bannerSolidText: { ...RT.bodyL, fontSize: 24, lineHeight: 34, color: RP.white },
-  bannerSoft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 20,
-    backgroundColor: RP.purple50,
-    borderWidth: 2,
-    borderColor: RP.purple200,
-    borderRadius: 20,
-    paddingHorizontal: 28,
-    paddingVertical: 24,
-  },
-  bannerAvatar: { width: 44, height: 44 },
-  bannerSoftBody: { flex: 1, minWidth: 0, gap: 2 },
-  bannerSoftLabel: { ...RT.caption, fontWeight: '400', color: RP.purple500 },
-  bannerSoftText: { ...RT.bodyL, color: RP.neutral900 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   sectionNo: { width: 40, height: 40, borderRadius: 20, backgroundColor: RP.neutral800, alignItems: 'center', justifyContent: 'center' },
   sectionNoText: { ...RT.caption, color: RP.white },

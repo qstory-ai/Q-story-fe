@@ -62,7 +62,7 @@ export function LessonReportDocument(props: LessonReportDocumentProps) {
 
   const minutes = formatMinutes(props.durationSeconds);
   const sidebar = (
-    <View style={[s.sidebar, sideBySide ? s.sidebarSide : s.sidebarTop, sideBySide && webOnly({ position: 'sticky', top: 24 })]}>
+    <View style={[s.sidebar, sideBySide ? s.sidebarSide : s.sidebarTop, sideBySide && webOnly({ position: 'sticky', top: 24, maxHeight: 'calc(100vh - 48px)', overflowY: 'auto' })]}>
       <View style={[s.sideCard, !sideBySide && s.sideCardRow]}>
         {props.cover ? (
           <Image

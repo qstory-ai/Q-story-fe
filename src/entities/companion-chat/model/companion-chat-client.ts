@@ -54,6 +54,8 @@ export type CompanionDialogueSignal = {
   newBranch?: { transcript: string; meaning: string };
   /** 동화작가 활동에서 아이 답으로 그리기 시작한 그림의 작업 id(GET /v1/realtime-images/{id}). 그리지 않는 턴이면 없다. */
   imageJobId?: string;
+  /** 받아 적은 아이 말을 맞춤법·띄어쓰기·끝 문장부호만 다듬은 글. 화면 말풍선에만 쓴다. 고칠 게 없으면 없다. */
+  childTextCorrected?: string;
 };
 
 export type CompanionChatReply = {
@@ -375,6 +377,8 @@ export async function readCompanionReply(
       ...newBranchOf(body.dialogue?.newBranch),
       ...(typeof body.dialogue?.imageJobId === 'string' && body.dialogue.imageJobId.trim()
         ? { imageJobId: body.dialogue.imageJobId.trim() } : {}),
+      ...(typeof body.dialogue?.childTextCorrected === 'string' && body.dialogue.childTextCorrected.trim()
+        ? { childTextCorrected: body.dialogue.childTextCorrected.trim() } : {}),
     },
     fallbackCode: typeof body.fallback?.code === 'string' && body.fallback.code ? body.fallback.code : null,
   };

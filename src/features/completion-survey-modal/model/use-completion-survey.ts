@@ -3,7 +3,8 @@ import { useCallback, useRef, useState } from 'react';
 import { currentTrafficType } from '@/entities/analytics';
 import { messageForError } from '@/shared/api';
 import { submitCompletionSurvey } from '../api/completion-survey-api';
-import { buildShortSubmission, canSubmitSurvey, EMPTY_ANSWERS, type ShortSurveyAnswers } from './short-survey';
+import { buildShortSubmission, canSubmitSurvey, EMPTY_ANSWERS, withExperiencedBy, type ShortSurveyAnswers } from './short-survey';
+import type { SurveyExperiencedBy } from '../api/completion-survey-api';
 import { markSurveySubmitted } from './survey-submitted';
 
 export { OTHER_CHOICE } from './short-survey';
@@ -31,6 +32,11 @@ export function useCompletionSurvey(storyId: string, knownAgeBand?: string) {
     });
   }, []);
 
+  /** 누가 체험했는지 바꾸면 갈래마다 다른 답을 비운다. */
+  const setExperiencedBy = useCallback((who: SurveyExperiencedBy) => {
+    setAnswers((prev) => withExperiencedBy(prev, who));
+  }, []);
+
   const reset = useCallback(() => {
     setAnswers(EMPTY_ANSWERS);
     setError(null);
@@ -56,5 +62,5 @@ export function useCompletionSurvey(storyId: string, knownAgeBand?: string) {
     }
   }, [storyId, answers, knownAgeBand]);
 
-  return { answers, set, canSubmit: canSubmitSurvey(answers), error, submitting, submitted, submit, reset };
+  return { answers, set, setExperiencedBy, canSubmit: canSubmitSurvey(answers), error, submitting, submitted, submit, reset };
 }

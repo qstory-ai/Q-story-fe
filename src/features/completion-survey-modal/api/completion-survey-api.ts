@@ -12,15 +12,22 @@ export type CompletionSurveySubmission = {
   surveySchema: 'SHORT_V1';
   storyId: string;
   experiencedBy: SurveyExperiencedBy;
-  /** 선택 문항. 이미 아는 아이 나이면 묻지 않고 그 값을 보낸다. */
+  /** 선택 문항. 이미 아는 아이 나이면 묻지 않고 그 값을 보낸다. 보호자만 둘러봤으면 null. */
   childAgeBand: string | null;
-  childEnjoyment: string;
-  helpNeeded: string;
+  /** 아이가 직접 이용했을 때만 보낸다. */
+  childEnjoyment: string | null;
+  helpNeeded: string | null;
+  /** 아이: 가장 가치 있게 느낀 경험. 보호자: 가장 관심이 간 기능. */
   bestAspect: string;
   disruptions: string[];
+  /** 불편을 골랐을 때 무엇이 나아지면 좋을지(선택). */
+  topPriority?: string;
+  /** 아이: 다음 이용에 대한 생각. 보호자: 아이와 이용해 볼 의향. */
   retryInterest: string;
-  /** 자유 의견(선택). */
+  /** 다른 부모님께 한 문장 소개(선택). */
   oneLineReview?: string;
+  /** 한 문장 소개를 적었을 때 어떻게 써도 되는지. */
+  reviewUsageConsent?: string;
   interviewParticipation: 'YES' | 'NO' | 'SKIPPED';
   interviewPhone?: string;
   interviewContactConsent: boolean;

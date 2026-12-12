@@ -14,8 +14,10 @@ export const WHO_OPTIONS: { value: SurveyExperiencedBy; label: string }[] = [
   { value: 'GUARDIAN_ONLY', label: '보호자만 둘러봤어요' },
 ];
 
-export const AGE_OPTIONS = ['3세 이하', '4세', '5세', '6세', '7세', '8세', '9세', '10세 이상'];
+/** 아이가 직접 이용했을 때만 묻는다. */
+export const AGE_OPTIONS = ['4세 이하', '5세', '6세', '7세', '8세', '9세', '10세 이상'];
 
+/** 아이 1번. */
 export const ENJOYMENT_OPTIONS = [
   '매우 즐거워했어요',
   '즐거워했어요',
@@ -25,6 +27,7 @@ export const ENJOYMENT_OPTIONS = [
   '관찰하지 못했어요',
 ];
 
+/** 아이 2번. */
 export const HELP_OPTIONS = [
   '혼자서 이용했어요',
   '시작할 때만 도와줬어요',
@@ -34,33 +37,56 @@ export const HELP_OPTIONS = [
   '관찰하지 못했어요',
 ];
 
-/** 3번. 마지막 "기타"는 OTHER_CHOICE로 화면이 붙인다. */
+/** 아이 3번. 마지막 "기타"는 OTHER_CHOICE로 화면이 붙인다. */
 export const VALUE_OPTIONS = [
-  '아이가 동화를 즐기는 모습',
-  '스스로 이용하는 모습',
+  '아이가 동화를 몰입감 있게 즐기는 모습',
+  '큰 도움 없이도 스스로 이용하는 모습',
   '아이의 질문과 생각 표현',
   '독후 활동 및 결과물',
   '보호자 리포트',
   '특별히 없었어요',
 ];
 
-/** 4번 복수 선택. 마지막 "기타"는 OTHER_CHOICE로 화면이 붙인다. */
+/** 보호자 1번. 마지막 "기타"는 화면이 붙인다. 답은 아이 3번과 같은 bestAspect 칸에 담는다. */
+export const INTEREST_OPTIONS = [
+  '동화 콘텐츠',
+  'AI 캐릭터와의 질문·대화',
+  '독후 활동',
+  '보호자 리포트',
+  '특별히 없었어요',
+];
+
+/** 불편이 없었다는 답. 다른 불편과 같이 고를 수 없다. */
+export const NO_DISRUPTION = '특별한 불편은 없었어요';
+
+/** 아이 4번, 보호자 2번 복수 선택. 마지막 "기타"는 화면이 붙인다. */
 export const DISRUPTION_OPTIONS = [
-  '특별한 불편은 없었어요',
-  '음성 인식·AI 답변',
+  '음성 인식',
+  'AI 답변',
   '버튼 조작·이용 방법',
   '로딩·동화 재생',
   '동화 내용·길이',
   '독후 활동',
   '리포트 내용',
+  NO_DISRUPTION,
 ];
 
+/** 아이 5번. 마지막 "기타"는 화면이 붙인다. */
 export const RETRY_OPTIONS = [
   '아이가 또 하고 싶다고 했어요',
   '제가 다시 이용하게 해주고 싶어요',
-  '더 이용해 봐야 알겠어요',
+  '더 이용해 봐야 알 것 같아요',
+  '잘 모르겠어요',
   '다시 이용할 생각은 없어요',
-  '판단하기 어려워요',
+];
+
+/** 보호자 3번. 마지막 "기타"는 화면이 붙인다. 답은 retryInterest 칸에 담는다. */
+export const TRY_WITH_CHILD_OPTIONS = ['이용해 보고 싶어요', '아직 잘 모르겠어요', '이용할 생각이 없어요'];
+
+/** 공통 7번. 6번 한 문장 소개를 적었을 때만 묻는다. 서버 SHORT_REVIEW_USAGE_OPTIONS와 같아야 한다. */
+export const REVIEW_USAGE_OPTIONS = [
+  '아이 나이대와 함께 익명으로 공개해도 괜찮아요',
+  'Q-Story 내부 개선에만 사용해 주세요',
 ];
 
 export type ShortSurveyAnswers = {
@@ -68,12 +94,20 @@ export type ShortSurveyAnswers = {
   childAgeBand: string;
   childEnjoyment: string;
   helpNeeded: string;
+  /** 아이 3번 또는 보호자 1번. */
   bestAspect: string;
   bestAspectOther: string;
   disruptions: string[];
   disruptionsOther: string;
+  /** 불편을 골랐을 때 무엇이 나아지면 좋을지(선택). */
+  improvementNote: string;
+  /** 아이 5번 또는 보호자 3번. */
   retryInterest: string;
+  retryInterestOther: string;
+  /** 6번 한 문장 소개(선택). */
   freeComment: string;
+  /** 7번. freeComment가 있을 때만 필요하다. */
+  reviewUsage: string;
   interviewParticipation: InterviewParticipation;
   interviewPhone: string;
   interviewContactConsent: boolean;
@@ -88,16 +122,59 @@ export const EMPTY_ANSWERS: ShortSurveyAnswers = {
   bestAspectOther: '',
   disruptions: [],
   disruptionsOther: '',
+  improvementNote: '',
   retryInterest: '',
+  retryInterestOther: '',
   freeComment: '',
+  reviewUsage: '',
   interviewParticipation: '',
   interviewPhone: '',
   interviewContactConsent: false,
 };
 
+/**
+ * 누가 체험했는지 바꾸면 갈래마다 다른 문항의 답을 비운다. 불편·소개·인터뷰는 두 갈래가 같아 남긴다.
+ * 처음 고를 때는 비우지 않는다. 리포트 카드에서 고른 즐거움 답이 미리 들어와 있을 수 있다.
+ */
+export function withExperiencedBy(a: ShortSurveyAnswers, who: SurveyExperiencedBy): ShortSurveyAnswers {
+  if (a.experiencedBy === who) return a;
+  if (a.experiencedBy === null && who === 'CHILD') return { ...a, experiencedBy: who };
+  return {
+    ...a,
+    experiencedBy: who,
+    childAgeBand: '',
+    childEnjoyment: '',
+    helpNeeded: '',
+    bestAspect: '',
+    bestAspectOther: '',
+    retryInterest: '',
+    retryInterestOther: '',
+  };
+}
+
+/** "특별한 불편은 없었어요"는 혼자만 고를 수 있다. 다른 불편을 고르면 그 답이 빠진다. */
+export function toggleDisruption(current: string[], value: string): string[] {
+  if (current.includes(value)) return current.filter((item) => item !== value);
+  if (value === NO_DISRUPTION) return [NO_DISRUPTION];
+  return current.filter((item) => item !== NO_DISRUPTION).concat(value);
+}
+
+/** 불편을 하나라도 골랐으면 개선 의견 칸을 보여 준다. */
+export function hasDisruption(a: ShortSurveyAnswers) {
+  return a.disruptions.some((item) => item !== NO_DISRUPTION);
+}
+
+function otherAnswered(value: string, other: string) {
+  return value === OTHER_CHOICE ? other.trim().length > 0 : value.length > 0;
+}
+
 /** "기타"를 골랐으면 옆 칸에 글이 있어야 답한 것으로 본다. */
 export function bestAspectAnswered(a: ShortSurveyAnswers) {
-  return a.bestAspect === OTHER_CHOICE ? a.bestAspectOther.trim().length > 0 : a.bestAspect.length > 0;
+  return otherAnswered(a.bestAspect, a.bestAspectOther);
+}
+
+export function retryAnswered(a: ShortSurveyAnswers) {
+  return otherAnswered(a.retryInterest, a.retryInterestOther);
 }
 
 export function disruptionsAnswered(a: ShortSurveyAnswers) {
@@ -105,42 +182,63 @@ export function disruptionsAnswered(a: ShortSurveyAnswers) {
   return !a.disruptions.includes(OTHER_CHOICE) || a.disruptionsOther.trim().length > 0;
 }
 
+export function reviewUsageAnswered(a: ShortSurveyAnswers) {
+  return a.freeComment.trim().length === 0 || REVIEW_USAGE_OPTIONS.includes(a.reviewUsage);
+}
+
+function interviewAnswered(a: ShortSurveyAnswers) {
+  return a.interviewParticipation !== '' &&
+    interviewAnswers(a.interviewParticipation, a.interviewPhone, a.interviewContactConsent) !== null;
+}
+
 /**
- * 진행률. 누가 체험했는지, 나이(물을 때만), 객관식 5문항을 센다.
- * 시안 FB-01은 아무것도 고르지 않은 첫 화면이 "1 / 7"이다. 그래서 지금 답하고 있는 문항 번호(답한 수 + 1)로 보여 주고
- * 모두 답하면 total에서 멈춘다.
+ * 진행률에 세는 필수 문항. 누가 체험했는지 고르기 전에는 아이 갈래 기준으로 센다.
+ * 나이는 선택 문항이라 askAge일 때만 넣는다. 7번은 소개를 적었을 때만 넣는다.
+ */
+function requiredSteps(a: ShortSurveyAnswers, askAge: boolean) {
+  const guardian = a.experiencedBy === 'GUARDIAN_ONLY';
+  const branch = guardian
+    ? [bestAspectAnswered(a), disruptionsAnswered(a), retryAnswered(a)]
+    : [
+        ...(askAge ? [a.childAgeBand.length > 0] : []),
+        a.childEnjoyment.length > 0,
+        a.helpNeeded.length > 0,
+        bestAspectAnswered(a),
+        disruptionsAnswered(a),
+        retryAnswered(a),
+      ];
+  return [
+    a.experiencedBy !== null,
+    ...branch,
+    ...(a.freeComment.trim() ? [reviewUsageAnswered(a)] : []),
+    interviewAnswered(a),
+  ];
+}
+
+/**
+ * 진행률. 시안 FB-01은 아무것도 고르지 않은 첫 화면이 "1 / N"이다.
+ * 그래서 지금 답하고 있는 문항 번호(답한 수 + 1)로 보여 주고 모두 답하면 total에서 멈춘다.
  */
 export function surveyProgress(a: ShortSurveyAnswers, askAge: boolean) {
-  const steps = [
-    a.experiencedBy !== null,
-    ...(askAge ? [a.childAgeBand.length > 0] : []),
-    a.childEnjoyment.length > 0,
-    a.helpNeeded.length > 0,
-    bestAspectAnswered(a),
-    disruptionsAnswered(a),
-    a.retryInterest.length > 0,
-  ];
+  const steps = requiredSteps(a, askAge);
   const answered = steps.filter(Boolean).length;
   return { current: Math.min(answered + 1, steps.length), total: steps.length, answered };
 }
 
-/** 나이는 선택 문항이다. 인터뷰는 "네"를 골랐을 때만 번호와 동의가 있어야 한다. */
+/** 나이·개선 의견·소개는 선택이다. 인터뷰는 네/아니요 중 하나를 꼭 골라야 한다. */
 export function canSubmitSurvey(a: ShortSurveyAnswers) {
-  return (
-    a.experiencedBy !== null &&
-    a.childEnjoyment.length > 0 &&
-    a.helpNeeded.length > 0 &&
-    bestAspectAnswered(a) &&
-    disruptionsAnswered(a) &&
-    a.retryInterest.length > 0 &&
-    interviewAnswers(a.interviewParticipation, a.interviewPhone, a.interviewContactConsent) !== null
-  );
+  return requiredSteps(a, false).every(Boolean);
+}
+
+function withOther(value: string, other: string) {
+  return value === OTHER_CHOICE ? other.trim() : value;
 }
 
 /**
  * 서버로 보낼 본문. 답이 모자라면 null이다.
  * knownAgeBand는 화면 밖에서 이미 아는 아이 나이다. 그때는 나이를 묻지 않고 그 값을 보낸다.
- * "기타"는 적은 글로 바꿔 보낸다. 자유 의견은 oneLineReview 칸으로 간다(서버 SHORT_V1 규칙).
+ * 보호자만 둘러봤으면 나이·즐거움·도움은 보내지 않는다.
+ * "기타"는 적은 글로 바꿔 보낸다. 개선 의견은 topPriority, 한 문장 소개는 oneLineReview 칸으로 간다(서버 SHORT_V1 규칙).
  */
 export function buildShortSubmission(
   storyId: string,
@@ -149,22 +247,27 @@ export function buildShortSubmission(
 ): CompletionSurveySubmission | null {
   const interview = interviewAnswers(a.interviewParticipation, a.interviewPhone, a.interviewContactConsent);
   if (!canSubmitSurvey(a) || !interview || a.experiencedBy === null) return null;
+  const child = a.experiencedBy === 'CHILD';
   const otherText = a.disruptionsOther.trim();
   const disruptions = a.disruptions
     .filter((value) => value !== OTHER_CHOICE)
     .concat(a.disruptions.includes(OTHER_CHOICE) && otherText ? [otherText] : []);
-  const ageBand = extra.knownAgeBand || a.childAgeBand;
+  const ageBand = child ? extra.knownAgeBand || a.childAgeBand : '';
+  const review = a.freeComment.trim();
+  const improvement = hasDisruption(a) ? a.improvementNote.trim() : '';
   return {
     surveySchema: SURVEY_SCHEMA,
     storyId,
     experiencedBy: a.experiencedBy,
     childAgeBand: ageBand || null,
-    childEnjoyment: a.childEnjoyment,
-    helpNeeded: a.helpNeeded,
-    bestAspect: a.bestAspect === OTHER_CHOICE ? a.bestAspectOther.trim() : a.bestAspect,
+    childEnjoyment: child ? a.childEnjoyment : null,
+    helpNeeded: child ? a.helpNeeded : null,
+    bestAspect: withOther(a.bestAspect, a.bestAspectOther),
     disruptions,
-    retryInterest: a.retryInterest,
-    oneLineReview: a.freeComment.trim() || undefined,
+    topPriority: improvement || undefined,
+    retryInterest: withOther(a.retryInterest, a.retryInterestOther),
+    oneLineReview: review || undefined,
+    reviewUsageConsent: review ? a.reviewUsage : undefined,
     ...interview,
     trafficType: extra.trafficType,
   };

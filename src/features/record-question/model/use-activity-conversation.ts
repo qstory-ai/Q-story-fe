@@ -22,7 +22,9 @@ export const ACTIVITY_TRAILING_SILENCE_MS = 2_500;
 export type ActivityConversationAction =
   | { type: 'request-mic' | 'listening' | 'transcribing' | 'submit' | 'pause' | 'stop' | 'type' }
   | { type: 'failure' | 'transcribed'; text: string }
-  | { type: 'reply'; text: string; wantsToEnd?: boolean; asksForHelp?: boolean; redirected?: boolean; imageJobId?: string };
+  | { type: 'reply'; text: string; wantsToEnd?: boolean; asksForHelp?: boolean; redirected?: boolean; imageJobId?: string;
+    /** 말로 한 답을 서버가 맞춤법·띄어쓰기·끝 문장부호만 다듬은 글. 있으면 아이 답 자리에 이 글을 쓴다(QA 12-12). */
+    childText?: string };
 export type ActivityConversationState = {
   stage: string; paused: boolean; draft: string; inputMode: 'VOICE' | 'TEXT';
 };
@@ -256,7 +258,9 @@ export function useActivityConversation({ storyId, activity, history, robot, wor
       append?.({ role: 'CHARACTER', text: reply.responseText });
       dispatch({ type: 'reply', text: reply.responseText, wantsToEnd: reply.dialogue.childWantsToEnd,
         asksForHelp: reply.dialogue.asksForHelp, redirected: reply.safetyMode === 'GENTLE_REDIRECT',
-        ...(reply.dialogue.imageJobId ? { imageJobId: reply.dialogue.imageJobId } : {}) });
+        ...(reply.dialogue.imageJobId ? { imageJobId: reply.dialogue.imageJobId } : {}),
+        ...(inputMode === 'VOICE' && reply.dialogue.childTextCorrected && reply.dialogue.childTextCorrected !== transcript.trim()
+          ? { childText: reply.dialogue.childTextCorrected } : {}) });
       speak(reply.responseText, reply.audio, voiceSpeakerId || reply.deferredSpeakerId);
     } catch (error) {
       if (controller.signal.aborted && !timedOut) return;

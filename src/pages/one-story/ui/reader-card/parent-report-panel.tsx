@@ -224,7 +224,6 @@ export function ParentReportPanel({
   return (
     <View style={[styles.parentReportContent, panel.document]}>
       <ReportDocument
-        variant={token ? 'saved' : 'trial'}
         kindChip={token ? '우리 아이 리포트' : '체험 리포트'}
         heading="오늘의 독서 리포트"
         data={reportData}

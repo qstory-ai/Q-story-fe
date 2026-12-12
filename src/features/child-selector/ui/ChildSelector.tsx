@@ -20,6 +20,8 @@ type Props = {
   onSelect?: (childId: string) => void;
   /** "아이 추가" 버튼 노출(기본 true). */
   showAdd?: boolean;
+  /** web: 넓은 화면 리포트(시안 PAR-10A) 크기 - 아바타 72, 이름 17, 사이 20. 기본 md. */
+  size?: 'md' | 'web';
 };
 
 /**
@@ -30,7 +32,8 @@ type Props = {
  * 같은 아이 기준으로 리렌더된다 - 아이 선택 상태는 이 전역 선택 하나뿐이다. 아이가 하나도 없을 땐 "아이를 먼저 등록해 주세요" 안내와
  * "+" 버튼만 노출한다.
  */
-export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }: Props) {
+export function ChildSelector({ greeting, allOption, onSelect, showAdd = true, size = 'md' }: Props) {
+  const web = size === 'web';
   const { load, children, selectedChild, selectChild } = useChildren();
   const [addOpen, setAddOpen] = useState(false);
 
@@ -38,8 +41,8 @@ export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }:
   const hasChildren = children.length > 0;
 
   return (
-    <View style={styles.container}>
-      {greeting ? <Text style={styles.greeting}>{greeting}</Text> : null}
+    <View style={[styles.container, web && styles.containerWeb]}>
+      {greeting ? <Text style={[styles.greeting, web && styles.greetingWeb]}>{greeting}</Text> : null}
 
       {isReady && !hasChildren ? (
         <View style={styles.emptyRow}>
@@ -50,7 +53,7 @@ export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }:
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, web && styles.scrollWeb, web && allOption && hasChildren && styles.scrollWebTight]}
       >
         {allOption && hasChildren ? (
           <Pressable
@@ -58,18 +61,19 @@ export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }:
             accessibilityLabel={`${allOption.label} 보기`}
             aria-selected={allOption.selected}
             onPress={allOption.onPress}
-            style={({ pressed }) => [styles.avatarButton, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.avatarButton, web && styles.avatarButtonWeb, pressed && styles.pressed]}
           >
             <View
               style={[
                 styles.avatarFrame,
+                web && styles.avatarFrameWeb,
                 styles.allFrame,
                 allOption.selected && { borderColor: storybookTheme.color.gold },
               ]}
             >
-              <Icon name="users" size={24} color={storybookTheme.color.onContent} />
+              <Icon name="users" size={web ? 28 : 24} color={storybookTheme.color.onContent} />
             </View>
-            <Text style={[styles.avatarName, allOption.selected && styles.avatarNameSelected]} numberOfLines={1}>
+            <Text style={[styles.avatarName, web && styles.nameWeb, allOption.selected && styles.avatarNameSelected]} numberOfLines={1}>
               {allOption.label}
             </Text>
           </Pressable>
@@ -79,6 +83,7 @@ export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }:
             key={child.id}
             child={child}
             selected={!allOption?.selected && child.id === selectedChild?.id}
+            web={web}
             onPress={() => {
               selectChild(child.id);
               onSelect?.(child.id);
@@ -90,10 +95,10 @@ export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }:
           accessibilityRole="button"
           accessibilityLabel="아이 추가"
           onPress={() => setAddOpen(true)}
-          style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.addButton, web && styles.avatarButtonWeb, pressed && styles.pressed]}
         >
-          <AddChildAvatar size="md" />
-          <Text style={styles.addLabel} numberOfLines={1}>아이 추가</Text>
+          <AddChildAvatar size={web ? 'web' : 'md'} />
+          <Text style={[styles.addLabel, web && styles.nameWeb]} numberOfLines={1}>아이 추가</Text>
         </Pressable>
         ) : null}
       </ScrollView>
@@ -110,10 +115,12 @@ export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }:
 function ChildAvatarButton({
   child,
   selected,
+  web,
   onPress,
 }: {
   child: Child;
   selected: boolean;
+  web: boolean;
   onPress: () => void;
 }) {
   return (
@@ -122,10 +129,10 @@ function ChildAvatarButton({
       accessibilityLabel={`${child.name} 선택`}
       aria-selected={selected}
       onPress={onPress}
-      style={({ pressed }) => [styles.avatarButton, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.avatarButton, web && styles.avatarButtonWeb, pressed && styles.pressed]}
     >
-      <ChildAvatar avatarKey={child.avatarKey} size="md" selected={selected} />
-      <Text style={[styles.avatarName, selected && styles.avatarNameSelected]} numberOfLines={1}>
+      <ChildAvatar avatarKey={child.avatarKey} size={web ? 'web' : 'md'} selected={selected} />
+      <Text style={[styles.avatarName, web && styles.nameWeb, selected && styles.avatarNameSelected]} numberOfLines={1}>
         {child.name}
       </Text>
     </Pressable>
@@ -184,6 +191,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   pressed: { opacity: 0.8 },
+  // size web(시안 PAR-10A): 안내 17/26, 아바타 72, 사이 20, 아바타와 이름 사이 10, 이름 17/26.
+  containerWeb: { gap: 20 },
+  greetingWeb: { fontSize: 17, lineHeight: 26, fontWeight: '700', paddingHorizontal: 0 },
+  scrollWeb: { gap: 20, paddingHorizontal: 0 },
+  // "전체 아이"가 붙으면 아바타가 네 개라 사이를 8로 줄여 360 폭 카드 안에 다 보이게 한다.
+  scrollWebTight: { gap: 8 },
+  avatarButtonWeb: { width: 72, gap: 10 },
+  avatarFrameWeb: { width: 72, height: 72 },
+  nameWeb: { fontSize: 17, lineHeight: 26, maxWidth: 72 },
   addLabel: {
     fontSize: storybookTheme.type.xs,
     color: storybookTheme.color.onContentMuted,

@@ -348,6 +348,8 @@ export function useOneStoryRuntime(
   >(null);
   const [parentReportVisible, setParentReportVisible] = useState(false);
   const [completionSurveyVisible, setCompletionSurveyVisible] = useState(false);
+  // 리포트 후기 카드에서 고른 첫 답(아이 즐거움). 설문을 열 때 미리 채운다.
+  const [completionSurveyEnjoyment, setCompletionSurveyEnjoyment] = useState<string | null>(null);
   // record() 응답의 companionChatSummary를 담아 실시간 리포트가 별도 왕복 없이 렌더한다.
   // history 상세 화면은 자체적으로 detail을 다시 조회하므로 이 state를 공유하지 않는다.
   const [companionChatSummary, setCompanionChatSummary] =
@@ -1899,12 +1901,21 @@ export function useOneStoryRuntime(
 
   // 설문은 바로 연다 - 기록 요청을 기다린 뒤 열면 서버가 느릴 때 몇 초씩 안 열리고, 요청이 실패하면 아예 안 열렸다(10/24).
   const openCompletionSurvey = useCallback(() => {
+    setCompletionSurveyEnjoyment(null);
+    setCompletionSurveyVisible(true);
+    void Promise.resolve(trackStoryEvent('survey_opened')).catch(() => {});
+  }, [trackStoryEvent]);
+
+  // onPress에 바로 넘기면 이벤트가 인자로 들어오므로 답을 받는 함수는 따로 둔다.
+  const openCompletionSurveyWith = useCallback((enjoyment: string) => {
+    setCompletionSurveyEnjoyment(enjoyment);
     setCompletionSurveyVisible(true);
     void Promise.resolve(trackStoryEvent('survey_opened')).catch(() => {});
   }, [trackStoryEvent]);
 
   const closeCompletionSurvey = useCallback(() => {
     setCompletionSurveyVisible(false);
+    setCompletionSurveyEnjoyment(null);
   }, []);
 
   const activeQuestionPrompt = activeQuestionAnchor
@@ -2048,6 +2059,8 @@ export function useOneStoryRuntime(
     openParentReport,
     closeParentReport,
     openCompletionSurvey,
+    openCompletionSurveyWith,
+    completionSurveyEnjoyment,
     completionSurveyVisible,
     closeCompletionSurvey,
     getSceneIndex,

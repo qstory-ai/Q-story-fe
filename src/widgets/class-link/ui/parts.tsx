@@ -1,7 +1,9 @@
 import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
 
-import { borderWidth, radius, semanticColors, space, textStyles } from '@/shared/ui';
+import { borderWidth, radius, semanticColors, space, textStyles, webColors as W } from '@/shared/ui';
+
+import { useClassLinkCompact } from './ClassLinkStage';
 
 const L = semanticColors.light;
 
@@ -10,6 +12,30 @@ const L = semanticColors.light;
  * info는 옅은 보라 상자, success는 옅은 초록.
  */
 export function ClassLinkBanner({ tone, title, body }: { tone: 'error' | 'info' | 'success'; title: string; body?: string | null }) {
+  const compact = useClassLinkCompact();
+  if (!compact && tone === 'error') {
+    // 시안 오류 띠: 주황 알약, 왼쪽 "!" 원, 17 굵은 주황 글자.
+    return (
+      <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.bannerErrorWide}>
+        <View style={styles.bannerMark}>
+          <Text style={styles.bannerMarkText}>!</Text>
+        </View>
+        <View style={styles.bannerTexts}>
+          <Text style={styles.bannerErrorText}>{title}</Text>
+          {body ? <Text style={styles.bannerErrorBody}>{body}</Text> : null}
+        </View>
+      </View>
+    );
+  }
+  if (!compact && tone === 'info') {
+    // 시안 안내 상자(같은 이름 안내 등): 옅은 보라, 20 굵은 보라 제목, 17 본문.
+    return (
+      <View accessibilityLiveRegion="polite" style={[styles.infoBoxWide]}>
+        <Text style={[styles.infoTextWide, styles.infoTextWideStrong, styles.infoTextWideTitle]}>{title}</Text>
+        {body ? <Text style={styles.infoTextWide}>{body}</Text> : null}
+      </View>
+    );
+  }
   return (
     <View
       accessibilityRole={tone === 'error' ? 'alert' : undefined}
@@ -34,6 +60,7 @@ export function SegmentTabs<T extends string>({
   options: Array<{ value: T; label: string }>;
   accessibilityLabel: string;
 }) {
+  const compact = useClassLinkCompact();
   return (
     <View accessibilityRole="tablist" accessibilityLabel={accessibilityLabel} style={styles.tabs}>
       {options.map((option) => {
@@ -44,9 +71,9 @@ export function SegmentTabs<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(option.value)}
-            style={({ pressed }) => [styles.tab, active && styles.tabActive, pressed && !active && styles.tabPressed]}
+            style={({ pressed }) => [styles.tab, !compact && styles.tabWide, active && styles.tabActive, pressed && !active && styles.tabPressed]}
           >
-            <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{option.label}</Text>
+            <Text style={[styles.tabLabel, !compact && styles.tabLabelWide, active && styles.tabLabelActive]}>{option.label}</Text>
           </Pressable>
         );
       })}
@@ -56,6 +83,14 @@ export function SegmentTabs<T extends string>({
 
 /** 숫자 칩 - "전체 N명", "확인 필요 N건". */
 export function CountChip({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'brand' | 'error' }) {
+  const compact = useClassLinkCompact();
+  if (!compact) {
+    return (
+      <View style={[styles.chipWide, tone === 'brand' && styles.chipWideBrand, tone === 'error' && styles.chipWideError]}>
+        <Text style={[styles.chipWideLabel, tone === 'brand' && styles.chipWideLabelBrand, tone === 'error' && styles.chipWideLabelError]}>{label}</Text>
+      </View>
+    );
+  }
   return (
     <View style={[styles.chip, tone === 'brand' && styles.chipBrand, tone === 'error' && styles.chipError]}>
       <Text style={[styles.chipLabel, tone === 'brand' && styles.chipLabelBrand, tone === 'error' && styles.textError]}>{label}</Text>
@@ -64,12 +99,19 @@ export function CountChip({ label, tone = 'neutral' }: { label: string; tone?: '
 }
 
 /** 옅은 회색 안내 상자. */
-export function InfoBox({ children }: { children: ReactNode }) {
-  return <View style={styles.infoBox}>{children}</View>;
+export function InfoBox({ children, roomy = false }: { children: ReactNode; roomy?: boolean }) {
+  const compact = useClassLinkCompact();
+  // 시안 안내 상자: 옅은 보라, 모서리 32, 여백 24/20(roomy는 28/24).
+  return <View style={[styles.infoBox, !compact && styles.infoBoxWide, !compact && roomy && styles.infoBoxRoomy]}>{children}</View>;
 }
 
-export function InfoText({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
-  return <Text style={[styles.infoText, strong && styles.infoTextStrong]}>{children}</Text>;
+/** strong은 보라 굵은 줄, title은 그보다 큰 20 굵은 보라 줄. */
+export function InfoText({ children, strong = false, title = false }: { children: ReactNode; strong?: boolean; title?: boolean }) {
+  const compact = useClassLinkCompact();
+  if (!compact) {
+    return <Text style={[styles.infoTextWide, (strong || title) && styles.infoTextWideStrong, title && styles.infoTextWideTitle]}>{children}</Text>;
+  }
+  return <Text style={[styles.infoText, (strong || title) && styles.infoTextStrong]}>{children}</Text>;
 }
 
 /**
@@ -89,6 +131,7 @@ export function DigitBoxes({
   label?: string;
   onSubmit?: () => void;
 }) {
+  const compact = useClassLinkCompact();
   const refs = useRef<Array<ComponentRef<typeof TextInput> | null>>([]);
   const digits = Array.from({ length: 4 }, (_, index) => value[index] ?? '');
 
@@ -130,7 +173,11 @@ export function DigitBoxes({
           inputMode="numeric"
           maxLength={index === 0 ? 4 : 1}
           selectTextOnFocus
-          style={[styles.digit, digit !== '' && styles.digitFilled, invalid && styles.digitInvalid]}
+          style={
+            compact
+              ? [styles.digit, digit !== '' && styles.digitFilled, invalid && styles.digitInvalid]
+              : [styles.digitWide, invalid && styles.digitWideInvalid]
+          }
         />
       ))}
     </View>
@@ -188,4 +235,46 @@ const styles = StyleSheet.create({
   },
   digitFilled: { borderColor: L.border.interactive.primary.default, backgroundColor: L.bg.brandSubtle },
   digitInvalid: { borderColor: L.border.error, backgroundColor: L.bg.errorSubtle },
+  // 넓은 화면(시안) 값.
+  bannerErrorWide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[8],
+    paddingHorizontal: space[24],
+    paddingVertical: space[16],
+    borderRadius: radius.rounded,
+    backgroundColor: W.orange100,
+  },
+  bannerMark: { width: 28.8, height: 28.8, borderRadius: radius.rounded, backgroundColor: W.orange700, alignItems: 'center', justifyContent: 'center' },
+  bannerMarkText: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: W.neutral50 },
+  bannerTexts: { flex: 1, gap: space[2] },
+  bannerErrorText: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: W.orange700 },
+  bannerErrorBody: { fontSize: 17, lineHeight: 26, fontWeight: '400', color: W.neutral700 },
+  tabWide: { minHeight: 42, paddingHorizontal: space[24], paddingVertical: space[8] },
+  tabLabelWide: { fontSize: 17, lineHeight: 26 },
+  chipWide: { paddingHorizontal: space[20], paddingVertical: space[8], borderRadius: radius.rounded, backgroundColor: W.neutral50 },
+  chipWideBrand: { backgroundColor: W.purple50 },
+  chipWideError: { backgroundColor: W.orange100 },
+  chipWideLabel: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: W.neutral700 },
+  chipWideLabelBrand: { color: W.purple600 },
+  chipWideLabelError: { color: W.orange700 },
+  infoBoxWide: { backgroundColor: W.purple50, borderRadius: radius[32], paddingHorizontal: space[24], paddingVertical: space[20], gap: space[4] },
+  infoBoxRoomy: { paddingHorizontal: 28, paddingVertical: space[24] },
+  infoTextWide: { fontSize: 17, lineHeight: 26, fontWeight: '400', color: W.neutral700 },
+  infoTextWideStrong: { fontWeight: '700', color: W.purple600 },
+  infoTextWideTitle: { fontSize: 20, lineHeight: 30 },
+  digitWide: {
+    width: 86.4,
+    height: 96,
+    borderRadius: radius[32],
+    borderWidth: borderWidth[1],
+    borderColor: W.neutral200,
+    backgroundColor: W.neutral50,
+    textAlign: 'center',
+    fontSize: 52,
+    lineHeight: 64,
+    fontWeight: '700',
+    color: W.neutral900,
+  },
+  digitWideInvalid: { borderColor: W.orange700, color: W.orange700 },
 });

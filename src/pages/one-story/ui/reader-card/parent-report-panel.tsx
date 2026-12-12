@@ -13,6 +13,7 @@ import {
   ReportDocument,
   ReportSideBox,
   ReportSideButton,
+  ReportSideChips,
   ReportSideLinks,
   reportPalette as RP,
   TeacherNoteEditor,
@@ -21,11 +22,14 @@ import {
   useReportTracking,
   toReadingActivity,
   useReadingActivitiesState,
+  type ReadingActivity,
 } from '@/widgets/session-report';
 
 import type { OneStoryRuntime } from '../../model';
 import { styles } from '../styles';
+import { hasSubmittedSurvey } from '@/features/completion-survey-modal';
 import { ReportFeedbackActions } from './report-feedback-actions';
+import { ReportQuickSurvey } from './report-quick-survey';
 
 export function ParentReportPanel({
   runtime,
@@ -39,6 +43,7 @@ export function ParentReportPanel({
     isWide,
     parentReport,
     openCompletionSurvey,
+    openCompletionSurveyWith,
     leaveStory,
     restartStory,
     storyPackage,
@@ -214,11 +219,18 @@ export function ParentReportPanel({
       <ReportSideLinks links={[{ label: '마치기', onPress: leaveStory }]} />
     </ReportSideBox>
   ) : (
-    <ReportSideBox title="이 리포트는 체험 기록이에요" body="가입하면 리포트와 로봇 설계도를 아이의 독서 기록에 저장할 수 있어요.">
-      <ReportSideButton label="가입하고 기록 저장하기" onPress={signup} />
-      <ReportSideButton label="1분 후기 남기기" kind="outline" onPress={openCompletionSurvey} />
-      <ReportSideLinks links={[{ label: '로그인', onPress: login, strong: true }, { label: '나중에 할게요', onPress: leaveStory }]} />
+    <ReportSideBox tone="brand" title="이 리포트는 체험 기록이에요" body="가입하면 리포트와 로봇 설계도를 아이의 독서 기록에 저장할 수 있어요.">
+      <ReportSideChips labels={savedRecordChips(activities)} />
+      <View style={panel.sideActions}>
+        <ReportSideButton label="가입하고 기록 저장하기" kind="white" onPress={signup} />
+        <ReportSideButton label="1분 후기 남기기" kind="outlineWhite" onPress={openCompletionSurvey} />
+      </View>
+      <ReportSideLinks tone="brand" links={[{ label: '로그인', onPress: login, strong: true }, { label: '나중에 할게요', onPress: leaveStory }]} />
     </ReportSideBox>
+  );
+  // 05 · 1분 후기 - 이 이야기 후기를 이미 보냈으면 다시 묻지 않는다.
+  const quickSurvey = hasSubmittedSurvey(storyPackage.storyId) ? null : (
+    <ReportQuickSurvey onPick={openCompletionSurveyWith} onOpen={openCompletionSurvey} />
   );
 
   return (
@@ -241,6 +253,7 @@ export function ParentReportPanel({
         sideBox={sideBox}
         footer={
           <View style={panel.footer}>
+            {quickSurvey}
             {loadFailure}
             {readAgain}
             <SessionCodeNote code={sessionCode} />
@@ -253,12 +266,26 @@ export function ParentReportPanel({
 
 const noSubscribe = () => () => {};
 
+/** 가입하면 옮겨질 기록 - 리포트 1개와 오늘 한 활동 결과물(같은 활동은 묶어 센다). */
+const SAVED_ACTIVITY_NAME: Record<ReadingActivity['activityType'], string> = {
+  PRE_READING: '읽기 전 대화',
+  REPORTER: '기자단 기사',
+  AUTHOR: '동화 장면',
+  ROBOT: '로봇 설계도',
+};
+function savedRecordChips(activities: ReadingActivity[]): string[] {
+  const counts = new Map<ReadingActivity['activityType'], number>();
+  for (const activity of activities) counts.set(activity.activityType, (counts.get(activity.activityType) ?? 0) + 1);
+  return ['+ 독서 리포트 1개', ...[...counts].map(([type, count]) => `+ ${SAVED_ACTIVITY_NAME[type]} ${count}개`)];
+}
+
 const panel = StyleSheet.create({
   // 리포트 탭(ReportHistoryDetailPage)과 같은 폭 - 넓은 화면에서 카드가 화면 끝까지 늘어나지 않게.
   column: { maxWidth: 1040, alignSelf: 'center' },
   // 체험 리포트(TR-06) - 사이드바 360 + 본문. 1920 화면에서 시안 폭(1636)에 맞춘다.
   document: { maxWidth: 1640, alignSelf: 'center' },
   footer: { gap: 16 },
+  sideActions: { gap: 8, paddingTop: 4 },
   actions: { gap: 8 },
   actionsWide: { flexDirection: 'row' },
   action: { flex: 1 },

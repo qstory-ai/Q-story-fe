@@ -165,3 +165,8 @@ test('헨젤과 그레텔 집 짓기는 ROBOT 문구와 theme HOUSE로 그림과
   assert.equal(robotCopy({ ROBOT: { theme: 'CASTLE' } }).theme, 'ROBOT');
   assert.equal(pickActivities(pickCopy(null)).find(card => card.id === 'robot').image, 'card-robot.png');
 });
+test('말로 한 답을 서버가 다듬어 줬으면 그 글을 답으로 남긴다(QA 12-12)', () => {
+  let state = run([{ type: 'start' }, { type: 'request-mic' }, { type: 'listening' }, { type: 'transcribing' }, { type: 'transcribed', text: '꽃에 물을 줘요' }, { type: 'submit' }]);
+  state = robotReducer(state, { type: 'reply', text: '좋아!', childText: '꽃에 물을 줘요.' });
+  assert.equal(robotAnswers(state)[0], '꽃에 물을 줘요.');
+});

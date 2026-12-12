@@ -190,3 +190,9 @@ test('도와줘는 질문을 볼 때와 답을 받은 뒤 누를 수 있고 아�
     ['표지를 보니 어떤 기분이 들어?', '도와줘', '하늘색 배가 보이지? 너는 기분이 어때?']);
   assert.equal(canAskPreReadingHelp({ ...replied, wantsToEnd: true }), false);
 });
+
+test('말로 한 답을 서버가 다듬어 줬으면 말풍선에 그 글을 쓴다(QA 12-12)', () => {
+  const state = run(['submit', { type: 'reply', text: '궁금하구나.', childText: '로봇도 잠을 자?' }],
+    run(['start', 'request-mic', 'listening', 'transcribing', { type: 'transcribed', text: '로봇도 잠을자' }]));
+  assert.equal(state.turns.at(-1).child, '로봇도 잠을 자?');
+});

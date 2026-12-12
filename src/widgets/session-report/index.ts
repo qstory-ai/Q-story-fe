@@ -32,7 +32,7 @@ export {
   readingSentence,
   askedCount,
 } from './lib/report-document';
-export { ReportSideBox, ReportSideItem, ReportSideButton, ReportSideLinks } from './ui/report-side-box';
+export { ReportSideBox, ReportSideItem, ReportSideButton, ReportSideChips, ReportSideLinks } from './ui/report-side-box';
 export {
   ReportListHead,
   ReportListCard,

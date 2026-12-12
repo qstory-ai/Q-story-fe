@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'qrcode';
 
-import { borderWidth, radius, semanticColors, space, textStyles } from '@/shared/ui';
+import { borderWidth, radius, semanticColors, space, textStyles, webColors as W } from '@/shared/ui';
 import type { ClassResponse } from '@/entities/auth';
 import { classInviteLink } from '@/features/invite-issue';
 import { ClassLinkButton, ClassLinkCard, ClassLinkStage, copyToClipboard, useClassLinkCompact } from '@/widgets/class-link';
+
 
 import { guardianNotice } from '../model/guardian-notice';
 
@@ -84,15 +85,15 @@ export function InviteStep({
       maxWidth={1440}
       footer={<ClassLinkButton label="반 관리로 가기 →" onPress={onDone} />}
     >
-      <ClassLinkCard style={[styles.split, compact && styles.splitCompact]}>
-        <View style={styles.preview}>
-          <Text style={styles.previewCaption}>안내문 미리보기</Text>
-          <Text style={styles.previewText} selectable>
+      <ClassLinkCard style={[styles.split, compact ? styles.splitCompact : styles.splitWide]}>
+        <View style={[styles.preview, !compact && styles.previewWide]}>
+          <Text style={[styles.previewCaption, !compact && styles.previewCaptionWide]}>안내문 미리보기</Text>
+          <Text style={[styles.previewText, !compact && styles.previewTextWide]} selectable>
             {text ?? '지난 반이라 보호자를 새로 들일 수 없어요.'}
           </Text>
         </View>
         <View style={[styles.methods, compact && styles.methodsCompact]}>
-          <Text accessibilityRole="header" style={styles.methodsTitle}>
+          <Text accessibilityRole="header" style={[styles.methodsTitle, !compact && styles.methodsTitleWide]}>
             보내는 방법
           </Text>
           <ClassLinkButton label="안내문 전체 복사" onPress={() => text && void copy(text, '안내문을')} disabled={!text} />
@@ -104,9 +105,9 @@ export function InviteStep({
               {notice}
             </Text>
           ) : null}
-          <View style={styles.hint}>
-            <Text style={styles.hintStrong}>링크로 들어오면 반 코드가 자동으로 입력돼요.</Text>
-            <Text style={styles.hintText}>반 코드는 반 관리 화면에서 언제든 다시 볼 수 있어요.</Text>
+          <View style={[styles.hint, !compact && styles.hintWide]}>
+            <Text style={[styles.hintStrong, !compact && styles.hintStrongWide]}>링크로 들어오면 반 코드가 자동으로 입력돼요.</Text>
+            <Text style={[styles.hintText, !compact && styles.hintTextWide]}>반 코드는 반 관리 화면에서 언제든 다시 볼 수 있어요.</Text>
           </View>
         </View>
       </ClassLinkCard>
@@ -155,4 +156,13 @@ const styles = StyleSheet.create({
   qrTitle: { ...textStyles.desktop.heading4, fontWeight: '700', color: L.text.primary, textAlign: 'center' },
   qrImage: { width: 240, height: 240 },
   qrCode: { ...textStyles.desktop.heading3, color: L.text.interactive.selected },
+  // 넓은 화면(시안 CLS-04): 미리보기 768 폭, 오른쪽 보내는 방법, 간격 48.
+  splitWide: { gap: space[48] },
+  previewWide: { flex: 0, width: 768, padding: space[32], borderRadius: radius[32], borderColor: W.neutral200, backgroundColor: W.neutral50 },
+  previewCaptionWide: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: W.neutral700 },
+  previewTextWide: { fontSize: 20, lineHeight: 30, color: W.neutral900 },
+  methodsTitleWide: { fontSize: 24, lineHeight: 34, color: W.neutral900 },
+  hintWide: { paddingHorizontal: space[24], paddingVertical: space[20], borderRadius: radius[32], backgroundColor: W.purple50 },
+  hintStrongWide: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: W.purple600 },
+  hintTextWide: { fontSize: 17, lineHeight: 26, color: W.neutral700 },
 });

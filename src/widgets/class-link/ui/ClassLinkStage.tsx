@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { borderWidth, radius, semanticColors, space, textStyles } from '@/shared/ui';
+import { borderWidth, radius, semanticColors, space, textStyles, webColors as W } from '@/shared/ui';
 
 const L = semanticColors.light;
 /** 이 너비보다 좁으면(노트북·태블릿) 제목과 여백을 한 단계 줄인다. */
@@ -21,6 +21,7 @@ export function ClassLinkStage({
   subtitle,
   onBack,
   maxWidth = 1440,
+  cardTop = 252,
   children,
   footer,
 }: {
@@ -28,49 +29,69 @@ export function ClassLinkStage({
   subtitle?: string | null;
   onBack?: () => void;
   maxWidth?: number;
+  /** 넓은 화면에서 카드가 시작하는 y(시안 1920×1080 기준). 시안은 252와 276 두 가지를 쓴다. */
+  cardTop?: number;
   children?: ReactNode;
   footer?: ReactNode;
 }) {
   const compact = useClassLinkCompact();
-  const heading = compact ? textStyles.desktop.heading1 : textStyles.desktop.display;
-  // 시안 제목은 굵게(700) - display·heading1 토큰 굵기도 700이다.
-  return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={[styles.content, compact && styles.contentCompact]}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={[styles.column, { maxWidth }]}>
-        <View style={[styles.header, compact && styles.headerCompact]}>
-          {onBack ? (
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="뒤로가기"
-              hitSlop={8}
-              onPress={onBack}
-              style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
-            >
-              <Image source={{ uri: '/class-link/icon-back.svg' }} style={styles.backIcon} accessibilityIgnoresInvertColors />
-            </Pressable>
-          ) : null}
-          <View style={styles.titles}>
-            <Text accessibilityRole="header" style={[styles.title, heading]}>
-              {title}
-            </Text>
-            {subtitle ? <Text style={[styles.subtitle, !compact && styles.subtitleWide]}>{subtitle}</Text> : null}
+  if (compact) {
+    return (
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, styles.contentCompact]} keyboardShouldPersistTaps="handled">
+        <View style={[styles.column, { maxWidth }]}>
+          <View style={[styles.header, styles.headerCompact]}>
+            {onBack ? <BackButton onBack={onBack} size={space[72]} /> : null}
+            <View style={styles.titles}>
+              <Text accessibilityRole="header" style={[styles.title, textStyles.desktop.heading1]}>
+                {title}
+              </Text>
+              {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+            </View>
           </View>
+          {children}
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
         </View>
-        {children}
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </ScrollView>
+    );
+  }
+  // 넓은 화면은 시안 프레임 그대로 - 뒤로 버튼은 화면 (72,72), 제목은 y 84, 카드는 cardTop, 버튼 줄은 화면 아래에 붙는다.
+  return (
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.contentWide} keyboardShouldPersistTaps="handled">
+      <View style={[styles.headerWide, { minHeight: cardTop - WIDE_TOP }]}>
+        {onBack ? <BackButton onBack={onBack} size={79.2} /> : null}
+        <View style={styles.titlesWide}>
+          <Text accessibilityRole="header" style={styles.titleWide}>
+            {title}
+          </Text>
+          {subtitle ? <Text style={styles.subtitleWide}>{subtitle}</Text> : null}
+        </View>
       </View>
+      <View style={[styles.columnWide, { maxWidth }]}>{children}</View>
+      {footer ? <View style={[styles.footer, styles.footerWide]}>{footer}</View> : null}
     </ScrollView>
+  );
+}
+
+const WIDE_TOP = 72;
+
+function BackButton({ onBack, size }: { onBack: () => void; size: number }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel="뒤로가기"
+      hitSlop={8}
+      onPress={onBack}
+      style={({ pressed }) => [styles.back, { width: size, height: size }, pressed && styles.backPressed]}
+    >
+      <Image source={{ uri: '/class-link/icon-back.svg' }} style={styles.backIcon} accessibilityIgnoresInvertColors />
+    </Pressable>
   );
 }
 
 /** 흰 카드 - 2px 보라 테두리. */
 export function ClassLinkCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const compact = useClassLinkCompact();
-  return <View style={[styles.card, compact && styles.cardCompact, style]}>{children}</View>;
+  return <View style={[styles.card, compact ? styles.cardCompact : styles.cardWide, style]}>{children}</View>;
 }
 
 /** 카드 안 작은 제목. */
@@ -111,10 +132,10 @@ export function ClassLinkButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        compact && styles.buttonCompact,
+        compact ? styles.buttonCompact : styles.buttonWide,
         grow && styles.buttonGrow,
         variant === 'primary' && styles.buttonPrimary,
-        variant === 'secondary' && styles.buttonSecondary,
+        variant === 'secondary' && (compact ? styles.buttonSecondary : styles.buttonSecondaryWide),
         variant === 'quiet' && styles.buttonQuiet,
         pressed && !inactive && (variant === 'primary' ? styles.buttonPrimaryPressed : styles.buttonSecondaryPressed),
         inactive && styles.buttonDisabled,
@@ -123,9 +144,9 @@ export function ClassLinkButton({
       <Text
         style={[
           styles.buttonLabel,
-          compact && styles.buttonLabelCompact,
+          compact ? styles.buttonLabelCompact : styles.buttonLabelWide,
           variant === 'primary' && styles.buttonLabelPrimary,
-          variant === 'secondary' && styles.buttonLabelSecondary,
+          variant === 'secondary' && (compact ? styles.buttonLabelSecondary : styles.buttonLabelSecondaryWide),
           variant === 'quiet' && styles.buttonLabelQuiet,
           inactive && variant === 'primary' && styles.buttonLabelDisabled,
         ]}
@@ -138,9 +159,10 @@ export function ClassLinkButton({
 
 /** 글자 링크(예: "나머지 N명 펼쳐 보기", "엑셀 양식 내려받기 ↓"). */
 export function ClassLinkTextLink({ label, onPress, accessibilityLabel }: { label: string; onPress: () => void; accessibilityLabel?: string }) {
+  const compact = useClassLinkCompact();
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={accessibilityLabel ?? label} hitSlop={8} onPress={onPress}>
-      {({ pressed }) => <Text style={[styles.link, pressed && styles.linkPressed]}>{label}</Text>}
+      {({ pressed }) => <Text style={[compact ? styles.link : styles.linkWide, pressed && styles.linkPressed]}>{label}</Text>}
     </Pressable>
   );
 }
@@ -170,7 +192,15 @@ const styles = StyleSheet.create({
   titles: { gap: space[8], alignItems: 'center' },
   title: { color: L.text.primary, textAlign: 'center' },
   subtitle: { ...textStyles.desktop.bodyLarge, fontWeight: '500', color: L.text.secondary, textAlign: 'center' },
-  subtitleWide: { ...textStyles.desktop.heading4, fontWeight: '500' },
+
+  // 넓은 화면(시안 1920 프레임) 값.
+  contentWide: { flexGrow: 1, paddingTop: WIDE_TOP, paddingHorizontal: 72, paddingBottom: 32.6, alignItems: 'center' },
+  headerWide: { position: 'relative', width: '100%', alignItems: 'center' },
+  titlesWide: { width: 1260, maxWidth: '100%', alignItems: 'center', paddingTop: 12, gap: 10.4 },
+  titleWide: { fontSize: 52, lineHeight: 64, fontWeight: '700', color: W.neutral900, textAlign: 'center' },
+  subtitleWide: { fontSize: 24, lineHeight: 34, fontWeight: '700', color: W.neutral700, textAlign: 'center' },
+  columnWide: { width: '100%' },
+  footerWide: { marginTop: 'auto', paddingTop: space[24] },
   footer: { flexDirection: 'row', flexWrap: 'wrap', gap: space[16], alignItems: 'center', justifyContent: 'center' },
   card: {
     width: '100%',
@@ -182,6 +212,7 @@ const styles = StyleSheet.create({
     gap: space[24],
   },
   cardCompact: { padding: space[24], gap: space[16] },
+  cardWide: { borderRadius: 40, borderColor: W.purple500 },
   cardTitle: { ...textStyles.desktop.heading3, fontWeight: '700', color: L.text.primary },
   button: {
     minHeight: space[72],
@@ -193,6 +224,9 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   buttonCompact: { minHeight: space[56], paddingHorizontal: space[24] },
+  // 시안 버튼: 좌우 38.4 위아래 19.2, 테두리 1, 글자 26.4/38.4.
+  buttonWide: { paddingHorizontal: 38.4, paddingVertical: 19.2, borderWidth: borderWidth[1] },
+  buttonSecondaryWide: { backgroundColor: W.neutral50, borderColor: W.purple300 },
   buttonGrow: { flexGrow: 1 },
   buttonPrimary: { backgroundColor: L.bg.brand, borderColor: L.bg.brand },
   buttonPrimaryPressed: { backgroundColor: L.bg.interactive.primary.pressed, borderColor: L.bg.interactive.primary.pressed },
@@ -202,10 +236,13 @@ const styles = StyleSheet.create({
   buttonDisabled: { backgroundColor: L.bg.tertiary, borderColor: L.bg.tertiary },
   buttonLabel: { ...textStyles.desktop.heading3, fontWeight: '700', textAlign: 'center' },
   buttonLabelCompact: { ...textStyles.desktop.bodyLarge, fontWeight: '700' },
+  buttonLabelWide: { fontSize: 26.4, lineHeight: 38.4, fontWeight: '700' },
+  buttonLabelSecondaryWide: { color: W.purple600 },
   buttonLabelPrimary: { color: L.text.inverse },
   buttonLabelSecondary: { color: L.text.interactive.selected },
   buttonLabelQuiet: { color: L.text.tertiary },
   buttonLabelDisabled: { color: L.text.disabled },
   link: { ...textStyles.desktop.bodyLarge, fontWeight: '700', color: L.text.link, textDecorationLine: 'underline' },
+  linkWide: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: W.purple600 },
   linkPressed: { color: L.text.interactive.primary.pressed },
 });

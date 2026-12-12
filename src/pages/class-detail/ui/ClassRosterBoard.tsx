@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { borderWidth, radius, semanticColors, space, textStyles } from '@/shared/ui';
+import { borderWidth, radius, semanticColors, space, textStyles, webColors as W } from '@/shared/ui';
 import type { ClassLinkRequest, ClassStudentResponse } from '@/entities/auth';
 import {
   ClassLinkBanner,
@@ -64,7 +64,7 @@ export function ClassRosterBoard({
   const selected = numbered.find(({ student }) => student.id === selectedId) ?? null;
 
   return (
-    <ClassLinkCard style={[styles.split, compact && styles.splitCompact]}>
+    <ClassLinkCard style={[styles.split, compact ? styles.splitCompact : styles.splitWide]}>
       <View style={styles.main}>
         {linkRequests.length > 0 ? (
           <View style={styles.requests}>
@@ -98,7 +98,7 @@ export function ClassRosterBoard({
             {requestError ? <ClassLinkBanner tone="error" title={requestError} /> : null}
           </View>
         ) : null}
-        <View style={styles.toolbar}>
+        <View style={[styles.toolbar, !compact && styles.toolbarWide]}>
           <SegmentTabs
             accessibilityLabel="보호자 연결 상태로 보기"
             value={filter}
@@ -156,20 +156,20 @@ export function ClassRosterBoard({
           </View>
         ) : null}
       </View>
-      <View style={[styles.side, compact && styles.sideCompact]}>
-        <View style={styles.reportPanel}>
-          <Text accessibilityRole="header" style={styles.reportTitle}>
+      <View style={[styles.side, compact ? styles.sideCompact : styles.sideWide]}>
+        <View style={[styles.reportPanel, !compact && styles.reportPanelWide]}>
+          <Text accessibilityRole="header" style={[styles.reportTitle, !compact && styles.reportTitleWide]}>
             반 리포트 보내기
           </Text>
-          <Text style={styles.reportBody}>
+          <Text style={[styles.reportBody, !compact && styles.reportBodyWide]}>
             {`연결된 보호자 ${connected.length}명에게 반 전체 소식과 아이마다 다른 개인 리포트를 한 번에 보내요.`}
           </Text>
-          <Text style={styles.reportCheck}>✓ 반 전체 소식 · 모두 같은 내용</Text>
-          <Text style={styles.reportCheck}>✓ 아이별 개인 리포트 · 그 아이 보호자에게만</Text>
+          <Text style={[styles.reportCheck, !compact && styles.reportCheckWide]}>✓ 반 전체 소식 · 모두 같은 내용</Text>
+          <Text style={[styles.reportCheck, !compact && styles.reportCheckWide]}>✓ 아이별 개인 리포트 · 그 아이 보호자에게만</Text>
           <ClassLinkButton label="리포트 보내기 →" onPress={onOpenReports} />
         </View>
         {waitingCount > 0 ? (
-          <Text style={styles.sideNote}>{`대기 중인 ${waitingCount}명은 연결되면 지난 리포트도 받아볼 수 있어요.`}</Text>
+          <Text style={[styles.sideNote, !compact && styles.sideNoteWide]}>{`대기 중인 ${waitingCount}명은 연결되면 지난 리포트도 받아볼 수 있어요.`}</Text>
         ) : null}
         {onEditRoster ? <ClassLinkButton label="아이 추가 · 정보 수정" variant="secondary" onPress={onEditRoster} /> : null}
       </View>
@@ -223,4 +223,14 @@ const styles = StyleSheet.create({
   reportBody: { ...textStyles.desktop.bodySmall, color: L.text.secondary },
   reportCheck: { ...textStyles.desktop.bodySmall, fontWeight: '600', color: L.text.primary },
   sideNote: { ...textStyles.desktop.bodySmall, color: L.text.tertiary },
+
+  // 넓은 화면(시안 CLS-05): 왼쪽 출석표 960, 오른쪽 332, 리포트 상자는 옅은 보라에 보라 테두리 2.
+  splitWide: { gap: 48 },
+  toolbarWide: { marginBottom: 6 },
+  sideWide: { width: 332, gap: 20 },
+  reportPanelWide: { gap: 8, padding: 28, borderRadius: 32, borderColor: W.purple500, backgroundColor: W.purple50 },
+  reportTitleWide: { fontSize: 24, lineHeight: 34, fontWeight: '700', color: W.neutral900 },
+  reportBodyWide: { fontSize: 17, lineHeight: 26, color: W.neutral700 },
+  reportCheckWide: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: W.neutral900 },
+  sideNoteWide: { fontSize: 17, lineHeight: 26, color: W.neutral500 },
 });

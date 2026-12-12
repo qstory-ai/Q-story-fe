@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { borderWidth, radius, semanticColors, space, textStyles } from '@/shared/ui';
+import { borderWidth, radius, semanticColors, space, textStyles, webColors as W } from '@/shared/ui';
 import { withParticle } from '@/shared/lib';
 import type { ClassResponse } from '@/entities/auth';
 import { classInviteLink } from '@/features/invite-issue';
@@ -55,11 +55,15 @@ export function CreatedStep({
         </>
       }
     >
-      <ClassLinkCard>
-        <View style={styles.codeBlock}>
-          <Text style={styles.codeCaption}>{`${classGroup.name} 반 코드`}</Text>
-          <View style={styles.codeBox} accessible accessibilityLabel={code ? `반 코드 ${code.split('').join(' ')}` : '반 코드 없음'}>
-            <Text style={[styles.code, compact && styles.codeCompact]} selectable>
+      <ClassLinkCard style={!compact && styles.cardWide}>
+        <View style={[styles.codeBlock, !compact && styles.codeBlockWide]}>
+          <Text style={[styles.codeCaption, !compact && styles.codeCaptionWide]}>{`${classGroup.name} 반 코드`}</Text>
+          <View
+            style={[styles.codeBox, !compact && styles.codeBoxWide]}
+            accessible
+            accessibilityLabel={code ? `반 코드 ${code.split('').join(' ')}` : '반 코드 없음'}
+          >
+            <Text style={[styles.code, compact ? styles.codeCompact : styles.codeWide]} selectable>
               {code ? spacedJoinCode(code) : '-'}
             </Text>
           </View>
@@ -77,18 +81,28 @@ export function CreatedStep({
             </Text>
           ) : null}
         </View>
-        <View style={styles.divider} />
-        <Text accessibilityRole="header" style={styles.flowTitle}>
+        <View style={[styles.divider, !compact && styles.dividerWide]} />
+        <Text accessibilityRole="header" style={[styles.flowTitle, !compact && styles.flowTitleWide]}>
           이렇게 이어져요
         </Text>
-        <View style={styles.flow}>
+        <View style={[styles.flow, !compact && styles.flowWide]}>
           {FLOW.map((item, index) => (
-            <View key={item.title} style={[styles.flowItem, index === 0 && styles.flowItemActive]}>
-              <View style={[styles.flowBadge, index === 0 && styles.flowBadgeActive]}>
-                <Text style={[styles.flowBadgeLabel, index === 0 && styles.flowBadgeLabelActive]}>{index + 1}</Text>
+            <View
+              key={item.title}
+              style={[
+                styles.flowItem,
+                index === 0 && styles.flowItemActive,
+                !compact && styles.flowItemWide,
+                !compact && (index === 0 ? styles.flowItemWideActive : styles.flowItemWideIdle),
+              ]}
+            >
+              <View style={[styles.flowBadge, !compact && styles.flowBadgeWide, index === 0 && styles.flowBadgeActive]}>
+                <Text style={[styles.flowBadgeLabel, !compact && styles.flowBadgeLabelWide, index === 0 && styles.flowBadgeLabelActive]}>
+                  {index + 1}
+                </Text>
               </View>
-              <Text style={styles.flowItemTitle}>{item.title}</Text>
-              <Text style={styles.flowItemBody}>{item.body}</Text>
+              <Text style={[styles.flowItemTitle, !compact && styles.flowItemTitleWide]}>{item.title}</Text>
+              <Text style={[styles.flowItemBody, !compact && styles.flowItemBodyWide]}>{item.body}</Text>
             </View>
           ))}
         </View>
@@ -141,4 +155,27 @@ const styles = StyleSheet.create({
   flowBadgeLabelActive: { color: L.text.inverse },
   flowItemTitle: { ...textStyles.desktop.bodyLarge, fontWeight: '700', color: L.text.primary },
   flowItemBody: { ...textStyles.desktop.bodySmall, color: L.text.tertiary },
+  // 넓은 화면(시안 CLS-01): 카드 안 간격 28로 고르게, 코드 상자 384 폭.
+  cardWide: { gap: 28 },
+  codeBlockWide: { gap: 28 },
+  codeCaptionWide: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: W.neutral700 },
+  codeBoxWide: {
+    minWidth: 384,
+    paddingHorizontal: 68,
+    paddingVertical: space[20],
+    borderRadius: radius[32],
+    borderColor: W.purple100,
+    backgroundColor: W.purple50,
+  },
+  codeWide: { fontSize: 52, lineHeight: 64, fontWeight: '700', color: W.purple600, letterSpacing: 0 },
+  dividerWide: { height: 1.2, backgroundColor: W.neutral200 },
+  flowTitleWide: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: W.neutral900 },
+  flowWide: { flexWrap: 'nowrap', alignItems: 'flex-start' },
+  flowItemWide: { flex: 1, flexBasis: 0, padding: space[24], gap: space[4], borderRadius: radius[32] },
+  flowItemWideActive: { backgroundColor: W.purple50, borderColor: W.purple500, borderWidth: borderWidth[2] },
+  flowItemWideIdle: { backgroundColor: W.neutral50, borderColor: W.neutral200, borderWidth: borderWidth[1] },
+  flowBadgeWide: { width: 33.6, height: 33.6, backgroundColor: W.neutral200 },
+  flowBadgeLabelWide: { fontSize: 17, lineHeight: 26, color: W.neutral700 },
+  flowItemTitleWide: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: W.neutral900 },
+  flowItemBodyWide: { fontSize: 17, lineHeight: 26, color: W.neutral700 },
 });

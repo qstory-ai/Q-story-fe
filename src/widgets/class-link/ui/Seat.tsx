@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { borderWidth, radius, semanticColors, space, textStyles } from '@/shared/ui';
+import { borderWidth, semanticColors, space, webColors as W } from '@/shared/ui';
 
 const L = semanticColors.light;
 
@@ -26,23 +26,21 @@ export function Seat({
   onPress?: () => void;
   accessibilityLabel?: string;
 }) {
-  const label = accessibilityLabel ?? `${number}번 ${name}, ${status}`;
+  const label = accessibilityLabel ?? (status ? `${number}번 ${name}, ${status}` : `${number}번 ${name}`);
   const body = (
     <>
-      <Text style={[styles.number, tone === 'selected' && styles.onBrand]}>{`${number}번`}</Text>
+      <Text style={[styles.number, tone === 'selected' && styles.onBrand, tone === 'connected' && styles.statusConnected]}>{`${number}번`}</Text>
       <Text style={[styles.name, tone === 'selected' && styles.onBrand, tone === 'connected' && styles.statusConnected]} numberOfLines={1}>
         {name}
       </Text>
-      <Text
-        style={[
-          styles.status,
-          tone === 'selected' && styles.onBrand,
-          tone === 'connected' && styles.statusConnected,
-        ]}
-        numberOfLines={1}
-      >
-        {status}
-      </Text>
+      {status ? (
+        <Text
+          style={[styles.status, tone === 'selected' && styles.onBrand, tone === 'connected' && styles.statusConnected]}
+          numberOfLines={1}
+        >
+          {status}
+        </Text>
+      ) : null}
     </>
   );
   const toneStyle = [
@@ -80,28 +78,30 @@ export function SeatGrid({ children, accessibilityLabel }: { children: ReactNode
   );
 }
 
+// 시안 CLS/출석 자리를 화면에서 1.2배로 쓴 크기: 144×115.2, 모서리 28.8, 글자 20.4 · 24 · 20.4.
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[16] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[20] },
   seat: {
     width: 144,
-    minHeight: 116,
-    paddingHorizontal: space[12],
-    paddingVertical: space[12],
-    borderRadius: radius[24],
-    borderWidth: borderWidth[2],
-    borderColor: L.border.secondary,
-    backgroundColor: L.bg.primary,
+    minHeight: 115.2,
+    paddingHorizontal: space[8],
+    // 고른 자리(테두리 4, 세 줄)도 시안처럼 115.2 높이에 들어가도록 위아래 여백은 두지 않는다.
+    paddingVertical: 0,
+    borderRadius: 28.8,
+    borderWidth: borderWidth[1],
+    borderColor: W.neutral200,
+    backgroundColor: W.white,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space[4],
+    gap: 4.8,
   },
-  selected: { backgroundColor: L.bg.brand, borderColor: L.text.interactive.selected, borderWidth: borderWidth[4] },
-  connected: { backgroundColor: L.bg.brandSubtle, borderColor: L.border.interactive.primary.default },
+  selected: { backgroundColor: W.purple500, borderColor: W.purple600, borderWidth: borderWidth[4] },
+  connected: { backgroundColor: W.purple50, borderColor: W.purple500 },
   muted: { backgroundColor: L.bg.secondary, opacity: 0.6 },
   pressed: { backgroundColor: L.bg.interactive.secondary.hover },
-  number: { ...textStyles.desktop.bodySmall, fontWeight: '700', color: L.text.tertiary },
-  name: { ...textStyles.desktop.heading4, fontWeight: '700', color: L.text.primary },
-  status: { ...textStyles.desktop.bodySmall, fontWeight: '600', color: L.text.tertiary },
-  statusConnected: { color: L.text.interactive.selected },
-  onBrand: { color: L.text.inverse },
+  number: { fontSize: 20.4, lineHeight: 31.2, fontWeight: '700', color: W.neutral500 },
+  name: { fontSize: 24, lineHeight: 36, fontWeight: '700', color: W.neutral900 },
+  status: { fontSize: 20.4, lineHeight: 31.2, fontWeight: '400', color: W.neutral500 },
+  statusConnected: { color: W.purple600 },
+  onBrand: { color: W.neutral50 },
 });

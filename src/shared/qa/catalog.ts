@@ -119,10 +119,10 @@ export const QA_TRIAL_DEFAULT_STORY_ID = 'SLEEP';
 export const QA_TRIAL_ACTIVITY: QaAppActivity = {
   id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '무료 체험', label: '무료 체험 흐름', description: '체험 시작부터 보호자 리포트, 1분 후기, 가입, 체험 기록 저장까지', checkpoints: [
     { id: 'start', group: '아이 체험', label: '체험 시작 · 독서 전 활동', url: '/stories/:story/before', hint: '로그인하지 않은 상태로 시작해요. 처음부터 다시를 누르면 새 체험이 돼요.' },
-    { id: 'lastScene', group: '아이 체험', label: '마지막 장면부터 읽기', url: '/stories/:story/play?resume=1&scene=:lastScene', hint: '독서 전 활동을 건너뛰고 마지막 장면부터 읽어요. 처음부터 읽으려면 앞 단계에서 이어 가세요.' },
+    { id: 'lastScene', group: '아이 체험', label: '마지막 장면부터 읽기', url: '/stories/:story/play?resume=1&scene=:lastScene', hint: '독서 전 활동을 건너뛰고 마지막 장면부터 읽어요. 마지막 장면을 끝까지 듣고 독후활동으로 넘어가야 리포트가 채워져요. 처음부터 읽으려면 앞 단계에서 이어 가세요.' },
     { id: 'after', group: '아이 체험', label: '독후활동 고르기', url: '/stories/:story/after' },
     { id: 'finish', group: '아이 체험', label: '체험 마무리 · 부모님께 보여드리기', url: '/stories/:story/finish', hint: '독후활동을 하나 끝낸 뒤에 보는 화면이에요. 보호자 코드를 정하는 화면까지 이어져요.' },
-    { id: 'report', group: '보호자', label: '보호자 리포트 · 1분 후기', url: '/stories/:story/play?resume=1&report=1', hint: '이 칸에서 체험을 끝낸 뒤에 열어야 리포트가 채워져요.' },
+    { id: 'report', group: '보호자', label: '보호자 리포트 · 1분 후기', url: '/stories/:story/play?resume=1&report=1', hint: '이 칸에서 이야기를 끝까지 읽은 뒤에 열어야 리포트가 채워져요. 덜 읽었으면 이어서 읽기 안내가 떠요.' },
     { id: 'signup', group: '보호자', label: '회원가입 1 · 기본 정보', url: '/?flow=sign-up&role=parent', hint: '가입하면 실제 계정이 만들어져요. 테스트용 아이디를 써 주세요.' },
     { id: 'signupLogin', group: '보호자', label: '회원가입 2 · 로그인 정보', url: '/?flow=sign-up&role=parent&qaStep=1', hint: '화면만 볼 때는 앞 단계를 채우지 않아도 돼요.' },
     { id: 'signupTerms', group: '보호자', label: '회원가입 3 · 약관 동의', url: '/?flow=sign-up&role=parent&qaStep=2', hint: '화면만 볼 때는 앞 단계를 채우지 않아도 돼요. 가입 완료를 누르려면 1, 2단계 칸이 필요해요.' },

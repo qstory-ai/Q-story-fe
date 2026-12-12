@@ -47,3 +47,17 @@ export function entryAction({
   if ((entry === 'resume' || startSceneId) && candidate !== 'none') return 'resume';
   return candidate === 'none' ? 'start' : 'none';
 }
+
+/**
+ * 리포트를 열려고 왔는데 아직 끝까지 읽지 않은 기록만 있는 경우(QA 12-12).
+ * 이때는 이어 듣기 창 대신 리포트가 아직 없다는 안내를 띄운다.
+ */
+export function reportWaitsForReading({
+  openReport,
+  candidate,
+}: {
+  openReport: boolean;
+  candidate: 'none' | 'in-progress' | 'complete';
+}): boolean {
+  return openReport && candidate === 'in-progress';
+}

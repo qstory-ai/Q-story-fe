@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-12T08:53:45.645Z",
+  "repos": [
+    {
+      "id": "fe",
+      "label": "웹 화면(FE)",
+      "github": "qstory-ai/Q-story-fe",
+      "dev": {
+        "branch": "develop",
+        "sha": "1a27ef3",
+        "date": "2026-12-12T11:57:52+09:00",
+        "subject": "Merge pull request #393 from qstory-ai/fix/trial-survey-split"
+      },
+      "prod": {
+        "branch": "main",
+        "sha": "5f79dbb",
+        "date": "2026-12-12T12:36:45+09:00",
+        "subject": "Merge pull request #394 from qstory-ai/release/survey-guardian-split-fe"
+      },
+      "devOnly": [
+        {
+          "sha": "4df4ea0",
+          "date": "2026-12-02T21:44:11+09:00",
+          "pr": 253,
+          "title": "관리자 QA: 책·활동·중간 단계 바로가기",
+          "lines": 1,
+          "files": [
+            "vite.config.ts"
+          ]
+        }
+      ],
+      "prodOnly": [
+        {
+          "sha": "c55d476",
+          "date": "2026-12-03T16:52:10+09:00",
+          "pr": 312,
+          "title": "release: QA 도구와 운영 QA 주소, QA 기록 통계 제외 운영 반영",
+          "lines": 1,
+          "files": [
+            "vite.config.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "be",
+      "label": "서버(BE)",
+      "github": "qstory-ai/Q-story-be",
+      "dev": {
+        "branch": "develop",
+        "sha": "865d5e3",
+        "date": "2026-12-12T11:57:48+09:00",
+        "subject": "fix(completion-survey): 1분 후기 보호자 갈래 검사 (#283)"
+      },
+      "prod": {
+        "branch": "main",
+        "sha": "a1af75d",
+        "date": "2026-12-12T12:32:10+09:00",
+        "subject": "release: 1분 후기 보호자 갈래 검사 (#283) (#284)"
+      },
+      "devOnly": [
+        {
+          "sha": "1345b8b",
+          "date": "2026-12-12T06:41:46+09:00",
+          "pr": 265,
+          "title": "fix: 보호자 코드 상태 조회 500",
+          "lines": 23,
+          "files": [
+            "src/main/java/com/qstory/backend/trial/TrialGuardianCodeService.java",
+            "src/test/java/com/qstory/backend/trial/TrialGuardianCodeServiceTest.java"
+          ]
+        },
+        {
+          "sha": "be2fa51",
+          "date": "2026-12-02T23:57:22+09:00",
+          "pr": 192,
+          "title": "feat: QA 버그 제보·체크리스트·개인 화면 저장 API",
+          "lines": 39,
+          "files": [
+            "src/main/resources/db/schema/131-qa-toolkit.sql"
+          ]
+        }
+      ],
+      "prodOnly": [
+        {
+          "sha": "ef97311",
+          "date": "2026-12-08T18:42:04+09:00",
+          "pr": 252,
+          "title": "release: 웹사이트 개편 API와 멤버십 무료 개방 운영 반영 (#245~#251)",
+          "lines": 4,
+          "files": [
+            "src/main/java/com/qstory/backend/trial/TrialGuardianCodeService.java"
+          ]
+        }
+      ]
+    }
+  ]
+}

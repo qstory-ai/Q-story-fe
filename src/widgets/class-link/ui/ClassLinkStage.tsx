@@ -6,10 +6,17 @@ import { borderWidth, radius, semanticColors, space, textStyles } from '@/shared
 const L = semanticColors.light;
 /** 이 너비보다 좁으면(노트북·태블릿) 제목과 여백을 한 단계 줄인다. */
 const COMPACT_WIDTH = 1280;
+/** 이 너비보다 좁으면(휴대폰) 뒤로 버튼을 제목 위 줄로 올리고 제목을 한 단계 더 줄인다. */
+const PHONE_WIDTH = 600;
 
 export function useClassLinkCompact() {
   const { width } = useWindowDimensions();
   return width < COMPACT_WIDTH;
+}
+
+function useClassLinkPhone() {
+  const { width } = useWindowDimensions();
+  return width < PHONE_WIDTH;
 }
 
 /**
@@ -32,23 +39,24 @@ export function ClassLinkStage({
   footer?: ReactNode;
 }) {
   const compact = useClassLinkCompact();
-  const heading = compact ? textStyles.desktop.heading1 : textStyles.desktop.display;
+  const phone = useClassLinkPhone();
+  const heading = phone ? textStyles.mobile.heading2 : compact ? textStyles.desktop.heading1 : textStyles.desktop.display;
   // 시안 제목은 굵게(700) - display·heading1 토큰 굵기도 700이다.
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={[styles.content, compact && styles.contentCompact]}
+      contentContainerStyle={[styles.content, compact && styles.contentCompact, phone && styles.contentPhone]}
       keyboardShouldPersistTaps="handled"
     >
       <View style={[styles.column, { maxWidth }]}>
-        <View style={[styles.header, compact && styles.headerCompact]}>
+        <View style={[styles.header, compact && styles.headerCompact, phone && styles.headerPhone]}>
           {onBack ? (
             <Pressable
               accessibilityRole="link"
               accessibilityLabel="뒤로가기"
               hitSlop={8}
               onPress={onBack}
-              style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
+              style={({ pressed }) => [styles.back, phone && styles.backPhone, pressed && styles.backPressed]}
             >
               <Image source={{ uri: '/class-link/icon-back.svg' }} style={styles.backIcon} accessibilityIgnoresInvertColors />
             </Pressable>
@@ -70,7 +78,8 @@ export function ClassLinkStage({
 /** 흰 카드 - 2px 보라 테두리. */
 export function ClassLinkCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const compact = useClassLinkCompact();
-  return <View style={[styles.card, compact && styles.cardCompact, style]}>{children}</View>;
+  const phone = useClassLinkPhone();
+  return <View style={[styles.card, compact && styles.cardCompact, phone && styles.cardPhone, style]}>{children}</View>;
 }
 
 /** 카드 안 작은 제목. */
@@ -149,10 +158,13 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: L.bg.interactive.secondary.hover },
   content: { flexGrow: 1, paddingHorizontal: space[64], paddingVertical: space[48], alignItems: 'center' },
   contentCompact: { paddingHorizontal: space[24], paddingVertical: space[32] },
+  contentPhone: { paddingHorizontal: space[16], paddingVertical: space[24] },
   column: { width: '100%', gap: space[24] },
   // 시안처럼 제목은 가운데, 뒤로 버튼은 왼쪽 위에 따로 둔다.
   header: { position: 'relative', minHeight: space[72], justifyContent: 'center', paddingHorizontal: space[96] },
   headerCompact: { paddingHorizontal: space[80] },
+  // 휴대폰은 좌우 80px를 비우면 제목 칸이 180px 남짓이라 글이 다섯 줄로 깨진다. 뒤로 버튼을 제목 위 줄에 둔다.
+  headerPhone: { paddingHorizontal: 0, minHeight: 0, gap: space[16] },
   back: {
     width: space[72],
     height: space[72],
@@ -164,6 +176,7 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
   },
+  backPhone: { position: 'relative', alignSelf: 'flex-start', width: space[48], height: space[48] },
   backPressed: { backgroundColor: L.bg.interactive.primary.pressed },
   // SVG 루트 크기(16.2×27) 그대로.
   backIcon: { width: 16.2, height: 27 },
@@ -182,6 +195,7 @@ const styles = StyleSheet.create({
     gap: space[24],
   },
   cardCompact: { padding: space[24], gap: space[16] },
+  cardPhone: { padding: space[16] },
   cardTitle: { ...textStyles.desktop.heading3, fontWeight: '700', color: L.text.primary },
   button: {
     minHeight: space[72],

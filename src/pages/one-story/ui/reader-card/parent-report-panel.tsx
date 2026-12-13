@@ -81,6 +81,9 @@ export function ParentReportPanel({
   });
 
   const cover = useStoryCover(storyPackage);
+  // 무료체험 03 시안 제목 - 리포트 탭 상세와 같이 날짜를 붙인다. 저장 전이면 오늘 날짜다.
+  const readDate = detail?.completedAt ? new Date(detail.completedAt) : new Date();
+  const heading = `${readDate.getMonth() + 1}월 ${readDate.getDate()}일 독서 리포트`;
 
   // 리포트 탭과 같은 머리 카드 - 같은 리포트라 다시 볼 곳을 알려 준다(10/24 대표 QA).
   const reportsNote = token
@@ -238,7 +241,7 @@ export function ParentReportPanel({
       <ReportDocument
         variant={token ? 'saved' : 'trial'}
         kindChip={token ? '우리 아이 리포트' : '체험 리포트'}
-        heading="오늘의 독서 리포트"
+        heading={heading}
         data={reportData}
         storyPackage={storyPackage}
         summary={parentReport}

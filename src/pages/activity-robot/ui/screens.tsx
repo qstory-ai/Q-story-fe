@@ -243,7 +243,7 @@ export function GeneratingScreen({ rows }: { rows: GeneratingRow[] }) {
             <Image source={{ uri: robotAsset('floor-shadow.svg') }} style={{ position: 'absolute', left: k(191), top: k(444), width: k(208), height: k(78) }} />
             <Image source={{ uri: buddyImage }} style={styles.full} accessibilityLabel={KID_BUDDY_NAME} />
           </View>
-          <Text style={[styles.subtitle, kidType(k, 26), { fontSize: Math.max(16, k(26)), lineHeight: Math.max(24, k(39)), marginTop: k(-22), paddingHorizontal: 16 }]}>{copy.generatingText}</Text>
+          <Text style={[styles.subtitle, kidType(k, 26), { fontSize: Math.max(16, k(26)), lineHeight: Math.max(24, k(39)), marginTop: k(-22), paddingHorizontal: 16 }]}>{`${copy.generatingText}\n${COPY.generatingWait}`}</Text>
           <View style={[styles.rowCenter, styles.wrap, { gap: k(24), marginTop: k(40), flexDirection: compact ? 'column' : 'row' }]}>
             {rows.map(({ label, status }) => {
               const done = status === 'done';
@@ -270,9 +270,9 @@ export function GeneratingScreen({ rows }: { rows: GeneratingRow[] }) {
  * 10 로봇 만듦(웹 시안 TR-03C). 책상 위에 로봇 그림 종이와 설계도 종이를 붙여 둔다. 그림과 이름은 서버가 만든 작품이다.
  * 제목은 상단 바와 같은 줄(y86.4), 버튼은 아래에서 69.2 떨어진 알약 버튼이다.
  */
-export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMessage, onGenerate, generating, onCheckImage, onDownload, readLabel, error }: {
-  onRead?: () => void; onDone: () => void; answers: string[]; title?: string;
-  imageUrl?: string; imageMessage?: string; onGenerate?: () => void; generating?: boolean; onCheckImage?: () => void; readLabel?: string; onDownload?: () => void; error?: string;
+export function SheetScreen({ onDone, answers, title, imageUrl, imageMessage, onGenerate, generating, onCheckImage, onDownload, error }: {
+  onDone: () => void; answers: string[]; title?: string;
+  imageUrl?: string; imageMessage?: string; onGenerate?: () => void; generating?: boolean; onCheckImage?: () => void; onDownload?: () => void; error?: string;
 }) {
   const { k, border } = useKidScale();
   const copy = useRobotCopy();
@@ -283,12 +283,12 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
   const fit = sheetFit(natural, available, compact);
   const name = title?.trim() || copy.robotName;
   const paperShadow = { shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 0, shadowOffset: { width: 0, height: k(7.92) } };
-  const pictureAux = [
-    onGenerate ? <KidChoiceButton key="generate" label={imageUrl ? '그림 다시 만들기' : '그림 만들기'} icon={robotIcon('icon-bg-redo')} tone="white" disabled={generating} onPress={onGenerate} /> : null,
+  // 위 줄은 PDF로 저장 / 인쇄(와 그림 다시 확인), 아래 줄은 다시 만들기 · 다 만들었어(QA 12-12).
+  // 활동지 읽어줘는 뺐다. 결과 화면 버튼이 많고 낭독은 만드는 중 화면에서 이미 들려준다.
+  const aux = [
+    onDownload ? <KidChoiceButton key="download" label="PDF로 저장 / 인쇄" icon={robotIcon('icon-bg-download')} tone="white" onPress={onDownload} /> : null,
     onCheckImage ? <KidChoiceButton key="check" label="그림 다시 확인하기" icon={robotIcon('icon-bg-look')} tone="white" onPress={onCheckImage} /> : null,
   ].filter(Boolean);
-  const downloadButton = onDownload ? <KidChoiceButton key="download" label="PDF로 저장 / 인쇄" icon={robotIcon('icon-bg-download')} tone="white" onPress={onDownload} /> : null;
-  const aux = downloadButton ? [...pictureAux, downloadButton] : pictureAux;
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.skyblue100, paddingTop: compact ? 84 : k(86.4) }]}>
       <CoverBackground image="bg-desk.png" />
@@ -347,7 +347,7 @@ export function SheetScreen({ onRead, onDone, answers, title, imageUrl, imageMes
         {error ? <Text accessibilityLiveRegion="assertive" style={{ fontSize: 16, lineHeight: 24, textAlign: 'center', color: kidColor.neutral900 }}>{error}</Text> : null}
         {aux.length ? <View style={[styles.rowCenter, styles.wrap, { gap: 12 }]}>{aux}</View> : null}
         <View style={[styles.rowCenter, styles.wrap, { gap: compact ? 12 : k(16) }]}>
-          {onRead ? <KidPillButton label={readLabel ?? COPY.sheetRead} tone="orange" onPress={onRead} /> : null}
+          {onGenerate ? <KidPillButton label={imageUrl ? '다시 만들기' : '그림 만들기'} tone="orange" disabled={generating} onPress={onGenerate} /> : null}
           <KidPillButton label={copy.sheetDone} tone="purple" arrow disabled={generating} onPress={onDone} />
         </View>
       </View>

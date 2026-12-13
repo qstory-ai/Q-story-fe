@@ -1,7 +1,7 @@
 // @ts-nocheck -- Node test runner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activityPath, blueprintRows, canSpeak, createRobotState, generatingRows, generatingStep, isNoteComplete, noteItems, robotAnswers, robotHistory, robotPayload, robotReducer } from './flow';
+import { activityPath, blueprintRows, canSpeak, createRobotState, generatingRows, generatingStep, isNoteComplete, moreTalkPrompt, noteItems, robotAnswers, robotHistory, robotPayload, robotReducer } from './flow';
 import { robotDesigner, certificateFields } from './script';
 import { fitsStoryActivityPayload } from '@/entities/story-activity';
 const run = (actions, from = createRobotState()) => actions.reduce(robotReducer, from);
@@ -122,6 +122,17 @@ test('more talk from the full design note adds to the current answer without a n
   assert.equal(state.stage, 'review'); assert.equal(state.adding, false);
   // 설계 노트를 보는 중이 아니면 더 말할래는 무시한다.
   assert.equal(robotReducer(createRobotState(), { type: 'moreTalk', prompt: 'x' }).stage, 'intro');
+});
+
+test('more talk prompt picks up the last thing said for the current question', () => {
+  const copy = { moreTalkPrompt: '기본 문구' };
+  const full = complete();
+  assert.equal(moreTalkPrompt(full, copy), `"${robotAnswers(full)[full.question]}"라고 했지? 여기에 더 보태고 싶은 생각이 있으면 들려줘!`);
+  const added = run([{ type: 'moreTalk', prompt: 'x' }, ...say('밤에는 별빛도 내!'), { type: 'nextQuestion' }], full);
+  assert.equal(moreTalkPrompt(added, copy).startsWith('"밤에는 별빛도 내"라고'), true);
+  const long = run([{ type: 'moreTalk', prompt: 'x' }, ...say('가'.repeat(40)), { type: 'nextQuestion' }], full);
+  assert.equal(moreTalkPrompt(long, copy).startsWith(`"${'가'.repeat(30)}…"`), true);
+  assert.equal(moreTalkPrompt(createRobotState(), copy), '기본 문구');
 });
 test('generating rows follow the real request and image stage', () => {
   const labels = ['설계 노트 정리', '로봇 그리기', '활동지 꾸미기'];

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { KidBuddyButton, KidChoiceButton, KidIcon, KidMicButton, KidTag, kidColor, modalBackdropStyle, useKidScale } from '@/shared/ui';
 import type { useActivityQuestion } from '@/features/activity-question';
 import type { useActivityConversation } from '@/features/record-question';
-import { blueprintRobot, blueprintRows, hasRobotIdeas, canSpeak, isNoteComplete, MAX_ROBOT_TEXT, noteItems, robotAnswers, type RobotAction, type RobotState } from '../model/flow';
+import { blueprintRobot, blueprintRows, hasRobotIdeas, canSpeak, isNoteComplete, MAX_ROBOT_TEXT, moreTalkPrompt, noteItems, robotAnswers, type RobotAction, type RobotState } from '../model/flow';
 import { COPY } from '../model/script';
 import { BlueprintPanel } from './blueprint-panel';
 import type { RobotHelp } from '../model/use-robot-help';
@@ -43,11 +43,11 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
   // 도와줘 큐돌이는 큐돌이 말이 나와 있고 아이가 말할 차례일 때 쓴다. 듣거나 받아 적는 동안은 쉰다.
   const helpReady = !waiting && !listening && (['ask', 'heard', 'reply', 'error'].includes(step) ? canInput : review);
   const askHelp = () => { conversation.cancel(); if (onHelp) onHelp(); else help.show(); };
-  const moreTalk = () => { conversation.cancel(); help.close(); dispatch({ type: 'moreTalk', prompt: copy.moreTalkPrompt }); };
+  const moreTalk = () => { conversation.cancel(); help.close(); dispatch({ type: 'moreTalk', prompt: moreTalkPrompt(state, copy) }); };
   // 힌트를 고르면 그 말을 생각 칸에 넣는다. 설계 노트를 보던 중이면 더 말할래로 돌아가 지금 질문에 보탠다.
   const pickHint = (text: string) => {
     help.close();
-    if (review) dispatch({ type: 'moreTalk', prompt: copy.moreTalkPrompt });
+    if (review) dispatch({ type: 'moreTalk', prompt: moreTalkPrompt(state, copy) });
     conversation.type();
     dispatch({ type: 'edit', text });
   };
@@ -58,12 +58,11 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
     !waiting && ['heard', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton key="mic" label={step === 'reply' ? COPY.speakMore : '다시 말하기'} icon={robotIcon('icon-bg-mic')} onPress={() => void conversation.startMic()} /> : null,
     step === 'reply' ? <KidChoiceButton key="next" label={isNoteComplete(state) || state.wantsToEnd || (!canInput && !robotAnswers(state)[state.question]) ? '설계 노트 보기' : COPY.nextQuestion} icon={robotIcon('icon-bg-check')} tone="orange" onPress={next} /> : null,
   ].filter(Boolean);
-  // 시안에 없는 보조 버튼(말풍선 아래).
+  // 시안에 없는 보조 버튼(말풍선 아래). 「이 생각으로 만들기」는 버튼이 너무 많아 뺐다(QA 12-12). 만들기는 마지막 질문의 설계 노트 보기에서 간다.
   const aux = [
     // 질문을 못 받았을 때는 다시 준비하기, 받았으면 다른 질문 보기. 더 말할래로 돌아온 질문은 정해진 말이라 두지 않는다.
     step === 'ask' && !state.adding ? <KidChoiceButton key="regen" label={question.error ? '질문 다시 준비하기' : '다른 질문 보기'} icon={robotIcon('icon-bg-redo')} tone="white" disabled={question.loading || waiting} onPress={question.regenerate} /> : null,
     ['ask', 'reply', 'error'].includes(step) && canInput ? <KidChoiceButton key="type" label="글로 쓰기" icon={robotIcon('icon-bg-pencil')} tone="white" disabled={waiting} onPress={conversation.type} /> : null,
-    step === 'reply' && hasRobotIdeas(state) ? <KidChoiceButton key="build" label="이 생각으로 만들기" icon={robotIcon('icon-bg-robot-purple')} tone="white" onPress={conversation.stop} /> : null,
   ].filter(Boolean);
   // 왼쪽 아래 설계 노트와 오른쪽 아래 도와줘 큐돌이. 08 설계 노트를 보는 중에도 시안처럼 덮개 위에 둔다.
   const corners = compact ? (

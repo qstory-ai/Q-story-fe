@@ -31,8 +31,10 @@ export const webColors = {
   yellow200: p.yellow[200],
   yellow300: p.yellow[300],
   yellow700: p.yellow[700],
+  skyblue50: p.skyblue[50],
   skyblue100: p.skyblue[100],
   skyblue200: p.skyblue[200],
+  skyblue600: p.skyblue[600],
   error: p.pink[700],
 } as const;
 
@@ -85,7 +87,8 @@ export function WebTopBar({ onBrowse, browseLabel = '둘러보기', onLogo, tone
   return (
     <View style={[styles.topBar, { paddingHorizontal: phone ? 16 : Math.round(144 * s) }, tone === 'brand' && styles.topBarBrand]}>
       <Pressable accessibilityRole="link" accessibilityLabel="Q-Story 처음으로" onPress={onLogo} disabled={!onLogo}>
-        <BrandLockup size="compact" />
+        {/* 시안 머리 막대(1920 기준) 로고는 높이 약 47이다. 좁은 화면에서는 32 아래로 줄이지 않는다. */}
+        <BrandLockup height={Math.max(32, Math.round(47 * s))} />
       </Pressable>
       {onBrowse ? (
         <Pressable accessibilityRole="link" onPress={onBrowse} hitSlop={8} style={styles.browse}>

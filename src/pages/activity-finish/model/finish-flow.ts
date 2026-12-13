@@ -5,7 +5,8 @@
 export type FinishStep = 'done' | 'code' | 'bye';
 
 export const FINISH_COPY = {
-  doneTitle: '책 읽기 완료!',
+  doneTitle: '오늘도 즐거운 모험이었어!',
+  doneSubtitle: '오늘 함께한 이야기를 부모님께도 알려드리자!',
   end: '끝내기',
   showParents: '부모님께 보여드리기',
   byeTitle: '다음에 또 만나자!',

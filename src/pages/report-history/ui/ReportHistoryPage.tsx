@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { AppNavShell, ErrorState, Icon, LoadingState, type IconName } from '@/shared/ui';
+import { APP_NAV_WIDE_BREAKPOINT, AppNavShell, ErrorState, Icon, LoadingState, type IconName } from '@/shared/ui';
 import { dashboardNavItems, homePathFor, libraryPathFor, listClassMemberships, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { ChildSelector } from '@/features/child-selector';
@@ -93,6 +93,7 @@ export function ReportHistoryPage() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { state } = useAuth();
+  const { width: windowWidth } = useWindowDimensions();
   const { load: childrenLoad, children, selectedChild } = useChildren();
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [tab, setTab] = useState<Tab>('records');
@@ -388,7 +389,12 @@ export function ReportHistoryPage() {
   }
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate(homePathFor(state.user))}>
+    <AppNavShell
+      tone="warm"
+      items={dashboardNavItems(state.user, navigate, pathname)}
+      // 리포트 02~04 시안은 넓은 화면에 "뒤로" 줄이 없다. 상단 메뉴에 홈이 있어서 좁은 화면 상단바에만 둔다.
+      onBack={windowWidth >= APP_NAV_WIDE_BREAKPOINT ? undefined : () => navigate(homePathFor(state.user))}
+    >
       <View style={styles.content} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width - CONTENT_PADDING * 2)}>
         <View style={[styles.layout, sideBySide && styles.layoutWide]}>
           {sidebar}

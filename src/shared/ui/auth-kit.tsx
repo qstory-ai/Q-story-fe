@@ -287,6 +287,12 @@ type AuthCheckProps = {
   boxPx?: number;
   /** 라벨 글자 크기(시안 px). */
   labelPx?: number;
+  /** 설명 글자 크기(시안 px). 기본 17, 가입 약관 항목은 15. */
+  descriptionPx?: number;
+  /** 상자 모서리(시안 px). 기본은 상자 크기의 1/3. */
+  boxRadiusPx?: number;
+  /** 상자와 라벨 사이(시안 px). 기본 16. */
+  gapPx?: number;
   /** 꺼져 있을 때 라벨을 흐리게(로그인 유지). */
   dimWhenOff?: boolean;
   /** 라벨 앞 강조 조각([필수]·[선택]). */
@@ -302,6 +308,9 @@ export function AuthCheck({
   description,
   boxPx = 28.8,
   labelPx = 22,
+  descriptionPx = 17,
+  boxRadiusPx,
+  gapPx = 16,
   dimWhenOff = false,
   badge,
   accessibilityLabel,
@@ -315,12 +324,12 @@ export function AuthCheck({
       aria-checked={checked}
       onPress={() => onChange(!checked)}
       hitSlop={4}
-      style={[styles.checkRow, { gap: px(16) }, description ? styles.checkRowTop : null]}
+      style={[styles.checkRow, { gap: px(gapPx) }, description ? styles.checkRowTop : null]}
     >
       <View
         style={[
           styles.checkBox,
-          { width: box, height: box, borderRadius: box / 3 },
+          { width: box, height: box, borderRadius: boxRadiusPx === undefined ? box / 3 : px(boxRadiusPx) },
           checked && styles.checkBoxOn,
         ]}
       >
@@ -335,7 +344,9 @@ export function AuthCheck({
           ) : null}
           {label}
         </Text>
-        {description ? <Text style={[styles.hint, { fontSize: font(17, 13) }]}>{description}</Text> : null}
+        {description ? (
+          <Text style={[styles.hint, { fontSize: font(descriptionPx, 13), lineHeight: font(descriptionPx, 13) * 1.6 }]}>{description}</Text>
+        ) : null}
       </View>
     </Pressable>
   );

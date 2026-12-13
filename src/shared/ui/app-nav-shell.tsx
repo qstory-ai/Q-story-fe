@@ -33,7 +33,9 @@ type AppNavShellProps = {
 };
 
 // StoryLibraryGrid의 3열 전환 기준(860)과 맞춘다 - 이 폭부터 "웹처럼" 고정 사이드바를 쓴다.
-const WIDE_BREAKPOINT = 860;
+// 화면이 넓은 셸에서 "뒤로" 줄을 뺄지 정할 때도 같은 기준을 쓰도록 내보낸다.
+export const APP_NAV_WIDE_BREAKPOINT = 860;
+const WIDE_BREAKPOINT = APP_NAV_WIDE_BREAKPOINT;
 // bottomBarItem의 minHeight이자 narrowMain의 paddingBottom 계산 기준 - 고정된 하단바에
 // 콘텐츠 마지막 줄이 가려지지 않게 한다.
 const BOTTOM_BAR_HEIGHT = 56;

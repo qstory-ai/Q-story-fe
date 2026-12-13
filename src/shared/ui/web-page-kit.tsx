@@ -22,6 +22,7 @@ export const webColors = {
   neutral100: p.neutral[100],
   neutral200: p.neutral[200],
   neutral300: p.neutral[300],
+  neutral400: p.neutral[400],
   neutral500: p.neutral[500],
   neutral700: p.neutral[700],
   neutral900: p.neutral[900],

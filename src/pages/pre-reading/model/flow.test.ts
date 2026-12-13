@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   AFTER_SPEECH_MS, autoAdvanceMs, chatMessages, guideLine, guideLineKey, guideSpeakerFor, initialPreReadingState, MAX_PRE_READING_TURNS,
   preReadingHistory, preReadingPayload, preReadingReducer, shouldAutoSubmit, showsChatWindow,
+  canAskPreReadingHelp, preReadingHelpStep, PRE_READING_HELP_LABEL,
 } from './flow';
 import { fitsStoryActivityPayload } from '@/entities/story-activity';
 import { askLine } from './script';
@@ -169,4 +170,29 @@ test('서버 목소리가 오기 전에는 이야기의 큐돌이 캐스트로 �
   assert.equal(guideSpeakerFor('HG'), 'HG-SPK-GUIDE');
   assert.equal(guideSpeakerFor('OTHER'), null);
   assert.equal(guideSpeakerFor(undefined), null);
+});
+
+test('도와줘는 질문을 볼 때와 답을 받은 뒤 누를 수 있고 아이 말풍선으로 남는다(QA 12-11)', () => {
+  const asking = run(['start', { type: 'question', text: '표지를 보니 어떤 기분이 들어?' }]);
+  assert.equal(canAskPreReadingHelp(asking), true);
+  const thinking = run(['help'], asking);
+  assert.equal(thinking.stage, 'thinking');
+  assert.equal(thinking.draft, PRE_READING_HELP_LABEL);
+  assert.equal(thinking.chatOpen, true);
+  assert.equal(canAskPreReadingHelp(thinking), false);
+  assert.equal(run(['help'], thinking), thinking);
+  const replied = run([{ type: 'reply', text: '하늘색 배가 보이지? 너는 기분이 어때?' }], thinking);
+  assert.equal(replied.turns.at(-1).child, PRE_READING_HELP_LABEL);
+  assert.equal(preReadingHelpStep(replied), 2);
+  assert.equal(canAskPreReadingHelp(replied), true);
+  // 도와줘 말은 다음 요청의 대화 기록에 아이 말로 들어간다. 서버는 이 말을 답으로 치지 않는다.
+  assert.deepEqual(preReadingHistory(replied, replied.question).map(turn => turn.text),
+    ['표지를 보니 어떤 기분이 들어?', '도와줘', '하늘색 배가 보이지? 너는 기분이 어때?']);
+  assert.equal(canAskPreReadingHelp({ ...replied, wantsToEnd: true }), false);
+});
+
+test('말로 한 답을 서버가 다듬어 줬으면 말풍선에 그 글을 쓴다(QA 12-12)', () => {
+  const state = run(['submit', { type: 'reply', text: '궁금하구나.', childText: '로봇도 잠을 자?' }],
+    run(['start', 'request-mic', 'listening', 'transcribing', { type: 'transcribed', text: '로봇도 잠을자' }]));
+  assert.equal(state.turns.at(-1).child, '로봇도 잠을 자?');
 });

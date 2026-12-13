@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { SafeAreaView, ThemeModeProvider } from '@/shared/ui';
@@ -93,12 +93,6 @@ function StoryReader({
   const dialogue = useDialogue({ runtime, paused: runtime.homeMenuVisible || chaptersOpen || playerMenuOpen });
   // 이야기 중(시작 전·리포트 제외)에는 피그마 플레이어 틀을 쓴다. 시작 화면과 리포트는 예전 상단 바를 그대로 둔다.
   const inStory = runtime.runtimeState.status !== 'idle' && !isParentReport;
-  // 체험 후기 뒤 기록 저장 권유(FB-05) 카드 - 방금 읽은 이야기 제목·첫 그림·아이가 처음 남긴 말.
-  const surveyPreview = useMemo(() => ({
-    title: storyPackage.manifest.title,
-    imageUri: Object.values(storyPackage.imageAssets)[0]?.uri ?? null,
-    childQuestion: runtime.liveTurns.find((turn) => turn.role === 'CHILD' && turn.text?.trim())?.text?.trim() ?? null,
-  }), [storyPackage, runtime.liveTurns]);
   const closeChapters = useCallback(() => setChaptersOpen(false), [setChaptersOpen]);
   // 글씨 크기(lib/reader-text-scale) - 반 수업은 "크게"로 시작한다. 상단 [글씨] 버튼이 돌아가며 바꾼다.
   const isClassLesson = runtime.isClassLesson;
@@ -219,7 +213,7 @@ function StoryReader({
             visible={runtime.completionSurveyVisible}
             storyId={storyPackage.storyId}
             onClose={runtime.closeCompletionSurvey}
-            preview={surveyPreview}
+            initialEnjoyment={runtime.completionSurveyEnjoyment}
           />
         </ReaderTextScaleContext.Provider>
       </ThemeModeProvider>

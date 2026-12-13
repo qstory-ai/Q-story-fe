@@ -4,29 +4,33 @@ import { requestJson, type PublicRequestOptions } from '@/shared/api';
 /** 오늘 누가 체험했는지(FB-01). be 142부터 저장된다. 그 전 서버는 모르는 필드라 무시한다. */
 export type SurveyExperiencedBy = 'CHILD' | 'GUARDIAN_ONLY';
 
+/**
+ * 1분 후기 제출(SHORT_V1, 웹사이트 개편 시안 05 수정안). be 160부터 받는다.
+ * 그 전 서버는 surveySchema를 모르고 예전 12문항 검사로 거절한다. 그래서 서버가 먼저 배포돼야 한다.
+ */
 export type CompletionSurveySubmission = {
+  surveySchema: 'SHORT_V1';
   storyId: string;
-  experiencedBy?: SurveyExperiencedBy;
-  childAgeBand: string;
-  /** 2~6번 아이 관찰 문항. 보호자만 체험했으면(GUARDIAN_ONLY) 묻지 않고 null로 보낸다(12-12). */
-  childEngagement: number | null;
-  inputUnderstanding: string | null;
+  experiencedBy: SurveyExperiencedBy;
+  /** 선택 문항. 이미 아는 아이 나이면 묻지 않고 그 값을 보낸다. 보호자만 둘러봤으면 null. */
+  childAgeBand: string | null;
+  /** 아이가 직접 이용했을 때만 보낸다. */
+  childEnjoyment: string | null;
   helpNeeded: string | null;
-  childReactions: string[] | null;
-  disruptions: string[] | null;
-  reportHelpfulness: number;
+  /** 아이: 가장 가치 있게 느낀 경험. 보호자: 가장 관심이 간 기능. */
   bestAspect: string;
-  /** 선택 입력. */
+  disruptions: string[];
+  /** 불편을 골랐을 때 무엇이 나아지면 좋을지(선택). */
   topPriority?: string;
+  /** 아이: 다음 이용에 대한 생각. 보호자: 아이와 이용해 볼 의향. */
   retryInterest: string;
-  /** 선택 입력. */
+  /** 다른 부모님께 한 문장 소개(선택). */
   oneLineReview?: string;
-  reviewUsageConsent: string;
+  /** 한 문장 소개를 적었을 때 어떻게 써도 되는지. */
+  reviewUsageConsent?: string;
   interviewParticipation: 'YES' | 'NO' | 'SKIPPED';
   interviewPhone?: string;
   interviewContactConsent: boolean;
-  /** 화면이 그린 서버 문항 버전. 기본 문항으로 그렸으면 보내지 않는다. */
-  formVersion?: number;
   /** 접속 구분(beta/qa/dev). QA 주소나 QA·STAFF 계정의 후기는 통계에서 뺀다. */
   trafficType?: 'beta' | 'qa' | 'dev';
 };
@@ -52,15 +56,4 @@ export function submitCompletionSurvey(
     { method: 'POST', body: JSON.stringify(input) },
     { baseUrl: apiBaseUrl, ...options, parseResponse: false },
   );
-}
-
-/** 지금 쓰는 설문 문항({version, content}). 저장된 문항이 없으면 서버가 204를 주고 여기서는 null이다. */
-export async function fetchCompletionSurveyForm(options?: PublicRequestOptions): Promise<unknown> {
-  const body = await requestJson<unknown, CompletionSurveyApiError>(
-    CompletionSurveyApiError,
-    '/v1/completion-surveys/form?schema=PHONE_INTERVIEW_V1',
-    { method: 'GET' },
-    { baseUrl: apiBaseUrl, ...options },
-  );
-  return body ?? null;
 }

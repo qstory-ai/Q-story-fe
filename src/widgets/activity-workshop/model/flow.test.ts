@@ -94,3 +94,8 @@ test('saying stop in one scene does not lock the next scene', () => {
   assert.equal(run([{ type: 'type' }, { type: 'edit', text: '반짝이 새' }, { type: 'submit' }], next).stage, 'thinking');
   assert.equal(run([{ type: 'more' }], ended).wantsToEnd, false);
 });
+test('말로 한 답을 서버가 다듬어 줬으면 그 글을 노트에 남긴다(QA 12-12)', () => {
+  const state = run([{ type: 'request-mic' }, { type: 'listening' }, { type: 'transcribing' }, { type: 'transcribed', text: '두두는 왜 안자' },
+    { type: 'submit' }, { type: 'reply', text: '궁금하구나.', childText: '두두는 왜 안 자?' }]);
+  assert.equal(confirmedTurns(state)[0].child, '두두는 왜 안 자?');
+});

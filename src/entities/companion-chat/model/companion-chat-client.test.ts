@@ -111,3 +111,11 @@ test('음성을 미룬 답은 서버가 알려 준 목소리를 넘기고, 음�
   const withAudio = { ...result, speakerId: 'HG-SPK-GRETEL', audio: { mimeType: 'audio/wav', dataBase64: 'AAAA' } };
   assert.equal((await readCompanionReply(new Response(JSON.stringify(withAudio)))).deferredSpeakerId, undefined);
 });
+
+test('다듬은 아이 말은 글이 있을 때만 읽고, 예전 서버나 빈 글이면 없다', async () => {
+  const corrected = { ...result, dialogue: { ...result.dialogue, childTextCorrected: ' 열쇠는 어디 있어? ' } };
+  assert.equal((await readCompanionReply(new Response(JSON.stringify(corrected)))).dialogue.childTextCorrected, '열쇠는 어디 있어?');
+  const blank = { ...result, dialogue: { ...result.dialogue, childTextCorrected: '  ' } };
+  assert.equal((await readCompanionReply(new Response(JSON.stringify(blank)))).dialogue.childTextCorrected, undefined);
+  assert.equal((await readCompanionReply(new Response(JSON.stringify(result)))).dialogue.childTextCorrected, undefined);
+});

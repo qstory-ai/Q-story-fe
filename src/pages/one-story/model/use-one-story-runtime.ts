@@ -76,7 +76,7 @@ import {
   splitQuestionOutcomesAtScene,
 } from '../lib/runtime-view';
 import { resolveExit } from '../lib/exit-destination';
-import { entryAction, showsParentReportInPlayer, wantsReportOnEntry } from '../lib/report-placement';
+import { entryAction, reportWaitsForReading, showsParentReportInPlayer, wantsReportOnEntry } from '../lib/report-placement';
 import { readingContextFor } from '../lib/reading-context';
 import {
   SCENE_END_PAUSE_MS,
@@ -348,6 +348,8 @@ export function useOneStoryRuntime(
   >(null);
   const [parentReportVisible, setParentReportVisible] = useState(false);
   const [completionSurveyVisible, setCompletionSurveyVisible] = useState(false);
+  // 리포트 후기 카드에서 고른 첫 답(아이 즐거움). 설문을 열 때 미리 채운다.
+  const [completionSurveyEnjoyment, setCompletionSurveyEnjoyment] = useState<string | null>(null);
   // record() 응답의 companionChatSummary를 담아 실시간 리포트가 별도 왕복 없이 렌더한다.
   // history 상세 화면은 자체적으로 detail을 다시 조회하므로 이 state를 공유하지 않는다.
   const [companionChatSummary, setCompanionChatSummary] =
@@ -1712,12 +1714,14 @@ export function useOneStoryRuntime(
   }, [getTurnRecorder, playSetting, prepareMicrophoneForAutoListen, resumeCandidate, stopNarration, storyManifest, storyPackage, trackStoryEvent]);
   const resumeStory = useCallback(() => restoreResumeCandidate(false), [restoreResumeCandidate]);
   const openReportOnEntry = wantsReportOnEntry(location.search);
+  const candidateKind = !resumeCandidate ? 'none' : resumeCandidate.state.status === 'complete' ? 'complete' : 'in-progress';
   const plannedEntry = entryAction({
     entry,
     startSceneId,
-    candidate: !resumeCandidate ? 'none' : resumeCandidate.state.status === 'complete' ? 'complete' : 'in-progress',
+    candidate: candidateKind,
     openReport: openReportOnEntry,
   });
+  const reportNotReady = reportWaitsForReading({ openReport: openReportOnEntry, candidate: candidateKind });
 
   // 홈에서 곧장 들어온 재생은 시작 화면·이어 듣기 질문을 건너뛴다(Q-36). 마운트 때 한 번만.
   const entryHandledRef = useRef(false);
@@ -1899,12 +1903,21 @@ export function useOneStoryRuntime(
 
   // 설문은 바로 연다 - 기록 요청을 기다린 뒤 열면 서버가 느릴 때 몇 초씩 안 열리고, 요청이 실패하면 아예 안 열렸다(10/24).
   const openCompletionSurvey = useCallback(() => {
+    setCompletionSurveyEnjoyment(null);
+    setCompletionSurveyVisible(true);
+    void Promise.resolve(trackStoryEvent('survey_opened')).catch(() => {});
+  }, [trackStoryEvent]);
+
+  // onPress에 바로 넘기면 이벤트가 인자로 들어오므로 답을 받는 함수는 따로 둔다.
+  const openCompletionSurveyWith = useCallback((enjoyment: string) => {
+    setCompletionSurveyEnjoyment(enjoyment);
     setCompletionSurveyVisible(true);
     void Promise.resolve(trackStoryEvent('survey_opened')).catch(() => {});
   }, [trackStoryEvent]);
 
   const closeCompletionSurvey = useCallback(() => {
     setCompletionSurveyVisible(false);
+    setCompletionSurveyEnjoyment(null);
   }, []);
 
   const activeQuestionPrompt = activeQuestionAnchor
@@ -2008,6 +2021,8 @@ export function useOneStoryRuntime(
     resumeCandidate,
     // 자동으로 이어갈 때는 첫 렌더에서도 확인 모달을 띄우지 않는다(닫힘 애니메이션 잔상 방지).
     resumePromptVisible: runtimeState.status === 'idle' && Boolean(resumeCandidate) && plannedEntry === 'none',
+    // 리포트 주소로 왔지만 아직 끝까지 읽지 않았다. 이어 듣기 창 대신 리포트가 없다는 안내를 띄운다.
+    reportNotReady,
     homeMenuVisible,
     chaptersOpen,
     setChaptersOpen,
@@ -2048,6 +2063,8 @@ export function useOneStoryRuntime(
     openParentReport,
     closeParentReport,
     openCompletionSurvey,
+    openCompletionSurveyWith,
+    completionSurveyEnjoyment,
     completionSurveyVisible,
     closeCompletionSurvey,
     getSceneIndex,

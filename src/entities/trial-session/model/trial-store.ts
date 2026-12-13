@@ -7,7 +7,7 @@ export type Snapshot = Record<string, unknown>;
 export type TrialResult = { id: string; activityType: Exclude<TrialActivity, 'READING'>; createdAt: string; payload: Snapshot };
 type Part = { id: string; activity: TrialActivity; revision: number; snapshot: Snapshot };
 type Reply = { id: string; storyId: string; readingSessionId: string; reading: Snapshot; readingRevision: number; activities: Part[]; turns: unknown[]; results: TrialResult[] };
-export type TrialLocal = { id: string; token: string; betaSessionId: string; storyId: string; archived?: boolean; parts: Partial<Record<TrialActivity, Part>>; pending: TrialActivity[]; results?: TrialResult[]; guardianCodeSet?: boolean };
+export type TrialLocal = { id: string; token: string; betaSessionId: string; storyId: string; archived?: boolean; finished?: boolean; parts: Partial<Record<TrialActivity, Part>>; pending: TrialActivity[]; results?: TrialResult[]; guardianCodeSet?: boolean };
 const KEY = 'qstory.trials.v1';
 const claimedIds = new Set<string>();
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
@@ -61,6 +61,12 @@ export class TrialStore {
     if (this.local.guardianCodeSet) return;
     this.local.guardianCodeSet = true;
     try { persist(this.local, this.target); } catch { /* 저장 공간이 없으면 서버 상태만 믿는다 */ }
+  }
+  /** 아이가 마무리 화면(TR-04)까지 왔다는 표시. 다음에 체험 화면을 새로 열면 이 기록은 보관하고 처음부터 시작한다. */
+  markFinished() {
+    if (this.local.finished) return;
+    this.local.finished = true;
+    try { persist(this.local, this.target); } catch { /* 저장 공간이 없으면 다음 체험도 처음부터 열린다 */ }
   }
   sessionId(activity: TrialActivity) { return activity === 'READING' ? this.local.id : this.local.parts[activity]?.id; }
   results(): TrialResult[] {
@@ -132,10 +138,22 @@ const opening = new Map<string, Promise<TrialStore>>();
 // Route unmounts can still finish an upload after the next activity has mounted.
 // Share the store so an old page cannot overwrite the next page's pending edits.
 const activeStores = new Map<string, TrialStore>();
-export function openTrial(storyId: string, betaSessionId: string): Promise<TrialStore> {
+/**
+ * keepFinished: 마무리 화면과 부모 리포트처럼 끝난 체험을 그대로 보여 줘야 하는 화면에서만 true.
+ * 그 밖의 화면(무료 체험 시작, 독서 전·독후 활동)은 끝난 체험을 보관하고 새 체험을 연다.
+ */
+export function openTrial(storyId: string, betaSessionId: string, keepFinished = false): Promise<TrialStore> {
   const existing = opening.get(storyId);
   if (existing) return existing;
-  const local = loadTrials().filter(row => row.storyId === storyId && !row.archived).at(-1) ?? {
+  let latest = loadTrials().filter(row => row.storyId === storyId && !row.archived).at(-1);
+  if (latest?.finished && !keepFinished) {
+    // 이미 열린 스토어가 있으면 그 객체에 표시해야 나중 저장이 보관 표시를 지우지 않는다.
+    const finished = activeStores.get(latest.id)?.local ?? latest;
+    finished.archived = true;
+    try { persist(finished, storage()); } catch { /* 아래 새 체험 저장에서 같은 오류를 알린다 */ }
+    latest = undefined;
+  }
+  const local = latest ?? {
     id: crypto.randomUUID(), token: crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', ''), betaSessionId, storyId, parts: {}, pending: [],
   };
   persist(local, storage());

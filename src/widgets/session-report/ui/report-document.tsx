@@ -151,7 +151,8 @@ export function ReportDocument(props: ReportDocumentProps) {
       <View style={[s.main, sideBySide && s.mainSide]}>
         {props.topBar}
         <View style={[s.card, narrow && s.cardNarrow]}>
-          <View style={s.chips}>
+          {/* 체험 리포트(TR-06) 머리 카드에는 칩이 없다. 체험이라는 안내는 옆 상자가 맡는다. */}
+          {variant === 'trial' ? null : <View style={s.chips}>
             <View style={[s.chip, s.chipKind]}>
               <Text style={[s.chipText, s.chipKindText]}>{props.kindChip}</Text>
             </View>
@@ -160,7 +161,7 @@ export function ReportDocument(props: ReportDocumentProps) {
                 <Text style={s.chipText}>{chip}</Text>
               </View>
             ))}
-          </View>
+          </View>}
           <View style={s.headingBlock}>
             <Text style={[s.heading, narrow && s.headingNarrow]} accessibilityRole="header">{props.heading}</Text>
             {props.subline ? <Text style={s.subline}>{props.subline}</Text> : null}
@@ -362,6 +363,9 @@ function Thoughts({ data, locked, lockedSlot, personal, onRetryAnalysis, onActio
   );
 }
 
+/** 04 대화 카드 칩 - 시안(TR-06)의 이름. 다른 리포트 화면은 FOLLOW_UP_LABEL을 그대로 쓴다. */
+const TOPIC_CHIP: Record<string, string> = { ...FOLLOW_UP_LABEL, EXPERIENCE: '경험 연결', POSSIBILITY: '상상 확장' };
+
 type Topic = { key: string; chip: string; text: string; sub: string; followUps: ReportFollowUp[] };
 
 /** 04 오늘 아이와 나눠볼 이야기 - 오늘 밤 질문, 대화 카드, 장면 카드, 함께하기. */
@@ -408,7 +412,7 @@ function TalkTopics({
   for (const card of analysis?.cards ?? []) {
     topics.push({
       key: card.key,
-      chip: card.followUps[0] ? FOLLOW_UP_LABEL[card.followUps[0].type] ?? '아이가 남긴 말에서' : '아이가 남긴 말에서',
+      chip: card.followUps[0] ? TOPIC_CHIP[card.followUps[0].type] ?? '아이가 남긴 말에서' : '아이가 남긴 말에서',
       text: card.openingLine,
       sub: card.headline,
       followUps: card.followUps,

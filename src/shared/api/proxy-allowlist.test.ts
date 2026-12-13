@@ -48,6 +48,8 @@ test('QA 계정 관리 프록시는 필요한 경로만 열고 STAFF 가입은 �
   assert.equal(isAllowedRoute('PATCH', `v1/qa/issues/${SAMPLE_ID}`), true);
   assert.equal(isAllowedRoute('GET', `v1/qa/issues/${SAMPLE_ID}`), true);
   assert.equal(isAllowedRoute('DELETE', `v1/qa/issues/${SAMPLE_ID}`), false);
+  assert.equal(isAllowedRoute('GET', `v1/qa/issues/${SAMPLE_ID}/screenshot`), true);
+  assert.equal(isAllowedRoute('DELETE', `v1/qa/issues/${SAMPLE_ID}/screenshot`), false);
   assert.equal(isAllowedRoute('POST', 'v1/qa/screens/another-user'), false);
   assert.equal(isAllowedRoute('POST', `v1/admin/qa/accounts/${SAMPLE_ID}/review`), true);
   assert.equal(isAllowedRoute('POST', 'v1/auth/signup/staff'), false);

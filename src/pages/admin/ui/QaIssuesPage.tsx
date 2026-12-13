@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Bug, RefreshCw } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { QaSidebar, QaBuildInfo, qaDate, qaRelease, qaRequest, useQaResource, type QaIssue } from '@/features/qa-workspace';
+import { QaSidebar, QaBuildInfo, QaIssueShot, qaDate, qaRelease, qaRequest, useQaResource, type QaIssue } from '@/features/qa-workspace';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
 import { QA_STATUSES, qaScreenLabel, type QaCheckStatus } from '@/shared/qa';
 
@@ -63,6 +63,8 @@ export function QaIssuesPage() {
         <div className="qa-detail-heading"><h2 ref={detailHeading} tabIndex={-1}>제보 내용</h2><span className={`qa-status-badge qa-status-${detail.data.status.toLowerCase()}`}>{QA_STATUSES[detail.data.status]}</span></div>
         <p>{qaScreenLabel(detail.data.screen)}</p>
         <p className="qa-preserve">{detail.data.description}</p>
+        {detail.data.situation && <><h3>상황</h3><p className="qa-preserve">{detail.data.situation}</p></>}
+        {detail.data.screenshot && <QaIssueShot issueId={detail.data.id} token={detail.token} />}
         <div className="qa-issue-meta"><span>제보 {detail.data.reporter}</span><span>{qaDate(detail.data.createdAt)}</span><span>화면 버전 {detail.data.release || '알 수 없음'}</span></div>
         <div className="qa-review-bar">
           <label>버그 상태<select disabled={busy} value={detail.data.status} onChange={event => void update(detail.data!, event.target.value as QaCheckStatus)}>
@@ -76,7 +78,8 @@ export function QaIssuesPage() {
           {!detail.data.transcript.length && <p>첨부한 대화가 없어요.</p>}
           <ol className="qa-transcript">{detail.data.transcript.map((message, index) => <li key={index} className="qa-message"><strong>{message.role === 'CHILD' ? '테스트 입력' : message.role === 'ERROR' ? '오류' : 'AI'}{message.sample ? ' · 예시' : ''}</strong><small>{qaDate(message.at)}</small><span>{message.text}</span></li>)}</ol>
         </details>
-        <details className="qa-report-metadata"><summary>화면 정보</summary><code className="qa-wrap">{detail.data.path}</code><small>진행 상태: {detail.data.screen.runtimeStage}</small></details>
+        <details className="qa-report-metadata"><summary>화면 정보</summary><code className="qa-wrap">{detail.data.path}</code><small>진행 상태: {detail.data.screen.runtimeStage}</small>
+          {detail.data.environment && Object.keys(detail.data.environment).length > 0 && <dl className="qa-environment-list">{Object.entries(detail.data.environment).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>}</details>
       </article>}
     </> : <>
       <div className="qa-issue-filters">

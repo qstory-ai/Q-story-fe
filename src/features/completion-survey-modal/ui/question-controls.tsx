@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 
 import { Icon, WebCard, useWebScale, webColors } from '@/shared/ui';
 
-import { OTHER_CHOICE } from '../model/use-completion-survey';
+import { OTHER_CHOICE } from '../model/short-survey';
 
 /**
- * 설문 문항 한 장 - 웹사이트 개편 시안 FB-02(1656:2801)의 흰 카드. 제목(H4) 아래에 답을 한 줄씩 쌓는다.
+ * 설문 문항 한 장 - 웹사이트 개편 시안 05 수정안 FB-02(2095:721)의 흰 카드. 테두리 없이 옅은 그림자로 띄운다.
+ * 제목(H4) 아래에 답을 한 줄씩 쌓는다.
  * 번호 동그라미는 시안에 없어 화면에는 그리지 않고 스크린리더에만 "n번 문항"으로 읽어 준다.
  */
 export function QuestionBlock({
@@ -15,6 +16,7 @@ export function QuestionBlock({
   description,
   hint,
   errorText,
+  gap = 8,
   children,
 }: {
   number?: number;
@@ -24,11 +26,13 @@ export function QuestionBlock({
   /** 질문 아래 작은 안내(예: "모두 골라 주세요", "선택"). */
   hint?: string;
   errorText?: string;
+  /** 제목과 답 사이 간격. 자유 의견 카드는 시안에서 20이다. */
+  gap?: number;
   children: ReactNode;
 }) {
   const { text, s } = useWebScale();
   return (
-    <WebCard error={Boolean(errorText)} style={{ gap: Math.round(8 * Math.max(s, 0.8)) }}>
+    <WebCard error={Boolean(errorText)} style={[styles.card, !errorText && styles.cardPlain, { gap: Math.round(gap * Math.max(s, 0.8)) }]}>
       <View accessibilityLabel={number ? `${number}번 문항` : undefined} style={styles.labelGroup}>
         <Text style={[text.h4, styles.label]} accessibilityRole="header">{label}</Text>
         {description ? <Text style={[text.bodyM, styles.description]}>{description}</Text> : null}
@@ -46,13 +50,16 @@ export function OptionRow({
   selected,
   multiple = false,
   tinted = false,
+  large = false,
   onPress,
 }: {
   label: string;
   selected: boolean;
   multiple?: boolean;
-  /** 아직 아무것도 안 고른 첫 질문(FB-01)은 줄 바탕을 옅은 보라로 둔다. */
+  /** 첫 질문(FB-01)은 줄 바탕을 옅은 보라로 둔다. */
   tinted?: boolean;
+  /** FB-01 첫 질문의 큰 줄(반지름 12, 위아래 17). */
+  large?: boolean;
   onPress: () => void;
 }) {
   const { text, s } = useWebScale();
@@ -66,7 +73,8 @@ export function OptionRow({
       onPress={onPress}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.row,
-        { paddingHorizontal: Math.round(16 * k), paddingVertical: Math.round(8 * k), minHeight: 44 },
+        { paddingHorizontal: Math.round(16 * k), paddingVertical: Math.round((large ? 17 : 8) * k), minHeight: 44 },
+        large && styles.rowLarge,
         (tinted || hovered || pressed) && styles.rowTinted,
         selected && styles.rowActive,
       ]}
@@ -125,7 +133,7 @@ export function SurveyInput({ multiline = false, invalid = false, ...props }: Te
 }
 
 type ChoiceProps = {
-  number: number;
+  number?: number;
   label: string;
   options: string[];
   allowOther?: boolean;
@@ -171,75 +179,11 @@ export function MultiChoiceQuestion({
 }: ChoiceProps & { values: string[]; onToggle: (option: string) => void }) {
   const all = allowOther ? [...options, OTHER_CHOICE] : options;
   return (
-    <QuestionBlock number={number} label={label} hint="해당하는 것을 모두 골라 주세요" errorText={errorText}>
+    <QuestionBlock number={number} label={label} errorText={errorText}>
       <Options options={all} isSelected={(option) => values.includes(option)} onPress={onToggle} multiple />
       {allowOther && values.includes(OTHER_CHOICE) ? (
         <SurveyInput accessibilityLabel={`${label} 직접 입력`} value={otherValue ?? ''} onChangeText={onOtherChange} placeholder="자유롭게 적어주세요" />
       ) : null}
-    </QuestionBlock>
-  );
-}
-
-/** 1~5점 척도 질문 - 양 끝에만 라벨을 붙인다(Google Form의 Linear Scale과 동일). */
-export function ScaleQuestion({
-  number,
-  label,
-  minLabel,
-  maxLabel,
-  value,
-  onChange,
-  errorText,
-}: {
-  number: number;
-  label: string;
-  minLabel: string;
-  maxLabel: string;
-  value: number | null;
-  onChange: (value: number) => void;
-  errorText?: string;
-}) {
-  const { text } = useWebScale();
-  return (
-    <QuestionBlock number={number} label={label} errorText={errorText}>
-      <View accessibilityRole="radiogroup" style={styles.scaleRow}>
-        {[1, 2, 3, 4, 5].map((score) => (
-          <Pressable
-            key={score}
-            accessibilityRole="radio"
-            aria-checked={value === score}
-            accessibilityLabel={`${score}점`}
-            onPress={() => onChange(score)}
-            style={[styles.scaleDot, value === score && styles.rowActive]}
-          >
-            <Text style={[text.bodyMBold, styles.scaleText, value === score && styles.rowTextActive]}>{score}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <View style={styles.scaleCaptionRow}>
-        <Text style={[text.bodyS, styles.hint]}>{minLabel}</Text>
-        <Text style={[text.bodyS, styles.hint, styles.scaleCaptionEnd]}>{maxLabel}</Text>
-      </View>
-    </QuestionBlock>
-  );
-}
-
-/** 글로 적는 질문(모두 선택 항목). */
-export function TextQuestion({
-  number,
-  label,
-  value,
-  onChange,
-  placeholder,
-}: {
-  number: number;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-}) {
-  return (
-    <QuestionBlock number={number} label={label} hint="선택">
-      <SurveyInput multiline accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} />
     </QuestionBlock>
   );
 }
@@ -260,6 +204,9 @@ const styles = StyleSheet.create({
     borderColor: webColors.neutral200,
     backgroundColor: webColors.white,
   },
+  card: { boxShadow: '0 4px 16px rgba(46,20,115,0.06)' } as ViewStyle,
+  cardPlain: { borderColor: 'transparent' },
+  rowLarge: { borderRadius: 12 },
   rowTinted: { backgroundColor: webColors.purple50 },
   rowActive: { backgroundColor: webColors.purple50, borderColor: webColors.purple300 },
   rowText: { flex: 1, color: webColors.neutral900 },
@@ -274,24 +221,10 @@ const styles = StyleSheet.create({
   },
   checkboxOn: { backgroundColor: webColors.purple500, borderColor: webColors.purple500 },
   input: {
-    backgroundColor: webColors.neutral50,
+    backgroundColor: webColors.white,
     borderWidth: 1,
     borderColor: webColors.neutral200,
     color: webColors.neutral900,
   },
   inputInvalid: { borderColor: webColors.error },
-  scaleRow: { flexDirection: 'row', gap: 8 },
-  scaleDot: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: webColors.neutral200,
-    backgroundColor: webColors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scaleText: { color: webColors.neutral900 },
-  scaleCaptionRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  scaleCaptionEnd: { textAlign: 'right' },
 });

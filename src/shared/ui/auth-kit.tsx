@@ -172,6 +172,8 @@ type AuthFieldProps = TextInputProps & {
   radiusPx?: number;
   /** 입력칸 오른쪽 안에 붙는 작은 버튼(이메일 "인증하기", 인증번호 "확인"). 글자가 버튼 밑으로 가지 않게 오른쪽 여백을 버튼 폭만큼 둔다. */
   trailing?: ReactNode;
+  /** 칸 아래 안내·오류 글자 크기(시안 px). 기본 17. 재설정 화면은 20.4. */
+  notePx?: number;
 };
 
 /**
@@ -186,6 +188,7 @@ export function AuthField({
   size = 'lg',
   radiusPx,
   trailing,
+  notePx = 17,
   style,
   accessibilityLabel,
   onFocus,
@@ -261,12 +264,12 @@ export function AuthField({
       ) : null}
       </View>
       {errorText ? (
-        <Text nativeID={errorId} style={[styles.errorText, { fontSize: font(17, 13) }]} accessibilityLiveRegion="polite">
+        <Text nativeID={errorId} style={[styles.errorText, { fontSize: font(notePx, 13), lineHeight: notePx === 17 ? undefined : font(notePx, 13) * 1.53 }]} accessibilityLiveRegion="polite">
           {errorText}
         </Text>
       ) : null}
       {hint ? (
-        <Text nativeID={hintId} style={[styles.hint, { fontSize: font(17, 13) }]}>
+        <Text nativeID={hintId} style={[styles.hint, { fontSize: font(notePx, 13), lineHeight: notePx === 17 ? undefined : font(notePx, 13) * 1.53 }]}>
           {hint}
         </Text>
       ) : null}

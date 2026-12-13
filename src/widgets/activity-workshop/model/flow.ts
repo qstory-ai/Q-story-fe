@@ -29,7 +29,7 @@ export function workshopReducer(state: WorkshopState, action: WorkshopAction): W
     case 'submit': return ['heard', 'error'].includes(state.stage) && state.draft.trim() && (!state.wantsToEnd || state.replacing !== null) ? { ...state, stage: 'thinking', error: '' } : state;
     case 'reply': {
       if (state.stage !== 'thinking') return state;
-      const turn = { question: state.question, child: state.draft.trim(), buddy: action.text, topic: state.topic, inputMode: state.inputMode,
+      const turn = { question: state.question, child: action.childText ?? state.draft.trim(), buddy: action.text, topic: state.topic, inputMode: state.inputMode,
         ignored: Boolean(action.asksForHelp || action.redirected || action.wantsToEnd),
         ...(action.imageJobId ? { imageJobId: action.imageJobId } : {}) };
       const turns = [...state.turns];

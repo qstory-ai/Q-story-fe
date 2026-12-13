@@ -260,37 +260,44 @@ export function HelpOverlay({ question, hints, loading, error, onPick, onRetry, 
   );
 }
 
-export function NotesOverlay({ title, count, rows, onClose }: { title: string; count: string; rows: NoteRow[]; onClose: () => void }) {
+/**
+ * 이야기 노트(피그마 1896:3573 동화작가 21). 화면을 어둡게 덮고 지금까지 말한 생각을 장면별로 보여 준다.
+ * 줄을 누르면 그 생각을 고친다. 아래 X 단추나 바깥을 누르면 닫히고 대화로 돌아간다(QA 12-02 노트에서 넘어갈 수 없음).
+ */
+export function NotesOverlay({ title, rows, onClose }: { title: string; rows: NoteRow[]; onClose: () => void }) {
   const { k, border } = useKidScale();
+  const closeSize = k(126.359);
+  const closeTop = k(786.64);
   return (
     <View accessibilityViewIsModal style={[fill, styles.cardScreen, { paddingTop: k(210), paddingHorizontal: k(40) }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="이야기 노트 닫기" onPress={onClose} style={[fill, { backgroundColor: authorColor.dim }]} />
-      <View style={[styles.panel, { maxWidth: k(1400), borderRadius: k(36), borderWidth: border(6), paddingTop: k(48), paddingBottom: k(44), paddingHorizontal: k(60), gap: k(24) }, shadow(k)]}>
-        <View pointerEvents="none" style={[styles.springs, { top: k(-38), left: k(68), right: k(62) }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="이야기 노트 닫기" onPress={onClose} style={[fill, styles.notesDim]} />
+      <View style={[styles.panel, { maxWidth: k(1400), maxHeight: closeTop - k(210) - k(40), borderRadius: k(36), borderWidth: border(6), paddingTop: k(48), paddingBottom: k(44), paddingHorizontal: k(60), gap: k(24) }, shadow(k)]}>
+        <View pointerEvents="none" style={[styles.springs, { top: k(-32) - border(6), left: k(74) - border(6), right: k(68) - border(6) }]}>
           {SPRINGS.map((index) => <View key={index} style={[styles.spring, { width: k(26), height: k(56), borderRadius: k(24), borderWidth: border(3) }]} />)}
         </View>
-        <View style={[styles.row, styles.wrap, { gap: k(20) }]}>
-          <Text accessibilityRole="header" style={[aText(k, 44, '800'), styles.shrink]}>{title}</Text>
-          <View style={[styles.countTag, { borderWidth: border(3), paddingHorizontal: k(22), paddingVertical: k(8) }]}>
-            <Text style={aText(k, 26, '800', kidColor.white)}>{count}</Text>
-          </View>
-        </View>
-        {rows.length ? rows.map((row, index) => (
-          <View key={`${index}-${row.head}`} style={{ gap: k(24) }}>
-            {index > 0 ? <View style={{ height: border(3), backgroundColor: kidColor.orange100 }} /> : null}
-            <Pressable accessibilityRole="button" accessibilityLabel={`${row.head}. ${row.line}. 고치기`} disabled={!row.onEdit} onPress={row.onEdit}
-              style={({ pressed }) => [{ gap: k(8) }, pressed && styles.pressed]}>
-              <Text numberOfLines={1} style={aText(k, 26, '700', authorColor.neutral600)}>{row.head}</Text>
-              <View style={[styles.row, { gap: k(12) }]}>
-                <View style={[styles.center, { width: k(28), height: k(28), borderRadius: k(14), backgroundColor: authorColor.yellow500 }]}>
-                  <Image source={{ uri: authorAsset('glyph-pencil-small.svg') }} style={{ width: k(16), height: k(16) }} />
+        <Text accessibilityRole="header" numberOfLines={1} style={[aText(k, 44, '800'), styles.noShrink]}>{title}</Text>
+        <ScrollView style={styles.notesList} contentContainerStyle={{ gap: k(20) }}>
+          {rows.length ? rows.map((row, index) => (
+            <View key={`${index}-${row.head}`} style={{ gap: k(20) }}>
+              {index > 0 ? <View style={{ height: k(3), backgroundColor: kidColor.orange100 }} /> : null}
+              <Pressable accessibilityRole="button" accessibilityLabel={`${row.head}. ${row.line}. 고치기`} disabled={!row.onEdit} onPress={row.onEdit}
+                style={({ pressed }) => [{ gap: k(6) }, pressed && styles.pressed]}>
+                <Text numberOfLines={1} style={aText(k, 26, '700', authorColor.neutral600)}>{row.head}</Text>
+                <View style={[styles.row, { gap: k(14) }]}>
+                  <View style={[styles.center, { width: k(28), height: k(28), borderRadius: k(14), backgroundColor: authorColor.yellow500 }]}>
+                    <Image source={{ uri: authorAsset('glyph-pencil-small.svg') }} style={{ width: k(16), height: k(16) }} />
+                  </View>
+                  <Text style={[aText(k, 30, '800'), styles.shrink]}>{row.line}</Text>
                 </View>
-                <Text style={[aText(k, 30, '800'), styles.shrink]}>{row.line}</Text>
-              </View>
-            </Pressable>
-          </View>
-        )) : <Text style={aText(k, 30, '700', authorColor.neutral600)}>아직 적힌 생각이 없어. 큐돌이에게 이야기해 줘!</Text>}
+              </Pressable>
+            </View>
+          )) : <Text style={aText(k, 30, '700', authorColor.neutral600)}>아직 적힌 생각이 없어. 큐돌이에게 이야기해 줘!</Text>}
+        </ScrollView>
       </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="이야기 노트 닫고 계속하기" onPress={onClose}
+        style={({ pressed }) => [{ position: 'absolute', top: closeTop, width: closeSize, height: closeSize }, pressed && styles.pressed]}>
+        <Image source={{ uri: authorAsset('notes-close.svg') }} style={styles.full} />
+      </Pressable>
     </View>
   );
 }
@@ -439,7 +446,9 @@ const styles = StyleSheet.create({
   panel: { width: '100%', backgroundColor: kidColor.ivory, borderColor: kidColor.purple500 },
   springs: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
   spring: { backgroundColor: kidColor.white, borderColor: kidColor.neutral400 },
-  countTag: { borderRadius: 999, borderColor: kidColor.white, backgroundColor: authorColor.yellow600 },
+  notesDim: { backgroundColor: kidColor.neutral900, opacity: 0.6 },
+  notesList: { flexGrow: 0, flexShrink: 1 },
+  noShrink: { flexShrink: 0 },
   step: { justifyContent: 'center' },
   stepDone: { backgroundColor: kidColor.purple500, borderColor: kidColor.purple500 },
   stepWait: { backgroundColor: kidColor.white, borderColor: kidColor.purple500 },

@@ -489,13 +489,13 @@
       "clipId": "f04-014",
       "sceneId": "HG-F04",
       "speaker": "GRETEL",
-      "text": "“오빠 문을 열고, 부엌 문도 열어야 해.”",
-      "fileName": "hg-gretel-566bedd130fe.mp3",
+      "text": "“오빠 우리가 탈출하기 위해선 은색 열쇠와 검정 열쇠 모두 필요할 것 같아.”",
+      "fileName": "hg-gretel-64d9a5ffee39.mp3",
       "model": "gemini-3.8-flash-tts",
       "voice": "Leda",
       "castVersion": "hg-gemini-tts-cast-v3-qdori-guide-v1-qdori-all-fenrir-v1",
       "performanceProfile": "A perceptive young girl who speaks directly and kindly to the child listening.",
-      "byteSize": 42092
+      "byteSize": 72620
     },
     {
       "clipId": "f04-015",

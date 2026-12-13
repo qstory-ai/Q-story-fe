@@ -143,3 +143,36 @@ test('claim sends the chosen child only when one was picked', async () => {
     else delete globalThis.localStorage;
   }
 });
+test('a finished trial restarts fresh except on the finish screen and the report', async () => {
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const originalFetch = globalThis.fetch;
+  const { storage } = fixture();
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+  globalThis.fetch = async url => {
+    if (String(url).endsWith('/checkpoint')) return Response.json({ saved: true });
+    const id = String(url).split('/').at(-1);
+    return Response.json({ id, reading: {}, readingRevision: 0, turns: [], results: [], activities: [] });
+  };
+  try {
+    const first = await openTrial('finish-reset', 'beta');
+    first.patch('ROBOT', { result: { title: 'robot' }, completed: true });
+    await first.flush();
+    first.markFinished();
+    const report = await openTrial('finish-reset', 'beta', true);
+    assert.equal(report.local.id, first.local.id);
+    const next = await openTrial('finish-reset', 'beta');
+    assert.notEqual(next.local.id, first.local.id);
+    assert.equal(next.local.parts.ROBOT, undefined);
+    const rows = loadTrials(storage).filter(row => row.storyId === 'finish-reset');
+    assert.equal(rows.length, 2);
+    assert.equal(rows.find(row => row.id === first.local.id).archived, true);
+    // 이미 열린 예전 스토어가 나중에 저장해도 보관 표시가 지워지지 않는다.
+    first.patch('ROBOT', { answer: 'late' });
+    assert.equal(loadTrials(storage).find(row => row.id === first.local.id).archived, true);
+    assert.equal((await openTrial('finish-reset', 'beta')).local.id, next.local.id);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else delete globalThis.localStorage;
+  }
+});

@@ -106,6 +106,13 @@ export type DialoguePhase =
 const MAX_TEXT = 160;
 /** 아이가 먼저 큐돌이를 부르면 여는 말(2차 수정안 독서 중02). 카드 글이자 대화 기록의 첫 줄이다. */
 export const CHAT_OPEN_LINE = '뭐가 궁금해?';
+/**
+ * 미리 쓴 도움 대사가 없는 곳(상시 대화, 도움 단계가 없는 질문)에서 도와줘 답을 못 받았을 때 하는 말.
+ * 평소엔 서버가 앞 질문과 아이 답에 맞춰 새로 돕는다(QA 12-11).
+ */
+export const FREE_HELP_LINE = '괜찮아, 천천히 해도 돼. 그림 속에서 눈에 띄는 걸 하나 골라서 말해 줘!';
+/** 서버가 받는 자유 도움 단계 상한(DialogueInput.help). */
+const FREE_HELP_MAX_STEP = 10;
 
 type Proposal =
   | { kind: 'family'; familyId: string; childMeaning: string }
@@ -319,11 +326,16 @@ export function useDialogue({
     dropLive();
   }, [dropLive]);
 
-  const addTurn = useCallback((turn: Omit<DialogueTurn, 'id'>) => {
+  const addTurn = useCallback((turn: Omit<DialogueTurn, 'id'> & { id?: string }) => {
     setTurns((previous) => [
       ...previous,
-      { ...turn, id: `${Date.now()}-${previous.length}` },
+      { ...turn, id: turn.id ?? `${Date.now()}-${previous.length}` },
     ]);
+  }, []);
+
+  /** 말풍선 글만 바꾼다(받아 적은 아이 말을 서버가 다듬어 돌려줬을 때). 기록(logTurn)은 받아 적은 그대로 둔다. */
+  const replaceTurnText = useCallback((id: string, text: string) => {
+    setTurns((previous) => previous.map((turn) => (turn.id === id ? { ...turn, text } : turn)));
   }, []);
 
   // 질문 초대 시도 장면 상태 - 질문 지점마다 만든 장면 수(서버 상한과 같은 수)와 지금 장면. 서버는 들고 있지 않는다.
@@ -839,7 +851,8 @@ export function useDialogue({
       if (!attemptActiveNow) childTurnCountRef.current += 1;
       const turnNumber = childTurnCountRef.current;
       const wrapUp: WrapUpSignal = attemptActiveNow ? 'NONE' : wrapUpFor(turnNumber, extended);
-      addTurn({ role: 'CHILD', text: childText });
+      const childTurnId = `child-${Date.now()}-${turnNumber}`;
+      addTurn({ role: 'CHILD', text: childText, id: childTurnId });
       if (mode === 'INVITE') inviteChildSpokeRef.current = true;
       logTurn({
         role: 'CHILD',
@@ -898,6 +911,10 @@ export function useDialogue({
 
         const { reply } = prepared;
         const signal = reply.dialogue;
+        // 받아 적기가 놓친 받침·띄어쓰기·물음표를 서버가 다듬어 줬으면 말풍선만 바꾼다. 글로 쓴 말은 그대로 둔다.
+        if (inputMode === 'VOICE' && signal.childTextCorrected && signal.childTextCorrected !== childText) {
+          replaceTurnText(childTurnId, signal.childTextCorrected);
+        }
         lastReplyRef.current = reply.responseText;
         if (signal.childMeaning) lastChildMeaningRef.current = signal.childMeaning;
         // 말풍선은 requestReply가 띄웠다(스트리밍이면 답 문장이 온 순간).
@@ -1005,8 +1022,8 @@ export function useDialogue({
     [
       addTurn, anchorId, cancelPending, character.speakerId, close, conversationAttribution.childId, stopAttemptImage,
       conversationId, executedActions, extended, guardianProxy, heardClipId, helpStep, helpSteps.length, lessonId,
-      logStep, logTurn, mode, reportAttempt, requestReply, runtime, sceneId, speakReply, stopSpeaking, storyPackage,
-      turns, tutorStudentId,
+      logStep, logTurn, mode, replaceTurnText, reportAttempt, requestReply, runtime, sceneId, speakReply, stopSpeaking,
+      storyPackage, turns, tutorStudentId,
     ],
   );
 
@@ -1342,10 +1359,12 @@ export function useDialogue({
   /**
    * 대화를 나눈 뒤의 도움 - 미리 쓴 도움 대사를 방향(hint)으로 보내 그레텔이 앞 대화에 이어지게 새로 말한다
    * (PM 피드백: 대화 중에 눌러도 처음 도움 멘트가 그대로 나왔다). 실패하면 false - 미리 쓴 대사로 돌아간다.
+   * 도움 단계가 없으면(상시 대화 등) 자유 도움(total 0, hint 없음)으로 보낸다. 서버는 바로 앞 질문과 아이 답만 보고 돕는다.
    */
   const sayContextualHelp = useCallback(
     async (step: number) => {
-      if (!anchorId || !sceneId) return false;
+      if (!sceneId) return false;
+      const stepped = Boolean(anchorId) && helpSteps.length > 0;
       const seq = requestSeqRef.current;
       const controller = new AbortController();
       abortRef.current = controller;
@@ -1368,7 +1387,9 @@ export function useDialogue({
             executedActions,
             anchorId,
             wrapUp: 'NONE',
-            help: { step, total: helpSteps.length, hint: helpSteps[step - 1] },
+            help: stepped
+              ? { step, total: helpSteps.length, hint: helpSteps[step - 1] }
+              : { step: Math.min(step, FREE_HELP_MAX_STEP), total: 0, hint: '' },
           },
           seq,
           controller,
@@ -1405,15 +1426,21 @@ export function useDialogue({
    * 단계를 다 써도 도와줘는 남는다(QA 12-03) - 그때부턴 마지막 단계를 방향으로 앞 대화에 이어 새로 돕는다.
    */
   const askHelp = useCallback(async (childLabel = '도와줘') => {
-    if (!anchorId || helpSteps.length === 0) return;
     cancelPending();
     stopSpeaking();
     // 아이가 누른 말을 아이 말풍선으로 먼저 보여 준 뒤 그레텔이 돕는다(대화처럼 읽히게). 기록엔 HELP 단계로 남는다.
     addTurn({ role: 'CHILD', text: childLabel });
     const press = helpStep + 1;
     setHelpStep(press);
-    const step = helpStepForPress(press, helpSteps.length);
     if (childTurnCountRef.current === 0) entryModeRef.current = 'HELP';
+    if (!anchorId || helpSteps.length === 0) {
+      // 미리 쓴 도움 대사가 없다(상시 대화 등). 처음부터 앞 대화에 맞춰 새로 돕는다(QA 12-11).
+      logStep('HELP', { help_step: press });
+      if (await sayContextualHelp(press)) return;
+      await sayFixedLine('dialogue-free-help', FREE_HELP_LINE, press);
+      return;
+    }
+    const step = helpStepForPress(press, helpSteps.length);
     logStep('HELP', { help_step: press });
     // 아이가 아직 아무 말도 안 했으면 이어 갈 맥락이 없다 - 미리 녹음한 도움 대사가 빠르고 정확하다.
     // 미리 쓴 대사를 이미 들려줬으면(다시 누름) 같은 말을 되풀이하지 않게 앞 대화에 이어 새로 돕는다.
@@ -1532,7 +1559,8 @@ export function useDialogue({
     listenPrompt,
     livePartial,
     characterName,
-    canAskHelp: mode === 'INVITE' && helpSteps.length > 0,
+    // 상시 대화(첫 '뭐가 궁금해?' 화면과 대화 중)에서도 도와줘를 쓸 수 있다(QA 12-11).
+    canAskHelp: mode === 'CHAT' || mode === 'INVITE',
     helpStep,
     suggestions,
     // 행동 확인 카드 문구 - 아이에게 보이는 짧은 이름("잠깐 새 지켜보기")이 있으면 그것을, 없으면 행동 뜻 문장을 쓴다.

@@ -31,8 +31,10 @@ export const webColors = {
   yellow200: p.yellow[200],
   yellow300: p.yellow[300],
   yellow700: p.yellow[700],
+  skyblue50: p.skyblue[50],
   skyblue100: p.skyblue[100],
   skyblue200: p.skyblue[200],
+  skyblue600: p.skyblue[600],
   error: p.pink[700],
 } as const;
 
@@ -85,7 +87,8 @@ export function WebTopBar({ onBrowse, browseLabel = '둘러보기', onLogo, tone
   return (
     <View style={[styles.topBar, { paddingHorizontal: phone ? 16 : Math.round(144 * s) }, tone === 'brand' && styles.topBarBrand]}>
       <Pressable accessibilityRole="link" accessibilityLabel="Q-Story 처음으로" onPress={onLogo} disabled={!onLogo}>
-        <BrandLockup size="compact" />
+        {/* 시안 머리 막대(1920 기준) 로고는 높이 약 47이다. 좁은 화면에서는 32 아래로 줄이지 않는다. */}
+        <BrandLockup height={Math.max(32, Math.round(47 * s))} />
       </Pressable>
       {onBrowse ? (
         <Pressable accessibilityRole="link" onPress={onBrowse} hitSlop={8} style={styles.browse}>
@@ -113,8 +116,8 @@ export function WebPillButton({
   label: string;
   onPress: () => void;
   variant?: WebPillVariant;
-  /** md: 카드 안(57.6 높이·20 글자), lg: 화면 주 CTA(86.4 높이·26 글자). */
-  size?: 'md' | 'lg';
+  /** md: 카드 안(57.6 높이·20 글자), lg: 화면 주 CTA(86.4 높이·26 글자), cta: 후기 화면 CTA(88 높이·24 글자, FB-01·FB-02). */
+  size?: 'md' | 'lg' | 'cta';
   arrow?: boolean;
   disabled?: boolean;
   loading?: boolean;
@@ -124,6 +127,7 @@ export function WebPillButton({
   const { s } = useWebScale();
   const k = Math.max(s, 0.8);
   const lg = size === 'lg';
+  const cta = size === 'cta';
   const color = variant === 'primary' ? webColors.neutral50
     : variant === 'outlineOnBrand' ? webColors.white
       : webColors.purple600;
@@ -137,9 +141,9 @@ export function WebPillButton({
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.pill,
         {
-          minHeight: Math.round((lg ? 86.4 : 57.6) * k),
-          paddingHorizontal: Math.round((lg ? 48 : 28) * k),
-          paddingVertical: Math.round((lg ? 24 : 16) * k),
+          minHeight: Math.round((cta ? 88 : lg ? 86.4 : 57.6) * k),
+          paddingHorizontal: Math.round((cta ? 56 : lg ? 48 : 28) * k),
+          paddingVertical: Math.round((cta ? 0 : lg ? 24 : 16) * k),
         },
         styles[variant],
         (pressed || hovered) && !disabled && styles.pillActive,
@@ -149,7 +153,7 @@ export function WebPillButton({
     >
       {loading ? <ActivityIndicator color={color} /> : (
         <>
-          <Text style={[styles.pillText, { color, fontSize: Math.round((lg ? 26 : 20) * k), lineHeight: Math.round((lg ? 36 : 28) * k), fontWeight: lg ? '800' : '700' }]}>
+          <Text style={[styles.pillText, { color, fontSize: Math.round((cta ? 24 : lg ? 26 : 20) * k), lineHeight: Math.round((cta ? 34 : lg ? 36 : 28) * k), fontWeight: lg ? '800' : '700' }]}>
             {label}
           </Text>
           {arrow ? <Icon name="next" size={Math.round((lg ? 28 : 22) * k)} color={color} strokeWidth={2.4} /> : null}

@@ -1,7 +1,7 @@
 // @ts-nocheck -- Node test runner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activityPath, blueprintRows, canSpeak, createRobotState, generatingRows, generatingStep, isNoteComplete, noteItems, robotAnswers, robotHistory, robotPayload, robotReducer } from './flow';
+import { activityPath, blueprintRows, canSpeak, createRobotState, generatingRows, generatingStep, isNoteComplete, moreTalkPrompt, noteItems, robotAnswers, robotHistory, robotPayload, robotReducer } from './flow';
 import { robotDesigner, certificateFields } from './script';
 import { fitsStoryActivityPayload } from '@/entities/story-activity';
 const run = (actions, from = createRobotState()) => actions.reduce(robotReducer, from);
@@ -123,6 +123,17 @@ test('more talk from the full design note adds to the current answer without a n
   // 설계 노트를 보는 중이 아니면 더 말할래는 무시한다.
   assert.equal(robotReducer(createRobotState(), { type: 'moreTalk', prompt: 'x' }).stage, 'intro');
 });
+
+test('more talk prompt picks up the last thing said for the current question', () => {
+  const copy = { moreTalkPrompt: '기본 문구' };
+  const full = complete();
+  assert.equal(moreTalkPrompt(full, copy), `"${robotAnswers(full)[full.question]}"라고 했지? 여기에 더 보태고 싶은 생각이 있으면 들려줘!`);
+  const added = run([{ type: 'moreTalk', prompt: 'x' }, ...say('밤에는 별빛도 내!'), { type: 'nextQuestion' }], full);
+  assert.equal(moreTalkPrompt(added, copy).startsWith('"밤에는 별빛도 내"라고'), true);
+  const long = run([{ type: 'moreTalk', prompt: 'x' }, ...say('가'.repeat(40)), { type: 'nextQuestion' }], full);
+  assert.equal(moreTalkPrompt(long, copy).startsWith(`"${'가'.repeat(30)}…"`), true);
+  assert.equal(moreTalkPrompt(createRobotState(), copy), '기본 문구');
+});
 test('generating rows follow the real request and image stage', () => {
   const labels = ['설계 노트 정리', '로봇 그리기', '활동지 꾸미기'];
   const statuses = (requesting, stage) => generatingRows(labels, generatingStep(requesting, stage)).map(row => row.status);
@@ -164,4 +175,9 @@ test('헨젤과 그레텔 집 짓기는 ROBOT 문구와 theme HOUSE로 그림과
   // theme이 없거나 모르는 값이면 로봇 그대로다.
   assert.equal(robotCopy({ ROBOT: { theme: 'CASTLE' } }).theme, 'ROBOT');
   assert.equal(pickActivities(pickCopy(null)).find(card => card.id === 'robot').image, 'card-robot.png');
+});
+test('말로 한 답을 서버가 다듬어 줬으면 그 글을 답으로 남긴다(QA 12-12)', () => {
+  let state = run([{ type: 'start' }, { type: 'request-mic' }, { type: 'listening' }, { type: 'transcribing' }, { type: 'transcribed', text: '꽃에 물을 줘요' }, { type: 'submit' }]);
+  state = robotReducer(state, { type: 'reply', text: '좋아!', childText: '꽃에 물을 줘요.' });
+  assert.equal(robotAnswers(state)[0], '꽃에 물을 줘요.');
 });

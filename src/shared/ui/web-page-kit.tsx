@@ -78,7 +78,7 @@ export function useWebScale() {
   return { width, s, text: webText(s), narrow: width < 1280, phone: width < 720 };
 }
 
-/** COM/Top Bar - 84 높이 흰 바, 왼쪽 로고, 오른쪽 "둘러보기 →". */
+/** COM/Top Bar - 84 높이 흰 바, 왼쪽 로고(140×48), 오른쪽 "둘러보기 →"(22 Bold). 로그인 2171:2846 기준(12-14). */
 export function WebTopBar({ onBrowse, browseLabel = '둘러보기', onLogo, tone = 'light' }: {
   onBrowse?: () => void;
   browseLabel?: string;
@@ -95,7 +95,7 @@ export function WebTopBar({ onBrowse, browseLabel = '둘러보기', onLogo, tone
       </Pressable>
       {onBrowse ? (
         <Pressable accessibilityRole="link" onPress={onBrowse} hitSlop={8} style={styles.browse}>
-          <Text style={[styles.browseText, { fontSize: Math.max(18, Math.round(26.4 * s)) }]}>{browseLabel} →</Text>
+          <Text style={[styles.browseText, { fontSize: Math.max(16, Math.round(22 * s)) }]}>{browseLabel} →</Text>
         </Pressable>
       ) : null}
     </View>

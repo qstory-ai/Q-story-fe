@@ -21,11 +21,6 @@ export function pickForTab<T extends Listed>({
   return [...allStories];
 }
 
-/** 카드의 저자 자리에 적을 글. 서버가 저자를 주면 그걸, 아니면 예전처럼 갈래를 쓴다. */
-export function bylineFor(story: { author?: string | null; category?: string | null }): string | null {
-  return story.author?.trim() || story.category || null;
-}
-
 export function applyQuery<T extends Listed>(stories: readonly T[], query: string): T[] {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return [...stories];

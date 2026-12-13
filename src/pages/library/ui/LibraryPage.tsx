@@ -17,7 +17,7 @@ import { listCredentials, type IssuedCredential } from '@/entities/credential';
 import { CredentialMiniCard } from '@/widgets/credential';
 import { DASHBOARD_CONTENT_MAX, DASHBOARD_CONTENT_PADDING, DashCard, DashCover, DashHeading, DashNote, dashText, useDashboardWidth } from '@/widgets/parent-dashboard-kit';
 
-import { applyQuery, bylineFor, pickForTab, sortStories, type LibrarySort, type LibraryTab } from '../model/library-list';
+import { applyQuery, pickForTab, sortStories, type LibrarySort, type LibraryTab } from '../model/library-list';
 
 type CatalogLoad = { status: 'loading' } | { status: 'ready'; stories: StoryCatalogEntry[] } | { status: 'error'; message: string };
 type CredentialsLoad = { status: 'loading' } | { status: 'ready'; credentials: IssuedCredential[] } | { status: 'error' };
@@ -332,8 +332,6 @@ function BookCard({
   onPickChild: (storyId: string) => void;
 }) {
   const locked = unlockStateFor(story, auth) === 'locked';
-  // 저자 자리. 서버가 저자를 주기 전까지는 갈래가 들어간다.
-  const byline = bylineFor(story);
   const coverWidth = width - 32;
   return (
     <Pressable
@@ -360,11 +358,6 @@ function BookCard({
         <Text numberOfLines={1} style={styles.cardTitle}>
           {story.title}
         </Text>
-        {byline ? (
-          <Text numberOfLines={1} style={styles.cardByline}>
-            {byline}
-          </Text>
-        ) : null}
         {auth.status === 'authenticated' && auth.user.role === 'PARENT' && story.homeExperienceAvailable ? (
           <Text style={styles.cardHome}>수업 동화 · 집에서도 무료</Text>
         ) : null}
@@ -419,7 +412,6 @@ const styles = StyleSheet.create({
   card: { gap: 16, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 20, borderRadius: 32, borderWidth: 1, borderColor: C.neutral200, backgroundColor: C.white },
   cardText: { gap: 4, paddingHorizontal: 4 },
   cardTitle: { ...dashText.bodyM, color: C.neutral900 },
-  cardByline: { ...dashText.sub, color: C.neutral500 },
   cardHome: { ...dashText.sub, fontWeight: '700', color: C.purple500 },
   lock: {
     position: 'absolute',

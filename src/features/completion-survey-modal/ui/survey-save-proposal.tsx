@@ -27,6 +27,7 @@ export function SurveySaveProposal({
 
   return (
     <View style={styles.page}>
+      {/* 시안 후기05(2171:3157) 위 바에는 "둘러보기"가 없다. */}
       <WebTopBar />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={[styles.row, !wide && styles.rowStack, { paddingHorizontal: phone ? 16 : Math.round(120 * s), paddingVertical: Math.round(96 * s), gap: Math.round(34 * s) }]}>

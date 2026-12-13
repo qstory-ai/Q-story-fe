@@ -1,8 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { radius, semanticColors, shadow, space, storybookTheme } from '@/shared/ui';
-
-const L = semanticColors.light;
+import { webColors } from '@/shared/ui';
 
 type RoleCardProps = {
   title: string;
@@ -12,7 +10,7 @@ type RoleCardProps = {
   fill?: boolean;
 };
 
-/** 역할 카드 한 장 - "/" 비로그인 패널과 온보딩 역할 선택이 같은 모양을 쓴다. */
+/** 역할 카드 한 장 - "/" 비로그인 패널(홈 시안 2181:973). 흰 바탕, 1px 테두리, 28 여백, 제목 24 Bold, 설명 18. */
 export function RoleCard({ title, description, onPress, fill = false }: RoleCardProps) {
   return (
     <Pressable
@@ -28,26 +26,15 @@ export function RoleCard({ title, description, onPress, fill = false }: RoleCard
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: L.bg.primary,
+    backgroundColor: webColors.white,
     borderWidth: 1,
-    borderColor: L.border.secondary,
-    borderRadius: radius[24],
-    padding: space[20],
-    gap: space[4],
-    ...shadow(1),
+    borderColor: webColors.neutral200,
+    borderRadius: 32,
+    padding: 28,
+    gap: 8,
   },
   fill: { flex: 1 },
   pressed: { opacity: 0.9 },
-  title: {
-    color: storybookTheme.color.onContent,
-    fontSize: storybookTheme.type.md,
-    lineHeight: storybookTheme.type.md * storybookTheme.lineHeight.normal,
-    fontWeight: storybookTheme.type.weight.bold,
-  },
-  body: {
-    color: storybookTheme.color.onContentMuted,
-    fontSize: storybookTheme.type.sm,
-    lineHeight: 20,
-    fontWeight: storybookTheme.type.weight.light,
-  },
+  title: { color: webColors.neutral900, fontSize: 24, lineHeight: 34, fontWeight: '700' },
+  body: { color: webColors.neutral700, fontSize: 18, lineHeight: 28, fontWeight: '400' },
 });

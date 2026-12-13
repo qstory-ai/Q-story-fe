@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import {
-  AppNavAccountProvider,
   AppNavShell,
   BrandLockup,
   Icon,
@@ -12,7 +11,6 @@ import {
   StatusBanner,
   storybookTheme,
   webColors,
-  type AppNavAccount,
   type IconName,
 } from '@/shared/ui';
 import { NotificationBell } from '@/features/notification-center';
@@ -415,22 +413,11 @@ function ClassManagementStep({
   }, []);
 
   const wide = width >= NAV_TOP_BAR_MIN;
-  // 넓은 화면은 보호자처럼 흰 상단바(로고 · 메뉴 · 알림 · 계정)를 쓴다. 이 화면에서만 값을 넣어서
-  // 교사 화면과 다른 관리자 화면(반·선생님·리포트 등)은 지금 모양 그대로다.
-  const navAccount = useMemo<AppNavAccount>(
-    () => ({
-      label: `${user.displayName} 관리자`,
-      avatar: <View style={styles.accountAvatar} />,
-      trailing: <NotificationBell token={token} size="large" />,
-      onPress: () => navigate('/mypage'),
-    }),
-    [user.displayName, token, navigate],
-  );
   const hasAccess = isFreeAccess(user) || Boolean(entitlement?.grantsAccess) || user.grantsAccess;
 
   return (
-    <AppNavAccountProvider value={navAccount}>
-      <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)}>
+    // 넓은 화면 흰 상단바(로고 · 메뉴 · 알림 · 계정)는 app/role-nav-account가 관리자일 때 채운 값으로 AppNavShell이 그린다.
+    <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)}>
         <View style={[styles.homeContent, !wide && styles.homeContentNarrow]}>
           {wide ? null : (
             <View style={styles.topBar}>
@@ -527,8 +514,7 @@ function ClassManagementStep({
             </DashCard>
           ) : null}
         </View>
-      </AppNavShell>
-    </AppNavAccountProvider>
+    </AppNavShell>
   );
 }
 
@@ -589,7 +575,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   cardNarrow: { paddingHorizontal: 20, paddingVertical: 24, borderRadius: 24 },
-  accountAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: webColors.purple100 },
   greetingCard: { backgroundColor: webColors.purple50, borderColor: webColors.purple200, gap: 32 },
   greetingText: { gap: 8 },
   greetingTitle: { ...dashText.h3, color: webColors.neutral900 },

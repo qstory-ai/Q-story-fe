@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { useAppNavAccount } from './app-nav-account';
+import { BrandLockup } from './brand-lockup';
+import { primitives } from './design-tokens';
 import { Icon, type IconName } from './icon';
 import { SafeAreaView } from './safe-area-view';
 import { storybookTheme } from './theme';
@@ -36,6 +39,8 @@ const WIDE_BREAKPOINT = 860;
 const BOTTOM_BAR_HEIGHT = 56;
 // sidebar의 width와 맞춘다 - wideMain의 paddingRight/토글 버튼 위치 계산에 재사용한다.
 const SIDEBAR_WIDTH = 220;
+// 보호자 상단바 안쪽 최대 폭 - 시안 본문 1632 + 좌우 여백 24씩. 1920 화면에서 로고가 시안처럼 왼쪽 144에 온다.
+const GUARDIAN_CONTENT_MAX = 1680;
 const SLIDE_DURATION = '220ms';
 const SLIDE_EASING = 'ease';
 
@@ -64,6 +69,70 @@ export function AppNavShell({ items, onBack, tone = 'console', children }: AppNa
   const homeItem = items.find((item) => item.key === 'home') ?? items[0];
   // 기본은 열림 - 햄버거로 접을 수만 있게 한다.
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const account = useAppNavAccount();
+
+  // 보호자 시안(웹사이트 개편 "보호자 홈"): 넓은 화면은 흰 상단바 하나(로고 · 메뉴 · 계정). 계정 값은 앱이 보호자일 때만 준다.
+  if (isWide && tone === 'warm' && account) {
+    return (
+      // 시안 바탕은 흰색(base/white) - 아이보리 대신 흰 바탕에 테두리 카드를 얹는다.
+      <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={[styles.root, styles.guardianBg]}>
+        <View style={styles.guardianBar}>
+          <View style={styles.guardianBarInner}>
+            <Pressable accessibilityRole="link" accessibilityLabel="Q-Story 홈으로" onPress={homeItem?.onPress} hitSlop={8}>
+              <BrandLockup size="header" />
+            </Pressable>
+            <View style={styles.guardianSpacer} />
+            <View style={styles.guardianRight} {...({ role: 'navigation' } as any)}>
+              <View style={styles.guardianMenu}>
+                {items.map((item) => (
+                  <Pressable
+                    key={item.key}
+                    accessibilityRole="link"
+                    accessibilityLabel={item.label}
+                    aria-current={item.active ? 'page' : undefined}
+                    onPress={item.onPress}
+                    style={({ pressed }) => [styles.guardianItem, item.active && styles.guardianItemActive, pressed && styles.sidebarItemPressed]}
+                  >
+                    <Icon name={item.icon} size={20} color={item.active ? primitives.purple[600] : primitives.neutral[700]} />
+                    <Text style={[styles.guardianLabel, item.active && styles.guardianLabelActive]}>{item.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={`${account.label}, 마이페이지`}
+                onPress={account.onPress}
+                style={({ pressed }) => [styles.guardianAccount, pressed && styles.sidebarItemPressed]}
+              >
+                <View style={styles.guardianAvatar}>
+                  {account.avatar ?? <Icon name="user" size={18} color={primitives.neutral[700]} />}
+                </View>
+                <Text style={styles.guardianAccountLabel} numberOfLines={1}>{account.label}</Text>
+                <Icon name="chevronDown" size={18} color={primitives.neutral[500]} />
+              </Pressable>
+            </View>
+          </View>
+        </View>
+        <View style={[styles.guardianMain, styles.guardianBg]} {...({ role: 'main' } as any)}>
+          {onBack ? (
+            <View style={styles.guardianBackRow}>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="뒤로가기"
+                hitSlop={8}
+                onPress={onBack}
+                style={({ pressed }) => [styles.wideBackButton, pressed && styles.sidebarItemPressed]}
+              >
+                <Icon name="back" size={16} color={storybookTheme.color.onContent} />
+                <Text style={styles.wideBackLabel}>뒤로</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {children}
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (isWide) {
     return (
@@ -200,6 +269,64 @@ const styles = StyleSheet.create({
   // root=라이트 배경, 사이드바(우측)는 다크. 상/하단 nav는 라이트 배경 + 다크 텍스트.
   root: { flex: 1, backgroundColor: storybookTheme.color.background },
   warmBg: { backgroundColor: semanticColors.light.bg.warm },
+  // 보호자 상단바 - 시안 높이 84, 흰 바탕, 아래 1px 선. 안쪽 폭은 본문(1632)과 맞춰 가운데 둔다.
+  guardianBar: {
+    position: 'sticky' as 'relative',
+    top: 0,
+    zIndex: storybookTheme.zIndex.sticky,
+    backgroundColor: primitives.base.white,
+    borderBottomWidth: 1,
+    borderBottomColor: primitives.neutral[200],
+  },
+  guardianBarInner: {
+    width: '100%',
+    maxWidth: GUARDIAN_CONTENT_MAX,
+    alignSelf: 'center',
+    minHeight: 84,
+    paddingHorizontal: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  guardianSpacer: { flex: 1 },
+  guardianRight: { flexDirection: 'row', alignItems: 'center', gap: 24 },
+  guardianMenu: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  guardianItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingLeft: 16,
+    paddingRight: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  guardianItemActive: { backgroundColor: primitives.purple[50] },
+  guardianLabel: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: primitives.neutral[700] },
+  guardianLabelActive: { color: primitives.purple[600] },
+  guardianAccount: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingLeft: 6,
+    paddingRight: 16,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: primitives.neutral[200],
+    maxWidth: 260,
+  },
+  guardianAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: primitives.neutral[100],
+  },
+  guardianAccountLabel: { flexShrink: 1, fontSize: 17, lineHeight: 26, fontWeight: '700', color: primitives.neutral[900] },
+  guardianMain: { flex: 1 },
+  guardianBg: { backgroundColor: primitives.base.white },
+  guardianBackRow: { width: '100%', maxWidth: GUARDIAN_CONTENT_MAX, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 24 },
   wideRow: { flex: 1, flexDirection: 'row' },
   wideMain: {
     flex: 1,

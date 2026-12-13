@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
-import { Icon, Modal, storybookTheme, type IconName } from '@/shared/ui';
+import { Icon, Modal, storybookTheme, webColors, type IconName } from '@/shared/ui';
 import { hrefWithFrom } from '@/entities/analytics';
 import {
   deleteNotification,
@@ -104,6 +104,8 @@ function toneColors(tone: Presentation['tone']): { background: string; icon: str
 
 type Props = {
   token: string;
+  /** large = 보호자 홈 시안(56 원·24 아이콘). 기본 40. */
+  size?: 'default' | 'large';
 };
 
 /**
@@ -117,7 +119,7 @@ type Props = {
  *
  * 인증되지 않은 사용자에게는 호출되지 않는다(호출부가 token 존재 여부를 판단).
  */
-export function NotificationBell({ token }: Props) {
+export function NotificationBell({ token, size = 'default' }: Props) {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -215,9 +217,9 @@ export function NotificationBell({ token }: Props) {
         accessibilityRole="button"
         accessibilityLabel={unreadCount > 0 ? `알림 (${unreadCount}개 읽지 않음)` : '알림'}
         onPress={openDrawer}
-        style={({ pressed }) => [styles.bellButton, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.bellButton, size === 'large' && styles.bellButtonLarge, pressed && styles.pressed]}
       >
-        <Icon name="bell" size={18} color={storybookTheme.color.onContent} />
+        <Icon name="bell" size={size === 'large' ? 24 : 18} color={storybookTheme.color.onContent} />
         {unreadCount > 0 ? <View style={styles.badge} /> : null}
       </Pressable>
 
@@ -307,6 +309,8 @@ const styles = StyleSheet.create({
     backgroundColor: storybookTheme.color.contentPanel,
     borderColor: storybookTheme.color.contentPanelBorder,
   },
+  // 보호자 홈 시안(btn/알림) - 56 흰 원, Neutral 200 테두리.
+  bellButtonLarge: { width: 56, height: 56, backgroundColor: webColors.white, borderColor: webColors.neutral200 },
   pressed: { opacity: 0.85 },
   badge: {
     position: 'absolute',

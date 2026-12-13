@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Icon, storybookTheme } from '@/shared/ui';
+import { Icon, storybookTheme, webColors } from '@/shared/ui';
 import { AddChildAvatar, ChildAvatar, useChildren, type Child } from '@/entities/child';
 import { AddChildModal } from './AddChildModal';
 
@@ -20,6 +20,11 @@ type Props = {
   onSelect?: (childId: string) => void;
   /** "아이 추가" 버튼 노출(기본 true). */
   showAdd?: boolean;
+  /**
+   * dashboard = 보호자 홈 시안(아바타 72, 보라 선택 테두리, 17 Bold 이름, 실선 "아이 추가" 원).
+   * 기본은 리포트 탭 등이 쓰는 작은 줄(60, 금색 테두리).
+   */
+  variant?: 'default' | 'dashboard';
 };
 
 /**
@@ -30,16 +35,17 @@ type Props = {
  * 같은 아이 기준으로 리렌더된다 - 아이 선택 상태는 이 전역 선택 하나뿐이다. 아이가 하나도 없을 땐 "아이를 먼저 등록해 주세요" 안내와
  * "+" 버튼만 노출한다.
  */
-export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }: Props) {
+export function ChildSelector({ greeting, allOption, onSelect, showAdd = true, variant = 'default' }: Props) {
   const { load, children, selectedChild, selectChild } = useChildren();
   const [addOpen, setAddOpen] = useState(false);
+  const dash = variant === 'dashboard';
 
   const isReady = load.status === 'ready';
   const hasChildren = children.length > 0;
 
   return (
     <View style={styles.container}>
-      {greeting ? <Text style={styles.greeting}>{greeting}</Text> : null}
+      {greeting ? <Text style={[styles.greeting, dash && styles.greetingDash]}>{greeting}</Text> : null}
 
       {isReady && !hasChildren ? (
         <View style={styles.emptyRow}>
@@ -50,7 +56,7 @@ export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }:
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, dash && styles.scrollDash]}
       >
         {allOption && hasChildren ? (
           <Pressable
@@ -79,6 +85,7 @@ export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }:
             key={child.id}
             child={child}
             selected={!allOption?.selected && child.id === selectedChild?.id}
+            dash={dash}
             onPress={() => {
               selectChild(child.id);
               onSelect?.(child.id);
@@ -90,10 +97,16 @@ export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }:
           accessibilityRole="button"
           accessibilityLabel="아이 추가"
           onPress={() => setAddOpen(true)}
-          style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.addButton, dash && styles.avatarButtonDash, pressed && styles.pressed]}
         >
-          <AddChildAvatar size="md" />
-          <Text style={styles.addLabel} numberOfLines={1}>아이 추가</Text>
+          {dash ? (
+            <View style={styles.addFrameDash}>
+              <Icon name="plus" size={24} color={webColors.neutral500} />
+            </View>
+          ) : (
+            <AddChildAvatar size="md" />
+          )}
+          <Text style={[styles.addLabel, dash && styles.nameDash]} numberOfLines={1}>아이 추가</Text>
         </Pressable>
         ) : null}
       </ScrollView>
@@ -110,10 +123,12 @@ export function ChildSelector({ greeting, allOption, onSelect, showAdd = true }:
 function ChildAvatarButton({
   child,
   selected,
+  dash,
   onPress,
 }: {
   child: Child;
   selected: boolean;
+  dash: boolean;
   onPress: () => void;
 }) {
   return (
@@ -122,10 +137,22 @@ function ChildAvatarButton({
       accessibilityLabel={`${child.name} 선택`}
       aria-selected={selected}
       onPress={onPress}
-      style={({ pressed }) => [styles.avatarButton, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.avatarButton, dash && styles.avatarButtonDash, pressed && styles.pressed]}
     >
-      <ChildAvatar avatarKey={child.avatarKey} size="md" selected={selected} />
-      <Text style={[styles.avatarName, selected && styles.avatarNameSelected]} numberOfLines={1}>
+      {dash ? (
+        <ChildAvatar avatarKey={child.avatarKey} size="home" selected={selected} ringColor={webColors.purple500} />
+      ) : (
+        <ChildAvatar avatarKey={child.avatarKey} size="md" selected={selected} />
+      )}
+      <Text
+        style={[
+          styles.avatarName,
+          selected && styles.avatarNameSelected,
+          dash && styles.nameDash,
+          dash && selected && styles.nameDashSelected,
+        ]}
+        numberOfLines={1}
+      >
         {child.name}
       </Text>
     </Pressable>
@@ -190,6 +217,22 @@ const styles = StyleSheet.create({
     fontWeight: storybookTheme.type.weight.semibold,
     maxWidth: 62,
     textAlign: 'center',
+  },
+  // 보호자 홈 시안(아이 선택 카드) - 머리 17 Bold neutral700, 아바타 72, 이름 17 Bold.
+  greetingDash: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: webColors.neutral700, paddingHorizontal: 0 },
+  scrollDash: { gap: 28, paddingHorizontal: 0, paddingTop: 12 },
+  avatarButtonDash: { width: 80, gap: 10 },
+  nameDash: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: webColors.neutral500, maxWidth: 80 },
+  nameDashSelected: { color: webColors.purple600 },
+  addFrameDash: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 1,
+    borderColor: webColors.neutral200,
+    backgroundColor: webColors.neutral50,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   errorText: {
     fontSize: storybookTheme.type.xs,

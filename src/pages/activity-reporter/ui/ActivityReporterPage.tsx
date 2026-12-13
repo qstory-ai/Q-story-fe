@@ -36,6 +36,7 @@ import { PhotoBackdrop, ReporterChoiceButton, ReporterShell, kidText } from './r
 import { TopicScreen } from './select-screens';
 import { ThoughtScreen } from './thought-screen';
 import { paperNarration } from '../model/paper-narration';
+import { topicVoiceLine } from '../model/topic-voice';
 
 /**
  * 독후활동 「꼬마 기자단」(피그마 수정안 1184:2986).
@@ -263,10 +264,14 @@ function ReporterActivity() {
   const pass = passCard(credentialTemplate(work.context?.credentials, 'REPORTER', 'PASS'), reporter, title, guestName, participant.name?.trim() ?? '');
   const license = work.work?.paper ? licenseCard(work.work.credential, reporter, { title: work.work.title, ...work.work.paper }) : null;
   // 안내는 큐돌이, 인터뷰 첫 인사는 고른 인물 목소리다. 사진·생각 확인은 각 화면의 실제 문구를 읽는다.
+  // 주제 카드를 누르면 그 카드의 인물·제목·설명을 읽는다. 로봇 활동 고르기와 같다(QA 12-13).
+  const pickedTopic = topicList[topicPick];
+  const pickedGuest = pickedTopic ? pickedTopic.guestName || people.find(person => person.id === pickedTopic.guestId)?.name || '' : '';
+  const pickedTopicLine = topicVoiceLine(pickedTopic, pickedGuest ? scripts.topicScript.tag(pickedGuest) : '');
   const greeting = state.screen === 'interview' && workshop.stage === 'ask' && workshop.turns.length === 0 ? workshop.question : '';
   const voiceLine = state.overlay ? state.overlay === 'finish' ? scripts.finishScript.text : ''
     : state.screen === 'request' ? requestScript(title).text
-    : state.screen === 'who' ? scripts.topicScript.title
+    : state.screen === 'who' ? pickedTopicLine || scripts.topicScript.title
     : greeting ? greeting
     : state.screen === 'writing' ? work.status === 'error' ? work.error || scripts.writingScript.failed : ''
     : state.screen === 'license' && license ? `${license.screenTitle} ${license.guide}`

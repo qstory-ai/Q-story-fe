@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ActionButton, Card, Pill, radius, StatusBanner, storybookTheme } from '@/shared/ui';
+import { Pill, StatusBanner, storybookTheme } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { InstitutionSearch } from '@/features/institution-search';
-import { HomeSection } from '@/features/home-section';
 import {
   cancelJoinRequest,
   createJoinRequest,
@@ -13,6 +12,8 @@ import {
   type PublicInstitution,
   type TutorJoinRequest,
 } from '@/entities/public-institution';
+
+import { JoinGroup, JoinGroupButton, JoinGroupText } from './join-group';
 
 const STATUS_LABEL: Record<JoinRequestStatus, string> = {
   PENDING: '관리자 확인 중',
@@ -97,11 +98,10 @@ export function JoinBySearchSection({
   const visibleRequests = requests.filter((r) => r.status !== 'CANCELED').slice(0, 5);
 
   return (
-    <HomeSection title="유치원·어린이집 찾아 소속 신청" layout="list">
-      <Card variant="surface" elevation={1} style={styles.card}>
-        <Text style={styles.body}>
-          기관을 찾아 신청하면 관리자에게 알림이 가요. 관리자가 수락하면 초대 코드로 참여한 것과 똑같이 소속돼요.
-        </Text>
+    <JoinGroup title="유치원·어린이집 찾아 소속 신청">
+      <JoinGroupText>
+        기관을 찾아 신청하면 관리자에게 알림이 가요. 관리자가 수락하면 초대 코드로 참여한 것과 똑같이 소속돼요.
+      </JoinGroupText>
         <InstitutionSearch
           token={token}
           selectedId={picked?.id ?? null}
@@ -119,7 +119,7 @@ export function JoinBySearchSection({
           />
         ) : null}
         {message ? <StatusBanner variant={message.variant} label={message.label} /> : null}
-        <ActionButton
+        <JoinGroupButton
           label={picked && canRequest ? `${picked.name}에 소속 신청` : '소속 신청'}
           onPress={() => { void submit(); }}
           loading={submitting}
@@ -152,19 +152,11 @@ export function JoinBySearchSection({
             ))}
           </View>
         ) : null}
-      </Card>
-    </HomeSection>
+    </JoinGroup>
   );
 }
 
 const styles = StyleSheet.create({
-  // 보호자 화면과 같은 흰 폼 카드(radius 24).
-  card: { borderRadius: radius[24], gap: 12 },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onCardBody,
-  },
   list: { gap: 4, paddingTop: 4 },
   listTitle: {
     fontSize: storybookTheme.type.sm,

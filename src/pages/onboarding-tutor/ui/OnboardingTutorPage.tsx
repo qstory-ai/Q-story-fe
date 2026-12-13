@@ -15,6 +15,9 @@ import {
   RoleStepLayout,
 } from '@/widgets/role-step-layout';
 
+/** 선생님 가입 화면(features/onboarding SIGNUP_INTRO.TUTOR)과 같은 단계 이름. */
+const TUTOR_SIGNUP_STEPS = ['계정 만들기', '활동 방식 선택 (개인 / 기관 소속)', '선생님 홈으로 이동'] as const;
+
 type Step = 'choose' | 'create' | 'ready' | 'code';
 const STEPS: readonly Step[] = ['choose', 'create', 'ready', 'code'];
 
@@ -125,8 +128,11 @@ export function OnboardingTutorPage() {
   return (
     <RoleStepLayout
       eyebrow="선생님 · 가입 2단계"
-      title={'어떻게\n시작할까요?'}
-      description="유치원에 소속돼 있어도, 선생님이 먼저 자기 반에서 시작할 수 있어요."
+      title="가입을 완료해주세요."
+      description="가입 후 개인으로 시작하거나, 기관·담임 초대 코드로 소속을 연결할 수 있어요."
+      // 시안 TUT-S1은 계정 만들기와 같은 소개(칩·단계)를 둔다. 단계 이름은 선생님 가입 화면과 같다.
+      // 지금은 두 번째 단계(활동 방식 선택)다.
+      intro={{ chip: '선생님', steps: TUTOR_SIGNUP_STEPS, current: 1 }}
       onBack={goBackOut}
       footerAtBottom={false}
       footer={

@@ -1,8 +1,8 @@
 import { Image, StyleSheet } from 'react-native';
 
 type BrandLockupProps = {
-  /** default 높이 40, compact 32(대시보드 머리), mini 22(리더 상단 바). */
-  size?: 'default' | 'compact' | 'mini';
+  /** header 높이 48(보호자 상단바 시안), default 40, compact 32(대시보드 머리), mini 22(리더 상단 바). */
+  size?: 'header' | 'default' | 'compact' | 'mini';
   /** 정해진 크기 대신 높이를 직접 줄 때(웹 머리 막대처럼 화면 비율에 맞춰 키울 때). */
   height?: number;
 };
@@ -26,6 +26,7 @@ export function BrandLockup({ size = 'default', height }: BrandLockupProps) {
 }
 
 const styles = StyleSheet.create({
+  header: { height: 48, width: 48 * WORDMARK_ASPECT },
   default: { height: 40, width: 40 * WORDMARK_ASPECT },
   compact: { height: 32, width: 32 * WORDMARK_ASPECT },
   mini: { height: 22, width: 22 * WORDMARK_ASPECT },

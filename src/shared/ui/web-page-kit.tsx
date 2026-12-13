@@ -36,6 +36,8 @@ export const webColors = {
   skyblue100: p.skyblue[100],
   skyblue200: p.skyblue[200],
   skyblue600: p.skyblue[600],
+  green50: p.green[50],
+  green600: p.green[600],
   error: p.pink[700],
 } as const;
 
@@ -117,8 +119,11 @@ export function WebPillButton({
   label: string;
   onPress: () => void;
   variant?: WebPillVariant;
-  /** md: 카드 안(57.6 높이·20 글자), lg: 화면 주 CTA(86.4 높이·26 글자), cta: 후기 화면 CTA(88 높이·24 글자, FB-01·FB-02). */
-  size?: 'md' | 'lg' | 'cta';
+  /**
+   * md: 카드 안(57.6 높이·20 글자), lg: 화면 주 CTA(86.4 높이·26 글자), cta: 후기 화면 CTA(88 높이·24 글자, FB-01·FB-02),
+   * hero: 보호자 홈 "오늘의 추천" 버튼(72 높이·22 글자, 안쪽 20/32).
+   */
+  size?: 'md' | 'lg' | 'cta' | 'hero';
   arrow?: boolean;
   disabled?: boolean;
   loading?: boolean;
@@ -129,6 +134,7 @@ export function WebPillButton({
   const k = Math.max(s, 0.8);
   const lg = size === 'lg';
   const cta = size === 'cta';
+  const hero = size === 'hero';
   const color = variant === 'primary' ? webColors.neutral50
     : variant === 'outlineOnBrand' ? webColors.white
       : webColors.purple600;
@@ -142,9 +148,9 @@ export function WebPillButton({
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.pill,
         {
-          minHeight: Math.round((cta ? 88 : lg ? 86.4 : 57.6) * k),
-          paddingHorizontal: Math.round((cta ? 56 : lg ? 48 : 28) * k),
-          paddingVertical: Math.round((cta ? 0 : lg ? 24 : 16) * k),
+          minHeight: Math.round((cta ? 88 : lg ? 86.4 : hero ? 72 : 57.6) * k),
+          paddingHorizontal: Math.round((cta ? 56 : lg ? 48 : hero ? 32 : 28) * k),
+          paddingVertical: Math.round((cta ? 0 : lg ? 24 : hero ? 20 : 16) * k),
         },
         styles[variant],
         (pressed || hovered) && !disabled && styles.pillActive,
@@ -154,7 +160,7 @@ export function WebPillButton({
     >
       {loading ? <ActivityIndicator color={color} /> : (
         <>
-          <Text style={[styles.pillText, { color, fontSize: Math.round((cta ? 24 : lg ? 26 : 20) * k), lineHeight: Math.round((cta ? 34 : lg ? 36 : 28) * k), fontWeight: lg ? '800' : '700' }]}>
+          <Text style={[styles.pillText, { color, fontSize: Math.round((cta ? 24 : lg ? 26 : hero ? 22 : 20) * k), lineHeight: Math.round((cta ? 34 : lg ? 36 : hero ? 32 : 28) * k), fontWeight: lg ? '800' : '700' }]}>
             {label}
           </Text>
           {arrow ? <Icon name="next" size={Math.round((lg ? 28 : 22) * k)} color={color} strokeWidth={2.4} /> : null}

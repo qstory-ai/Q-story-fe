@@ -1,4 +1,5 @@
 export * from './action-button';
+export * from './app-nav-account';
 export * from './app-nav-shell';
 export * from './safe-area-view';
 export * from './text-field';

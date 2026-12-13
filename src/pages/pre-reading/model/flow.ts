@@ -18,7 +18,7 @@ export type PreReadingAction =
   | { type: 'start' | 'tick' | 'request-mic' | 'listening' | 'transcribing' | 'submit' | 'type' | 'stop' | 'next' | 'pause' | 'resume' | 'help' }
   | { type: 'transcribed' | 'edit' | 'failure'; text: string }
   | { type: 'question'; text: string }
-  | { type: 'reply'; text: string; wantsToEnd?: boolean };
+  | { type: 'reply'; text: string; wantsToEnd?: boolean; childText?: string };
 
 export const MAX_PRE_READING_TEXT = 240;
 // 활동 저장 payload(16KB)에 실제 대화를 온전히 담을 수 있는 범위.
@@ -103,7 +103,7 @@ export function preReadingReducer(state: PreReadingState, action: PreReadingActi
       if (state.stage !== 'thinking' || !action.text.trim()) return state;
       return {
         ...state, stage: 'reply', draft: '', error: null, wantsToEnd: action.wantsToEnd === true,
-        turns: [...state.turns, { question: [...state.turns].reverse().find(turn => turn.question)?.question === state.question ? undefined : state.question, child: state.draft, buddy: action.text.trim(), inputMode: state.inputMode }],
+        turns: [...state.turns, { question: [...state.turns].reverse().find(turn => turn.question)?.question === state.question ? undefined : state.question, child: action.childText ?? state.draft, buddy: action.text.trim(), inputMode: state.inputMode }],
       };
     case 'failure':
       return ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage)

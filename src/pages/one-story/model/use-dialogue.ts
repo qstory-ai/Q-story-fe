@@ -326,11 +326,16 @@ export function useDialogue({
     dropLive();
   }, [dropLive]);
 
-  const addTurn = useCallback((turn: Omit<DialogueTurn, 'id'>) => {
+  const addTurn = useCallback((turn: Omit<DialogueTurn, 'id'> & { id?: string }) => {
     setTurns((previous) => [
       ...previous,
-      { ...turn, id: `${Date.now()}-${previous.length}` },
+      { ...turn, id: turn.id ?? `${Date.now()}-${previous.length}` },
     ]);
+  }, []);
+
+  /** 말풍선 글만 바꾼다(받아 적은 아이 말을 서버가 다듬어 돌려줬을 때). 기록(logTurn)은 받아 적은 그대로 둔다. */
+  const replaceTurnText = useCallback((id: string, text: string) => {
+    setTurns((previous) => previous.map((turn) => (turn.id === id ? { ...turn, text } : turn)));
   }, []);
 
   // 질문 초대 시도 장면 상태 - 질문 지점마다 만든 장면 수(서버 상한과 같은 수)와 지금 장면. 서버는 들고 있지 않는다.
@@ -846,7 +851,8 @@ export function useDialogue({
       if (!attemptActiveNow) childTurnCountRef.current += 1;
       const turnNumber = childTurnCountRef.current;
       const wrapUp: WrapUpSignal = attemptActiveNow ? 'NONE' : wrapUpFor(turnNumber, extended);
-      addTurn({ role: 'CHILD', text: childText });
+      const childTurnId = `child-${Date.now()}-${turnNumber}`;
+      addTurn({ role: 'CHILD', text: childText, id: childTurnId });
       if (mode === 'INVITE') inviteChildSpokeRef.current = true;
       logTurn({
         role: 'CHILD',
@@ -905,6 +911,10 @@ export function useDialogue({
 
         const { reply } = prepared;
         const signal = reply.dialogue;
+        // 받아 적기가 놓친 받침·띄어쓰기·물음표를 서버가 다듬어 줬으면 말풍선만 바꾼다. 글로 쓴 말은 그대로 둔다.
+        if (inputMode === 'VOICE' && signal.childTextCorrected && signal.childTextCorrected !== childText) {
+          replaceTurnText(childTurnId, signal.childTextCorrected);
+        }
         lastReplyRef.current = reply.responseText;
         if (signal.childMeaning) lastChildMeaningRef.current = signal.childMeaning;
         // 말풍선은 requestReply가 띄웠다(스트리밍이면 답 문장이 온 순간).
@@ -1012,8 +1022,8 @@ export function useDialogue({
     [
       addTurn, anchorId, cancelPending, character.speakerId, close, conversationAttribution.childId, stopAttemptImage,
       conversationId, executedActions, extended, guardianProxy, heardClipId, helpStep, helpSteps.length, lessonId,
-      logStep, logTurn, mode, reportAttempt, requestReply, runtime, sceneId, speakReply, stopSpeaking, storyPackage,
-      turns, tutorStudentId,
+      logStep, logTurn, mode, replaceTurnText, reportAttempt, requestReply, runtime, sceneId, speakReply, stopSpeaking,
+      storyPackage, turns, tutorStudentId,
     ],
   );
 

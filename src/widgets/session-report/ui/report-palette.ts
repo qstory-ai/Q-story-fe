@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 export const RP = {
   white: '#ffffff',
   purple50: '#f5f1fd',
+  purple100: '#eae2fa',
   purple200: '#d5c5f5',
   purple500: '#7550d3',
   purple600: '#6340c0',

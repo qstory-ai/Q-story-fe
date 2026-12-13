@@ -56,7 +56,7 @@ export function robotReducer(state: RobotState, action: RobotAction): RobotState
       return {
         ...state, stage: 'reply', draft: '', error: null, replacing: state.replacing && ignored, wantsToEnd: action.wantsToEnd === true,
         turns: [...state.turns.filter(turn => !state.replacing || ignored || turn.question !== state.question),
-          { question: state.question, prompt: state.prompt, child: state.draft, buddy: action.text.trim(), inputMode: state.inputMode,
+          { question: state.question, prompt: state.prompt, child: action.childText ?? state.draft, buddy: action.text.trim(), inputMode: state.inputMode,
             ignored }],
       };
     }

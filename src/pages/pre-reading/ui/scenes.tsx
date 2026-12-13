@@ -312,7 +312,16 @@ const styles = StyleSheet.create({
   bubbleText: { width: '100%', flexShrink: 1, fontWeight: '800', color: kidColor.neutral900 },
   textCenter: { textAlign: 'center' },
   cover: { overflow: 'hidden', flexShrink: 0 },
-  coverTitle: { position: 'absolute', fontWeight: '800', color: kidColor.white, textAlign: 'center' },
+  // 밝은 표지(헨젤과 그레텔은 하늘이 밝다)에서도 흰 제목이 읽히게 옅은 그림자를 둔다. SLEEP처럼 어두운 표지에선 거의 안 보인다.
+  coverTitle: {
+    position: 'absolute',
+    fontWeight: '800',
+    color: kidColor.white,
+    textAlign: 'center',
+    textShadowColor: 'rgba(0, 0, 0, 0.35)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 8,
+  },
   titleScene: { flex: 1, minHeight: 0, alignItems: 'center' },
   title: { flexShrink: 0, fontWeight: '800', color: kidColor.neutral900, textAlign: 'center' },
   poseSlot: { flex: 1, minHeight: 0, width: '100%', alignItems: 'center' },

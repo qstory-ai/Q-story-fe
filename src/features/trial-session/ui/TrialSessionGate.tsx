@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { Text, View } from 'react-native';
 import { useAuth } from '@/entities/auth';
 import { getBetaSessionId } from '@/entities/analytics';
@@ -14,15 +14,22 @@ export function TrialSessionGate({ children, defaultStoryId }: { children: React
   if (state.status !== 'anonymous' || !storyId) return children;
   return <AnonymousTrial key={storyId} storyId={storyId}>{children}</AnonymousTrial>;
 }
+/** 끝난 체험을 그대로 열어야 하는 화면: 마무리 화면과 부모 리포트(읽기 화면 report=1). */
+export function keepsFinishedTrial(pathname: string, search: string): boolean {
+  return pathname.endsWith('/finish') || new URLSearchParams(search).get('report') === '1';
+}
 function AnonymousTrial({ storyId, children }: { storyId: string; children: ReactNode }) {
+  const { pathname, search } = useLocation();
+  // 화면이 열릴 때 한 번만 정한다. 리포트 안에서 쿼리만 바뀌어도 체험이 바뀌지 않게 한다.
+  const [keepFinished] = useState(() => keepsFinishedTrial(pathname, search));
   const [trial, setTrial] = useState<TrialStore | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    void Promise.resolve().then(() => openTrial(storyId, getBetaSessionId())).then(value => { if (active) setTrial(value); }).catch(() => { if (active) setError('체험 기록을 준비하지 못했어요. 연결을 확인하고 다시 시도해 주세요.'); });
+    void Promise.resolve().then(() => openTrial(storyId, getBetaSessionId(), keepFinished)).then(value => { if (active) setTrial(value); }).catch(() => { if (active) setError('체험 기록을 준비하지 못했어요. 연결을 확인하고 다시 시도해 주세요.'); });
     return () => { active = false; };
-  }, [storyId, attempt]);
+  }, [storyId, attempt, keepFinished]);
   useLayoutEffect(() => { setTrialRequestToken(trial?.local.token ?? null); return () => setTrialRequestToken(null); }, [trial]);
   if (!trial) return <View style={{ padding: 24, gap: 12 }}><Text>{error || '체험을 준비하고 있어요…'}</Text>{error ? <ActionButton label="다시 시도" onPress={() => { setError(''); setAttempt(value => value + 1); }} /> : null}</View>;
   return <TrialContext.Provider value={trial}>{children}<TrialSaveStatus trial={trial} /></TrialContext.Provider>;

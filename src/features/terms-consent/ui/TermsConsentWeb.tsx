@@ -45,7 +45,8 @@ type Props = {
  * 법정대리인·화면 녹화·원아 보호자 동의도 법적·운영상 필요해 같은 모양으로 이어 붙인다.
  */
 export function TermsConsentWeb({ value, onChange, role, onOpenDoc, recording, orgGuardianAck }: Props) {
-  const { px, font } = useAuthScale();
+  // 넓은 화면(가입 두 단 배치)에서는 시안처럼 글 칸을 좁혀 "보기"를 오른쪽 끝 칸에 따로 둔다.
+  const { px, font, width } = useAuthScale();
   const [tableOpen, setTableOpen] = useState(false);
   const showGuardian = role === 'PARENT';
   const allChecked =
@@ -70,8 +71,19 @@ export function TermsConsentWeb({ value, onChange, role, onOpenDoc, recording, o
     const { badge, text } = splitBadge(label);
     return (
       <View style={[styles.row, { gap: px(12) }]}>
-        <View style={styles.rowMain}>
-          <AuthCheck checked={checked} onChange={set} label={text} badge={badge} description={options.description} boxPx={36} labelPx={17} />
+        <View style={[styles.rowMain, width >= 1280 ? { maxWidth: px(500) } : null]}>
+          <AuthCheck
+            checked={checked}
+            onChange={set}
+            label={text}
+            badge={badge}
+            description={options.description}
+            boxPx={36}
+            boxRadiusPx={8}
+            gapPx={12}
+            labelPx={17}
+            descriptionPx={15}
+          />
         </View>
         {options.view ? (
           <Pressable
@@ -80,7 +92,7 @@ export function TermsConsentWeb({ value, onChange, role, onOpenDoc, recording, o
             aria-expanded={options.view.expanded}
             hitSlop={8}
             onPress={options.view.onPress}
-            style={styles.viewLink}
+            style={[styles.viewLink, { minWidth: px(56) }]}
           >
             <Text style={[styles.viewLinkText, { fontSize: font(17, 13) }]}>{options.view.label}</Text>
           </Pressable>
@@ -91,8 +103,8 @@ export function TermsConsentWeb({ value, onChange, role, onOpenDoc, recording, o
 
   return (
     <View style={{ gap: px(10) }}>
-      <View style={[styles.allRow, { borderRadius: px(34), paddingHorizontal: px(20), paddingVertical: px(6) }]}>
-        <AuthCheck checked={allChecked} onChange={toggleAll} label="전체 동의하기" boxPx={36} labelPx={22} />
+      <View style={[styles.allRow, { borderRadius: px(32), paddingHorizontal: px(20), paddingVertical: px(14) }]}>
+        <AuthCheck checked={allChecked} onChange={toggleAll} label="전체 동의하기" boxPx={36} boxRadiusPx={8} gapPx={12} labelPx={22} />
       </View>
       {row('[필수] 이용약관 동의', value.service, (next) => onChange({ ...value, service: next }), {
         view: { label: '보기', onPress: () => onOpenDoc?.('service') },
@@ -144,7 +156,7 @@ export function TermsConsentWeb({ value, onChange, role, onOpenDoc, recording, o
             description: '서비스 개선용, 1년 보관. 입력한 글자는 가려요. 허용하지 않아도 똑같이 이용할 수 있어요.',
           })
         : null}
-      <Text style={[styles.note, { fontSize: font(17, 13) }]}>선택 항목은 동의하지 않아도 가입할 수 있어요.</Text>
+      <Text style={[styles.note, { fontSize: font(15, 13) }]}>선택 항목은 동의하지 않아도 가입할 수 있어요.</Text>
     </View>
   );
 }
@@ -153,8 +165,8 @@ const styles = StyleSheet.create({
   allRow: { backgroundColor: L.bg.brandSubtle },
   row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   rowMain: { flex: 1, minWidth: 0 },
-  viewLink: { minHeight: 44, justifyContent: 'center' },
-  viewLinkText: { color: L.text.tertiary, fontWeight: '400', textDecorationLine: 'underline' },
+  viewLink: { minHeight: 44, justifyContent: 'center', alignItems: 'flex-end' },
+  viewLinkText: { color: L.text.tertiary, fontWeight: '400' },
   table: { borderWidth: 1, borderColor: L.border.secondary, backgroundColor: L.bg.secondary },
   tableRow: { gap: 2 },
   tableTitle: { color: L.text.primary, fontWeight: '700' },

@@ -216,22 +216,26 @@ function RoleStep({
         <View style={row ? [styles.roundBackFloat, { top: Math.max(16, px(72)), left: Math.max(16, px(72)) }] : styles.alignSelfStart}>
           <AuthRoundBack onPress={onExit} label="서재로 돌아가기" />
         </View>
-        <View style={[styles.roleHeader, { marginTop: row ? px(12) : px(24), gap: px(20) }]}>
-          <Text accessibilityRole="header" aria-level={1} style={[styles.roleTitle, { fontSize: font(57.6, 26) }]}>
+        <View style={[styles.roleHeader, { marginTop: row ? px(12) : px(24), gap: px(15) }]}>
+          <Text
+            accessibilityRole="header"
+            aria-level={1}
+            style={[styles.roleTitle, { fontSize: font(52, 26), lineHeight: font(52, 26) * (64 / 52) }]}
+          >
             Q-Story를 어디에서 이용하시나요?
           </Text>
-          <Text style={[styles.roleLead, { fontSize: font(26.4, 16) }]}>역할에 맞춰 가입 후 필요한 설정만 안내해 드려요.</Text>
+          <Text style={[styles.roleLead, { fontSize: font(24, 16) }]}>역할에 맞춰 가입 후 필요한 설정만 안내해 드려요.</Text>
         </View>
         <View
           style={[
             row ? styles.roleRow : styles.roleColumn,
-            { gap: row ? px(36) : 16, marginTop: row ? px(110) : 28 },
+            { gap: row ? px(36) : 16, marginTop: row ? px(102) : 28 },
           ]}
         >
           {ROLE_SELECT_CARDS.map((card) => {
             const active = hovered === card.role;
             return (
-              <View key={card.role} style={[row ? { width: px(486) } : styles.roleCardStack, { gap: row ? px(60) : 14 }]}>
+              <View key={card.role} style={[row ? { width: px(486) } : styles.roleCardStack, { gap: row ? px(56) : 14 }]}>
                 {/* 카드 전체도 누를 수 있지만(마우스 편의) 키보드·화면 읽기는 아래 시작 버튼 하나로 받는다. */}
                 <Pressable
                   accessible={false}
@@ -243,11 +247,9 @@ function RoleStep({
                     styles.roleCard,
                     {
                       minHeight: row ? px(504) : undefined,
-                      borderRadius: px(36),
-                      paddingTop: px(30),
-                      paddingBottom: px(36),
-                      paddingHorizontal: px(24),
-                      gap: px(16),
+                      borderRadius: px(40),
+                      padding: px(28),
+                      gap: px(20),
                     },
                     active && styles.roleCardActive,
                   ]}
@@ -260,21 +262,21 @@ function RoleStep({
                   >
                     <RoleIllustration kind={card.illust} size={px(120)} />
                   </View>
-                  <Text style={[styles.roleCardTitle, { fontSize: font(44, 22), marginTop: px(4) }]}>{card.title}</Text>
+                  <Text style={[styles.roleCardTitle, { fontSize: font(44, 22), lineHeight: font(44, 22) * (56 / 44) }]}>{card.title}</Text>
                   <Text style={[styles.roleCardBody, { fontSize: font(24, 15), lineHeight: font(24, 15) * 1.45 }]}>
                     {card.description}
                   </Text>
-                  <View style={[styles.chips, { gap: px(6), marginTop: px(8) }]}>
+                  <View style={[styles.chips, { columnGap: px(8), rowGap: px(4) }]}>
                     {card.situations.map((situation) => (
                       <View
                         key={situation}
                         style={[
                           styles.chip,
-                          { paddingHorizontal: px(10), paddingVertical: px(5), borderRadius: px(20) },
+                          { paddingHorizontal: px(8), paddingVertical: px(4), borderRadius: px(20) },
                           active && styles.chipActive,
                         ]}
                       >
-                        <Text style={[styles.chipText, { fontSize: font(16, 12) }]}>{situation}</Text>
+                        <Text style={[styles.chipText, { fontSize: font(17, 12) }]}>{situation}</Text>
                       </View>
                     ))}
                   </View>
@@ -445,7 +447,7 @@ function SignUpStep({
     invalidateVerification,
   ]);
 
-  const fieldGap = px(26);
+  const fieldGap = px(20);
   const stepTitles = [role === 'DIRECTOR' ? '담당자 정보' : '기본 정보', '로그인 정보', '약관 동의'];
   const lastStep = stepTitles.length - 1;
   const stepDone = [basicsDone, loginDone];
@@ -457,17 +459,17 @@ function SignUpStep({
   }, []);
 
   const introBlock = (
-    <View style={[styles.intro, wide ? { width: px(468) } : null, { gap: px(22) }]}>
-      <View style={[styles.roleChip, { paddingHorizontal: px(16), paddingVertical: px(6), borderRadius: px(20) }]}>
+    <View style={[styles.intro, wide ? { width: px(468) } : null, { gap: px(20) }]}>
+      <View style={[styles.roleChip, { paddingHorizontal: px(16), paddingVertical: px(4), borderRadius: px(20) }]}>
         <Text style={[styles.roleChipText, { fontSize: font(20, 14) }]}>{intro.chip}</Text>
       </View>
-      <Text accessibilityRole="header" aria-level={1} style={[styles.introTitle, { fontSize: font(52.8, 28), lineHeight: font(52.8, 28) * 1.3 }]}>
+      <Text accessibilityRole="header" aria-level={1} style={[styles.introTitle, { fontSize: font(52, 28), lineHeight: font(52, 28) * (64 / 52) }]}>
         {'계정을\n만들어 주세요.'}
       </Text>
-      <Text style={[styles.introLead, { fontSize: font(22, 15), lineHeight: font(22, 15) * 1.5 }]}>
+      <Text style={[styles.introLead, { fontSize: font(22, 15), lineHeight: font(22, 15) * (32 / 22) }]}>
         {reportEntry ? '가입을 마치면 아이의 체험 리포트로 이어져요.' : intro.lead}
       </Text>
-      <View style={{ gap: px(10) }} accessibilityRole="list" aria-label="가입 단계">
+      <View style={{ gap: px(8) }} accessibilityRole="list" aria-label="가입 단계">
         {intro.steps.map((label, index) => {
           const current = index === 0;
           return (
@@ -475,7 +477,7 @@ function SignUpStep({
               key={label}
               accessibilityRole="listitem"
               aria-current={current ? 'step' : undefined}
-              style={[styles.stepRow, { gap: px(10) }]}
+              style={[styles.stepRow, { gap: px(8) }]}
             >
               <View
                 style={[
@@ -496,7 +498,7 @@ function SignUpStep({
 
   // 카드 맨 위 "1 / 3 기본 정보"와 세 칸 막대. 지금 어디쯤인지 보여 준다.
   const progressHeader = (
-    <View style={{ gap: px(14) }}>
+    <View style={{ gap: px(16) }}>
       <View style={[styles.progressBar, { gap: px(8) }]} aria-hidden>
         {stepTitles.map((title, index) => (
           <View
@@ -506,8 +508,8 @@ function SignUpStep({
         ))}
       </View>
       <View style={[styles.stepRow, { gap: px(12) }]}>
-        <Text style={[styles.progressCount, { fontSize: font(18, 13) }]}>{`${formStep + 1} / ${stepTitles.length}`}</Text>
-        <Text accessibilityRole="header" aria-level={2} style={[styles.progressTitle, { fontSize: font(28, 19) }]}>
+        <Text style={[styles.progressCount, { fontSize: font(20, 13) }]}>{`${formStep + 1} / ${stepTitles.length}`}</Text>
+        <Text accessibilityRole="header" aria-level={2} style={[styles.progressTitle, { fontSize: font(26, 19) }]}>
           {stepTitles[formStep]}
         </Text>
       </View>
@@ -652,7 +654,7 @@ function SignUpStep({
   // 시안처럼 약관 위에 둔다. 보호자는 반 코드(선택), 선생님은 초대 코드를 다음 단계에서 받는다는 안내.
   const roleExtra =
     role === 'PARENT' && !reportEntry ? (
-      <View style={[styles.extraBox, { gap: px(14), padding: px(20), borderRadius: px(24) }]}>
+      <View style={[styles.extraBox, { gap: px(14), paddingHorizontal: px(24), paddingVertical: px(16), borderRadius: px(32) }]}>
         <Pressable
           accessibilityRole="button"
           aria-expanded={hasClass}
@@ -660,7 +662,7 @@ function SignUpStep({
           onPress={() => setHasClass((value) => !value)}
           style={styles.classCodeToggle}
         >
-          <Text style={[styles.classCodeToggleText, { fontSize: font(18, 14) }]}>
+          <Text style={[styles.classCodeToggleText, { fontSize: font(17, 14) }]}>
             {hasClass ? '반 코드 없이 가입할게요' : '+ 선생님께 받은 반 코드가 있어요 (선택)'}
           </Text>
         </Pressable>
@@ -690,7 +692,7 @@ function SignUpStep({
     ) : null;
 
   const consentAndSubmit = (
-    <View style={{ gap: px(24) }}>
+    <View style={[styles.stepBody, { gap: px(12) }]}>
       {roleExtra}
       <TermsConsentWeb
         value={terms}
@@ -708,7 +710,7 @@ function SignUpStep({
         }}
       />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
-      <View style={[styles.stepNav, { gap: px(14) }]}>
+      <View style={[styles.stepNav, styles.stepNavBottom, { gap: px(14), paddingTop: px(16) }]}>
         <StepBackButton onPress={() => goStep(formStep - 1)} />
         <AuthButton label="가입하기" arrow onPress={onSubmit} loading={submitting} disabled={!canSubmit} labelPx={22} heightPx={66} />
       </View>
@@ -742,16 +744,21 @@ function SignUpStep({
       </View>
     );
 
+  // 시안: 넓은 화면은 소개 글(왼쪽 177.6)과 카드(오른쪽 177.6)를 양 끝에 두고 세로 가운데에 맞춘다.
+  // 약관 단계는 항목이 많아 카드를 위아래로 늘린다(위 84 → 44, 높이 912 → 992).
+  const termsStep = formStep === lastStep;
   return (
     <AuthPage tone="brand">
       <View
         style={[
           styles.signUp,
-          {
-            paddingHorizontal: Math.max(16, px(72)),
-            paddingTop: Math.max(16, px(72)),
-            paddingBottom: Math.max(24, px(84)),
-          },
+          wide
+            ? { paddingHorizontal: px(177.6), paddingVertical: px(termsStep ? 44 : 84) }
+            : {
+                paddingHorizontal: Math.max(16, px(72)),
+                paddingTop: Math.max(16, px(72)),
+                paddingBottom: Math.max(24, px(84)),
+              },
         ]}
       >
         <View style={wide ? [styles.roundBackFloat, { top: Math.max(16, px(72)), left: Math.max(16, px(72)) }] : styles.alignSelfStart}>
@@ -763,17 +770,22 @@ function SignUpStep({
         <View
           style={[
             wide ? styles.signUpRow : styles.signUpColumn,
-            wide ? { gap: px(99), paddingLeft: px(105), marginTop: px(12) } : { gap: 24, marginTop: 20 },
+            wide ? { gap: px(48) } : { gap: 24, marginTop: 20 },
           ]}
         >
-          <View style={wide ? { paddingTop: px(204) } : null}>{introBlock}</View>
+          {introBlock}
           <View
             style={[
               styles.formCard,
               wide ? { width: Math.max(560, px(760)) } : styles.formCardNarrow,
-              { padding: wide ? px(44) : Math.max(20, px(44)), borderRadius: px(40), gap: px(32) },
+              {
+                paddingHorizontal: wide ? px(48) : Math.max(20, px(48)),
+                paddingVertical: wide ? px(termsStep ? 40 : 48) : Math.max(20, px(48)),
+                borderRadius: px(40),
+                gap: px(termsStep ? 20 : 28),
+              },
               // 넓은 화면은 시안 카드 높이를 잡아 단계마다 카드 크기가 출렁이지 않게 한다.
-              wide ? { minHeight: px(758) } : null,
+              wide ? { minHeight: px(termsStep ? 992 : 912) } : null,
             ]}
           >
             {progressHeader}
@@ -796,7 +808,7 @@ function StepBackButton({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
         styles.backPill,
-        { height, borderRadius: height / 2, paddingHorizontal: Math.max(20, px(32)) },
+        { height, borderRadius: height / 2, paddingHorizontal: Math.max(20, px(28)) },
         (hovered || pressed) && styles.backPillHover,
       ]}
     >
@@ -842,29 +854,28 @@ function SignInStep({
 
   return (
     <AuthPage topBar={{ onLogo: onExit }}>
-      <View style={[styles.signIn, { paddingTop: px(16), paddingBottom: px(72), maxWidth: Math.max(420, px(672)) }]}>
+      <View style={[styles.signIn, { paddingTop: px(16), paddingBottom: px(72), maxWidth: Math.max(420, px(672)) + 32 }]}>
         <AuthBackLink label="← 서재로" onPress={onExit} />
         <View
           style={[
             styles.signInCard,
             {
-              marginTop: px(12),
-              borderRadius: px(44),
-              paddingHorizontal: Math.max(20, px(70)),
-              paddingTop: px(64),
-              paddingBottom: px(56),
+              marginTop: px(20),
+              borderRadius: px(40),
+              paddingHorizontal: Math.max(20, px(68)),
+              paddingVertical: px(68),
               gap: px(28),
             },
           ]}
         >
-          <View style={[styles.signInHeader, { gap: px(12) }]}>
+          <View style={[styles.signInHeader, { gap: px(16) }]}>
             <AuthLogo heightPx={58} />
             <Text accessibilityRole="header" aria-level={1} style={[styles.signInTitle, { fontSize: font(44, 26) }]}>
               로그인
             </Text>
             <Text style={[styles.signInLead, { fontSize: font(22, 15) }]}>가입할 때 만든 아이디와 비밀번호로 들어와요.</Text>
           </View>
-          <View style={{ gap: px(24), marginTop: px(20) }}>
+          <View style={{ gap: px(24), marginTop: px(36) }}>
             <AuthField
               label="아이디"
               value={loginId}
@@ -884,25 +895,25 @@ function SignInStep({
               onSubmitEditing={() => { if (canSubmit) void onSubmit(); }}
             />
           </View>
-          <View style={[styles.signInOptions, { gap: px(12) }]}>
-            <View style={styles.signInRemember}>
-              <AuthCheck
-                checked={rememberMe}
-                onChange={setRememberMe}
-                label="로그인 유지"
-                description="공용 기기에서는 체크를 해제해 주세요."
-                dimWhenOff
-              />
+          {/* 시안: 체크·링크가 한 줄, 안내는 그 아래 한 줄(체크 상자 폭만큼 들여 씀). */}
+          <View>
+            <View style={[styles.signInOptions, { gap: px(12) }]}>
+              <View style={styles.signInRemember}>
+                <AuthCheck checked={rememberMe} onChange={setRememberMe} label="로그인 유지" dimWhenOff />
+              </View>
+              <Pressable accessibilityRole="link" hitSlop={8} onPress={() => onGoResetPassword(loginId.trim())} style={styles.forgotLink}>
+                <Text style={[styles.forgotText, { fontSize: font(20, 14) }]}>비밀번호를 잊으셨나요?</Text>
+              </Pressable>
             </View>
-            <Pressable accessibilityRole="link" hitSlop={8} onPress={() => onGoResetPassword(loginId.trim())} style={styles.forgotLink}>
-              <Text style={[styles.forgotText, { fontSize: font(20, 14) }]}>비밀번호를 잊으셨나요?</Text>
-            </Pressable>
+            <Text style={[styles.signInRememberNote, { fontSize: font(17, 13), paddingLeft: Math.max(22, px(28.8)) + px(16) }]}>
+              공용 기기에서는 체크를 해제해 주세요.
+            </Text>
           </View>
           {/* 필드 errorText가 아니라 배너 - 실패 원인이 비밀번호만은 아니라서. */}
           {error ? <StatusBanner variant="warning" label={error} /> : null}
           <AuthButton full label="로그인" onPress={onSubmit} loading={submitting} disabled={!canSubmit} />
           <SocialLoginButtons onAuthed={onAuthed} rememberMe={rememberMe} />
-          <View style={styles.alignStart}>
+          <View style={[styles.alignStart, { marginTop: px(28) }]}>
             <AuthInlineLink prefix="아직 계정이 없으신가요?" label="회원가입" onPress={onGoSignUp} />
           </View>
         </View>
@@ -916,7 +927,7 @@ const styles = StyleSheet.create({
   roleStep: { width: '100%', alignItems: 'center', ...enterFadeUp },
   roleHeader: { width: '100%', alignItems: 'center' },
   roleTitle: { color: authColors.text, fontWeight: '700', textAlign: 'center' },
-  roleLead: { color: authColors.textSecondary, textAlign: 'center' },
+  roleLead: { color: authColors.textSecondary, fontWeight: '700', textAlign: 'center' },
   roleRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start' },
   roleColumn: { width: '100%', maxWidth: 560 },
   roleCardStack: { width: '100%' },
@@ -924,22 +935,22 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     backgroundColor: authColors.surface,
-    borderWidth: 1.2,
-    borderColor: 'transparent',
+    borderWidth: 2,
+    borderColor: L.bg.tertiary,
   },
   roleCardActive: { backgroundColor: authColors.brandSoft, borderColor: authColors.borderStrong },
   illustCircle: { alignItems: 'center', justifyContent: 'center' },
   roleCardTitle: { color: authColors.text, fontWeight: '700' },
-  roleCardBody: { color: authColors.textSecondary, textAlign: 'center' },
+  roleCardBody: { color: authColors.textSecondary, fontWeight: '700', textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
-  chip: { borderWidth: 1, borderColor: L.border.secondary, backgroundColor: authColors.surface },
+  chip: { borderWidth: 1, borderColor: L.bg.tertiary, backgroundColor: L.bg.secondary },
   chipActive: { backgroundColor: authColors.brandPage, borderColor: authColors.brandPage },
-  chipText: { color: authColors.textSecondary },
+  chipText: { color: authColors.textSecondary, fontWeight: '700' },
   // AuthButton(글자 폭)은 alignSelf: 'flex-start'라 alignItems로는 가운데로 안 온다. 가로 줄로 두고 가운데 맞춘다(QA 12-11).
   roleCta: { flexDirection: 'row', justifyContent: 'center' },
   alignSelfStart: { alignSelf: 'flex-start' },
-  signUp: { width: '100%', ...enterFadeUp },
-  signUpRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },
+  signUp: { width: '100%', flexGrow: 1, ...enterFadeUp },
+  signUpRow: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   signUpColumn: { width: '100%', maxWidth: 720, alignSelf: 'center' },
   intro: { alignItems: 'flex-start' },
   roleChip: { backgroundColor: authColors.brand },
@@ -947,19 +958,19 @@ const styles = StyleSheet.create({
   introTitle: { color: authColors.text, fontWeight: '700' },
   introLead: { color: authColors.textSecondary },
   stepRow: { flexDirection: 'row', alignItems: 'center' },
-  stepDot: { alignItems: 'center', justifyContent: 'center', backgroundColor: authColors.surface },
+  stepDot: { alignItems: 'center', justifyContent: 'center', backgroundColor: L.bg.secondary },
   stepDotOn: { backgroundColor: authColors.brand },
   stepNumber: { color: authColors.textMuted, fontWeight: '700' },
   stepNumberOn: { color: authColors.onBrand },
   stepLabel: { color: authColors.textMuted },
   stepLabelOn: { color: authColors.text, fontWeight: '700' },
-  formCard: { backgroundColor: authColors.surface, borderWidth: 2, borderColor: authColors.brand },
+  formCard: { backgroundColor: authColors.surface, borderWidth: 2, borderColor: authColors.borderStrong },
   formCardNarrow: { width: '100%' },
   progressBar: { flexDirection: 'row' },
   progressSeg: { flex: 1, backgroundColor: authColors.border },
   progressSegOn: { backgroundColor: authColors.brand },
   progressCount: { color: authColors.link, fontWeight: '700' },
-  progressTitle: { color: authColors.text, fontWeight: '700' },
+  progressTitle: { color: authColors.text, fontWeight: '800' },
   stepBody: { flexGrow: 1 },
   stepNavBottom: { marginTop: 'auto' },
   stepNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' },
@@ -971,15 +982,16 @@ const styles = StyleSheet.create({
   infoNote: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: authColors.brandSoft },
   infoIcon: { color: authColors.link, fontWeight: '700' },
   infoText: { flex: 1, color: authColors.textSecondary },
-  extraBox: { backgroundColor: L.bg.secondary },
+  extraBox: { backgroundColor: L.bg.secondary, borderWidth: 1.2, borderColor: L.bg.tertiary },
   alignStart: { alignItems: 'flex-start' },
   signIn: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, ...enterFadeUp },
-  signInCard: { borderWidth: 1.2, borderColor: authColors.border, backgroundColor: authColors.surface },
+  signInCard: { borderWidth: 2, borderColor: authColors.border, backgroundColor: authColors.surface },
   signInHeader: { alignItems: 'center' },
   signInTitle: { color: authColors.text, fontWeight: '700' },
   signInLead: { color: authColors.textSecondary, textAlign: 'center' },
-  signInOptions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between' },
-  signInRemember: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0 },
+  signInOptions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
+  signInRememberNote: { color: authColors.textMuted },
+  signInRemember: { flexShrink: 1, minWidth: 0 },
   forgotLink: { minHeight: 44, justifyContent: 'center' },
   forgotText: { color: authColors.link, fontWeight: '700' },
 });

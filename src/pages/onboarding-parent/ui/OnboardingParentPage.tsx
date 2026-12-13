@@ -26,14 +26,13 @@ import { ageYearsFromBirthYear, grantVoiceResearchAccountConsent, trackBetaEvent
 import {
   ageBandFromBirthYear,
   findChildAvatar,
-  parseBirthMonthInput,
-  parseBirthYearInput,
   SELECTABLE_CHILD_AVATARS,
   useChildren,
   type ChildAvatarKey,
   type Child,
 } from '@/entities/child';
 
+import { ScrollPickerField } from './scroll-picker-field';
 
 /** 온보딩을 마친 뒤 갈 앱 내부 경로 - 반 코드로 가입했으면 그 반에 아이를 연결하는 화면(/join?code=). */
 function readNext(state: unknown): string | null {
@@ -43,6 +42,17 @@ function readNext(state: unknown): string | null {
 
 const REPORT_CONSENT_DETAIL =
   '완주 리포트는 보호자(그리고 아이가 속한 반의 담임 선생님과 관리자)에게만 노출돼요. 리포트에는 아이가 한 말이 그대로 보이고, 전화번호·이메일 같은 연락처만 가려요. 외부 공유는 별도 동의 없이는 하지 않아요.';
+/** 출생 연도 휠 - 올해 기준 2~14세(예전 직접 입력과 같은 범위), 위에서부터 오래된 해. */
+function birthYearChoices(now = new Date()): number[] {
+  const year = now.getFullYear();
+  const years: number[] = [];
+  for (let y = year - 14; y <= year - 2; y += 1) years.push(y);
+  return years;
+}
+const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+const formatYear = (year: number) => `${year}년`;
+const formatMonth = (month: number) => `${month}월`;
+
 const VOICE_CONSENT_DETAIL =
   '아이의 질문 음성 원본을 음성 인식 개선과 연구를 위해 1년간 비공개로 보관해요. 체크하지 않아도 질문은 문장으로 바뀌어 그대로 이용할 수 있어요. 마이페이지에서 언제든 끌 수 있어요.';
 
@@ -61,8 +71,10 @@ export function OnboardingParentPage() {
   const { s, text, narrow, phone } = useWebScale();
 
   const [name, setName] = useState('');
-  const [yearText, setYearText] = useState('');
-  const [monthText, setMonthText] = useState('');
+  const [birthYear, setBirthYear] = useState<number | null>(null);
+  const [birthMonth, setBirthMonth] = useState<number | null>(null);
+  const [openPicker, setOpenPicker] = useState<'year' | 'month' | null>(null);
+  const [yearOptions] = useState(() => birthYearChoices());
   const [avatarKey, setAvatarKey] = useState<ChildAvatarKey>(SELECTABLE_CHILD_AVATARS[0].key);
   const [createdChild, setCreatedChild] = useState<Child | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -85,8 +97,6 @@ export function OnboardingParentPage() {
   // 프로필 수정(아바타 등)은 홈의 아이 관리에서 할 수 있다.
   const childExists = load.status === 'ready' && children.length > 0 && !createdChild;
 
-  const birthYear = parseBirthYearInput(yearText);
-  const birthMonth = parseBirthMonthInput(monthText);
   // 리포트 표시 범위만 필수다. 음성 원본 보관은 선택이라 체크하지 않아도 다음으로 넘어간다.
   const consented = consentReport;
   const childValid = name.trim().length > 0 && birthYear !== null && birthMonth !== null;
@@ -156,11 +166,12 @@ export function OnboardingParentPage() {
     : next?.startsWith('/join') || next?.startsWith('/homeroom-invite') ? '반에 아이 연결하기' : '계속하기';
   const preset = findChildAvatar(avatarKey);
   const k = Math.max(s, 0.75);
-  const yearInvalid = (triedSubmit || yearText.length >= 4) && birthYear === null;
-  const monthInvalid = (triedSubmit || monthText.length > 0) && birthMonth === null;
+  const yearInvalid = triedSubmit && birthYear === null;
+  const monthInvalid = triedSubmit && birthMonth === null;
+  const closePicker = () => setOpenPicker(null);
 
   const consents = (
-    <View style={[styles.consents, { gap: Math.round(16 * k) }]}>
+    <View style={[styles.consents, { gap: Math.round(23 * k) }]}>
       <ConsentRow
         text={text}
         k={k}
@@ -185,18 +196,18 @@ export function OnboardingParentPage() {
   );
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingHorizontal: phone ? 16 : Math.round(72 * s), paddingVertical: Math.round(72 * s) }]}>
+    <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingHorizontal: phone ? 16 : Math.round(72 * s), paddingTop: Math.round(84 * s), paddingBottom: Math.round(72 * s) }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="이전 화면으로"
         onPress={() => navigate(-1)}
         style={[styles.back, { width: Math.round(95 * k), height: Math.round(95 * k), left: phone ? 16 : Math.round(72 * s), top: Math.round(72 * s) }]}
       >
-        <Icon name="back" size={Math.round(40 * k)} color={webColors.white} strokeWidth={2.6} />
+        <Image source={{ uri: '/auth/back.svg' }} resizeMode="contain" style={{ width: Math.round(19.44 * k), height: Math.round(32.4 * k) }} />
       </Pressable>
 
-      <View style={[styles.column, enterFadeUp, { gap: Math.round(40 * s) }, phone && { paddingTop: Math.round(95 * k) + 16 }]}>
-        <View style={[styles.heading, { gap: Math.round(16 * s) }]}>
+      <View style={[styles.column, enterFadeUp, { gap: Math.round(24 * s) }, phone && { paddingTop: Math.round(95 * k) + 16 }]}>
+        <View style={[styles.heading, { gap: Math.round(8 * s), marginBottom: Math.round(36 * s) }]}>
           <Text style={[text.h1, styles.title]} accessibilityRole="header">
             {childExists ? '아이 데이터를 안전하게 다뤄요.' : '아이 프로필을 만들어 주세요.'}
           </Text>
@@ -205,10 +216,10 @@ export function OnboardingParentPage() {
           </Text>
         </View>
 
-        <View style={[styles.card, { padding: Math.round(56 * s), borderRadius: Math.round(48 * k), gap: Math.round(56 * s) }, !narrow && !childExists && styles.cardRow]}>
+        <View style={[styles.card, { padding: Math.round(56 * s), borderRadius: Math.round(48 * k), gap: Math.round(56 * s) }, !narrow && !childExists && styles.cardRow, openPicker && styles.raised]}>
           {childExists ? consents : (
             <>
-              <View style={[styles.left, { gap: Math.round(28 * k) }, !narrow && styles.leftWide]}>
+              <View style={[styles.left, { gap: Math.round(28 * k) }, !narrow && styles.leftWide, openPicker && styles.raised]}>
                 <View style={[styles.preview, { width: Math.round(162 * k), height: Math.round(162 * k), backgroundColor: preset.tint ?? webColors.orange100 }]}>
                   {preset.image ? (
                     <Image source={{ uri: preset.image }} resizeMode="contain" accessibilityLabel={`${preset.label} 아바타`}
@@ -219,23 +230,28 @@ export function OnboardingParentPage() {
                   <WebInput k={k} text={text} value={name} onChangeText={setName} placeholder="예) 민준" maxLength={40}
                     accessibilityLabel="아이 이름 또는 별명" invalid={triedSubmit && name.trim().length === 0} />
                 </Field>
-                <View style={[styles.pair, { gap: Math.round(20 * k) }, phone && styles.pairStack]}>
-                  <Field text={text} k={k} label="출생 연도" required flex error={yearInvalid ? '4자리 연도로 적어 주세요.' : undefined}>
-                    <WebInput k={k} text={text} value={yearText} onChangeText={setYearText} placeholder="예) 2020" maxLength={5}
-                      keyboardType="number-pad" accessibilityLabel="출생 연도" invalid={yearInvalid} />
+                <View style={[styles.pair, { gap: Math.round(16 * k) }, phone && styles.pairStack, openPicker && styles.raised]}>
+                  <Field text={text} k={k} label="출생 연도" required flex raised={openPicker === 'year'} error={yearInvalid ? '출생 연도를 골라 주세요.' : undefined}>
+                    <ScrollPickerField k={k} text={text} label="출생 연도" options={yearOptions} value={birthYear}
+                      defaultValue={new Date().getFullYear() - 6} format={formatYear} placeholder="연도 선택"
+                      open={openPicker === 'year'} onOpen={() => setOpenPicker('year')} onClose={closePicker}
+                      onChange={setBirthYear} invalid={yearInvalid} />
                   </Field>
-                  <Field text={text} k={k} label="출생 월" required flex error={monthInvalid ? '1월부터 12월 사이로 적어 주세요.' : undefined}>
-                    <WebInput k={k} text={text} value={monthText} onChangeText={setMonthText} placeholder="예) 7월" maxLength={3}
-                      keyboardType="number-pad" accessibilityLabel="출생 월" invalid={monthInvalid} />
+                  <Field text={text} k={k} label="출생 월" required flex raised={openPicker === 'month'} error={monthInvalid ? '출생 월을 골라 주세요.' : undefined}>
+                    <ScrollPickerField k={k} text={text} label="출생 월" options={MONTHS} value={birthMonth}
+                      defaultValue={1} format={formatMonth} placeholder="월 선택"
+                      open={openPicker === 'month'} onOpen={() => setOpenPicker('month')} onClose={closePicker}
+                      onChange={setBirthMonth} invalid={monthInvalid} />
                   </Field>
                 </View>
               </View>
 
-              <View style={[styles.right, { gap: Math.round(24 * k) }]}>
-                <Text style={[text.title, styles.label]}>
-                  아바타 <Text style={[text.bodyM, styles.muted]}>(선택)</Text>
-                </Text>
-                <View accessibilityRole="radiogroup" style={[styles.avatarGrid, { gap: Math.round(16 * k) }]}>
+              <View style={styles.right}>
+                <View style={[styles.labelRow, { gap: Math.round(12 * k), marginBottom: Math.round(12 * k) }]}>
+                  <Text style={[text.title, styles.label]}>아바타</Text>
+                  <Text style={[text.bodyM, styles.muted]}>(선택)</Text>
+                </View>
+                <View accessibilityRole="radiogroup" style={[styles.avatarGrid, { columnGap: Math.round(16 * k), rowGap: Math.round(22 * k) }]}>
                   {SELECTABLE_CHILD_AVATARS.map((option) => {
                     const selected = option.key === avatarKey;
                     return (
@@ -245,26 +261,31 @@ export function OnboardingParentPage() {
                         accessibilityLabel={option.label}
                         aria-checked={selected}
                         onPress={() => setAvatarKey(option.key)}
-                        style={({ pressed }) => [
-                          styles.avatarChoice,
-                          {
-                            width: Math.round(151 * k),
-                            height: Math.round(106 * k),
-                            backgroundColor: option.tint,
-                            borderColor: selected ? webColors.purple500 : webColors.neutral200,
-                          },
-                          pressed && styles.pressed,
-                        ]}
+                        style={({ pressed }) => [styles.avatarChoice, { gap: Math.round(4 * k) }, pressed && styles.pressed]}
                       >
-                        {option.image ? (
-                          <Image source={{ uri: option.image }} resizeMode="contain" style={{ width: Math.round(56 * k), height: Math.round(52 * k) }} />
-                        ) : null}
-                        <Text style={[text.bodyM, selected ? styles.avatarLabelOn : styles.avatarLabel]}>{option.label}</Text>
+                        <View
+                          style={[
+                            styles.avatarCircle,
+                            {
+                              width: Math.round(151 * k),
+                              height: Math.round(106 * k),
+                              backgroundColor: option.tint,
+                              borderColor: selected ? webColors.purple500 : webColors.neutral200,
+                            },
+                          ]}
+                        >
+                          {option.image ? (
+                            <Image source={{ uri: option.image }} resizeMode="contain" style={{ width: Math.round(94 * k), height: Math.round(94 * k) }} />
+                          ) : null}
+                        </View>
+                        <Text style={[text.bodyMBold, selected ? styles.avatarLabelOn : styles.avatarLabel]}>{option.label}</Text>
                       </Pressable>
                     );
                   })}
                 </View>
-                <Text style={[text.bodyM, styles.muted]}>실제 아이 사진은 나중에 마이페이지에서 등록할 수 있어요.</Text>
+                <Text style={[text.bodyM, styles.muted, { marginTop: Math.round(8 * k), marginBottom: Math.round(40 * k) }]}>
+                  실제 아이 사진은 나중에 마이페이지에서 등록할 수 있어요.
+                </Text>
                 {consents}
               </View>
             </>
@@ -303,21 +324,23 @@ export function OnboardingParentPage() {
 
 /* -------------------------------------------------------------- helpers */
 
-function Field({ text, k, label, required, flex, error, children }: {
+function Field({ text, k, label, required, flex, raised, error, children }: {
   text: WebText;
   k: number;
   label: string;
   required?: boolean;
   flex?: boolean;
+  /** 이 칸의 선택 휠이 열려 있으면 옆 칸 위로 올린다. */
+  raised?: boolean;
   error?: string;
   children: React.ReactNode;
 }) {
   return (
-    <View style={[{ gap: Math.round(12 * k) }, flex && styles.fieldFlex]}>
-      <Text style={[text.title, styles.label]}>
-        {label}
-        {required ? <Text style={styles.required}>*</Text> : null}
-      </Text>
+    <View style={[{ gap: Math.round(12 * k) }, flex && styles.fieldFlex, raised && styles.raised]}>
+      <View style={[styles.labelRow, { gap: 4 }]}>
+        <Text style={[text.title, styles.label]}>{label}</Text>
+        {required ? <Text style={[text.title, styles.required]}>*</Text> : null}
+      </View>
       {children}
       {error ? <Text style={[text.bodyS, styles.errorText]}>{error}</Text> : null}
     </View>
@@ -354,26 +377,26 @@ function ConsentRow({ text, k, tag, required = false, label, detail, checked, on
   const box = Math.round(43.2 * k);
   return (
     <View style={{ gap: 8 }}>
-      <View style={[styles.consentRow, { gap: Math.round(16 * k) }]}>
+      <View style={[styles.consentRow, { gap: Math.round(12 * k) }]}>
         <Pressable
           accessibilityRole="checkbox"
           aria-checked={checked}
           accessibilityLabel={`${tag} ${label}`}
           onPress={() => onChange(!checked)}
-          style={[styles.consentHit, { gap: Math.round(16 * k) }]}
+          style={[styles.consentHit, { gap: Math.round(12 * k) }]}
         >
           <View style={[styles.checkbox, { width: box, height: box }, checked ? styles.checkboxOn : styles.checkboxOff, showError && styles.checkboxError]}>
             {checked ? <Icon name="check" size={Math.round(26 * k)} color={webColors.white} strokeWidth={3} /> : null}
           </View>
           <Text style={[text.bodyM, styles.consentText]}>
-            <Text style={required ? styles.tagRequired : styles.tagOptional}>{tag}</Text> {label}
+            <Text style={required ? styles.tagRequired : styles.tagOptional}>{tag}</Text>{'  '}{label}
           </Text>
         </Pressable>
         <Pressable accessibilityRole="button" aria-expanded={open} accessibilityLabel={`${label} 내용 보기`} onPress={() => setOpen(!open)} hitSlop={8}>
-          <Text style={[text.bodyM, styles.muted, styles.underline]}>보기</Text>
+          <Text style={[text.bodyM, styles.muted]}>보기</Text>
         </Pressable>
       </View>
-      {open ? <Text style={[text.bodyS, styles.consentDetail, { marginLeft: box + Math.round(16 * k) }]}>{detail}</Text> : null}
+      {open ? <Text style={[text.bodyS, styles.consentDetail, { marginLeft: box + Math.round(12 * k) }]}>{detail}</Text> : null}
     </View>
   );
 }
@@ -419,16 +442,19 @@ const styles = StyleSheet.create({
   } as object,
   inputInvalid: { borderColor: webColors.error },
   avatarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  avatarChoice: {
+  avatarChoice: { alignItems: 'center' },
+  avatarCircle: {
     borderRadius: 9999,
     borderWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    overflow: 'hidden',
   },
   avatarLabel: { color: webColors.neutral700 },
   avatarLabelOn: { color: webColors.purple600, fontWeight: '700' },
   pressed: { opacity: 0.85 },
+  labelRow: { flexDirection: 'row', alignItems: 'baseline' },
+  raised: { zIndex: 20 },
   consents: { width: '100%' },
   consentRow: { flexDirection: 'row', alignItems: 'center' },
   consentHit: { flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0 },
@@ -439,7 +465,6 @@ const styles = StyleSheet.create({
   consentText: { flex: 1, color: webColors.neutral900 },
   tagRequired: { color: webColors.purple600, fontWeight: '700' },
   tagOptional: { color: webColors.neutral500 },
-  underline: { textDecorationLine: 'underline' },
   consentDetail: { color: webColors.neutral700 },
   actions: { alignItems: 'center' },
   later: { minHeight: 44, justifyContent: 'center' },

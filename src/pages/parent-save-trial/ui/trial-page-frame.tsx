@@ -19,7 +19,7 @@ export function TrialPageFrame({ eyebrow, title, lead, width, children }: {
   const { s, text, phone } = useWebScale();
   return (
     <View style={styles.page}>
-      <WebTopBar onBrowse={() => navigate('/library')} onLogo={() => navigate('/parent')} />
+      <WebTopBar onLogo={() => navigate('/parent')} />
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingTop: Math.round(84 * s), paddingHorizontal: phone ? 16 : 32 }]}>
         <View style={[styles.column, { maxWidth: width, gap: 28 }]}>
           <View style={styles.intro}>

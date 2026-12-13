@@ -483,7 +483,8 @@ export function createQStoryProxy({
       }
     }
     const isStreamingAudio = upstreamPath === 'v1/narrations/stream';
-    headers.set('accept', isStreamingAudio ? 'audio/pcm' : 'application/json');
+    // 상한(429)·프리페치 꺼짐(409) 같은 오류는 JSON으로 온다. audio/pcm만 받겠다고 하면 서버가 오류 본문을 못 써서 500이 된다.
+    headers.set('accept', isStreamingAudio ? 'audio/pcm, application/json' : 'application/json');
 
     const maxBodyBytes = maxBodyBytesFor(upstreamPath);
     const bodyTooLargeDetail =

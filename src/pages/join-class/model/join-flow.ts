@@ -5,6 +5,12 @@ export function normalizeClassCode(raw: string): string {
   return raw.replace(/[^0-9a-z]/gi, '').toUpperCase();
 }
 
+/** 화면에 보여 줄 반 코드 - 영문 2자와 숫자 4자면 시안처럼 "HS-4827"로 끊는다. 그 밖의 모양은 받은 그대로 둔다. */
+export function displayClassCode(raw: string): string {
+  const code = normalizeClassCode(raw);
+  return /^[A-Z]{2}\d{4}$/.test(code) ? `${code.slice(0, 2)}-${code.slice(2)}` : raw;
+}
+
 export function isClassCode(code: string): boolean {
   return /^[A-Z0-9]{4,16}$/.test(code);
 }

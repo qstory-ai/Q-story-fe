@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { AppNavShell, ErrorState, LoadingState } from '@/shared/ui';
+import { ErrorState, LoadingState } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { useBackOr } from '@/shared/lib';
 import {
   ORGANIZATION_PATHS,
   TUTOR_PATHS,
   addClassStudent,
-  dashboardNavItems,
   fetchClass,
   listClassStudents,
   useAuth,
@@ -40,7 +39,6 @@ function initialRows(): RosterDraftRow[] {
 export function ClassSetupPage() {
   const { classId } = useParams<{ classId: string }>();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { state } = useAuth();
   const role = state.status === 'authenticated' ? state.user.role : null;
@@ -89,19 +87,16 @@ export function ClassSetupPage() {
 
   if (state.status !== 'authenticated' || !viewer || !classId) return null;
   const effective: LoadState = load.key === key ? load : { key, status: 'loading' };
-  const nav = dashboardNavItems(state.user, navigate, pathname);
 
   if (effective.status !== 'ready') {
     return (
-      <AppNavShell tone="warm" items={nav}>
-        <ClassLinkStage title="반 준비하기" onBack={goBack}>
-          {effective.status === 'loading' ? (
-            <LoadingState label="반 정보를 불러오는 중이에요…" />
-          ) : (
-            <ErrorState message={effective.message} onRetry={() => setAttempt((n) => n + 1)} />
-          )}
-        </ClassLinkStage>
-      </AppNavShell>
+      <ClassLinkStage title="반 준비하기" onBack={goBack}>
+        {effective.status === 'loading' ? (
+          <LoadingState label="반 정보를 불러오는 중이에요…" />
+        ) : (
+          <ErrorState message={effective.message} onRetry={() => setAttempt((n) => n + 1)} />
+        )}
+      </ClassLinkStage>
     );
   }
 
@@ -180,9 +175,6 @@ export function ClassSetupPage() {
     );
   }
 
-  return (
-    <AppNavShell tone="warm" items={nav}>
-      {body}
-    </AppNavShell>
-  );
+  // 시안 CLS-01~04는 옆 메뉴 없이 화면 전체를 쓰는 단계 화면이다. 뒤로 버튼으로 반 관리에 돌아간다.
+  return body;
 }

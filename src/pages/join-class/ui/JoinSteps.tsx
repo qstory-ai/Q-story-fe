@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { borderWidth, radius, semanticColors, space, textStyles } from '@/shared/ui';
+import { borderWidth, radius, semanticColors, space, textStyles, webColors as W } from '@/shared/ui';
 import { teacherTitle } from '@/shared/lib';
 import type { ClassPreview } from '@/entities/auth';
-import { InfoBox, InfoText, Seat, maskName } from '@/widgets/class-link';
+import { InfoBox, InfoText, Seat, maskName, useClassLinkCompact } from '@/widgets/class-link';
 
 import type { RosterSeat } from '../model/join-flow';
 
@@ -30,11 +30,12 @@ export function PillField({
   autoCapitalize?: 'none' | 'characters';
   onSubmitEditing?: () => void;
 }) {
+  const wide = !useClassLinkCompact();
   return (
-    <View style={styles.field}>
-      <Text style={styles.fieldLabel}>
+    <View style={[styles.field, wide && wideStyles.field]}>
+      <Text style={[styles.fieldLabel, wide && wideStyles.fieldLabel]}>
         {label}
-        {required ? <Text style={styles.required}> *</Text> : null}
+        {required ? <Text style={[styles.required, wide && wideStyles.required]}> *</Text> : null}
       </Text>
       <TextInput
         accessibilityLabel={label}
@@ -44,7 +45,7 @@ export function PillField({
         autoCapitalize={autoCapitalize}
         autoCorrect={false}
         onSubmitEditing={onSubmitEditing}
-        style={[styles.input, invalid && styles.inputInvalid]}
+        style={[styles.input, wide && wideStyles.input, invalid && (wide ? wideStyles.inputInvalid : styles.inputInvalid)]}
       />
     </View>
   );
@@ -57,11 +58,12 @@ export function ClassPreviewBox({ preview }: { preview: ClassPreview }) {
     preview.tutorDisplayName ? teacherTitle(preview.tutorDisplayName) : null,
     typeof preview.studentCount === 'number' ? `아이 ${preview.studentCount}명` : null,
   ].filter(Boolean);
+  const wide = !useClassLinkCompact();
   return (
-    <View style={styles.previewBox} accessibilityLiveRegion="polite">
-      <Text style={styles.previewEyebrow}>이 반이 맞나요?</Text>
-      <Text style={styles.previewTitle}>{preview.className}</Text>
-      {meta.length > 0 ? <Text style={styles.previewMeta}>{meta.join(' · ')}</Text> : null}
+    <View style={[styles.previewBox, wide && wideStyles.previewBox]} accessibilityLiveRegion="polite">
+      <Text style={[styles.previewEyebrow, wide && wideStyles.previewEyebrow]}>이 반이 맞나요?</Text>
+      <Text style={[styles.previewTitle, wide && wideStyles.previewTitle]}>{preview.className}</Text>
+      {meta.length > 0 ? <Text style={[styles.previewMeta, wide && wideStyles.body17]}>{meta.join(' · ')}</Text> : null}
     </View>
   );
 }
@@ -79,12 +81,13 @@ export function PickedSeatRow({
   action?: ReactNode;
 }) {
   const masked = maskName(seat.name);
+  const wide = !useClassLinkCompact();
   return (
     <View style={styles.pickedRow}>
       <Seat number={seat.number} name={masked} status="우리 아이" tone="selected" />
       <View style={styles.pickedText}>
-        <Text style={styles.pickedCaption}>{caption}</Text>
-        <Text style={styles.pickedTitle}>{`${className} ${seat.number}번 ${masked}`}</Text>
+        <Text style={[styles.pickedCaption, wide && wideStyles.pickedCaption]}>{caption}</Text>
+        <Text style={[styles.pickedTitle, wide && wideStyles.pickedTitle]}>{`${className} ${seat.number}번 ${masked}`}</Text>
       </View>
       {action}
     </View>
@@ -103,34 +106,49 @@ export function ChoiceCard({
   selected: boolean;
   onPress: () => void;
 }) {
+  const wide = !useClassLinkCompact();
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       aria-checked={selected}
       onPress={onPress}
-      style={({ pressed }) => [styles.choice, selected && styles.choiceSelected, pressed && styles.choicePressed]}
+      style={({ pressed }) => [
+        styles.choice,
+        wide && wideStyles.choice,
+        selected && (wide ? wideStyles.choiceSelected : styles.choiceSelected),
+        pressed && styles.choicePressed,
+      ]}
     >
-      <Text style={[styles.choiceTitle, selected && styles.choiceTitleSelected]}>{title}</Text>
-      <Text style={styles.choiceBody}>{body}</Text>
+      <Text
+        style={[
+          styles.choiceTitle,
+          wide && wideStyles.choiceTitle,
+          selected && (wide ? wideStyles.choiceTitleSelected : styles.choiceTitleSelected),
+        ]}
+      >
+        {title}
+      </Text>
+      <Text style={[styles.choiceBody, wide && wideStyles.body17]}>{body}</Text>
     </Pressable>
   );
 }
 
 /** PJ-04 연결 결과 한 줄(반·선생님·받는 리포트). */
 export function SummaryRow({ label, value }: { label: string; value: string }) {
+  const wide = !useClassLinkCompact();
   return (
-    <View style={styles.summaryRow}>
-      <Text style={styles.summaryLabel}>{label}</Text>
-      <Text style={styles.summaryValue}>{value}</Text>
+    <View style={[styles.summaryRow, wide && wideStyles.summaryRow]}>
+      <Text style={[styles.summaryLabel, wide && wideStyles.summaryLabel]}>{label}</Text>
+      <Text style={[styles.summaryValue, wide && wideStyles.summaryValue]}>{value}</Text>
     </View>
   );
 }
 
 export function RequestHint() {
   return (
-    <InfoBox>
-      <InfoText strong>보통 하루 안에 선생님이 확인해요.</InfoText>
+    <InfoBox roomy>
+      <InfoText title>보통 하루 안에 선생님이 확인해요.</InfoText>
       <InfoText>연결되면 알림으로 알려 드릴게요. 그동안 체험 동화는 계속 볼 수 있어요.</InfoText>
     </InfoBox>
   );
@@ -139,6 +157,17 @@ export function RequestHint() {
 export const joinStyles = StyleSheet.create({
   cardGap: { gap: space[24] },
   divider: { height: borderWidth[1], backgroundColor: L.border.secondary },
+  // 넓은 화면(시안 1920 프레임) 값.
+  dividerWide: { height: 1.2, backgroundColor: W.neutral200 },
+  noteWide: { fontSize: 17, lineHeight: 26, color: W.neutral500 },
+  gridTitleWide: { fontSize: 20, lineHeight: 30, color: W.neutral900 },
+  choicesWide: { flexWrap: 'nowrap', gap: 20 },
+  avatarBoxWide: { paddingHorizontal: 28, paddingVertical: 24, borderRadius: 32, backgroundColor: W.purple50 },
+  avatarTitleWide: { fontSize: 20, lineHeight: 30, color: W.neutral900 },
+  avatarBodyWide: { fontSize: 17, lineHeight: 26, color: W.neutral700 },
+  // PJ-02 출석표는 한 줄 7자리(144×7 + 간격 20×6).
+  gridWide: { maxWidth: 1128 },
+  privacyWide: { paddingHorizontal: 24, paddingVertical: 16, borderRadius: 32, backgroundColor: W.neutral50 },
   note: { ...textStyles.desktop.bodySmall, color: L.text.tertiary },
   body: { ...textStyles.desktop.body, color: L.text.secondary },
   gridHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[8] },
@@ -200,4 +229,36 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[16] },
   summaryLabel: { width: 160, ...textStyles.desktop.body, color: L.text.tertiary },
   summaryValue: { flex: 1, minWidth: 200, ...textStyles.desktop.body, fontWeight: '600', color: L.text.primary },
+});
+
+// 넓은 화면(시안 PJ-01~05, E1~E3 1920 프레임) 값.
+const wideStyles = StyleSheet.create({
+  field: { gap: 8 },
+  fieldLabel: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: W.neutral900 },
+  required: { color: W.orange700 },
+  input: {
+    height: 64.8,
+    paddingHorizontal: 20,
+    borderRadius: 32,
+    borderColor: W.purple500,
+    backgroundColor: W.neutral50,
+    fontSize: 20,
+    lineHeight: 30,
+    fontWeight: '400',
+    color: W.neutral900,
+  },
+  inputInvalid: { borderColor: W.orange700, color: W.orange700 },
+  previewBox: { paddingHorizontal: 28, paddingVertical: 24, borderRadius: 32, backgroundColor: W.purple50 },
+  previewEyebrow: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: W.purple600 },
+  previewTitle: { fontSize: 24, lineHeight: 34, fontWeight: '700', color: W.neutral900 },
+  body17: { fontSize: 17, lineHeight: 26, fontWeight: '400', color: W.neutral700 },
+  pickedCaption: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: W.neutral500 },
+  pickedTitle: { fontSize: 24, lineHeight: 34, fontWeight: '700', color: W.neutral900 },
+  choice: { padding: 28, borderRadius: 32, borderWidth: 1, borderColor: W.neutral200, backgroundColor: W.white, gap: 8 },
+  choiceSelected: { borderWidth: 4, borderColor: W.purple500, backgroundColor: W.purple50 },
+  choiceTitle: { fontSize: 24, lineHeight: 34, fontWeight: '700', color: W.neutral900 },
+  choiceTitleSelected: { color: W.purple600 },
+  summaryRow: { gap: 20 },
+  summaryLabel: { width: 168, fontSize: 20, lineHeight: 30, fontWeight: '700', color: W.neutral500 },
+  summaryValue: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: W.neutral900 },
 });

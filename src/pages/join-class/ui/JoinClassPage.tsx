@@ -26,10 +26,12 @@ import {
   Seat,
   SeatGrid,
   maskName,
+  useClassLinkCompact,
 } from '@/widgets/class-link';
 
 import { clearJoinClaim, resolveJoinClaim, sessionStore } from '../model/join-claim';
 import {
+  displayClassCode,
   isClassCode,
   normalizeClassCode,
   phoneCheckFailure,
@@ -72,8 +74,10 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
   const navigate = useNavigate();
   const goBack = useBackOr('/');
   const { state, logout, setSession } = useAuth();
+  // 넓은 화면은 시안 1920 프레임 값(카드 폭 960, 카드 시작 y 252·276)을 쓴다.
+  const wide = !useClassLinkCompact();
   const { reload: reloadChildren } = useChildren();
-  const [codeInput, setCodeInput] = useState(initialCode);
+  const [codeInput, setCodeInput] = useState(() => displayClassCode(initialCode));
   const code = normalizeClassCode(codeInput);
   // claim은 링크의 반 코드에 묶여 있다 - 코드를 바꿔 적으면 쓰지 않는다.
   const claim = code === initialCode ? urlClaim : null;
@@ -224,7 +228,8 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
         title="선생님께 받은 반 코드를 입력해 주세요"
         subtitle="안내문 링크로 들어왔다면 코드가 이미 채워져 있어요."
         onBack={goBack}
-        maxWidth={1020}
+        maxWidth={960}
+        cardTop={276}
         footer={footer}
       >
         <ClassLinkCard style={joinStyles.cardGap}>
@@ -259,22 +264,24 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
       <ClassLinkStage
         title={`${withParticle(joined.childName, '과/와')} 연결됐어요!`}
         subtitle={`이제 ${className} 소식과 ${joined.childName}의 독서 리포트를 받아볼 수 있어요.`}
-        maxWidth={1020}
+        // 시안처럼 뒤로 버튼을 둔다. 이미 연결이 끝나 앞 단계로 돌아가지 않고 보호자 홈으로 보낸다.
+        onBack={() => navigate(joined.homePath, { replace: true })}
+        maxWidth={960}
+        cardTop={276}
         footer={<ClassLinkButton label="보호자 홈으로 →" onPress={() => navigate(joined.homePath, { replace: true })} />}
       >
         <ClassLinkCard style={joinStyles.cardGap}>
           <SummaryRow label="반" value={readyPreview.organizationName ? `${className} · ${readyPreview.organizationName}` : className} />
           {readyPreview.tutorDisplayName ? <SummaryRow label="선생님" value={teacherTitle(readyPreview.tutorDisplayName)} /> : null}
           <SummaryRow label="받는 리포트" value={`반 전체 소식 · ${joined.childName} 개인 리포트`} />
-          <View style={joinStyles.divider} />
-          <View style={joinStyles.avatarBox}>
+          <View style={wide ? joinStyles.dividerWide : joinStyles.divider} />
+          <View style={[joinStyles.avatarBox, wide && joinStyles.avatarBoxWide]}>
             <View style={joinStyles.avatarText}>
-              <Text style={joinStyles.avatarTitle}>{`${joined.childName} 아바타를 골라 볼까요?`}</Text>
-              <Text style={joinStyles.avatarBody}>{`화면에서 ${withParticle(joined.childName, '을/를')} 더 친근하게 보여줄 수 있어요.`}</Text>
+              <Text style={[joinStyles.avatarTitle, wide && joinStyles.avatarTitleWide]}>{`${joined.childName} 아바타를 골라 볼까요?`}</Text>
+              <Text style={[joinStyles.avatarBody, wide && joinStyles.avatarBodyWide]}>{`화면에서 ${withParticle(joined.childName, '을/를')} 더 친근하게 보여줄 수 있어요.`}</Text>
             </View>
             <ClassLinkButton label="아이 프로필 꾸미기" variant="secondary" onPress={() => navigate('/mypage/children')} />
           </View>
-          <Text style={joinStyles.note}>반 연결은 마이페이지 &gt; 수업 연결에서 볼 수 있어요.</Text>
         </ClassLinkCard>
       </ClassLinkStage>
     );
@@ -286,7 +293,9 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
       <ClassLinkStage
         title="선생님께 연결 요청을 보냈어요"
         subtitle="번호가 바뀌었거나 다른 보호자가 이미 연결했다면 선생님이 확인해 드려요."
-        maxWidth={1020}
+        onBack={() => navigate(homePath, { replace: true })}
+        maxWidth={960}
+        cardTop={276}
         footer={<ClassLinkButton label="보호자 홈으로 →" onPress={() => navigate(homePath, { replace: true })} />}
       >
         <ClassLinkCard style={joinStyles.cardGap}>
@@ -334,31 +343,35 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
           ) : (
             <>
               <View style={joinStyles.gridHead}>
-                <Text style={joinStyles.gridTitle}>{`${className} · ${seats.length}명`}</Text>
-                <Text style={joinStyles.note}>번호와 이름 첫·끝 글자로 찾아 주세요</Text>
+                <Text style={[joinStyles.gridTitle, wide && joinStyles.gridTitleWide]}>{`${className} · ${seats.length}명`}</Text>
+                <Text style={[joinStyles.note, wide && joinStyles.noteWide]}>번호와 이름 첫·끝 글자로 찾아 주세요</Text>
               </View>
-              <SeatGrid accessibilityLabel={`${className} 출석표`}>
-                {seats.map((entry) => {
-                  const picked = seat?.id === entry.id;
-                  const masked = maskName(entry.name);
-                  return (
-                    <Seat
-                      key={entry.id}
-                      number={entry.number}
-                      name={masked}
-                      status={picked ? '우리 아이' : ''}
-                      tone={picked ? 'selected' : 'waiting'}
-                      onPress={() => {
-                        setSeat(entry);
-                        setDigits('');
-                        setPhoneFailure(null);
-                      }}
-                      accessibilityLabel={`${entry.number}번 ${masked}${picked ? ', 우리 아이로 고름' : ''}`}
-                    />
-                  );
-                })}
-              </SeatGrid>
-              <Text style={joinStyles.note}>이미 보호자가 연결된 아이는 출석표에 보이지 않아요.</Text>
+              <View style={wide && joinStyles.gridWide}>
+                <SeatGrid accessibilityLabel={`${className} 출석표`}>
+                  {seats.map((entry) => {
+                    const picked = seat?.id === entry.id;
+                    const masked = maskName(entry.name);
+                    return (
+                      <Seat
+                        key={entry.id}
+                        number={entry.number}
+                        name={masked}
+                        status={picked ? '우리 아이' : ''}
+                        tone={picked ? 'selected' : 'waiting'}
+                        onPress={() => {
+                          setSeat(entry);
+                          setDigits('');
+                          setPhoneFailure(null);
+                        }}
+                        accessibilityLabel={`${entry.number}번 ${masked}${picked ? ', 우리 아이로 고름' : ''}`}
+                      />
+                    );
+                  })}
+                </SeatGrid>
+              </View>
+              <View style={wide && joinStyles.privacyWide}>
+                <Text style={[joinStyles.note, wide && joinStyles.noteWide]}>이미 보호자가 연결된 아이는 출석표에 보이지 않아요.</Text>
+              </View>
             </>
           )}
         </ClassLinkCard>
@@ -448,7 +461,7 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
         title="보호자 연락처 뒤 4자리를 입력해 주세요"
         subtitle="선생님이 등록한 번호와 같으면 우리 아이와 연결돼요."
         onBack={() => setStep('profile')}
-        maxWidth={1020}
+        maxWidth={960}
         footer={
           phoneFailure ? (
             <>
@@ -498,7 +511,8 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
           />
           {phoneFailure ? <ClassLinkBanner tone="error" title={phoneFailure.message} /> : null}
           {error ? <ClassLinkBanner tone="error" title={error} /> : null}
-          <Text style={joinStyles.note}>
+          {wide && !phoneFailure ? <View style={joinStyles.dividerWide} /> : null}
+          <Text style={[joinStyles.note, wide && joinStyles.noteWide]}>
             {phoneFailure ? '번호가 바뀌었다면 선생님께 연결을 요청해 주세요.' : '번호 뒷자리는 연결을 확인하는 데만 써요.'}
           </Text>
         </ClassLinkCard>
@@ -520,7 +534,8 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
       title={children.length > 0 ? '이미 등록한 아이가 있어요' : '우리 아이 프로필을 만들어요'}
       subtitle={claim ? `체험 때 읽은 기록과 이어져요. ${subtitle}` : subtitle}
       onBack={() => setStep(claim ? 'code' : 'seat')}
-      maxWidth={1020}
+      maxWidth={960}
+      cardTop={276}
       footer={
         <ClassLinkButton
           label={needsPhone ? '계속하기 →' : '연결하기 →'}
@@ -539,7 +554,7 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
     >
       <ClassLinkCard style={joinStyles.cardGap}>
         {children.length > 0 ? (
-          <View accessibilityRole="radiogroup" accessibilityLabel="반에 이을 아이 프로필" style={joinStyles.choices}>
+          <View accessibilityRole="radiogroup" accessibilityLabel="반에 이을 아이 프로필" style={[joinStyles.choices, wide && joinStyles.choicesWide]}>
             {children.map((child) => (
               <ChoiceCard
                 key={child.id}
@@ -562,7 +577,7 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
         ) : null}
         {isNew ? <BirthYearChips value={childBirthYear} onChange={setChildBirthYear} minAge={3} maxAge={12} /> : null}
         {error ? <ClassLinkBanner tone="error" title={error} /> : null}
-        <Text style={joinStyles.note}>나중에 마이페이지 › 아이 관리에서 바꿀 수 있어요.</Text>
+        <Text style={[joinStyles.note, wide && joinStyles.noteWide]}>나중에 마이페이지 › 아이 관리에서 바꿀 수 있어요.</Text>
       </ClassLinkCard>
     </ClassLinkStage>
   );

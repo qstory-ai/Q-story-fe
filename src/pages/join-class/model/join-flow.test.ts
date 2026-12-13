@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { isClassCode, normalizeClassCode, phoneCheckFailure, rosterSeats } from './join-flow';
+import { displayClassCode, isClassCode, normalizeClassCode, phoneCheckFailure, rosterSeats } from './join-flow';
 
 class FakeApiError extends Error {
   constructor(
@@ -16,6 +16,13 @@ test('띄어 적거나 소문자로 적은 반 코드를 같은 코드로 본다
   assert.equal(normalizeClassCode(' hs - 4827 '), 'HS4827');
   assert.equal(isClassCode('HS4827'), true);
   assert.equal(isClassCode('HS4'), false);
+});
+
+test('링크로 받은 반 코드는 HS-4827처럼 끊어 보여 준다', () => {
+  assert.equal(displayClassCode('HS4827'), 'HS-4827');
+  assert.equal(displayClassCode('hs4827'), 'HS-4827');
+  assert.equal(displayClassCode('ABCD12'), 'ABCD12');
+  assert.equal(normalizeClassCode(displayClassCode('HS4827')), 'HS4827');
 });
 
 test('새 서버는 출석 번호 순서로, 옛 서버는 목록 순서로 자리를 만든다', () => {

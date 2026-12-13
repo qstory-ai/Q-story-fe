@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { borderWidth, radius, semanticColors, space, TextareaField, textStyles } from '@/shared/ui';
+import { borderWidth, radius, semanticColors, space, TextareaField, textStyles, webColors as W } from '@/shared/ui';
 import {
   ClassLinkBanner,
   ClassLinkButton,
@@ -62,6 +62,7 @@ export function RegisterStep({
   const [tab, setTab] = useState<InputTab>('direct');
   const [pasted, setPasted] = useState('');
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  const compact = useClassLinkCompact();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const filledCount = rows.filter(isFilledRow).length;
 
@@ -84,7 +85,7 @@ export function RegisterStep({
       onBack={onBack}
       footer={<ClassLinkButton label="등록 내용 확인하기 →" onPress={onNext} disabled={filledCount === 0} />}
     >
-      <ClassLinkCard>
+      <ClassLinkCard style={!compact && styles.registerCardWide}>
         <View style={styles.toolbar}>
           <SegmentTabs
             accessibilityLabel="등록 방법"
@@ -107,13 +108,14 @@ export function RegisterStep({
               onChange={onChange}
               showIssues={false}
               birthYearLabel="출생연도"
+              rowGap={8}
             />
             <Pressable
               accessibilityRole="button"
               onPress={() => onChange([...rows, emptyRosterRow()])}
-              style={({ pressed }) => [styles.addRow, pressed && styles.addRowPressed]}
+              style={({ pressed }) => [styles.addRow, !compact && styles.addRowWide, pressed && styles.addRowPressed]}
             >
-              <Text style={styles.addRowLabel}>+ 한 줄 추가</Text>
+              <Text style={[styles.addRowLabel, !compact && styles.addRowLabelWide]}>+ 한 줄 추가</Text>
             </Pressable>
           </>
         ) : tab === 'file' ? (
@@ -149,7 +151,7 @@ export function RegisterStep({
             <ClassLinkButton label="붙여넣은 명단 불러오기" variant="secondary" onPress={() => applyImport(pasted)} disabled={pasted.trim() === ''} />
           </View>
         )}
-        <Text style={styles.footnote}>
+        <Text style={[styles.footnote, !compact && styles.footnoteWide]}>
           {`지금 ${filledCount}명 입력 · 한 반에 ${MAX_CLASS_STUDENTS}명까지 등록할 수 있어요. 보호자에게는 이름 가운데 글자가 가려져 보여요 (예: 김*연).`}
         </Text>
       </ClassLinkCard>
@@ -175,6 +177,7 @@ export function ReviewStep({
   onBack: () => void;
   onSubmit: (ready: RosterDraftRow[]) => void;
 }) {
+  const compact = useClassLinkCompact();
   const [expanded, setExpanded] = useState(false);
   const filled = rows.filter(isFilledRow);
   const issuesByKey = new Map(filled.map((row) => [row.key, rosterRowIssues(row)]));
@@ -217,7 +220,7 @@ export function ReviewStep({
         </>
       }
     >
-      <ClassLinkCard>
+      <ClassLinkCard style={!compact && styles.reviewCardWide}>
         <View style={styles.chips}>
           <CountChip tone="brand" label={`전체 ${filled.length}명`} />
           <CountChip label={`바로 등록 가능 ${readyCount}명`} />
@@ -246,6 +249,7 @@ export function ReviewStep({
           onChange={(next) => onChange(next)}
           showIssues
           birthYearLabel="출생연도 (선택)"
+          rowGap={16}
         />
         {hiddenCount > 0 ? <ClassLinkTextLink label={`나머지 ${hiddenCount}명 펼쳐 보기 ▾`} onPress={() => setExpanded(true)} /> : null}
       </ClassLinkCard>
@@ -261,6 +265,7 @@ function RosterTable({
   onChange,
   showIssues,
   birthYearLabel,
+  rowGap,
 }: {
   rows: RosterDraftRow[];
   existingCount: number;
@@ -268,8 +273,13 @@ function RosterTable({
   onChange: (rows: RosterDraftRow[]) => void;
   showIssues: boolean;
   birthYearLabel: string;
+  /** 넓은 화면에서 줄 사이 간격(시안: 등록 8, 확인 16). */
+  rowGap: number;
 }) {
   const compact = useClassLinkCompact();
+  if (!compact) {
+    return <RosterTableWide rows={rows} existingCount={existingCount} visibleKeys={visibleKeys} onChange={onChange} showIssues={showIssues} birthYearLabel={birthYearLabel} rowGap={rowGap} />;
+  }
   const update = (key: string, patch: Partial<RosterDraftRow>) =>
     onChange(rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   const remove = (key: string) => onChange(rows.filter((row) => row.key !== key));
@@ -335,6 +345,134 @@ function RosterTable({
   );
 }
 
+/** 넓은 화면 등록 표 - 시안 CLS/학생 행(1.2배): 칸 폭 360 · 288 · 216, 높이 57.6. */
+function RosterTableWide({
+  rows,
+  existingCount,
+  visibleKeys,
+  onChange,
+  showIssues,
+  birthYearLabel,
+  rowGap,
+}: {
+  rows: RosterDraftRow[];
+  existingCount: number;
+  visibleKeys?: Set<string>;
+  onChange: (rows: RosterDraftRow[]) => void;
+  showIssues: boolean;
+  birthYearLabel: string;
+  rowGap: number;
+}) {
+  const update = (key: string, patch: Partial<RosterDraftRow>) =>
+    onChange(rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  const remove = (key: string) => onChange(rows.filter((row) => row.key !== key));
+
+  return (
+    <View accessibilityRole="list" style={[wide.table, { gap: rowGap }]}>
+      <View style={wide.headerRow}>
+        <Text style={[wide.headerCell, wide.numberHead]}>번호</Text>
+        <Text style={[wide.headerCell, wide.nameHead]}>아이 이름 *</Text>
+        <Text style={[wide.headerCell, wide.phoneHead]}>보호자 연락처 뒤 4자리 *</Text>
+        <Text style={[wide.headerCell, wide.yearHead]}>{birthYearLabel}</Text>
+      </View>
+      {rows.map((row, index) => {
+        if (visibleKeys && !visibleKeys.has(row.key)) return null;
+        const number = existingCount + index + 1;
+        const issues: RosterRowIssue[] = showIssues ? rosterRowIssues(row) : [];
+        const has = (issue: RosterRowIssue) => issues.includes(issue);
+        return (
+          <View key={row.key} accessibilityRole="none" style={[wide.row, issues.length > 0 && wide.rowIssue]}>
+            <View style={wide.numberBox}>
+              <Text style={[wide.number, issues.length > 0 && wide.issueText]}>{number}</Text>
+            </View>
+            <TextInput
+              accessibilityLabel={`${number}번 아이 이름`}
+              value={row.name}
+              onChangeText={(name) => update(row.key, { name })}
+              placeholder="이름"
+              placeholderTextColor={W.neutral500}
+              maxLength={20}
+              style={[wide.input, wide.nameInput, has('name') && wide.inputIssue]}
+            />
+            <TextInput
+              accessibilityLabel={`${number}번 보호자 연락처 뒤 4자리`}
+              value={row.phoneLast4}
+              onChangeText={(text) => update(row.key, { phoneLast4: text.replace(/\D/g, '').slice(0, 4) })}
+              placeholder="1234"
+              placeholderTextColor={W.neutral500}
+              keyboardType="number-pad"
+              inputMode="numeric"
+              maxLength={4}
+              style={[wide.input, wide.phoneInput, has('phoneLast4') && wide.inputIssue]}
+            />
+            <TextInput
+              accessibilityLabel={`${number}번 출생연도`}
+              value={row.birthYear}
+              onChangeText={(text) => update(row.key, { birthYear: text.replace(/\D/g, '').slice(0, 4) })}
+              placeholder="2020"
+              placeholderTextColor={W.neutral500}
+              keyboardType="number-pad"
+              inputMode="numeric"
+              maxLength={4}
+              style={[wide.input, wide.yearInput, has('birthYear') && wide.inputIssue]}
+            />
+            <View style={wide.action}>
+              {issues.length > 0 ? (
+                <Text style={wide.issueMessage}>{ROSTER_ISSUE_MESSAGE[issues[0]]}</Text>
+              ) : (
+                <Pressable accessibilityRole="button" accessibilityLabel={`${number}번 줄 삭제`} hitSlop={8} onPress={() => remove(row.key)}>
+                  {({ pressed }) => <Text style={[wide.remove, pressed && styles.removePressed]}>삭제</Text>}
+                </Pressable>
+              )}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const ROW_GAP = 14.4;
+const wide = StyleSheet.create({
+  table: { width: '100%' },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: space[16], paddingHorizontal: space[16], height: 28.8 },
+  headerCell: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: W.neutral700 },
+  numberHead: { width: 57.6, textAlign: 'center' },
+  nameHead: { width: 360, paddingLeft: space[20] },
+  phoneHead: { width: 288, paddingLeft: space[20] },
+  yearHead: { width: 216, paddingLeft: space[20] },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ROW_GAP,
+    paddingHorizontal: ROW_GAP,
+    paddingVertical: 4.8,
+    borderRadius: 28.8,
+  },
+  rowIssue: { backgroundColor: W.orange100 },
+  numberBox: { width: 57.6, alignItems: 'center' },
+  number: { fontSize: 24, lineHeight: 36, fontWeight: '700', color: W.neutral700 },
+  issueText: { color: W.orange700 },
+  input: {
+    height: 57.6,
+    paddingHorizontal: 19.2,
+    borderRadius: radius.rounded,
+    borderWidth: 1.2,
+    borderColor: W.neutral200,
+    backgroundColor: W.neutral50,
+    fontSize: 24,
+    lineHeight: 36,
+    color: W.neutral900,
+  },
+  nameInput: { width: 360 },
+  phoneInput: { width: 288 },
+  yearInput: { width: 216 },
+  inputIssue: { borderWidth: borderWidth[2], borderColor: W.orange700, color: W.orange700 },
+  action: { flex: 1, minWidth: 0, alignItems: 'flex-end' },
+  issueMessage: { fontSize: 20.4, lineHeight: 31.2, fontWeight: '700', color: W.orange700, textAlign: 'right' },
+  remove: { fontSize: 20.4, lineHeight: 31.2, fontWeight: '700', color: W.neutral500 },
+});
+
 const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[16] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
@@ -379,4 +517,10 @@ const styles = StyleSheet.create({
   importBox: { gap: space[16], alignItems: 'flex-start' },
   importText: { ...textStyles.desktop.body, color: L.text.secondary },
   footnote: { ...textStyles.desktop.bodySmall, color: L.text.tertiary },
+  // 넓은 화면(시안 CLS-02·03) 카드 여백과 간격.
+  registerCardWide: { paddingHorizontal: space[48], paddingVertical: space[40], gap: space[8] },
+  reviewCardWide: { gap: space[16] },
+  addRowWide: { paddingHorizontal: space[24], borderColor: W.neutral300 },
+  addRowLabelWide: { fontSize: 17, lineHeight: 26, color: W.purple600 },
+  footnoteWide: { fontSize: 17, lineHeight: 26, color: W.neutral500 },
 });

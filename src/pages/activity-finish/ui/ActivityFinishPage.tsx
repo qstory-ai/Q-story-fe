@@ -7,10 +7,11 @@ import { trialReportPath, useActivityExit, useGoHome } from '@/features/reading-
 import {
   KID_BUDDY_NAME,
   KidChoiceButton,
+  KidCircleButton,
+  KidCtaButton,
   KidPillButton,
   KidScope,
-  KidWebIconButton,
-  KidWebTopBar,
+  KidTopBar,
   kidAsset,
   kidBuddyJumpStyle,
   kidColor,
@@ -68,24 +69,22 @@ export function ActivityFinishPage() {
   const bye = step === 'bye';
   return (
     <KidScope style={styles.root}>
-      <CelebrationScene
-        title={bye ? FINISH_COPY.byeTitle : FINISH_COPY.doneTitle}
-        subtitle={bye ? FINISH_COPY.byeSubtitle : FINISH_COPY.doneSubtitle}
-      >
+      <CelebrationScene subtitle={bye ? FINISH_COPY.byeSubtitle : undefined}>
         {bye ? (
           <KidPillButton label={FINISH_COPY.restart} tone="white" size="s" textSize={22} onPress={goHome} />
         ) : (
           <>
-            <KidPillButton label={FINISH_COPY.end} tone="orange" onPress={() => setStep('bye')} />
-            <KidPillButton label={FINISH_COPY.showParents} tone="purple" arrow onPress={() => { void showParents(); }} />
+            <KidCtaButton label={FINISH_COPY.end} tone="orange" icon={false} onPress={() => setStep('bye')} />
+            <KidCtaButton label={FINISH_COPY.showParents} tone="purple" onPress={() => { void showParents(); }} />
           </>
         )}
       </CelebrationScene>
 
-      <KidWebTopBar
+      <KidTopBar
         // 홈은 바로 나가지 않고 이어 하기 / 나가기 덮개를 띄운다(독후 활동 화면과 같다, QA 12-02).
-        left={<KidWebIconButton icon="home" label={exit.home.label} onPress={() => setPaused(true)} />}
-        right={<KidWebIconButton icon="pause" label="일시정지" onPress={() => setPaused(true)} />}
+        left={<KidCircleButton icon="home" label={exit.home.label} onPress={() => setPaused(true)} />}
+        center={<SceneTitle title={bye ? FINISH_COPY.byeTitle : FINISH_COPY.doneTitle} />}
+        right={<KidCircleButton icon="pause" label="일시정지" onPress={() => setPaused(true)} />}
       />
 
       {paused ? <FinishPauseOverlay homeLabel={exit.home.label} onResume={() => setPaused(false)} onHome={goHome} /> : null}
@@ -93,21 +92,45 @@ export function ActivityFinishPage() {
   );
 }
 
-/** 책상 배경 위에서 큐돌이가 뛰는 장면(TR-04·TR-07 공통). 제목은 상단 바와 같은 줄에 온다. */
-function CelebrationScene({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+/** 제목은 상단 바 가운데, 홈·일시정지와 같은 줄에 온다(시안 무료체험 01 · ExtraBold 56). */
+function SceneTitle({ title }: { title: string }) {
   const { k } = useKidScale();
-  const buddy = k(576);
+  return (
+    <View style={styles.titleSlot}>
+      <Text
+        accessibilityRole="header"
+        numberOfLines={2}
+        style={[styles.title, { fontSize: Math.max(24, k(56)), lineHeight: Math.max(32, k(84)), letterSpacing: k(-1.12) }]}
+      >
+        {title}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * 책상 배경 위에서 큐돌이가 뛰는 장면(TR-04·TR-07 공통, 시안 무료체험 01).
+ * 큐돌이 640은 y200에서 시작하고, 버튼 줄(높이 88)은 아래에서 90 띄운다.
+ * 체험 종료(TR-07)는 제목 아래 안내 한 줄을 더 둔다.
+ */
+function CelebrationScene({ subtitle, children }: { subtitle?: string; children: ReactNode }) {
+  const { k } = useKidScale();
+  // 안내 줄이 붙으면 그만큼 큐돌이를 줄여 버튼 줄이 밀리지 않게 한다.
+  const size = subtitle ? 576 : 640;
+  const buddy = k(size);
+  const at = (value: number) => k((value * size) / 640);
   return (
     <View style={styles.fill}>
       <Image source={{ uri: kidAsset('after-reading/done-bg.png') }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-      <View style={[styles.column, { paddingTop: k(86.4), paddingBottom: k(69.2), paddingHorizontal: Math.max(64, k(180)) }]}>
-        <Text accessibilityRole="header" style={[styles.title, { fontSize: Math.max(24, k(52)), lineHeight: Math.max(32, k(64)) }]}>{title}</Text>
-        <Text style={[styles.subtitle, { marginTop: k(16.4), fontSize: Math.max(14, k(24)), lineHeight: Math.max(20, k(34)) }]}>{subtitle}</Text>
+      <View style={[styles.column, { paddingTop: subtitle ? k(178) : k(200), paddingBottom: k(90), paddingHorizontal: k(90) }]}>
+        {subtitle ? (
+          <Text style={[styles.subtitle, { fontSize: Math.max(14, k(24)), lineHeight: Math.max(20, k(34)) }]}>{subtitle}</Text>
+        ) : null}
         <View style={styles.stage}>
           <View style={{ width: buddy, height: buddy }}>
             <Image
               source={{ uri: kidAsset('after-reading/qdori-shadow.svg') }}
-              style={{ position: 'absolute', left: k(158.4), top: k(446.4), width: k(259.2), height: k(142.2) }}
+              style={{ position: 'absolute', left: at(176), top: at(436), width: at(288), height: at(158) }}
             />
             <Image
               source={{ uri: kidAsset('after-reading/qdori-celebrate.png') }}
@@ -117,7 +140,7 @@ function CelebrationScene({ title, subtitle, children }: { title: string; subtit
             />
           </View>
         </View>
-        <View style={[styles.buttons, { gap: k(16) }]}>{children}</View>
+        <View style={[styles.buttons, { marginTop: k(62), gap: k(40) }]}>{children}</View>
       </View>
     </View>
   );
@@ -138,7 +161,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden', backgroundColor: kidColor.purple100 },
   fill: { flex: 1, width: '100%', height: '100%' },
   column: { flex: 1, alignItems: 'center' },
-  title: { fontWeight: '700', textAlign: 'center', color: kidColor.neutral900 },
+  titleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  title: { fontWeight: '800', textAlign: 'center', color: kidColor.neutral900 },
   subtitle: { fontWeight: '700', textAlign: 'center', color: kidColor.neutral700 },
   stage: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },

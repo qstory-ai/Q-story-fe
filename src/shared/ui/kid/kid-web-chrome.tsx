@@ -19,6 +19,8 @@ export const kidWebColor = {
   purple50: primitives.purple[50],
   purple600: primitives.purple[600],
   pink600: primitives.pink[600],
+  /** 보호자 코드·비밀번호가 틀렸을 때 글(시안 TR-05 오류). */
+  orange700: primitives.orange[700],
 } as const;
 const pressedStyle = { opacity: 0.9, transform: [{ scale: 0.97 }] };
 

@@ -4,11 +4,11 @@ import { Icon, storybookTheme } from '@/shared/ui';
 
 import { findChildAvatar } from '../model/avatars';
 
-/** sm: 목록 한 줄(마이페이지) · md: 홈·리포트 선택 줄 · lg: 이야기 시작 전 아이 선택. */
-export type ChildAvatarSize = 'sm' | 'md' | 'lg';
+/** sm: 목록 한 줄(마이페이지) · md: 홈·리포트 선택 줄 · web: 넓은 화면 리포트 선택 줄(시안 72) · lg: 이야기 시작 전 아이 선택. */
+export type ChildAvatarSize = 'sm' | 'md' | 'web' | 'lg';
 
-const DIAMETER: Record<ChildAvatarSize, number> = { sm: 48, md: 60, lg: 84 };
-const EMOJI: Record<ChildAvatarSize, number> = { sm: 24, md: 28, lg: 40 };
+const DIAMETER: Record<ChildAvatarSize, number> = { sm: 48, md: 60, web: 72, lg: 84 };
+const EMOJI: Record<ChildAvatarSize, number> = { sm: 24, md: 28, web: 34, lg: 40 };
 
 /**
  * 아이 아바타 하나 - 아이를 고르는 곳(홈·리포트의 선택 줄, 이야기 시작 전 선택)과 아이 목록이 모두 이걸 쓴다(Q-36).

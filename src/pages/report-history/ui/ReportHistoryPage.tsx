@@ -22,7 +22,7 @@ import {
 import { listParentTutorReports, type TutorReportSummary } from '@/entities/tutor';
 import { countWord, groupByStory, readingSummary } from '../model/report-home';
 import { newestFirst, showComprehensiveTab } from '../model/report-order';
-import { HomeCard, OutlineButton } from './report-home-parts';
+import { HomeCard, OutlineButton, ReportLargeContext, useReportLarge } from './report-home-parts';
 import {
   ByStoryView,
   CalendarView,
@@ -41,6 +41,12 @@ const RECENT_TREND_LIMIT = 5;
 const SIDEBAR_BREAKPOINT = 1080;
 const SIDEBAR_WIDTH = 300;
 const SIDEBAR_GAP = 34;
+/** 본문 폭이 이만큼 넓으면(1920 화면) 시안 크기를 쓴다 - 옆 메뉴 360, 사이 40, 글자 17~32. */
+const LARGE_MIN_WIDTH = 1400;
+const SIDEBAR_WIDTH_LARGE = 360;
+const SIDEBAR_GAP_LARGE = 40;
+/** 옆 메뉴가 화면 위에서 떨어지는 거리. 스크롤해도 이 자리에 붙어 있다. */
+const SIDEBAR_STICKY_TOP = 24;
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
@@ -200,7 +206,8 @@ export function ReportHistoryPage() {
     (showClassSection && load.status === 'ready' && load.completions.length === 0 && load.tutorReports.length > 0 ? 'class' : 'child');
   const hasComprehensive = load.status === 'ready' && showComprehensiveTab(load.comprehensiveSessionCount);
   const sideBySide = width >= SIDEBAR_BREAKPOINT;
-  const mainWidth = sideBySide ? width - SIDEBAR_WIDTH - SIDEBAR_GAP : width;
+  const large = sideBySide && width >= LARGE_MIN_WIDTH;
+  const mainWidth = sideBySide ? width - (large ? SIDEBAR_WIDTH_LARGE + SIDEBAR_GAP_LARGE : SIDEBAR_WIDTH + SIDEBAR_GAP) : width;
   const wideMain = mainWidth >= 860;
   const childName = showAllChildren ? null : selectedChild?.name ?? null;
   const goLibrary = () => navigate(state.status === 'authenticated' ? libraryPathFor(state.user) : '/');
@@ -221,10 +228,11 @@ export function ReportHistoryPage() {
   const comprehensiveHeader = section === 'child' && tab === 'comprehensive' && hasComprehensive;
 
   const sidebar = (
-    <View style={[styles.sidebar, sideBySide && styles.sidebarWide, webOnly(sideBySide ? { position: 'sticky', top: 24 } : {})]}>
+    <View style={[styles.sidebar, sideBySide && styles.sidebarWide, large && styles.sidebarLarge, webOnly(sideBySide ? stickySidebar : {})]}>
       {children.length > 0 ? (
-        <HomeCard style={styles.sideCard}>
+        <HomeCard style={[styles.sideCard, large && styles.sideCardLarge]}>
           <ChildSelector
+            size={large ? 'web' : 'md'}
             greeting="누구의 리포트를 볼까요?"
             allOption={{ label: '전체 아이', selected: showAllChildren, onPress: () => setShowAllChildren(true) }}
             onSelect={() => setShowAllChildren(false)}
@@ -238,7 +246,7 @@ export function ReportHistoryPage() {
       ) : null}
 
       {ready ? (
-        <HomeCard style={styles.navCard}>
+        <HomeCard style={[styles.navCard, large && styles.navCardLarge]}>
           <View accessibilityRole="tablist" style={styles.nav}>
             {section === 'child' ? (
               <>
@@ -273,9 +281,9 @@ export function ReportHistoryPage() {
       ) : null}
 
       {ready && section === 'child' && summary.readCount > 0 ? (
-        <View style={styles.summary}>
-          <Text style={styles.summaryTitle}>{childName ? `${childName}의 독서 기록` : '우리 아이 독서 기록'}</Text>
-          <Text style={styles.summaryBody}>
+        <View style={[styles.summary, large && styles.summaryLarge]}>
+          <Text style={[styles.summaryTitle, large && styles.summaryTitleLarge]}>{childName ? `${childName}의 독서 기록` : '우리 아이 독서 기록'}</Text>
+          <Text style={[styles.summaryBody, large && styles.summaryBodyLarge]}>
             {`${formatMonthDay(summary.firstAt)}부터 ${countWord(summary.readCount)}의 이야기를 함께 읽었어요.`}
           </Text>
           <View style={styles.summaryStats}>
@@ -287,9 +295,9 @@ export function ReportHistoryPage() {
       ) : null}
 
       {ready && section === 'class' ? (
-        <View style={styles.summary}>
-          <Text style={styles.summaryTitle}>다른 반도 연결할 수 있어요</Text>
-          <Text style={styles.summaryBody}>선생님께 받은 반 코드를 입력하면 그 반의 수업 리포트가 여기에 모여요.</Text>
+        <View style={[styles.summary, large && styles.summaryLarge]}>
+          <Text style={[styles.summaryTitle, large && styles.summaryTitleLarge]}>다른 반도 연결할 수 있어요</Text>
+          <Text style={[styles.summaryBody, large && styles.summaryBodyLarge]}>선생님께 받은 반 코드를 입력하면 그 반의 수업 리포트가 여기에 모여요.</Text>
           <OutlineButton label="반 코드로 연결하기" icon="plus" onPress={() => navigate('/mypage/classes')} />
         </View>
       ) : null}
@@ -297,18 +305,18 @@ export function ReportHistoryPage() {
   );
 
   const header = (
-    <HomeCard style={styles.header}>
-      <View style={[styles.headerRow, !wideMain && styles.headerStack]}>
+    <HomeCard style={[styles.header, large && styles.headerLarge]}>
+      <View style={[styles.headerRow, large && styles.headerRowLarge, !wideMain && styles.headerStack]}>
         <View style={styles.headerText}>
           {comprehensiveHeader && summary.firstAt ? (
-            <View style={styles.headerChip}>
-              <Text style={styles.headerChipText}>
+            <View style={[styles.headerChip, large && styles.headerChipLarge]}>
+              <Text style={[styles.headerChipText, large && styles.headerChipTextLarge]}>
                 {`최근 ${recentRecords.length}회 · ${formatMonthDay(recentRecords[recentRecords.length - 1]?.completedAt)} - ${formatMonthDay(recentRecords[0]?.completedAt)}`}
               </Text>
             </View>
           ) : null}
-          <Text style={styles.title} accessibilityRole="header">{comprehensiveHeader ? '종합 리포트' : '리포트'}</Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.title, large && styles.titleLarge]} accessibilityRole="header">{comprehensiveHeader ? '종합 리포트' : '리포트'}</Text>
+          <Text style={[styles.subtitle, large && styles.subtitleLarge]}>
             {section === 'class'
               ? '선생님과 함께 읽은 수업 기록이에요. 연결된 반별로 모아 보여 드려요.'
               : comprehensiveHeader
@@ -319,7 +327,7 @@ export function ReportHistoryPage() {
           </Text>
         </View>
         {showClassSection ? (
-          <View style={styles.segment} accessibilityRole="tablist">
+          <View style={[styles.segment, large && styles.segmentLarge]} accessibilityRole="tablist">
             <SegmentButton icon="home" label="우리 아이 리포트" active={section === 'child'} onPress={() => setSection('child')} />
             <SegmentButton icon="users" label="반·수업 리포트" active={section === 'class'} onPress={() => setSection('class')} />
           </View>
@@ -389,58 +397,74 @@ export function ReportHistoryPage() {
 
   return (
     <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate(homePathFor(state.user))}>
-      <View style={styles.content} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width - CONTENT_PADDING * 2)}>
-        <View style={[styles.layout, sideBySide && styles.layoutWide]}>
+      <ReportLargeContext.Provider value={large}>
+      <View style={[styles.content, large && styles.contentLarge]} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width - CONTENT_PADDING * 2)}>
+        <View style={[styles.layout, sideBySide && styles.layoutWide, large && styles.layoutLarge]}>
           {sidebar}
-          <View style={styles.main}>
+          <View style={[styles.main, large && styles.mainLarge]}>
             {header}
             {body}
           </View>
         </View>
       </View>
+      </ReportLargeContext.Provider>
     </AppNavShell>
   );
 }
 
 function NavItem({ icon, label, count, active, onPress }: { icon: IconName; label: string; count: string; active: boolean; onPress: () => void }) {
+  const large = useReportLarge();
   return (
     <Pressable
       accessibilityRole="tab"
       aria-selected={active}
       onPress={onPress}
-      style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.navItem, large && styles.navItemLarge, active && styles.navItemActive, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={17} color={active ? RP.purple500 : RP.neutral700} />
-      <Text style={[styles.navLabel, active && styles.navActiveText]} numberOfLines={1}>{label}</Text>
-      <Text style={[styles.navCount, active && styles.navActiveText]}>{count}</Text>
+      <Icon name={icon} size={large ? 22 : 17} color={active ? (large ? RP.purple600 : RP.purple500) : RP.neutral700} />
+      <Text style={[styles.navLabel, large && styles.navLabelLarge, active && (large ? styles.navLabelActiveLarge : styles.navActiveText)]} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.navCount, large && styles.navCountLarge, active && styles.navActiveText]}>{count}</Text>
     </Pressable>
   );
 }
 
 function SegmentButton({ icon, label, active, onPress }: { icon: IconName; label: string; active: boolean; onPress: () => void }) {
+  const large = useReportLarge();
   return (
     <Pressable
       accessibilityRole="tab"
       aria-selected={active}
       onPress={onPress}
-      style={({ pressed }) => [styles.segmentItem, active && styles.segmentActive, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.segmentItem, large && styles.segmentItemLarge, active && styles.segmentActive, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={16} color={active ? RP.white : RP.neutral700} />
-      <Text style={[styles.segmentLabel, active && styles.segmentLabelActive]}>{label}</Text>
+      <Icon name={icon} size={large ? 20 : 16} color={active ? RP.white : RP.neutral700} />
+      <Text style={[styles.segmentLabel, large && styles.segmentLabelLarge, active && styles.segmentLabelActive]}>{label}</Text>
     </Pressable>
   );
 }
 
 function SummaryStat({ value, label, color }: { value: string; label: string; color: string }) {
+  const large = useReportLarge();
   return (
-    <View style={styles.summaryStat}>
-      <Text style={[styles.summaryValue, { color }]}>{value}</Text>
-      <Text style={styles.summaryLabel}>{label}</Text>
+    <View style={[styles.summaryStat, large && styles.summaryStatLarge]}>
+      <Text style={[styles.summaryValue, large && styles.summaryValueLarge, { color }]}>{value}</Text>
+      <Text style={[styles.summaryLabel, large && styles.summaryLabelLarge]}>{label}</Text>
     </View>
   );
 }
 
 const CONTENT_PADDING = 24;
+
+/**
+ * 넓은 화면 옆 메뉴는 화면에 붙어 있다(position sticky). 본문을 내려도 아이 선택·메뉴·요약이 그 자리에 남는다.
+ * 창이 아주 낮아 메뉴가 화면보다 길 때만 메뉴 안에서 내려 볼 수 있게 높이를 화면에 맞춘다.
+ */
+const stickySidebar = {
+  position: 'sticky',
+  top: SIDEBAR_STICKY_TOP,
+  maxHeight: `calc(100vh - ${SIDEBAR_STICKY_TOP * 2}px)`,
+  overflowY: 'auto',
+} as const;
 
 const styles = StyleSheet.create({
   content: {
@@ -456,6 +480,32 @@ const styles = StyleSheet.create({
   layoutWide: { flexDirection: 'row', alignItems: 'flex-start', gap: SIDEBAR_GAP },
   sidebar: { gap: 18 },
   sidebarWide: { width: SIDEBAR_WIDTH },
+
+  // 넓은 화면(시안 PAR-10A 1920 프레임) 값.
+  contentLarge: { paddingTop: 48 },
+  layoutLarge: { gap: SIDEBAR_GAP_LARGE },
+  sidebarLarge: { width: SIDEBAR_WIDTH_LARGE, gap: 20 },
+  // HomeCard 넓은 값(위 40 좌우 44)이 방향별 padding이라, 덮을 때도 방향별로 쓴다.
+  sideCardLarge: { paddingTop: 24, paddingHorizontal: 24, paddingBottom: 24, gap: 20 },
+  navCardLarge: { paddingTop: 16, paddingHorizontal: 16, paddingBottom: 16, gap: 4 },
+  mainLarge: { gap: 24 },
+  navItemLarge: { gap: 14, padding: 16, borderRadius: 16 },
+  navLabelLarge: { ...RT.bodyS, color: RP.neutral700 },
+  navLabelActiveLarge: { color: RP.purple600 },
+  navCountLarge: { fontSize: 15, lineHeight: 24, fontWeight: '700' },
+  summaryLarge: { borderRadius: 32, paddingTop: 28, paddingHorizontal: 24, paddingBottom: 24, gap: 16 },
+  summaryTitleLarge: { ...RT.bodyM },
+  summaryBodyLarge: { ...RT.bodySRegular },
+  summaryStatLarge: { borderRadius: 20, paddingHorizontal: 8, gap: 2 },
+  summaryValueLarge: { fontSize: 24, lineHeight: 34, fontWeight: '700' },
+  summaryLabelLarge: { fontSize: 15, lineHeight: 24, fontWeight: '700' },
+  headerLarge: { paddingTop: 44, paddingHorizontal: 44, paddingBottom: 40 },
+  headerRowLarge: { alignItems: 'flex-end' },
+  titleLarge: { ...RT.h3, fontWeight: '700' },
+  subtitleLarge: { ...RT.bodySRegular },
+  segmentLarge: { padding: 6 },
+  segmentItemLarge: { minHeight: 50, paddingVertical: 12, paddingLeft: 20, paddingRight: 24 },
+  segmentLabelLarge: { fontSize: 17, lineHeight: 26, fontWeight: '700' },
   sideCard: { padding: 20, gap: 10 },
   navCard: { padding: 12, gap: 0 },
   nav: { gap: 4 },
@@ -479,6 +529,8 @@ const styles = StyleSheet.create({
   headerText: { flex: 1, minWidth: 0, gap: 8, alignItems: 'flex-start' },
   headerChip: { backgroundColor: RP.purple500, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
   headerChipText: { ...RT.caption, fontSize: 13, fontWeight: '400', color: RP.white },
+  headerChipLarge: { paddingHorizontal: 16, paddingVertical: 4 },
+  headerChipTextLarge: { fontSize: 17, lineHeight: 26 },
   title: { ...RT.h4, fontWeight: '400', color: RP.neutral900 },
   subtitle: { ...RT.caption, fontSize: 15, lineHeight: 22, fontWeight: '400', color: RP.neutral700 },
   segment: { flexDirection: 'row', backgroundColor: RP.neutral100, borderRadius: 999, padding: 5, gap: 4 },

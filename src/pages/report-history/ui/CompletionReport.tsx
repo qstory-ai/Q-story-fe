@@ -275,7 +275,6 @@ function HomeReport({
   );
   return (
     <ReportDocument
-      variant="saved"
       kindChip="우리 아이 리포트"
       heading={`${day} 독서 리포트`}
       subline={subline}

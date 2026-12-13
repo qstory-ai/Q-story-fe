@@ -10,6 +10,8 @@ export type AppNavAccount = {
   /** 36px 원 안에 들어갈 그림(아이 아바타 등). 없으면 사람 아이콘. */
   avatar?: ReactNode;
   onPress: () => void;
+  /** 메뉴와 계정 칸 사이에 둘 것(관리자 홈 시안의 알림 종). 보호자는 넘기지 않는다. */
+  trailing?: ReactNode;
 };
 
 const AppNavAccountContext = createContext<AppNavAccount | null>(null);

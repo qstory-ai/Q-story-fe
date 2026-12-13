@@ -1,20 +1,22 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import {
+  AppNavAccountProvider,
   AppNavShell,
-  AuthLink,
   BrandLockup,
+  Icon,
   SafeAreaView,
   semanticColors,
   StatusBanner,
-  StoryCard,
   storybookTheme,
+  webColors,
+  type AppNavAccount,
   type IconName,
 } from '@/shared/ui';
 import { NotificationBell } from '@/features/notification-center';
-import { OrgGuardianAck } from '@/features/terms-consent';
+import { ORG_GUARDIAN_ACK_DESCRIPTION, ORG_GUARDIAN_ACK_LABEL } from '@/features/terms-consent';
 import {
   CONSENT_VERSION,
   createOrganization,
@@ -28,7 +30,8 @@ import {
 import { messageForError } from '@/shared/api';
 import { BETA_OPEN_ACCESS_NOTICE, FREE_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
 import { InstitutionSearch } from '@/features/institution-search';
-import { HomeGreetingCard, HomeListRow, HomeSection, timeOfDayGreeting } from '@/features/home-section';
+import { timeOfDayGreeting } from '@/features/home-section';
+import { DASHBOARD_CONTENT_MAX, DASHBOARD_CONTENT_PADDING, DashCard, DashCover, dashText } from '@/widgets/parent-dashboard-kit';
 import { listStories, unlockStateFor, type StoryCatalogEntry } from '@/entities/story';
 import { storyDestination } from '@/features/story-library';
 import { INSTITUTION_KIND_LABEL, type PublicInstitution } from '@/entities/public-institution';
@@ -168,7 +171,7 @@ function CreateOrganizationStep({
           placeholder="가입한 이메일이 없어요"
           editable={false}
         />
-        <OrgGuardianAck checked={guardianAck} onChange={setGuardianAck} />
+        <OrgAckCheck checked={guardianAck} onChange={setGuardianAck} />
         {/* 시안 문구는 "운영자 권한 확인이 끝나면"이지만 지금은 별도 심사 없이 바로 등록된다. 실제 동작대로 적었다. */}
         <RoleStepBox
           variant="note"
@@ -232,8 +235,7 @@ function CreateOrganizationStep({
               />
             )
           ) : null}
-          <AuthLink
-            accessibilityRole="button"
+          <OrgTextLink
             label="목록에 없어요 · 이름 직접 입력하기"
             onPress={() => {
               setMode('manual');
@@ -250,8 +252,7 @@ function CreateOrganizationStep({
             onChangeText={setName}
             placeholder="기관 이름을 검색하거나 직접 입력해 주세요"
           />
-          <AuthLink
-            accessibilityRole="button"
+          <OrgTextLink
             label="유치원·어린이집 목록에서 찾기"
             onPress={() => {
               setMode('search');
@@ -273,6 +274,51 @@ function CreateOrganizationStep({
         body="기관을 대표해 등록할 수 있는 담당자인지 확인하는 단계가 이어집니다."
       />
     </RoleStepLayout>
+  );
+}
+
+/** 기관 이름 칸 아래 글자 링크. 시안(2241:1140)은 왼쪽 정렬 14 Bold 보라다. */
+function OrgTextLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      hitSlop={10}
+      onPress={onPress}
+      style={({ pressed }) => [styles.textLink, pressed && styles.pressed]}
+    >
+      <Text style={styles.textLinkLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * 원아 보호자 동의 확인(시안 2245:960). 36 상자, 17 글자에 "[필수]"만 보라 Bold, 아래 15 설명.
+ * 문구는 terms-consent의 상수를 그대로 쓰고 모양만 이 화면 시안에 맞춘다(재동의 화면은 그대로).
+ */
+const ORG_ACK_TAG = '[필수]';
+function OrgAckCheck({ checked, onChange }: { checked: boolean; onChange: (next: boolean) => void }) {
+  const text = ORG_GUARDIAN_ACK_LABEL.startsWith(ORG_ACK_TAG)
+    ? ORG_GUARDIAN_ACK_LABEL.slice(ORG_ACK_TAG.length).trim()
+    : ORG_GUARDIAN_ACK_LABEL;
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      aria-checked={checked}
+      accessibilityLabel={ORG_GUARDIAN_ACK_LABEL}
+      onPress={() => onChange(!checked)}
+      style={styles.ackRow}
+    >
+      <View style={[styles.ackBox, checked && styles.ackBoxOn]}>
+        {checked ? <Icon name="check" size={18} color={webColors.white} /> : null}
+      </View>
+      <View style={styles.ackText}>
+        <Text style={styles.ackTitle}>
+          <Text style={styles.ackTag}>{ORG_ACK_TAG}</Text> {text}
+        </Text>
+        <Text style={styles.ackBody}>{ORG_GUARDIAN_ACK_DESCRIPTION}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -315,8 +361,8 @@ const DIRECTOR_SHORTCUTS: Array<{ title: string; body: string; icon: IconName; p
 ];
 
 /**
- * 기관 등록 이후의 관리자 홈 - 보호자 홈(/parent)과 같은 생김새(상단 바 → 인사 카드 → "더 보기"가 달린 섹션).
- * 인사 카드에 이용권 상태, 그 아래 관리 화면 바로가기와 우리 기관 아이들이 읽는 이야기 줄.
+ * 기관 등록 이후의 관리자 홈. 보호자 홈과 같은 흰 카드 생김새(시안 2245:1040)다.
+ * 인사 카드에 이용권 상태, 그 아래 관리 화면 바로가기 카드와 우리 기관 이야기 카드.
  */
 function ClassManagementStep({
   token,
@@ -330,6 +376,7 @@ function ClassManagementStep({
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { state } = useAuth();
+  const { width } = useWindowDimensions();
   const [entitlement, setEntitlement] = useState<EntitlementResponse | null>(null);
   // fetchEntitlement가 조용히 실패해도 대시보드가 살아 있어야 하지만, 로딩 중임을 표시는 해야
   // "구독 상태가 없는 건지, 아직 안 온 건지" 사용자가 혼동하지 않는다. done=true는 성공/실패 무관.
@@ -367,79 +414,129 @@ function ClassManagementStep({
     };
   }, []);
 
-  return (
-    <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)}>
-      <View style={styles.homeScroll}>
-        <View style={styles.topBar}>
-          <BrandLockup size="compact" />
-          <NotificationBell token={token} />
-        </View>
+  const wide = width >= NAV_TOP_BAR_MIN;
+  // 넓은 화면은 보호자처럼 흰 상단바(로고 · 메뉴 · 알림 · 계정)를 쓴다. 이 화면에서만 값을 넣어서
+  // 교사 화면과 다른 관리자 화면(반·선생님·리포트 등)은 지금 모양 그대로다.
+  const navAccount = useMemo<AppNavAccount>(
+    () => ({
+      label: `${user.displayName} 관리자`,
+      avatar: <View style={styles.accountAvatar} />,
+      trailing: <NotificationBell token={token} size="large" />,
+      onPress: () => navigate('/mypage'),
+    }),
+    [user.displayName, token, navigate],
+  );
+  const hasAccess = isFreeAccess(user) || Boolean(entitlement?.grantsAccess) || user.grantsAccess;
 
-        <HomeGreetingCard
-          title={`${user.displayName}님, ${timeOfDayGreeting()}`}
-          body="반과 학생, 소속 선생님, 이용 현황을 이곳에서 한눈에 관리해요."
-        >
-          {/* grantsAccess=false여도 requiresEntitlement=false인 무료 데모는 계속 열린다
-              (EntitlementService.assertAccessible) - 그래서 "구독 후 전체 이야기"라고만 안내한다. */}
-          {entitlement ? (
-            <View style={styles.entitlementBanner}>
-              <StatusBanner
-                variant={isFreeAccess(user) || entitlement.grantsAccess || user.grantsAccess ? 'info' : 'warning'}
-                label={subscriptionStatusLabel(entitlement.subscriptionStatus)}
-                body={
-                  isFreeAccess(user)
+  return (
+    <AppNavAccountProvider value={navAccount}>
+      <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)}>
+        <View style={[styles.homeContent, !wide && styles.homeContentNarrow]}>
+          {wide ? null : (
+            <View style={styles.topBar}>
+              <BrandLockup size="compact" />
+              <NotificationBell token={token} />
+            </View>
+          )}
+
+          <DashCard style={[styles.greetingCard, !wide && styles.cardNarrow]}>
+            <View style={styles.greetingText}>
+              <Text style={styles.greetingTitle} accessibilityRole="header">
+                {`${user.displayName}님, ${timeOfDayGreeting()}`}
+              </Text>
+              <Text style={styles.greetingBody}>반과 학생, 소속 선생님, 이용 현황을 이곳에서 한눈에 관리해요.</Text>
+            </View>
+            {/* grantsAccess=false여도 requiresEntitlement=false인 무료 데모는 계속 열린다
+                (EntitlementService.assertAccessible) - 그래서 "구독 후 전체 이야기"라고만 안내한다. */}
+            {entitlement ? (
+              <View style={[styles.entitlementRow, !hasAccess && styles.entitlementRowWarning]}>
+                <Text style={styles.entitlementLabel}>{subscriptionStatusLabel(entitlement.subscriptionStatus)}</Text>
+                {(() => {
+                  const notice = isFreeAccess(user)
                     ? FREE_ACCESS_NOTICE
                     : entitlement.grantsAccess
-                    ? undefined
+                    ? null
                     : user.grantsAccess
                     ? BETA_OPEN_ACCESS_NOTICE
-                    : '이용권 없이도 무료 데모 한 편은 계속 이용할 수 있어요. 전체 이야기는 이용권이 있으면 열려요.'
-                }
-              />
-            </View>
-          ) : !entitlementDone ? (
-            <View style={styles.entitlementLoader}>
-              <ActivityIndicator color={storybookTheme.color.primary} />
-              <Text style={styles.entitlementLoaderText}>이용권 상태를 확인 중이에요…</Text>
-            </View>
-          ) : null}
-        </HomeGreetingCard>
+                    : '이용권 없이도 무료 데모 한 편은 계속 이용할 수 있어요. 전체 이야기는 이용권이 있으면 열려요.';
+                  return notice ? <Text style={styles.entitlementBody}>{notice}</Text> : null;
+                })()}
+              </View>
+            ) : !entitlementDone ? (
+              <View style={styles.entitlementLoader}>
+                <ActivityIndicator color={storybookTheme.color.primary} />
+                <Text style={styles.entitlementLoaderText}>이용권 상태를 확인 중이에요…</Text>
+              </View>
+            ) : null}
+          </DashCard>
 
-        <View style={styles.section}>
-          <HomeSection title="기관 관리" layout="list">
-            {DIRECTOR_SHORTCUTS.map((shortcut) => (
-              <HomeListRow
-                key={shortcut.path}
-                icon={shortcut.icon}
-                label={shortcut.title}
-                meta={shortcut.body}
-                onPress={() => navigate(shortcut.path)}
-                accessibilityLabel={shortcut.title}
-              />
-            ))}
-          </HomeSection>
-        </View>
-
-        {stories.length > 0 ? (
-          <View style={styles.section}>
-            <HomeSection title="우리 기관 이야기" subtitle="선생님들이 수업에 쓰는 이야기예요. 눌러서 미리 볼 수 있어요.">
-              {stories.slice(0, 8).map((story) => (
-                <StoryCard
-                  key={story.storyId}
-                  size="mini"
-                  title={story.title}
-                  coverImageUrl={story.coverImageUrl}
-                  onPress={() => navigate(storyDestination(story, state))}
-                  locked={unlockStateFor(story, state) === 'locked'}
-                />
+          <DashCard style={[styles.sectionCard, !wide && styles.cardNarrow]}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">기관 관리</Text>
+            <View style={styles.shortcutList}>
+              {DIRECTOR_SHORTCUTS.map((shortcut) => (
+                <Pressable
+                  key={shortcut.path}
+                  accessibilityRole="link"
+                  accessibilityLabel={shortcut.title}
+                  onPress={() => navigate(shortcut.path)}
+                  style={({ pressed }) => [styles.shortcutRow, pressed && styles.pressed]}
+                >
+                  <View style={styles.shortcutIcon}>
+                    <Icon name={shortcut.icon} size={24} color={webColors.purple600} />
+                  </View>
+                  <View style={styles.shortcutText}>
+                    <Text style={styles.shortcutTitle} numberOfLines={1}>{shortcut.title}</Text>
+                    <Text style={styles.shortcutBody} numberOfLines={2}>{shortcut.body}</Text>
+                  </View>
+                  <Icon name="chevronRight" size={24} color={webColors.neutral700} />
+                </Pressable>
               ))}
-            </HomeSection>
-          </View>
-        ) : null}
-      </View>
-    </AppNavShell>
+            </View>
+          </DashCard>
+
+          {stories.length > 0 ? (
+            <DashCard style={[styles.sectionCard, styles.storySection, !wide && styles.cardNarrow]}>
+              <View style={styles.sectionHead}>
+                <Text style={styles.sectionTitle} accessibilityRole="header">우리 기관 이야기</Text>
+                <Text style={styles.sectionSub}>선생님들이 수업에 쓰는 이야기예요. 눌러서 미리 볼 수 있어요.</Text>
+              </View>
+              <View style={styles.storyGrid}>
+                {stories.slice(0, 8).map((story) => {
+                  const locked = unlockStateFor(story, state) === 'locked';
+                  return (
+                    <Pressable
+                      key={story.storyId}
+                      accessibilityRole="button"
+                      accessibilityLabel={locked ? `${story.title}, 이용권으로 잠금 해제` : story.title}
+                      onPress={() => navigate(storyDestination(story, state))}
+                      style={({ pressed }) => [styles.storyTile, pressed && styles.pressed]}
+                    >
+                      <View>
+                        <DashCover uri={story.coverImageUrl} width={STORY_COVER_W} height={STORY_COVER_H} radius={24} label={`${story.title} 표지 그림`} />
+                        {locked ? (
+                          <View style={styles.storyLock}>
+                            <Icon name="lock" size={16} color={webColors.white} />
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text style={styles.storyTitle} numberOfLines={1}>{story.title}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </DashCard>
+          ) : null}
+        </View>
+      </AppNavShell>
+    </AppNavAccountProvider>
   );
 }
+
+/** AppNavShell이 사이드바 대신 상단바를 그리기 시작하는 폭. 그보다 좁으면 화면 안에 로고와 알림을 둔다. */
+const NAV_TOP_BAR_MIN = 860;
+/** 시안 이야기 카드 268 폭, 표지 236:322. */
+const STORY_COVER_W = 236;
+const STORY_COVER_H = 322;
 
 const styles = StyleSheet.create({
   loadingContainer: { flex: 1, backgroundColor: storybookTheme.color.background },
@@ -447,6 +544,24 @@ const styles = StyleSheet.create({
   searchField: { gap: 8 },
   searchLabel: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: semanticColors.light.text.primary },
   required: { color: semanticColors.light.text.error },
+  textLink: { alignSelf: 'flex-start', paddingVertical: 2 },
+  textLinkLabel: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: webColors.purple600 },
+  ackRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  ackBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: webColors.neutral300,
+    backgroundColor: webColors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ackBoxOn: { backgroundColor: webColors.purple500, borderColor: webColors.purple500 },
+  ackText: { flex: 1, minWidth: 0, gap: 2, paddingTop: 5 },
+  ackTitle: { ...dashText.bodySRegular, color: webColors.neutral900 },
+  ackTag: { fontWeight: '700', color: webColors.purple600 },
+  ackBody: { fontSize: 15, lineHeight: 24, color: webColors.neutral500 },
   entitlementLoader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -456,27 +571,94 @@ const styles = StyleSheet.create({
     fontSize: storybookTheme.type.xs,
     color: storybookTheme.color.onCardMuted,
   },
-  homeScroll: {
+  // 관리자 홈 - 시안 "관리자 홈"(2245:1040). 본문 1632 폭, 상단바 아래 48, 카드 사이 24.
+  homeContent: {
     flex: 1,
     width: '100%',
-    alignItems: 'stretch',
-    gap: 20,
-    paddingHorizontal: storybookTheme.spacing.ml,
-    paddingTop: storybookTheme.spacing.lg,
-    paddingBottom: storybookTheme.spacing.xl,
-  },
-  topBar: {
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
+    maxWidth: DASHBOARD_CONTENT_MAX,
     alignSelf: 'center',
+    gap: 24,
+    paddingHorizontal: DASHBOARD_CONTENT_PADDING,
+    paddingTop: 48,
+    paddingBottom: 64,
+  },
+  homeContentNarrow: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32, gap: 16 },
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  section: {
-    width: '100%',
-    maxWidth: storybookTheme.layout.dashboardCardWideMaxWidth,
-    alignSelf: 'center',
+  cardNarrow: { paddingHorizontal: 20, paddingVertical: 24, borderRadius: 24 },
+  accountAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: webColors.purple100 },
+  greetingCard: { backgroundColor: webColors.purple50, borderColor: webColors.purple200, gap: 32 },
+  greetingText: { gap: 8 },
+  greetingTitle: { ...dashText.h3, color: webColors.neutral900 },
+  greetingBody: { ...dashText.bodyMRegular, color: webColors.neutral700 },
+  entitlementRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 12,
+    rowGap: 4,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 16,
+    backgroundColor: webColors.purple100,
   },
-  entitlementBanner: { marginTop: storybookTheme.spacing.sm },
+  entitlementRowWarning: { backgroundColor: webColors.yellow100 },
+  entitlementLabel: { ...dashText.bodyS, color: webColors.neutral900 },
+  entitlementBody: { ...dashText.bodySRegular, color: webColors.neutral700, flexShrink: 1 },
+  sectionCard: { gap: 16 },
+  storySection: { gap: 32 },
+  sectionHead: { gap: 4 },
+  sectionTitle: { ...dashText.h4, color: webColors.neutral900 },
+  sectionSub: { ...dashText.bodySRegular, color: webColors.neutral500 },
+  shortcutList: { gap: 16 },
+  shortcutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+    paddingHorizontal: 24,
+    paddingVertical: 20,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: webColors.neutral200,
+    backgroundColor: webColors.white,
+  },
+  shortcutIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: webColors.purple50,
+  },
+  shortcutText: { flex: 1, minWidth: 0, gap: 4 },
+  shortcutTitle: { ...dashText.bodyM, color: webColors.neutral900 },
+  shortcutBody: { ...dashText.bodySRegular, color: webColors.neutral500 },
+  storyGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 24 },
+  storyTile: {
+    width: STORY_COVER_W + 32,
+    gap: 16,
+    paddingTop: 16,
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    borderRadius: 32,
+    borderWidth: 1,
+    borderColor: webColors.neutral200,
+    backgroundColor: webColors.white,
+  },
+  storyTitle: { ...dashText.bodyM, color: webColors.neutral900 },
+  storyLock: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(39,34,45,0.55)',
+  },
+  pressed: { opacity: 0.85 },
 });

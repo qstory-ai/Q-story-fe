@@ -14,7 +14,7 @@ export function NotFoundPage() {
   const illust = Math.max(160, px(288));
 
   return (
-    <AuthPage topBar={{ onLogo: toHome, onBrowse: toHome }}>
+    <AuthPage topBar={{ onLogo: toHome }}>
       <View style={[styles.content, { paddingTop: px(110), paddingBottom: px(72), gap: px(24) }]}>
         {/* 장식 그림 - 화면 읽기는 제목으로 충분하다. */}
         <Image

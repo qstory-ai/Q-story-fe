@@ -78,7 +78,6 @@ export function CompletionSurveyModal({
           <SurveySaveProposal
             onSignup={() => navigate('/signup?role=parent&next=/reports')}
             onLogin={() => navigate('/login?next=/reports')}
-            onBrowse={() => navigate('/library')}
             onFinish={close}
           />
         </View>,
@@ -131,7 +130,7 @@ export function CompletionSurveyModal({
     };
     return createPortal(
       <View style={[styles.overlay, styles.brand, overlayFixed]} accessibilityViewIsModal aria-modal accessibilityLabel="체험 후기 설문">
-        <WebTopBar tone="brand" onBrowse={() => navigate('/library')} />
+        <WebTopBar tone="brand" />
         {narrow ? null : (
           <>
             <Image source={{ uri: '/guardian/deco-purple.webp' }} style={[styles.deco, { width: 264 * s, height: 264 * s, left: 12 * s, top: 789 * s }]} accessibilityElementsHidden importantForAccessibility="no" />
@@ -199,7 +198,7 @@ export function CompletionSurveyModal({
 
   return createPortal(
     <View style={[styles.overlay, overlayFixed]} accessibilityViewIsModal aria-modal accessibilityLabel="체험 후기 설문">
-      <WebTopBar onBrowse={() => navigate('/library')} />
+      <WebTopBar />
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingHorizontal: pad, paddingTop: Math.round(143 * s), paddingBottom: barHeight + Math.round(48 * k) }]}>
         <View style={[styles.band, { height: Math.max(Math.round(300 * s), headerBottom + Math.round(40 * k)) }]} />
         <View style={[styles.column, { gap: Math.round(28 * k) }]}>

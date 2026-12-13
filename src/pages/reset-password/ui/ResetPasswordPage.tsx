@@ -42,7 +42,7 @@ function ResetScreen({ children, card = true }: { children: ReactNode; card?: bo
   const { px } = useAuthScale();
   const toHome = () => navigate('/');
   return (
-    <AuthPage topBar={{ onLogo: toHome, onBrowse: toHome }}>
+    <AuthPage topBar={{ onLogo: toHome }}>
       <View style={[styles.column, { maxWidth: Math.max(420, px(672)), paddingTop: card ? px(48) : px(156), paddingBottom: px(72) }]}>
         {card ? (
           <>

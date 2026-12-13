@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { KidPillButton, KidScope, kidColor, kidWebColor, useKidScale } from '@/shared/ui';
 
-import { KEYPAD_ROWS, PIN_LENGTH, keyFromKeyboard, pressKey, type KeypadKey } from '@/shared/lib';
+import { KEYPAD_ROWS, PIN_LENGTH, keyFromKeyboard, pressKey, pressKeyAfterWrong, type KeypadKey } from '@/shared/lib';
 
 export type PinKeypadScreenProps = {
   chip: string;
@@ -12,7 +12,7 @@ export type PinKeypadScreenProps = {
   submitLabel: string;
   /** 숫자를 읽어 줄 때 쓰는 이름. 예: 보호자 코드, 리포트 비밀번호 */
   fieldName: string;
-  /** 6자리를 다 넣고 누르면 부른다. 오류 문구를 돌려주면 칸을 비우고 보여 준다. null이면 성공이다. */
+  /** 6자리를 다 넣고 누르면 부른다. 오류 문구를 돌려주면 점은 채운 채 두고 글을 보여 준다. null이면 성공이다. */
   onSubmit: (code: string) => Promise<string | null>;
   back?: { label: string; onPress: () => void };
   /** 처음부터 보여 줄 안내(예: 두 번 입력이 달랐을 때). */
@@ -24,16 +24,22 @@ export type PinKeypadScreenProps = {
 /**
  * 숫자 6자리 입력 화면(시안 TR-05, 틀렸을 때 TR-05 오류). 키패드나 키보드로 넣는다.
  * 체험 보호자 코드와 계정 부모 리포트 비밀번호가 같은 화면을 쓴다. 비교는 서버에서만 한다.
+ * 틀리면 시안처럼 점 여섯 개를 채운 채 오류 글을 보여 준다. 다음에 숫자를 누르면 처음부터 다시 넣고,
+ * 지우기와 ⌫는 평소처럼 지운다. 어느 키든 누르면 오류 글은 사라진다.
  */
 export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName, onSubmit, back, initialError = '', footer }: PinKeypadScreenProps) {
   const { k } = useKidScale();
   const [code, setCode] = useState('');
   const [error, setError] = useState(initialError);
   const [checking, setChecking] = useState(false);
+  // 방금 틀린 코드가 칸에 남아 있는지. 남아 있으면 다음 숫자는 새 입력의 첫 자리가 된다.
+  const wrongRef = useRef(false);
 
   const press = useCallback((key: KeypadKey) => {
+    const afterWrong = wrongRef.current;
+    wrongRef.current = false;
     setError('');
-    setCode((current) => pressKey(current, key));
+    setCode((current) => (afterWrong ? pressKeyAfterWrong(current, key) : pressKey(current, key)));
   }, []);
 
   const submit = async () => {
@@ -42,7 +48,7 @@ export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName,
     setChecking(true);
     try {
       const failure = await onSubmit(code);
-      if (failure !== null) { setCode(''); setError(failure); }
+      if (failure !== null) { wrongRef.current = true; setError(failure); }
     } finally {
       setChecking(false);
     }

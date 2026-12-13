@@ -20,6 +20,15 @@ export function pressKey(code: string, key: KeypadKey): string {
   return code.length >= PIN_LENGTH ? code : code + key;
 }
 
+/**
+ * 틀린 뒤의 키 하나(시안 TR-05 보호자 코드 오류). 틀려도 점 여섯 개는 채워진 채 남는다.
+ * 이때 숫자를 누르면 그 숫자부터 처음 다시 넣는다. 지우기와 ⌫는 평소처럼 지운다.
+ */
+export function pressKeyAfterWrong(code: string, key: KeypadKey): string {
+  if (key !== 'clear' && key !== 'back' && code.length >= PIN_LENGTH) return key;
+  return pressKey(code, key);
+}
+
 /** 실제 키보드 입력을 키패드 키로 바꾼다. 해당 없으면 null. */
 export function keyFromKeyboard(key: string): KeypadKey | null {
   if (/^[0-9]$/.test(key)) return key as KeypadKey;

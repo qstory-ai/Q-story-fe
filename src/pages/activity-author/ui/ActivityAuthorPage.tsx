@@ -646,7 +646,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           <AuthorShell label={author.doneTitle} background={authorColor.pink100} {...shell}>
             <CompletionScreen title={author.doneTitle} caption={doneStatus} actions={(
               <>
-                <PillButton label="결과 내려받기" glyph="glyph-download.svg" tone="orange" onPress={exportWork} />
+                <PillButton label="PDF로 저장 / 인쇄" glyph="glyph-download.svg" tone="orange" onPress={exportWork} />
                 <KidCtaButton label="자격증 받기" onPress={() => { stop(); setPhase('credential'); }} />
               </>
             )} />

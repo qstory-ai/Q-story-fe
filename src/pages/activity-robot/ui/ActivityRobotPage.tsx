@@ -18,7 +18,7 @@ import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-a
 import { KidChoiceButton, KidCtaButton, KidScope, KidWebIconButton, KidWebTopBar, kidColor } from '@/shared/ui';
 import { useCredentialPhoto } from '@/widgets/credential';
 
-import { activityPath, canSpeak, generatingRows, generatingStep, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
+import { activityPath, moreTalkPrompt, canSpeak, generatingRows, generatingStep, isInterviewStep, robotAnswers, robotHistory, robotPayload, robotReducer, type RobotStart } from '../model/flow';
 import { COPY, pickActivities, robotCopy, robotCredential } from '../model/script';
 import { useRobotChildName } from '../model/use-robot-child-name';
 import { useRobotHelp } from '../model/use-robot-help';
@@ -34,8 +34,6 @@ export type ActivityRobotPageProps = {
   startAt?: RobotStart;
   /** "도와줘!" 큐돌이를 눌렀을 때 따로 할 일. 없으면 서버 힌트(robot-hints) 카드를 연다. */
   onHelp?: () => void;
-  /** 활동지 낭독을 별도로 제공할 때. 기본은 실제 TTS API를 사용한다. */
-  onReadAloud?: () => void;
 };
 
 /**
@@ -51,7 +49,7 @@ export function ActivityRobotPage(props: ActivityRobotPageProps) {
   return <RobotActivity key={[storyId, search, userId, selectedChild?.id].join(':')} {...props} />;
 }
 
-function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobotPageProps) {
+function RobotActivity({ startAt = 'intro', onHelp }: ActivityRobotPageProps) {
   const qa = useQaSession();
   const trial = useTrialSession();
   const [initial] = useState(() => robotQaState(qa, startAt));
@@ -122,7 +120,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const { finish: finishWork } = work;
   useEffect(() => { if (step === 'done' && generatedWork) void finishWork(); }, [step, generatedWork, finishWork]);
 
-  const help = useRobotHelp(storyId, { topic: copy.questions[state.question].topic, question: step === 'review' ? copy.moreTalkPrompt : state.prompt || copy.questions[state.question].ask,
+  const help = useRobotHelp(storyId, { topic: copy.questions[state.question].topic, question: step === 'review' ? moreTalkPrompt(state, copy) : state.prompt || copy.questions[state.question].ask,
     notes: robotAnswers(state), ...attribution });
 
   // 09 만드는 중. 글을 받는 동안(설계 노트 정리)과 그림 작업이 끝날 때까지(로봇 그리기 · 활동지 꾸미기) 보여 준다.
@@ -138,7 +136,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
   const loading = requesting || (Boolean(imageJob) && cappedJob !== imageJob);
   // 만드는 중 안내는 따로 읽는다. 로딩이 일찍 끝나도 안내를 다 들려준 뒤(최대 10초) 활동지로 넘어간다(QA 12-07).
   const { showLoading: making } = useLoadingGuideVoice({
-    storyId, speakerId: activityGuideVoice(work.context), text: copy.generatingText.replaceAll('\n', ' '), loading: step === 'sheet' && loading,
+    storyId, speakerId: activityGuideVoice(work.context), text: `${copy.generatingText.replaceAll('\n', ' ')} ${COPY.generatingWait}`, loading: step === 'sheet' && loading,
     active: !paused && !help.open && !work.reading && !state.noteOpen,
   });
   const makingRows = generatingRows(copy.generatingSteps, generatingStep(requesting, work.imageProgress?.stage));
@@ -193,9 +191,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
       {step === 'sheet' && making ? <GeneratingScreen rows={makingRows} /> : null}
       {step === 'sheet' && !making ? <SheetScreen answers={robotAnswers(state)} title={generatedWork?.title}
         imageUrl={generatedWork?.imageUrl} imageMessage={work.imageStatus || work.error}
-        onRead={onReadAloud ?? (() => void work.read(`${generatedWork?.title || copy.robotName}. ${robotAnswers(state).map((answer, index) => `${copy.questions[index].stepLabel}. ${answer}`).join('. ')}`))}
         error={work.error}
-        readLabel={work.reading ? '읽기 멈추기' : COPY.sheetRead}
         onGenerate={() => void work.generate(robotAnswers(state).filter(Boolean), workExtra)}
         onDownload={() => downloadActivityWork(generatedWork ?? { title: copy.robotName, body: robotAnswers(state).join('\n\n'), imageJobId: null }, designer)} generating={work.status === 'generating'}
         onCheckImage={generatedWork?.imageJobId && !generatedWork.imageUrl ? work.retryImage : undefined}
@@ -204,7 +200,7 @@ function RobotActivity({ startAt = 'intro', onHelp, onReadAloud }: ActivityRobot
         {generatedWork.imageUrl ? <Image source={{ uri: generatedWork.imageUrl }} accessibilityLabel={copy.imageLabel} style={{ width: '100%', height: 300 }} resizeMode="contain" /> : null}
         <Text style={{ fontSize: 28, fontWeight: '800' }}>{generatedWork.title}</Text><Text style={{ fontSize: 20, lineHeight: 32 }}>{generatedWork.body}</Text>
         {work.error ? <Text accessibilityLiveRegion="assertive" style={{ fontSize: 18, color: kidColor.neutral900 }}>{work.error}</Text> : null}
-        <KidChoiceButton label={work.reading ? '읽기 멈추기' : '활동지 읽어줘'} onPress={() => void work.read(`${generatedWork.title}. ${generatedWork.body}`)} /><KidChoiceButton label="PDF로 저장 / 인쇄" icon={robotIcon('icon-bg-download')} tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label={exit.label} onPress={goLibrary} />
+        <KidChoiceButton label="PDF로 저장 / 인쇄" icon={robotIcon('icon-bg-download')} tone="white" onPress={() => downloadActivityWork(generatedWork, designer)} /><KidChoiceButton label={exit.label} onPress={goLibrary} />
       </ScrollView> : null}
       {step === 'confirm' ? (
         <LabCardScreen heading={copy.labTag} text={copy.confirmText} textSize={46} lab>

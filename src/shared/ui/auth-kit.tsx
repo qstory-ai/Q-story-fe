@@ -99,7 +99,8 @@ export function AuthPage({ children, tone = 'white', topBar, contentStyle }: Aut
             ]}
           >
             <Pressable accessibilityRole="link" accessibilityLabel="Q-Story 처음 화면" onPress={topBar.onLogo} disabled={!topBar.onLogo}>
-              <AuthLogo heightPx={58} />
+              {/* COM/Top Bar 로고는 140×48이다(로그인 2171:2846). 카드 안 로고(168×58)보다 작다. */}
+              <AuthLogo heightPx={48} />
             </Pressable>
             {topBar.onBrowse ? (
               <Pressable accessibilityRole="link" hitSlop={8} onPress={topBar.onBrowse}>

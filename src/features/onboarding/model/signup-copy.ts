@@ -42,7 +42,7 @@ export const ROLE_SELECT_CARDS: readonly RoleSelectCard[] = [
     title: '기관',
     description: '선생님과 반을\n관리해요',
     situations: ['신규 기관 등록', '기존 기관 관리'],
-    cta: '관리자로 시작하기',
+    cta: '기관 관리자로 시작하기',
     illust: 'institution',
     tint: 'success',
   },

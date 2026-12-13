@@ -130,6 +130,7 @@ export function CompletionSurveyModal({
     };
     return createPortal(
       <View style={[styles.overlay, styles.brand, overlayFixed]} accessibilityViewIsModal aria-modal accessibilityLabel="체험 후기 설문">
+        {/* 후기 시안 01·04(2171:2917, 2179:1086) 위 바에는 "둘러보기"가 없다. */}
         <WebTopBar />
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingHorizontal: pad, paddingTop: Math.round(84 * s), paddingBottom: Math.round(40 * s) }]}>
           <View style={[styles.introColumn, { gap: Math.round(32 * k) }]}>
@@ -188,6 +189,7 @@ export function CompletionSurveyModal({
 
   return createPortal(
     <View style={[styles.overlay, overlayFixed]} accessibilityViewIsModal aria-modal accessibilityLabel="체험 후기 설문">
+      {/* 후기 시안 01·04(2171:2917, 2179:1086) 위 바에는 "둘러보기"가 없다. */}
       <WebTopBar />
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingHorizontal: pad, paddingTop: Math.round(143 * s), paddingBottom: barHeight + Math.round(48 * k) }]}>
         <View style={[styles.band, { height: Math.max(Math.round(300 * s), headerBottom + Math.round(40 * k)) }]} />
@@ -213,7 +215,7 @@ export function CompletionSurveyModal({
           ) : (
             <>
               {askAge ? (
-                <SingleChoiceQuestion label="아이의 연령을 알려주세요." options={AGE_OPTIONS}
+                <SingleChoiceQuestion label="아이의 연령을 알려주세요. (선택)" options={AGE_OPTIONS}
                   value={a.childAgeBand} onChange={(v) => form.set('childAgeBand', v)} />
               ) : null}
               <SingleChoiceQuestion number={1} label="1. 아이는 얼마나 즐겁게 이용했나요?" options={ENJOYMENT_OPTIONS}
@@ -225,9 +227,9 @@ export function CompletionSurveyModal({
                 allowOther otherValue={a.bestAspectOther} onOtherChange={(v) => form.set('bestAspectOther', v)}
                 errorText={error(bestAspectAnswered(a))} />
               {disruptionQuestion(4)}
+              {/* 시안 후기04(2179:1225)는 5번에 "기타"가 없다. */}
               <SingleChoiceQuestion number={5} label="5. 다음 이용에 대한 생각은 어떠신가요?" options={RETRY_OPTIONS}
                 value={a.retryInterest} onChange={(v) => form.set('retryInterest', v)}
-                allowOther otherValue={a.retryInterestOther} onOtherChange={(v) => form.set('retryInterestOther', v)}
                 errorText={error(retryAnswered(a))} />
             </>
           )}

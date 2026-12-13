@@ -13,6 +13,13 @@ test('이용권 상태 라벨은 한 벌이다', () => {
   assert.equal(subscriptionStatusLabel('EXPIRED'), '만료됨');
 });
 
+test('"기관 관리자"는 금지어가 아니다(역할 선택 시안 COM-05, 12-14). 다른 금지어는 그대로다', () => {
+  assert.equal((BANNED_UI_TERMS as readonly string[]).includes('기관 관리자'), false);
+  for (const term of ['학부모', '부모 리포트', '원장', '기관 및 단체']) {
+    assert.equal((BANNED_UI_TERMS as readonly string[]).includes(term), true, term);
+  }
+});
+
 test('베타 개방 안내 문구', () => {
   assert.equal(BETA_OPEN_ACCESS_NOTICE, '베타 기간에는 모든 이야기가 열려 있어요.');
 });

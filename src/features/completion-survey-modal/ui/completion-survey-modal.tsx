@@ -102,7 +102,7 @@ export function CompletionSurveyModal({
 
   const a = form.answers;
   const askAge = !childAgeBand;
-  const progress = surveyProgress(a, askAge);
+  const progress = surveyProgress(a);
   const k = Math.max(s, 0.8);
   const error = (valid: boolean, message = '답을 골라 주세요.') => (checked && !valid ? message : undefined);
   const pad = phone ? 16 : 32;

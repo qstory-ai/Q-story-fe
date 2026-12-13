@@ -202,14 +202,14 @@ function interviewAnswered(a: ShortSurveyAnswers) {
 
 /**
  * 진행률에 세는 필수 문항. 누가 체험했는지 고르기 전에는 아이 갈래 기준으로 센다.
- * 나이는 선택 문항이라 askAge일 때만 넣는다. 7번은 소개를 적었을 때만 넣는다.
+ * 나이는 선택 문항이라 화면에 보여도 세지 않는다. 시안 후기01이 아이 갈래를 "1 / 7"로 센다.
+ * 7번(후기 사용 동의)은 소개를 적었을 때만 넣는다.
  */
-function requiredSteps(a: ShortSurveyAnswers, askAge: boolean) {
+function requiredSteps(a: ShortSurveyAnswers) {
   const guardian = a.experiencedBy === 'GUARDIAN_ONLY';
   const branch = guardian
     ? [bestAspectAnswered(a), disruptionsAnswered(a), retryAnswered(a)]
     : [
-        ...(askAge ? [a.childAgeBand.length > 0] : []),
         a.childEnjoyment.length > 0,
         a.helpNeeded.length > 0,
         bestAspectAnswered(a),
@@ -228,15 +228,15 @@ function requiredSteps(a: ShortSurveyAnswers, askAge: boolean) {
  * 진행률. 시안 FB-01은 아무것도 고르지 않은 첫 화면이 "1 / N"이다.
  * 그래서 지금 답하고 있는 문항 번호(답한 수 + 1)로 보여 주고 모두 답하면 total에서 멈춘다.
  */
-export function surveyProgress(a: ShortSurveyAnswers, askAge: boolean) {
-  const steps = requiredSteps(a, askAge);
+export function surveyProgress(a: ShortSurveyAnswers) {
+  const steps = requiredSteps(a);
   const answered = steps.filter(Boolean).length;
   return { current: Math.min(answered + 1, steps.length), total: steps.length, answered };
 }
 
 /** 나이·개선 의견·소개는 선택이다. 인터뷰는 네/아니요 중 하나를 꼭 골라야 한다. */
 export function canSubmitSurvey(a: ShortSurveyAnswers) {
-  return requiredSteps(a, false).every(Boolean);
+  return requiredSteps(a).every(Boolean);
 }
 
 function withOther(value: string, other: string) {

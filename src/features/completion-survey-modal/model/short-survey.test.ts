@@ -26,20 +26,24 @@ const guardianDone = {
   interviewParticipation: 'NO',
 };
 
-test('아무것도 안 골랐으면 1번째이고, 아이 갈래는 누가·나이·5문항·인터뷰로 8문항이다', () => {
-  assert.deepEqual(surveyProgress(EMPTY_ANSWERS, true), { current: 1, total: 8, answered: 0 });
-  assert.equal(surveyProgress(EMPTY_ANSWERS, false).total, 7);
-  assert.deepEqual(surveyProgress({ ...done, childAgeBand: '3세 이하' }, true), { current: 8, total: 8, answered: 8 });
+test('아무것도 안 골랐으면 1번째이고, 아이 갈래는 누가·5문항·인터뷰로 7문항이다', () => {
+  assert.deepEqual(surveyProgress(EMPTY_ANSWERS), { current: 1, total: 7, answered: 0 });
+  assert.deepEqual(surveyProgress(done), { current: 7, total: 7, answered: 7 });
+});
+
+test('나이는 선택 문항이라 골라도 진행률에 세지 않는다', () => {
+  assert.deepEqual(surveyProgress({ ...done, childAgeBand: '3세 이하' }), { current: 7, total: 7, answered: 7 });
+  assert.equal(surveyProgress({ ...EMPTY_ANSWERS, childAgeBand: '5세' }).answered, 0);
 });
 
 test('보호자만 둘러봤으면 누가·3문항·인터뷰로 5문항이고 나이를 세지 않는다', () => {
-  assert.equal(surveyProgress({ ...EMPTY_ANSWERS, experiencedBy: 'GUARDIAN_ONLY' }, true).total, 5);
-  assert.deepEqual(surveyProgress(guardianDone, true), { current: 5, total: 5, answered: 5 });
+  assert.equal(surveyProgress({ ...EMPTY_ANSWERS, experiencedBy: 'GUARDIAN_ONLY' }).total, 5);
+  assert.deepEqual(surveyProgress(guardianDone), { current: 5, total: 5, answered: 5 });
 });
 
 test('한 문장 소개를 적으면 후기 사용 동의가 필수 문항으로 붙는다', () => {
   const withReview = { ...done, freeComment: '좋아요' };
-  assert.equal(surveyProgress(withReview, false).total, 8);
+  assert.equal(surveyProgress(withReview).total, 8);
   assert.equal(canSubmitSurvey(withReview), false);
   const body = buildShortSubmission('SLEEP', { ...withReview, reviewUsage: REVIEW_USAGE_OPTIONS[1] });
   assert.equal(body.oneLineReview, '좋아요');

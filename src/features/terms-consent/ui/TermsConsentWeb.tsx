@@ -30,7 +30,7 @@ type Props = {
   onChange: (next: TermsConsentState) => void;
   role: TermsConsentRole;
   onOpenDoc?: (kind: 'service' | 'privacy' | 'marketing') => void;
-  /** 보호자 가입의 선택 항목 "화면 녹화 허용". */
+  /** 보호자·교사 가입의 선택 항목 "화면 녹화 허용". */
   recording?: { checked: boolean; onChange: (next: boolean) => void };
   /**
    * 기관 관리자 가입의 필수 확인 "원아의 보호자 동의를 받아 이용해요". 약관 동의가 아니라 기관의 확인이라

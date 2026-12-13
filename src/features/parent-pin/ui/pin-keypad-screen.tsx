@@ -69,18 +69,19 @@ export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName,
 
   return (
     <KidScope style={styles.root}>
-      <View style={[styles.column, { paddingTop: k(153.6), paddingBottom: k(68.7), paddingHorizontal: 16 }]}>
+      <View style={[styles.column, { paddingTop: k(153.6), paddingBottom: k(38.2), paddingHorizontal: 16 }]}>
         <View style={[styles.chip, { paddingHorizontal: k(16), paddingVertical: k(4) }]}>
           <Text style={[styles.chipText, { fontSize: Math.max(12, k(20)), lineHeight: Math.max(18, k(30)) }]}>{chip}</Text>
         </View>
-        <Text accessibilityRole="header" style={[styles.title, { marginTop: k(32.4), fontSize: Math.max(24, k(52)), lineHeight: Math.max(32, k(64)) }]}>
+        <Text accessibilityRole="header" style={[styles.title, { marginTop: k(22.4), fontSize: Math.max(24, k(52)), lineHeight: Math.max(32, k(64)) }]}>
           {title}
         </Text>
         <Text style={[styles.subtitle, { marginTop: k(16.4), fontSize: Math.max(14, k(22)), lineHeight: Math.max(20, k(32)) }]}>
           {subtitle}
         </Text>
 
-        <View style={[styles.content, { gap: k(72), rowGap: 24 }]}>
+        {/* 시안에서 숫자 칸과 키패드 줄의 가운데는 버튼 위 남는 자리보다 31.5 위에 있다. */}
+        <View style={[styles.content, { gap: k(72), rowGap: 24, paddingBottom: k(31.5) }]}>
           <View
             accessibilityRole="text"
             accessibilityLabel={`${fieldName} ${PIN_LENGTH}자리 중 ${code.length}자리 입력함`}
@@ -104,11 +105,11 @@ export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName,
 
         <View style={styles.footer}>
           <KidPillButton label={submitLabel} tone="purple" arrow disabled={checking} onPress={() => { void submit(); }} />
-          {/* 오류 글은 버튼 아래에 붙는다. 자리를 미리 잡아 두어 글이 생겨도 버튼이 움직이지 않는다. */}
+          {/* 오류 글은 버튼 아래 4.5에 붙는다(시안 error message). 자리를 미리 잡아 두어 글이 생겨도 버튼이 움직이지 않는다. */}
           <Text
             accessibilityLiveRegion="polite"
             role={error ? 'alert' : undefined}
-            style={[styles.error, { marginTop: k(9.5), minHeight: Math.max(18, k(26)), fontSize: Math.max(12, k(17)), lineHeight: Math.max(18, k(26)) }]}
+            style={[styles.error, { marginTop: k(4.5), minHeight: Math.max(18, k(26)), fontSize: Math.max(12, k(17)), lineHeight: Math.max(18, k(26)) }]}
           >
             {error}
           </Text>
@@ -154,7 +155,7 @@ function KeypadButton({ value, onPress }: { value: KeypadKey; onPress: () => voi
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden', backgroundColor: kidColor.purple100 },
   column: { flex: 1, alignItems: 'center' },
-  chip: { borderRadius: 999, backgroundColor: kidColor.purple500 },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: kidColor.purple500, backgroundColor: kidColor.purple500 },
   chipText: { fontWeight: '700', color: kidWebColor.neutral50 },
   title: { fontWeight: '700', textAlign: 'center', color: kidColor.neutral900 },
   subtitle: { fontWeight: '700', textAlign: 'center', color: kidColor.neutral700 },
@@ -168,6 +169,6 @@ const styles = StyleSheet.create({
   digit: { fontWeight: '800', color: kidColor.neutral900 },
   action: { fontWeight: '700', color: kidWebColor.purple600 },
   footer: { alignItems: 'center' },
-  error: { textAlign: 'center', color: kidWebColor.pink600 },
+  error: { fontWeight: '400', textAlign: 'center', color: kidWebColor.orange700 },
   back: { position: 'absolute' },
 });

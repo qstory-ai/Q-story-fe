@@ -219,7 +219,6 @@ export function TutorHomePage() {
               icon="user"
               title={`${student.name} · ${student.ageBand}`}
               meta={student.classType}
-              chips={<Chip label="보호자 연결 대기" tone="warning" icon="clock" />}
               onPress={() => navigate(TUTOR_PATHS.student(student.id))}
               accessibilityRole="link"
               accessibilityLabel={`${student.name} 학생 상세 열기`}

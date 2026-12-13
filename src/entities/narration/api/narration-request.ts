@@ -77,7 +77,8 @@ export async function fetchPcmNarrationStream(
       method: 'POST',
       signal: controller.signal,
       headers: {
-        accept: 'audio/pcm',
+        // 오류(429·409)는 JSON으로 온다. audio/pcm만 받겠다고 하면 서버가 오류 본문을 못 써서 500이 된다.
+        accept: 'audio/pcm, application/json',
         'content-type': 'application/json',
         ...authorizationHeader(),
       },

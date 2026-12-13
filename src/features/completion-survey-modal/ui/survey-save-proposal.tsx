@@ -12,12 +12,10 @@ const CHECKS = ['오늘의 독서 리포트 저장', '아이의 활동 결과물
 export function SurveySaveProposal({
   onSignup,
   onLogin,
-  onBrowse,
   onFinish,
 }: {
   onSignup: () => void;
   onLogin: () => void;
-  onBrowse: () => void;
   onFinish: () => void;
 }) {
   const { s, text, width, phone } = useWebScale();
@@ -29,7 +27,7 @@ export function SurveySaveProposal({
 
   return (
     <View style={styles.page}>
-      <WebTopBar onBrowse={onBrowse} tone="brand" />
+      <WebTopBar tone="brand" />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={[styles.row, !wide && styles.rowStack, { paddingHorizontal: phone ? 16 : Math.round(120 * s), paddingVertical: Math.round(96 * s), gap: Math.round(34 * s) }]}>
           <View style={[styles.left, { gap: Math.round(32 * k) }]}>

@@ -14,7 +14,7 @@ export function NotFoundPage() {
   const illust = Math.max(160, px(288));
 
   return (
-    <AuthPage topBar={{ onLogo: toHome, onBrowse: toHome }}>
+    <AuthPage topBar={{ onLogo: toHome }}>
       {/* 시안 간격: 그림과 칩은 붙이고, 칩-제목 38.4, 제목-설명 16.8, 설명-버튼 48. */}
       <View style={[styles.content, { paddingTop: px(84), paddingBottom: px(72) }]}>
         {/* 장식 그림 - 화면 읽기는 제목으로 충분하다. */}

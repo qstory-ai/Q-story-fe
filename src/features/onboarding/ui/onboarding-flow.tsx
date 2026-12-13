@@ -841,7 +841,7 @@ function SignInStep({
   }, [loginId, password, rememberMe, onAuthed]);
 
   return (
-    <AuthPage topBar={{ onLogo: onExit, onBrowse: onExit }}>
+    <AuthPage topBar={{ onLogo: onExit }}>
       <View style={[styles.signIn, { paddingTop: px(16), paddingBottom: px(72), maxWidth: Math.max(420, px(672)) }]}>
         <AuthBackLink label="← 서재로" onPress={onExit} />
         <View

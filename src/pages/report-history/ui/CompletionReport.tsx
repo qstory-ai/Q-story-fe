@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
-import { ActionButton, ErrorState, LoadingState } from '@/shared/ui';
+import { ActionButton, ErrorState, Icon, LoadingState } from '@/shared/ui';
 import { buildParentReport, type ParentReport } from '@/entities/report';
 import { listStories, refetchStoryPackage, type StoryRuntimePackage } from '@/entities/story';
 import {
@@ -292,9 +292,10 @@ function HomeReport({
       topBar={
         <View style={styles.topBar}>
           <Pressable accessibilityRole="link" onPress={() => navigate(reportsPath)} hitSlop={6} style={styles.topBack}>
-            <Text style={styles.topBackText}>‹  리포트 목록</Text>
+            <Icon name="chevronLeft" size={20} color={RP.neutral700} />
+            <Text style={styles.topBackText}>리포트 목록</Text>
           </Pressable>
-          <Text style={styles.crumb} numberOfLines={1}>{`리포트 › 독서 기록 › ${day}`}</Text>
+          <Text style={styles.crumb} numberOfLines={1}>{`리포트  ›  독서 기록  ›  ${day}`}</Text>
         </View>
       }
       footer={
@@ -346,9 +347,13 @@ function NeighborCard({ direction, record, titles, onOpen }: {
   const label = previous ? '이전 기록' : '다음 기록';
   if (!record) {
     return (
-      <View style={[styles.neighbor, styles.neighborEmpty, !previous && styles.neighborRight]}>
-        <Text style={styles.neighborLabelMuted}>{label}</Text>
-        <Text style={styles.neighborTitleMuted}>{previous ? '가장 처음 기록이에요' : '가장 최근 기록이에요'}</Text>
+      <View style={[styles.neighbor, styles.neighborEmpty]}>
+        {previous ? <Icon name="chevronLeft" size={24} color={RP.neutral400} /> : null}
+        <View style={[styles.neighborText, !previous && styles.neighborRight]}>
+          <Text style={styles.neighborLabelMuted}>{label}</Text>
+          <Text style={styles.neighborTitleMuted}>{previous ? '가장 처음 기록이에요' : '가장 최근 기록이에요'}</Text>
+        </View>
+        {previous ? null : <Icon name="chevronRight" size={24} color={RP.neutral400} />}
       </View>
     );
   }
@@ -358,10 +363,14 @@ function NeighborCard({ direction, record, titles, onOpen }: {
       accessibilityRole="link"
       accessibilityLabel={`${label} ${title}`}
       onPress={() => onOpen(record.id)}
-      style={({ pressed }) => [styles.neighbor, !previous && styles.neighborRight, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [styles.neighbor, pressed && { opacity: 0.85 }]}
     >
-      <Text style={styles.neighborLabel}>{previous ? `‹  ${label}` : `${label}  ›`}</Text>
-      <Text style={styles.neighborTitle} numberOfLines={1}>{title}</Text>
+      {previous ? <Icon name="chevronLeft" size={24} color={RP.purple600} /> : null}
+      <View style={[styles.neighborText, !previous && styles.neighborRight]}>
+        <Text style={styles.neighborLabel}>{label}</Text>
+        <Text style={styles.neighborTitle} numberOfLines={1}>{title}</Text>
+      </View>
+      {previous ? null : <Icon name="chevronRight" size={24} color={RP.purple600} />}
     </Pressable>
   );
 }
@@ -488,9 +497,10 @@ function LessonReport({
       topBar={
         <View style={styles.topBar}>
           <Pressable accessibilityRole="link" onPress={() => navigate(reportsPath)} hitSlop={6} style={styles.topBack}>
-            <Text style={styles.topBackText}>‹  리포트 목록</Text>
+            <Icon name="chevronLeft" size={20} color={RP.neutral700} />
+            <Text style={styles.topBackText}>리포트 목록</Text>
           </Pressable>
-          <Text style={styles.crumb} numberOfLines={1}>{`리포트 › ${kindLabel} › ${day}`}</Text>
+          <Text style={styles.crumb} numberOfLines={1}>{`리포트  ›  ${kindLabel}  ›  ${day}`}</Text>
         </View>
       }
       footer={<SessionCodeNote code={detail.sessionCode} sessionId={detail.sessionId} />}
@@ -503,28 +513,31 @@ function LessonReport({
 const styles = StyleSheet.create({
   headerHint: { ...RT.bodySRegular, fontSize: 15, lineHeight: 23, color: RP.neutral700 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
-  topBack: { minHeight: 32, justifyContent: 'center' },
-  topBackText: { ...RT.bodyS, fontSize: 16, color: RP.neutral700 },
-  crumb: { ...RT.caption, fontWeight: '400', color: RP.neutral500, flexShrink: 1 },
+  topBack: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4 },
+  topBackText: { ...RT.bodyS, color: RP.neutral700 },
+  crumb: { ...RT.bodySRegular, fontSize: 15, lineHeight: 24, color: RP.neutral500, flexShrink: 1 },
   footer: { gap: 16 },
   neighbors: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   neighbor: {
     flexGrow: 1,
     flexBasis: 280,
-    gap: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
     backgroundColor: RP.white,
-    borderWidth: 2,
-    borderColor: RP.neutral100,
+    borderWidth: 1,
+    borderColor: RP.neutral200,
     borderRadius: 24,
     paddingHorizontal: 28,
-    paddingVertical: 22,
+    paddingVertical: 24,
   },
+  neighborText: { flex: 1, minWidth: 0, gap: 4 },
   neighborEmpty: { backgroundColor: RP.neutral50 },
   neighborRight: { alignItems: 'flex-end' },
-  neighborLabel: { ...RT.caption, fontWeight: '400', color: RP.purple500 },
-  neighborTitle: { ...RT.bodyS, color: RP.neutral900 },
-  neighborLabelMuted: { ...RT.caption, fontWeight: '400', color: RP.neutral500 },
-  neighborTitleMuted: { ...RT.bodyS, fontWeight: '400', color: RP.neutral500 },
+  neighborLabel: { ...RT.bodyS, fontSize: 15, lineHeight: 24, color: RP.purple600 },
+  neighborTitle: { ...RT.bodyM, color: RP.neutral900 },
+  neighborLabelMuted: { ...RT.bodyS, fontSize: 15, lineHeight: 24, color: RP.neutral400 },
+  neighborTitleMuted: { ...RT.bodyM, color: RP.neutral400 },
   readAgain: { gap: 8 },
   readAgainChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   childChoice: {

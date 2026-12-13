@@ -43,7 +43,7 @@ function ResetScreen({ children, card = true, top = 48 }: { children: ReactNode;
   const { px } = useAuthScale();
   const toHome = () => navigate('/');
   return (
-    <AuthPage topBar={{ onLogo: toHome, onBrowse: toHome }}>
+    <AuthPage topBar={{ onLogo: toHome }}>
       {/* 좌우 여백 16을 더해 카드 폭이 시안 672가 되게 한다. */}
       <View style={[styles.column, { maxWidth: Math.max(420, px(672)) + 32, paddingTop: card ? px(top) : px(156), paddingBottom: px(72) }]}>
         {card ? (

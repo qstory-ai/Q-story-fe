@@ -72,18 +72,6 @@ export function TutorialPage() {
           >
             <Text style={styles.linkText}>이미 계정이 있어요</Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="소개 건너뛰고 서재 둘러보기"
-            onPress={() => {
-              trackLandingCta('tutorial_skip');
-              completeTo('/');
-            }}
-            hitSlop={8}
-            style={styles.link}
-          >
-            <Text style={styles.linkText}>둘러보기 →</Text>
-          </Pressable>
         </View>
       }
     >

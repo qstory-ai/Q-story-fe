@@ -20,7 +20,7 @@ export function CardHeading({ icon, number, title, right }: { icon?: IconName; n
   return (
     <View style={styles.heading}>
       <View style={styles.headingBadge}>
-        {icon ? <Icon name={icon} size={18} color={RP.purple500} /> : <Text style={styles.headingNumber}>{String(number ?? 0).padStart(2, '0')}</Text>}
+        {icon ? <Icon name={icon} size={22} color={RP.purple500} /> : <Text style={styles.headingNumber}>{String(number ?? 0).padStart(2, '0')}</Text>}
       </View>
       <Text style={styles.headingTitle} accessibilityRole="header" numberOfLines={2}>{title}</Text>
       {right ? <View style={styles.headingRight}>{right}</View> : null}
@@ -42,7 +42,7 @@ export function StatusChip({ status, suffix }: { status: RecordStatus; suffix?: 
 export function Chip({ icon, label, color, bg }: { icon?: IconName; label: string; color: string; bg: string }) {
   return (
     <View style={[styles.chip, { backgroundColor: bg }]}>
-      {icon ? <Icon name={icon} size={13} color={color} /> : null}
+      {icon ? <Icon name={icon} size={16} color={color} /> : null}
       <Text style={[styles.chipText, { color }]} numberOfLines={1}>{label}</Text>
     </View>
   );
@@ -84,13 +84,13 @@ export function RecordRow({
       onPress={onPress}
       style={({ pressed }) => [styles.row, selected && styles.rowSelected, pressed && styles.pressed]}
     >
-      <CoverThumb uri={cover} width={compact ? 72 : 106} height={compact ? 48 : 60} />
+      <CoverThumb uri={cover} width={compact ? 72 : 128} height={compact ? 48 : 72} />
       <View style={styles.rowText}>
         <Text style={styles.rowTitle} numberOfLines={1}>{title}</Text>
         <Text style={styles.rowMeta} numberOfLines={1}>{meta}</Text>
       </View>
       {chips ? <View style={[styles.rowChips, compact && styles.rowChipsCompact]}>{chips}</View> : null}
-      <Icon name="chevronRight" size={18} color={RP.neutral500} />
+      <Icon name="chevronRight" size={22} color={RP.neutral500} />
     </Pressable>
   );
 }
@@ -117,64 +117,67 @@ export function OutlineButton({ label, icon, onPress }: { label: string; icon?: 
 export function PrimaryButton({ label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
-      {icon ? <Icon name={icon} size={16} color={RP.white} /> : null}
+      {icon ? <Icon name={icon} size={20} color={RP.white} /> : null}
       <Text style={styles.primaryText}>{label}</Text>
-      {icon ? null : <Icon name="chevronRight" size={16} color={RP.white} />}
+      {icon ? null : <Icon name="chevronRight" size={20} color={RP.white} />}
     </Pressable>
   );
 }
 
 export const homeStyles = StyleSheet.create({
-  subheading: { ...RT.bodyS, color: RP.neutral900 },
+  subheading: { ...RT.bodyM, color: RP.neutral900 },
   muted: { ...RT.bodySRegular, fontSize: 15, lineHeight: 22, color: RP.neutral500 },
 });
 
 const styles = StyleSheet.create({
   card: {
     backgroundColor: RP.white,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: RP.neutral200,
     borderRadius: 32,
-    padding: 36,
-    gap: 24,
+    paddingHorizontal: 44,
+    paddingTop: 40,
+    paddingBottom: 44,
+    gap: 28,
   },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   headingBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 43,
+    height: 43,
+    borderRadius: 16,
     backgroundColor: RP.purple50,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headingNumber: { ...RT.caption, fontSize: 15, color: RP.purple500 },
-  headingTitle: { ...RT.bodyL, fontSize: 24, lineHeight: 34, color: RP.neutral900, flex: 1, minWidth: 0 },
+  headingTitle: { ...RT.h4, fontWeight: '700', color: RP.neutral900, flex: 1, minWidth: 0 },
   headingRight: { flexShrink: 0 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
     borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
   },
-  chipText: { ...RT.caption, fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  chipText: { ...RT.bodyS, fontSize: 15, lineHeight: 24 },
   cover: { backgroundColor: RP.purple50, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-    borderWidth: 1.5,
+    gap: 20,
+    borderWidth: 1,
     borderColor: RP.neutral200,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderRadius: 20,
+    paddingLeft: 16,
+    paddingRight: 24,
+    paddingVertical: 16,
     backgroundColor: RP.white,
   },
-  rowSelected: { borderColor: RP.purple200, backgroundColor: RP.purple50 },
+  rowSelected: { borderColor: RP.purple500, backgroundColor: RP.purple50 },
   rowText: { flex: 1, minWidth: 0, gap: 4 },
-  rowTitle: { ...RT.bodyS, color: RP.neutral900 },
-  rowMeta: { ...RT.caption, fontWeight: '400', color: RP.neutral500 },
+  rowTitle: { ...RT.bodyM, color: RP.neutral900 },
+  rowMeta: { ...RT.bodySRegular, fontSize: 15, lineHeight: 24, color: RP.neutral500 },
   rowChips: { flexDirection: 'row', gap: 8, flexShrink: 0 },
   rowChipsCompact: { flexDirection: 'column', alignItems: 'flex-end', gap: 4 },
   info: {
@@ -199,7 +202,7 @@ const styles = StyleSheet.create({
     backgroundColor: RP.white,
     paddingHorizontal: 24,
   },
-  outlineText: { ...RT.bodyS, fontSize: 15, color: RP.purple500 },
+  outlineText: { ...RT.bodyS, color: RP.purple600 },
   primary: {
     minHeight: 48,
     flexDirection: 'row',
@@ -209,7 +212,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: RP.purple500,
     paddingHorizontal: 28,
+    paddingVertical: 14,
   },
-  primaryText: { ...RT.bodyS, fontSize: 15, color: RP.white },
+  primaryText: { ...RT.bodyS, color: RP.white },
   pressed: { opacity: 0.85 },
 });

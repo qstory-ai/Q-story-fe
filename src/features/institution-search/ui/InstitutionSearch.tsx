@@ -35,13 +35,16 @@ type Props = {
   onSelect: (institution: PublicInstitution) => void;
   /** 결과 줄 오른쪽 상태 표시(예: 이미 등록됨/신청 중). 없으면 아무것도 안 붙인다. */
   badgeFor?: (institution: PublicInstitution) => string | null;
+  /** lg: 1920 웹 단계 화면(기관 등록 ORG-S1)에 맞춘 큰 입력칸·칩·글자. */
+  size?: 'md' | 'lg';
 };
 
 /**
  * 공공데이터 유치원·어린이집 검색. 원장 기관 등록(가입 화면·기관 등록)과 선생님 소속 신청이 함께 쓴다.
  * 고르면 onSelect만 부르고, 그다음 일(등록·신청)은 부르는 화면이 정한다.
  */
-export function InstitutionSearch({ token, selectedId, onSelect, badgeFor }: Props) {
+export function InstitutionSearch({ token, selectedId, onSelect, badgeFor, size = 'md' }: Props) {
+  const large = size === 'lg';
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<InstitutionKind | null>(null);
   const [load, setLoad] = useState<Load | null>(null);
@@ -74,12 +77,13 @@ export function InstitutionSearch({ token, selectedId, onSelect, badgeFor }: Pro
   const current = searchKey && load?.key === searchKey ? load : null;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, large && styles.containerLarge]}>
       <SearchField
         value={query}
         onChangeText={setQuery}
         placeholder="기관 이름 (예: 강릉 가온유치원)"
         accessibilityLabel="유치원·어린이집 이름으로 찾기"
+        size={size}
       />
       <View style={styles.chips} accessibilityRole="radiogroup">
         {KIND_FILTERS.map((filter) => (
@@ -88,20 +92,21 @@ export function InstitutionSearch({ token, selectedId, onSelect, badgeFor }: Pro
             label={filter.label}
             selected={kind === filter.key}
             onPress={() => setKind(filter.key)}
+            size={size}
           />
         ))}
       </View>
 
       {!searchKey ? (
-        <Text style={styles.hint}>이름을 두 글자 이상 입력해 주세요. 시·군·구를 함께 쓰면 더 빨리 찾아요.</Text>
+        <Text style={[styles.hint, large && styles.hintLarge]}>이름을 두 글자 이상 입력해 주세요. 시·군·구를 함께 쓰면 더 빨리 찾아요.</Text>
       ) : !current ? (
         <View style={styles.center}>
           <ActivityIndicator color={storybookTheme.color.primary} />
         </View>
       ) : current.status === 'error' ? (
-        <Text style={[styles.hint, styles.error]}>{current.message}</Text>
+        <Text style={[styles.hint, large && styles.hintLarge, styles.error]}>{current.message}</Text>
       ) : current.items.length === 0 ? (
-        <Text style={styles.hint}>찾는 기관이 없어요. 이름을 다시 확인하거나 직접 입력해 주세요.</Text>
+        <Text style={[styles.hint, large && styles.hintLarge]}>찾는 기관이 없어요. 이름을 다시 확인하거나 직접 입력해 주세요.</Text>
       ) : (
         <View style={styles.list} accessibilityRole="list">
           {current.items.map((item) => {
@@ -117,8 +122,8 @@ export function InstitutionSearch({ token, selectedId, onSelect, badgeFor }: Pro
                 style={({ pressed }) => [styles.row, selected && styles.rowSelected, pressed && styles.pressed]}
               >
                 <View style={styles.rowText}>
-                  <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
-                  {item.address ? <Text style={styles.address} numberOfLines={2}>{item.address}</Text> : null}
+                  <Text style={[styles.name, large && styles.nameLarge]} numberOfLines={2}>{item.name}</Text>
+                  {item.address ? <Text style={[styles.address, large && styles.addressLarge]} numberOfLines={2}>{item.address}</Text> : null}
                   <View style={styles.pills}>
                     <Pill label={INSTITUTION_KIND_LABEL[item.kind]} />
                     {item.establishmentType ? <Pill label={item.establishmentType} tone="onLight" /> : null}
@@ -130,11 +135,11 @@ export function InstitutionSearch({ token, selectedId, onSelect, badgeFor }: Pro
             );
           })}
           {current.hasMore ? (
-            <Text style={styles.hint}>결과가 더 있어요. 시·군·구나 이름을 더 적어 보세요.</Text>
+            <Text style={[styles.hint, large && styles.hintLarge]}>결과가 더 있어요. 시·군·구나 이름을 더 적어 보세요.</Text>
           ) : null}
         </View>
       )}
-      <Text style={styles.attribution}>
+      <Text style={[styles.attribution, large && styles.attributionLarge]}>
         {current?.status === 'ready' ? current.attribution : DEFAULT_ATTRIBUTION}
       </Text>
     </View>
@@ -175,6 +180,11 @@ const styles = StyleSheet.create({
   },
   address: { fontSize: storybookTheme.type.xs, color: storybookTheme.color.onCardMuted },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  containerLarge: { gap: 12 },
+  hintLarge: { fontSize: 18, lineHeight: 27 },
+  nameLarge: { fontSize: 20, lineHeight: 30 },
+  addressLarge: { fontSize: 18, lineHeight: 27 },
+  attributionLarge: { fontSize: 16, lineHeight: 24 },
   attribution: {
     fontSize: storybookTheme.type.xxs,
     lineHeight: storybookTheme.type.xxs * storybookTheme.lineHeight.normal,

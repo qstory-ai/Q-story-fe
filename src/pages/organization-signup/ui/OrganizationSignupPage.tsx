@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import {
   AppNavShell,
-  AuthLink,
   BrandLockup,
   SafeAreaView,
   semanticColors,
@@ -14,7 +13,7 @@ import {
   type IconName,
 } from '@/shared/ui';
 import { NotificationBell } from '@/features/notification-center';
-import { OrgGuardianAck } from '@/features/terms-consent';
+import { OrgGuardianAckWeb } from '@/features/terms-consent';
 import {
   CONSENT_VERSION,
   createOrganization,
@@ -111,6 +110,8 @@ function CreateOrganizationStep({
   // 원아 보호자 동의 확인(필수, A5) - 기관 단위로 남는다.
   const [guardianAck, setGuardianAck] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 시안처럼 다음 버튼은 늘 켜 두고, 빠진 것이 있으면 누른 뒤에 알린다.
+  const [nameError, setNameError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const pickedTaken = picked?.registered === true;
@@ -119,6 +120,10 @@ function CreateOrganizationStep({
   const contact = user.email ?? null;
 
   const onSubmit = useCallback(async () => {
+    if (!guardianAck) {
+      setError('원아 보호자 동의 확인에 체크해 주세요.');
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
@@ -154,7 +159,6 @@ function CreateOrganizationStep({
                 void onSubmit();
               }}
               loading={submitting}
-              disabled={!guardianAck}
             />
             <RoleStepButton label="기관 정보 수정" variant="secondary" onPress={() => setStep('info')} />
           </>
@@ -168,7 +172,13 @@ function CreateOrganizationStep({
           placeholder="가입한 이메일이 없어요"
           editable={false}
         />
-        <OrgGuardianAck checked={guardianAck} onChange={setGuardianAck} />
+        <OrgGuardianAckWeb
+          checked={guardianAck}
+          onChange={(next) => {
+            setGuardianAck(next);
+            if (next) setError(null);
+          }}
+        />
         {/* 시안 문구는 "운영자 권한 확인이 끝나면"이지만 지금은 별도 심사 없이 바로 등록된다. 실제 동작대로 적었다. */}
         <RoleStepBox
           variant="note"
@@ -192,9 +202,19 @@ function CreateOrganizationStep({
             label="운영자 권한 확인"
             onPress={() => {
               setError(null);
+              if (!canContinue) {
+                setNameError(
+                  mode === 'manual'
+                    ? '기관 이름을 입력해 주세요.'
+                    : pickedTaken
+                      ? '이미 등록된 기관은 고를 수 없어요.'
+                      : '목록에서 기관을 골라 주세요.',
+                );
+                return;
+              }
+              setNameError(null);
               setStep('confirm');
             }}
-            disabled={!canContinue}
           />
           <RoleStepButton label="계정 만들기로 돌아가기" variant="secondary" onPress={goBack} />
         </>
@@ -209,9 +229,11 @@ function CreateOrganizationStep({
           <InstitutionSearch
             token={token}
             selectedId={picked?.id ?? null}
+            size="lg"
             onSelect={(institution) => {
               setPicked(institution);
               setError(null);
+              setNameError(null);
               // 목록에서 고르면 유형을 그 종류로 채운다. 직접 적은 값이 있으면 두고.
               if (!institutionType.trim()) setInstitutionType(INSTITUTION_KIND_LABEL[institution.kind]);
             }}
@@ -232,12 +254,13 @@ function CreateOrganizationStep({
               />
             )
           ) : null}
-          <AuthLink
-            accessibilityRole="button"
+          {nameError ? <RoleStepError message={nameError} /> : null}
+          <InlineLink
             label="목록에 없어요 · 이름 직접 입력하기"
             onPress={() => {
               setMode('manual');
               setError(null);
+              setNameError(null);
             }}
           />
         </View>
@@ -247,15 +270,19 @@ function CreateOrganizationStep({
             label="기관 이름"
             required
             value={name}
-            onChangeText={setName}
+            onChangeText={(value) => {
+              setName(value);
+              if (nameError) setNameError(null);
+            }}
             placeholder="기관 이름을 검색하거나 직접 입력해 주세요"
+            errorText={nameError ?? undefined}
           />
-          <AuthLink
-            accessibilityRole="button"
+          <InlineLink
             label="유치원·어린이집 목록에서 찾기"
             onPress={() => {
               setMode('search');
               setError(null);
+              setNameError(null);
             }}
           />
         </View>
@@ -273,6 +300,15 @@ function CreateOrganizationStep({
         body="기관을 대표해 등록할 수 있는 담당자인지 확인하는 단계가 이어집니다."
       />
     </RoleStepLayout>
+  );
+}
+
+/** 입력칸 아래 작은 전환 링크(검색 ↔ 직접 입력). 카드 글자 크기(18)에 맞춘 보라 굵은 글자. */
+function InlineLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={styles.inlineLink}>
+      {({ pressed }) => <Text style={[styles.inlineLinkText, pressed && styles.inlineLinkPressed]}>{label}</Text>}
+    </Pressable>
   );
 }
 
@@ -445,6 +481,15 @@ const styles = StyleSheet.create({
   loadingContainer: { flex: 1, backgroundColor: storybookTheme.color.background },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   searchField: { gap: 8 },
+  inlineLink: { alignSelf: 'flex-start', paddingVertical: 4 },
+  inlineLinkText: {
+    fontSize: 18,
+    lineHeight: 27,
+    fontWeight: '700',
+    color: semanticColors.light.text.interactive.selected,
+    textDecorationLine: 'underline',
+  },
+  inlineLinkPressed: { opacity: 0.7 },
   searchLabel: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: semanticColors.light.text.primary },
   required: { color: semanticColors.light.text.error },
   entitlementLoader: {

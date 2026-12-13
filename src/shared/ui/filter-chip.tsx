@@ -30,6 +30,8 @@ type Props = {
   accessibilityRole?: 'button' | 'tab';
   /** 라벨 옆에 붙는 개수 뱃지 - 예: 서재 탭이 각 탭에 몇 개 있는지 미리 보여줄 때. 0은 렌더링 안 함. */
   count?: number;
+  /** lg: 1920 웹 단계 화면용(글자 18, 보이는 높이 약 45). 칩 자체가 터치 44를 넘어 바깥 터치 여백을 두지 않는다. */
+  size?: 'md' | 'lg';
 };
 
 export function FilterChip({
@@ -39,7 +41,9 @@ export function FilterChip({
   tone = 'outline',
   accessibilityRole = 'button',
   count,
+  size = 'md',
 }: Props) {
+  const large = size === 'lg';
   const containerStyle =
     tone === 'filled'
       ? [styles.base, styles.filled, selected && styles.filledActive]
@@ -65,11 +69,11 @@ export function FilterChip({
       accessibilityRole={accessibilityRole}
       aria-selected={selected}
       onPress={onPress}
-      style={[styles.hit, tone === 'filled' ? styles.hitFilled : styles.hitOutline]}
+      style={[styles.hit, large ? null : tone === 'filled' ? styles.hitFilled : styles.hitOutline]}
     >
       {({ pressed }) => (
-        <View style={[...containerStyle, styles.row, pressed && styles.pressed]}>
-          <Text style={labelStyle}>{label}</Text>
+        <View style={[...containerStyle, large && styles.large, styles.row, pressed && styles.pressed]}>
+          <Text style={[...labelStyle, large && styles.labelLarge]}>{label}</Text>
           {count != null && count > 0 ? (
             <View style={[styles.badge, badgeBg]}>
               <Text style={[styles.badgeText, badgeFg]}>{count}</Text>
@@ -117,6 +121,8 @@ const styles = StyleSheet.create({
   label: {
     fontSize: storybookTheme.type.xs,
   },
+  large: { paddingHorizontal: 20, paddingVertical: 8 },
+  labelLarge: { fontSize: 18, lineHeight: 27 },
   outlineLabel: {
     fontWeight: storybookTheme.type.weight.semibold,
     color: L.text.secondary,

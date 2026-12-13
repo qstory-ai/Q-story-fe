@@ -100,6 +100,7 @@ export function AppNavShell({ items, onBack, tone = 'console', children }: AppNa
                   </Pressable>
                 ))}
               </View>
+              {account.trailing ?? null}
               <Pressable
                 accessibilityRole="link"
                 accessibilityLabel={`${account.label}, 마이페이지`}

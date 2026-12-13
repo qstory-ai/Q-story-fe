@@ -24,6 +24,7 @@ import {
   semanticColors,
   StatusBanner,
   useAuthScale,
+  webColors,
 } from '@/shared/ui';
 import {
   homePathFor,
@@ -687,9 +688,10 @@ function SignUpStep({
         </Text>
       </View>
     ) : role === 'DIRECTOR' ? (
-      <View style={[styles.infoNote, { gap: px(10), padding: px(18), borderRadius: px(20) }]}>
-        <Text style={[styles.infoIcon, { fontSize: font(18, 14) }]}>ⓘ</Text>
-        <Text style={[styles.infoText, { fontSize: font(17, 13) }]}>기관 이름과 운영자 확인은 다음 단계에서 입력해요.</Text>
+      // 기관 회원가입 3/3 시안(2241:1034): 회색 바탕, 1px 테두리, 반지름 32, 안쪽 24/16, 17 Regular.
+      <View style={[styles.infoNote, styles.infoNoteOrg, { gap: px(8), paddingHorizontal: px(24), paddingVertical: px(16), borderRadius: px(32) }]}>
+        <Text style={[styles.infoIcon, styles.infoNoteOrgText, { fontSize: font(17, 13), lineHeight: font(26, 20) }]}>ⓘ</Text>
+        <Text style={[styles.infoText, styles.infoNoteOrgText, { fontSize: font(17, 13), lineHeight: font(26, 20) }]}>기관 이름과 운영자 확인은 다음 단계에서 입력해요.</Text>
       </View>
     ) : null;
 
@@ -984,6 +986,8 @@ const styles = StyleSheet.create({
   infoNote: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: authColors.brandSoft },
   infoIcon: { color: authColors.link, fontWeight: '700' },
   infoText: { flex: 1, color: authColors.textSecondary },
+  infoNoteOrg: { backgroundColor: webColors.neutral50, borderWidth: 1, borderColor: webColors.neutral200 },
+  infoNoteOrgText: { color: webColors.neutral700, fontWeight: '400' },
   extraBox: { backgroundColor: L.bg.secondary, borderWidth: 1.2, borderColor: L.bg.tertiary },
   tutorNoteText: { color: L.text.interactive.selected, fontWeight: '700' },
   alignStart: { alignItems: 'flex-start' },

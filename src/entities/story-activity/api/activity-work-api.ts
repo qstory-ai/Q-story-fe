@@ -74,7 +74,8 @@ export type AuthorPlan = { sceneId: string; sceneTitle: string; imageUrl: string
 export type AuthorPlanInput = { readingSessionId?: string; betaSessionId?: string; childId?: string; tutorStudentId?: string };
 export async function getAuthorPlan(storyId: string, input: AuthorPlanInput, signal: AbortSignal): Promise<AuthorPlan> {
   const plan = await activityRequest<AuthorPlan & { version?: string }>(`/v1/stories/${encodeURIComponent(storyId)}/author-plan`, signal, input);
-  if (plan.version !== 'AUTHOR_PLAN_V1' || !plan.sceneId || !plan.recap?.trim() || !plan.question?.trim()) throw new Error('이어 갈 장면을 고르지 못했어.');
+  // 서버는 프롬프트를 고치면 버전 숫자를 올린다(12-02에 V2). 숫자까지 맞추면 그때부터 계획을 늘 버려 기본 흐름만 나왔다(QA 12-13).
+  if (!/^AUTHOR_PLAN_V\d+$/.test(plan.version ?? '') || !plan.sceneId || !plan.recap?.trim() || !plan.question?.trim()) throw new Error('이어 갈 장면을 고르지 못했어.');
   return { sceneId: plan.sceneId, sceneTitle: plan.sceneTitle || '이야기의 마지막 뒤', imageUrl: plan.imageUrl ?? null,
     recap: plan.recap.trim(), question: plan.question.trim(), fromReading: Boolean(plan.fromReading) };
 }

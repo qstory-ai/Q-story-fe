@@ -101,6 +101,16 @@ export type NoteItem = { question: string; answer: string };
 export function noteItems(state: Pick<RobotState, 'turns'>, questions: readonly RobotQuestion[] = QUESTIONS): NoteItem[] {
   return robotAnswers(state).map((answer, index) => ({ question: questions[index].noteQuestion, answer }));
 }
+/**
+ * 설계 노트에서 더 말할래를 눌렀을 때 큐돌이 말. 지금 질문에 아이가 한 마지막 말을 짚어서 이어 묻는다(QA 12-12).
+ * 도와줘 힌트도 이 말을 질문으로 받아서, 힌트가 그 생각을 더 키우는 쪽으로 나온다. 답이 없으면 기본 문구를 쓴다.
+ */
+export function moreTalkPrompt(state: Pick<RobotState, 'turns' | 'question'>, copy: { moreTalkPrompt: string }): string {
+  const said = robotAnswers(state)[state.question]?.split(/\r?\n/).at(-1)?.trim().replace(/[.!?~…\s]+$/u, '') ?? '';
+  if (!said) return copy.moreTalkPrompt;
+  const short = said.length > 30 ? `${said.slice(0, 30).trimEnd()}…` : said;
+  return `"${short}"라고 했지? 여기에 더 보태고 싶은 생각이 있으면 들려줘!`;
+}
 export const hasRobotIdeas = (state: Pick<RobotState, 'turns'>) => robotAnswers(state).some(Boolean);
 export const isNoteComplete = (state: Pick<RobotState, 'turns'>) => robotAnswers(state).every(Boolean);
 export const activityPath = (storyId: string, id: ActivityId, search = '') => `/stories/${storyId}/activities/${id}${search}`;

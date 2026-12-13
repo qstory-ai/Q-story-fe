@@ -166,7 +166,8 @@ export const COPY = {
   nextQuestion: '다음 질문',
   reviewChipLabel: '설계 노트',
   noteDone: '설계 완료',
-  sheetRead: '활동지 읽어줘',
+  // 만드는 중 화면 문구 뒤에 붙는 말. 집 테마처럼 서버가 문구를 바꿔도 기다려 달라는 말은 빠지지 않게 따로 둔다(QA 12-12).
+  generatingWait: '조금만 기다려 줘!',
   designerRow: '설계자',
   dateRow: '날짜',
   keep: '이대로 좋아!',

@@ -288,10 +288,13 @@ export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner
         </View>
         {notice ? <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, textAlign: 'center' }}>{notice}</Text> : null}
         {imageNotice ? <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, textAlign: 'center' }}>{imageNotice}</Text> : null}
+        {/* 다른 읽은 후 활동과 같은 순서. 위 줄은 PDF로 저장 / 인쇄, 아래 줄은 듣기와 다음(QA 12-12). */}
+        <View style={[styles.row, styles.wrap, { gap: 8 }]}>
+          <PaperControl label="PDF로 저장 / 인쇄" onPress={onDownload} />
+        </View>
         <View style={[styles.row, styles.wrap, { gap: 8 }]}>
           {onRetryImage ? <PaperControl label="그림 다시 확인" onPress={onRetryImage} /> : null}
           <PaperControl label={reading ? paperScript.stopReading : paperScript.read} onPress={onRead} />
-          <PaperControl label="내려받기" onPress={onDownload} />
           <PaperControl label={nextLabel} onPress={onNext} selected />
         </View>
       </View>

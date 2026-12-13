@@ -7,3 +7,4 @@ export {
   RoleStepLayout,
   RoleStepLoading,
 } from './ui/role-step-layout';
+export type { RoleStepIntro } from './ui/role-step-layout';

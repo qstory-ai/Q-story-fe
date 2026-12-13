@@ -680,9 +680,11 @@ function SignUpStep({
         ) : null}
       </View>
     ) : role === 'TUTOR' ? (
-      <View style={[styles.infoNote, { gap: px(10), padding: px(18), borderRadius: px(20) }]}>
-        <Text style={[styles.infoIcon, { fontSize: font(18, 14) }]}>ⓘ</Text>
-        <Text style={[styles.infoText, { fontSize: font(17, 13) }]}>기관·담임 초대 코드는 다음 단계에서 입력해요.</Text>
+      // 시안 계정만들기05: 보호자 반 코드 줄과 같은 회색 알약 상자에 보라 굵은 글씨, 아이콘 없음.
+      <View style={[styles.extraBox, { paddingHorizontal: px(24), paddingVertical: px(16), borderRadius: px(32) }]}>
+        <Text style={[styles.tutorNoteText, { fontSize: font(17, 13), lineHeight: font(17, 13) * (26 / 17) }]}>
+          기관·담임 초대 코드는 다음 단계에서 입력해요.
+        </Text>
       </View>
     ) : role === 'DIRECTOR' ? (
       <View style={[styles.infoNote, { gap: px(10), padding: px(18), borderRadius: px(20) }]}>
@@ -983,6 +985,7 @@ const styles = StyleSheet.create({
   infoIcon: { color: authColors.link, fontWeight: '700' },
   infoText: { flex: 1, color: authColors.textSecondary },
   extraBox: { backgroundColor: L.bg.secondary, borderWidth: 1.2, borderColor: L.bg.tertiary },
+  tutorNoteText: { color: L.text.interactive.selected, fontWeight: '700' },
   alignStart: { alignItems: 'flex-start' },
   signIn: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, ...enterFadeUp },
   signInCard: { borderWidth: 2, borderColor: authColors.border, backgroundColor: authColors.surface },

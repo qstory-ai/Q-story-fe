@@ -94,7 +94,7 @@ export function TutorJoinOrganizationPage() {
     <RoleStepLayout
       eyebrow="선생님 · 기관 소속 연결"
       title={'초대 코드를\n입력해 주세요'}
-      description="관리자나 담임에게 받은 코드를 입력하세요."
+      description="기관 관리자나 담임에게 받은 코드를 입력하세요."
       onBack={() => navigate('/mypage')}
       backLabel="마이페이지로"
       footerAtBottom={false}

@@ -170,6 +170,8 @@ type AuthFieldProps = TextInputProps & {
   size?: 'lg' | 'md';
   /** 입력칸 둥글기(시안 px). 기본 lg 24, md 32. */
   radiusPx?: number;
+  /** 칸 아래 안내·오류 글자 크기(시안 px). 기본 17. 재설정 화면은 20.4. */
+  notePx?: number;
 };
 
 /**
@@ -183,6 +185,7 @@ export function AuthField({
   errorText,
   size = 'lg',
   radiusPx,
+  notePx = 17,
   style,
   accessibilityLabel,
   onFocus,
@@ -244,12 +247,12 @@ export function AuthField({
         }}
       />
       {errorText ? (
-        <Text nativeID={errorId} style={[styles.errorText, { fontSize: font(17, 13) }]} accessibilityLiveRegion="polite">
+        <Text nativeID={errorId} style={[styles.errorText, { fontSize: font(notePx, 13), lineHeight: notePx === 17 ? undefined : font(notePx, 13) * 1.53 }]} accessibilityLiveRegion="polite">
           {errorText}
         </Text>
       ) : null}
       {hint ? (
-        <Text nativeID={hintId} style={[styles.hint, { fontSize: font(17, 13) }]}>
+        <Text nativeID={hintId} style={[styles.hint, { fontSize: font(notePx, 13), lineHeight: notePx === 17 ? undefined : font(notePx, 13) * 1.53 }]}>
           {hint}
         </Text>
       ) : null}

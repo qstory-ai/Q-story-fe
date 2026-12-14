@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View, type ImageSourcePropType, type LayoutChangeEvent } from 'react-native';
 
-import { ActionButton, kidAsset } from '@/shared/ui';
+import { ActionButton } from '@/shared/ui';
 import type { ParentReport } from '@/entities/report';
 import type { StoryRuntimePackage } from '@/entities/story';
 import type { ReportFollowUp } from '@/entities/story-completion';
@@ -23,8 +23,6 @@ import { RP, RT, reportAsset, webOnly } from './report-palette';
 import { ReportJourney } from './report-journey';
 import { RobotBlueprint } from './robot-blueprint';
 import { AnalysisState, FOLLOW_UP_LABEL, SavedQuestions, type SessionReportData } from './session-report';
-
-const QDORI_AVATAR = kidAsset('activity-author/qdori-avatar.png');
 
 /** 목차와 본문 구역 - 목차를 누르면 nativeID로 그 구역까지 내려간다. */
 const SECTIONS = [
@@ -72,7 +70,7 @@ export type ReportDocumentProps = {
  * 아이 말·큐돌이 말·활동 결과는 저장값 그대로 쓰고, 분석이 아직이거나 실패해도 기본 기록은 먼저 보여 준다.
  */
 export function ReportDocument(props: ReportDocumentProps) {
-  const { data, storyPackage, summary, activities, variant, lockedSlot, onAction } = props;
+  const { data, storyPackage, summary, activities, lockedSlot, onAction } = props;
   const [width, setWidth] = useState(0);
   const [activeSection, setActiveSection] = useState<string>(SECTIONS[0].id);
   const [robot, setRobot] = useState<ReadingActivity | null>(null);
@@ -150,44 +148,37 @@ export function ReportDocument(props: ReportDocumentProps) {
       {width > 0 ? sidebar : null}
       <View style={[s.main, sideBySide && s.mainSide]}>
         {props.topBar}
-        <View style={[s.card, narrow && s.cardNarrow]}>
-          {/* 체험 리포트(TR-06) 머리 카드에는 칩이 없다. 체험이라는 안내는 옆 상자가 맡는다. */}
-          {variant === 'trial' ? null : <View style={s.chips}>
-            <View style={[s.chip, s.chipKind]}>
-              <Text style={[s.chipText, s.chipKindText]}>{props.kindChip}</Text>
-            </View>
-            {chips.map((chip) => (
-              <View key={chip} style={s.chip}>
-                <Text style={s.chipText}>{chip}</Text>
+        <View style={[s.card, s.headCard, narrow && s.cardNarrow]}>
+          {/* 12-13 무료체험 03 시안은 칩 줄 없이 제목부터 시작한다. 저장된 기록(리포트 01)만 칩을 둔다. */}
+          {props.variant === 'saved' ? (
+            <View style={s.chips}>
+              <View style={[s.chip, s.chipKind]}>
+                <Text style={[s.chipText, s.chipKindText]}>{props.kindChip}</Text>
               </View>
-            ))}
-          </View>}
-          <View style={s.headingBlock}>
+              {chips.map((chip) => (
+                <View key={chip} style={s.chip}>
+                  <Text style={s.chipText}>{chip}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          <View style={[s.headingBlock, props.variant !== 'saved' && s.headingBlockTop]}>
             <Text style={[s.heading, narrow && s.headingNarrow]} accessibilityRole="header">{props.heading}</Text>
             {props.subline ? <Text style={s.subline}>{props.subline}</Text> : null}
           </View>
-          {variant === 'trial' ? (
-            <View style={s.bannerSolid}>
-              <Text style={s.bannerSolidLabel}>한 줄 요약</Text>
-              <Text style={s.bannerSolidText}>{oneLine}</Text>
-            </View>
-          ) : (
-            <View style={s.bannerSoft}>
-              <Image source={{ uri: QDORI_AVATAR }} style={s.bannerAvatar} accessibilityElementsHidden importantForAccessibility="no" />
-              <View style={s.bannerSoftBody}>
-                <Text style={s.bannerSoftLabel}>한 줄 요약</Text>
-                <Text style={s.bannerSoftText}>{oneLine}</Text>
-              </View>
-            </View>
-          )}
+          {/* 12-13 시안: 체험·저장 기록 모두 보라 한 줄 요약(아바타 없이). */}
+          <View style={[s.bannerSolid, narrow && s.bannerNarrow]}>
+            <Text style={s.bannerSolidLabel}>한 줄 요약</Text>
+            <Text style={[s.bannerSolidText, narrow && s.bannerTextNarrow]}>{oneLine}</Text>
+          </View>
         </View>
 
         <Section index={0} narrow={narrow}>
           <View style={s.metrics}>
-            <Metric icon="metric-story.svg" label="동화 본편" value={metrics.storyValue} bg={RP.pink50} color={RP.pink500} />
-            <Metric icon="metric-question.svg" label="기록된 질문" value={metrics.askedValue} bg={RP.sky50} color={RP.sky500} />
-            <Metric icon="metric-activity.svg" label="독후 활동" value={metrics.activityValue} bg={RP.green50} color={RP.green600} />
-            <Metric icon="metric-time.svg" label="플레이 시간" value={metrics.timeValue} bg={RP.orange50} color={RP.orange500} />
+            <Metric icon="metric-story.svg" label="동화 본편" value={metrics.storyValue} bg={RP.pink50} iconBg={RP.pink100} color={RP.pink600} />
+            <Metric icon="metric-question.svg" label="기록된 질문" value={metrics.askedValue} bg={RP.sky50} iconBg={RP.sky100} color={RP.sky600} />
+            <Metric icon="metric-activity.svg" label="독후 활동" value={metrics.activityValue} bg={RP.green50} iconBg={RP.green100} color={RP.green600} />
+            <Metric icon="metric-time.svg" label="플레이 시간" value={metrics.timeValue} bg={RP.orange50} iconBg={RP.orange100} color={RP.orange600} />
           </View>
         </Section>
 
@@ -280,11 +271,28 @@ function Section({ index, narrow, children }: { index: number; narrow: boolean; 
 }
 
 /** 01 오늘의 독서 숫자 칸 - 선생님·반 수업 리포트 문서(LessonReportDocument)도 같은 칸을 쓴다. */
-export function Metric({ icon, label, value, bg, color }: { icon: string; label: string; value: string; bg: string; color: string }) {
+export function Metric({
+  icon,
+  label,
+  value,
+  bg,
+  color,
+  iconBg,
+}: {
+  icon: string;
+  label: string;
+  value: string;
+  bg: string;
+  color: string;
+  /** 아이콘 뒤 동그라미 색(시안 100 단계). 없으면 칸 색과 같게 둔다. */
+  iconBg?: string;
+}) {
   return (
     <View style={[s.metric, { backgroundColor: bg }]}>
       <View style={s.metricLabelRow}>
-        <Image source={{ uri: reportAsset(icon) }} style={s.metricIcon} accessibilityElementsHidden importantForAccessibility="no" />
+        <View style={[s.metricIconWrap, { backgroundColor: iconBg ?? bg }]}>
+          <Image source={{ uri: reportAsset(icon) }} style={s.metricIcon} accessibilityElementsHidden importantForAccessibility="no" />
+        </View>
         <Text style={s.metricLabel}>{label}</Text>
       </View>
       <Text style={[s.metricValue, { color }]}>{value}</Text>
@@ -386,7 +394,7 @@ function TalkTopics({
       </View>
       <View style={s.togetherBody}>
         <Text style={s.togetherTitle}>{together.title}</Text>
-        {together.description ? <Text style={s.obsText}>{together.description}</Text> : null}
+        {together.description ? <Text style={s.togetherText}>{together.description}</Text> : null}
       </View>
     </View>
   ) : null;
@@ -467,70 +475,60 @@ function TalkTopics({
 const s = StyleSheet.create({
   root: { width: '100%', gap: 24 },
   rootSide: { flexDirection: 'row', alignItems: 'flex-start', gap: 40 },
-  sidebar: { gap: 16 },
+  sidebar: { gap: 20 },
   sidebarSide: { width: SIDEBAR_W },
   sidebarTop: { width: '100%' },
   main: { gap: 24, minWidth: 0 },
   mainSide: { flex: 1 },
-  sideCard: { backgroundColor: RP.white, borderWidth: 2, borderColor: RP.neutral100, borderRadius: 32, padding: 20, gap: 16 },
-  coverCard: { flexDirection: 'row', alignItems: 'center' },
+  sideCard: { backgroundColor: RP.white, borderWidth: 1, borderColor: RP.neutral200, borderRadius: 32, padding: 20, gap: 16 },
+  coverCard: { flexDirection: 'row', alignItems: 'center', paddingBottom: 24 },
   cover: { width: 96, aspectRatio: 3 / 4, borderRadius: 16, backgroundColor: RP.neutral100 },
   coverText: { flex: 1, minWidth: 0, gap: 4, paddingHorizontal: 4 },
-  coverTitle: { ...RT.bodyM, color: RP.neutral900 },
-  coverMeta: { ...RT.bodySRegular, fontSize: 15, lineHeight: 22, color: RP.neutral500 },
+  coverTitle: { ...RT.bodyL, color: RP.neutral900 },
+  coverMeta: { ...RT.bodySRegular, color: RP.neutral700 },
   toc: { padding: 16, gap: 4 },
   tocItem: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingVertical: 16, borderRadius: 16 },
   tocItemActive: { backgroundColor: RP.purple50 },
-  tocNo: { ...RT.caption, fontWeight: '400', color: RP.neutral500 },
-  tocLabel: { ...RT.bodySRegular, fontSize: 16, color: RP.neutral700 },
-  tocActiveText: { color: RP.purple500, fontWeight: '700' },
-  card: { backgroundColor: RP.white, borderWidth: 2, borderColor: RP.neutral100, borderRadius: 32, padding: 44, gap: 28 },
-  cardNarrow: { padding: 24, gap: 20, borderRadius: 24 },
+  tocNo: { ...RT.bodyS, color: RP.neutral500 },
+  tocLabel: { ...RT.bodyS, color: RP.neutral700 },
+  tocActiveText: { color: RP.purple600 },
+  card: { backgroundColor: RP.white, borderWidth: 1, borderColor: RP.neutral200, borderRadius: 32, paddingHorizontal: 44, paddingTop: 40, paddingBottom: 44, gap: 28 },
+  headCard: { paddingTop: 44, paddingBottom: 40 },
+  cardNarrow: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24, gap: 20, borderRadius: 24 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { backgroundColor: RP.neutral100, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5 },
-  chipText: { ...RT.caption, color: RP.neutral700 },
+  chip: { backgroundColor: RP.neutral100, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 4 },
+  chipText: { ...RT.bodyS, color: RP.neutral700 },
   chipKind: { backgroundColor: RP.purple500 },
   chipKindText: { color: RP.white },
-  headingBlock: { gap: 6, marginTop: -12 },
+  headingBlock: { gap: 8, marginTop: -12 },
+  headingBlockTop: { marginTop: 0 },
   heading: { ...RT.h3, color: RP.neutral900 },
   headingNarrow: { fontSize: 26, lineHeight: 36 },
-  subline: { ...RT.bodySRegular, fontSize: 15, lineHeight: 22, color: RP.neutral500 },
+  subline: { ...RT.bodySRegular, color: RP.neutral700 },
   bannerSolid: {
     backgroundColor: RP.purple500,
-    borderRadius: 40,
-    paddingHorizontal: 52,
-    paddingVertical: 28,
-    gap: 2,
-    ...webOnly({ boxShadow: '0 8px 20px rgba(117, 80, 211, 0.25)' }),
-  },
-  bannerSolidLabel: { ...RT.caption, fontWeight: '400', color: RP.purple200 },
-  bannerSolidText: { ...RT.bodyL, fontSize: 24, lineHeight: 34, color: RP.white },
-  bannerSoft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 20,
-    backgroundColor: RP.purple50,
-    borderWidth: 2,
-    borderColor: RP.purple200,
-    borderRadius: 20,
-    paddingHorizontal: 28,
+    borderRadius: 48,
+    paddingHorizontal: 48,
     paddingVertical: 24,
+    gap: 4,
+    ...webOnly({ boxShadow: '0 8px 24px rgba(117, 80, 211, 0.16)' }),
   },
-  bannerAvatar: { width: 44, height: 44 },
-  bannerSoftBody: { flex: 1, minWidth: 0, gap: 2 },
-  bannerSoftLabel: { ...RT.caption, fontWeight: '400', color: RP.purple500 },
-  bannerSoftText: { ...RT.bodyL, color: RP.neutral900 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  sectionNo: { width: 40, height: 40, borderRadius: 20, backgroundColor: RP.neutral800, alignItems: 'center', justifyContent: 'center' },
-  sectionNoText: { ...RT.caption, color: RP.white },
+  bannerNarrow: { borderRadius: 32, paddingHorizontal: 28, paddingVertical: 20 },
+  bannerSolidLabel: { ...RT.bodyS, color: RP.purple50 },
+  bannerSolidText: { ...RT.h4, color: RP.purple50 },
+  bannerTextNarrow: { fontSize: 22, lineHeight: 32 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  sectionNo: { width: 43.2, height: 43.2, borderRadius: 16, backgroundColor: RP.neutral800, alignItems: 'center', justifyContent: 'center' },
+  sectionNoText: { ...RT.bodyS, color: RP.neutral50 },
   sectionTitle: { ...RT.h4, color: RP.neutral900, flexShrink: 1 },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  metric: { flexGrow: 1, flexBasis: 180, borderRadius: 32, paddingVertical: 28, paddingHorizontal: 16, alignItems: 'center', gap: 8 },
-  metricLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  metric: { flexGrow: 1, flexBasis: 180, minHeight: 140, borderRadius: 48, padding: 24, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  metricLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  metricIconWrap: { width: 31.2, height: 31.2, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   metricIcon: { width: 17, height: 17 },
-  metricLabel: { ...RT.bodySRegular, fontSize: 16, color: RP.neutral700 },
+  metricLabel: { ...RT.bodyS, color: RP.neutral700 },
   metricValue: { ...RT.h3 },
-  empty: { ...RT.bodySRegular, color: RP.neutral500 },
+  empty: { ...RT.bodyM, fontWeight: '400', color: RP.neutral500 },
   muted: { ...RT.bodySRegular, fontSize: 15, lineHeight: 22, color: RP.neutral500 },
   body: { ...RT.bodySRegular, color: RP.neutral800 },
   inlineRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
@@ -560,20 +558,21 @@ const s = StyleSheet.create({
   infoNote: { backgroundColor: RP.neutral50, borderRadius: 16, paddingHorizontal: 20, paddingVertical: 14 },
   infoNoteText: { ...RT.bodySRegular, fontSize: 15, lineHeight: 22, color: RP.neutral500 },
   topics: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  topic: { flexGrow: 1, flexBasis: 360, backgroundColor: RP.neutral50, borderRadius: 24, padding: 24, gap: 8 },
+  topic: { flexGrow: 1, flexBasis: 360, backgroundColor: RP.white, borderWidth: 1, borderColor: RP.neutral200, borderRadius: 20, padding: 24, gap: 8 },
   topicNarrow: { flexBasis: '100%' },
-  topicChip: { alignSelf: 'flex-start', backgroundColor: RP.purple50, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3 },
-  topicChipText: { ...RT.caption, fontSize: 13, color: RP.purple500 },
+  topicChip: { alignSelf: 'flex-start', backgroundColor: RP.purple50, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
+  topicChipText: { ...RT.caption, color: RP.purple600 },
   topicText: { ...RT.bodyL, color: RP.neutral900 },
-  topicSub: { ...RT.bodySRegular, fontSize: 15, lineHeight: 22, color: RP.neutral500 },
+  topicSub: { ...RT.bodySRegular, color: RP.neutral500 },
   followUps: { gap: 4, borderTopWidth: 1, borderTopColor: RP.neutral200, paddingTop: 12, marginTop: 4 },
   followUpsLabel: { ...RT.caption, color: RP.neutral500 },
   followUp: { ...RT.bodySRegular, fontSize: 16, lineHeight: 24, color: RP.neutral700 },
-  together: { flexDirection: 'row', alignItems: 'center', gap: 20, backgroundColor: RP.yellow50, borderRadius: 24, padding: 24 },
+  together: { flexDirection: 'row', alignItems: 'center', gap: 20, backgroundColor: RP.yellow100, borderRadius: 20, padding: 24 },
   togetherNarrow: { flexDirection: 'column', alignItems: 'flex-start' },
-  togetherChip: { backgroundColor: RP.yellow500, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
-  togetherChipText: { ...RT.caption, fontSize: 13, color: RP.white },
-  togetherBody: { flex: 1, gap: 4 },
+  togetherChip: { backgroundColor: RP.yellow500, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
+  togetherChipText: { ...RT.caption, color: RP.white },
+  togetherBody: { flex: 1, minWidth: 0, gap: 4 },
   togetherTitle: { ...RT.bodyM, color: RP.neutral900 },
+  togetherText: { ...RT.bodySRegular, color: RP.neutral700 },
   pressed: { opacity: 0.85 },
 });

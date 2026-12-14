@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
 import { Modal, ModalBody, WebPillButton, WebTopBar, useWebScale, webColors } from '@/shared/ui';
@@ -42,7 +42,7 @@ export function CompletionSurveyModal({
   const form = useCompletionSurvey(storyId, childAgeBand);
   const { state: auth } = useAuth();
   const navigate = useNavigate();
-  const { s, text, phone, narrow } = useWebScale();
+  const { s, text, phone } = useWebScale();
   const [step, setStep] = useState<'intro' | 'form'>('intro');
   const [checked, setChecked] = useState(false);
   const [headerBottom, setHeaderBottom] = useState(0);
@@ -102,7 +102,7 @@ export function CompletionSurveyModal({
 
   const a = form.answers;
   const askAge = !childAgeBand;
-  const progress = surveyProgress(a, askAge);
+  const progress = surveyProgress(a);
   const k = Math.max(s, 0.8);
   const error = (valid: boolean, message = '답을 골라 주세요.') => (checked && !valid ? message : undefined);
   const pad = phone ? 16 : 32;
@@ -130,20 +130,11 @@ export function CompletionSurveyModal({
     };
     return createPortal(
       <View style={[styles.overlay, styles.brand, overlayFixed]} accessibilityViewIsModal aria-modal accessibilityLabel="체험 후기 설문">
-        <WebTopBar tone="brand" />
-        {narrow ? null : (
-          <>
-            <Image source={{ uri: '/guardian/deco-purple.webp' }} style={[styles.deco, { width: 264 * s, height: 264 * s, left: 12 * s, top: 789 * s }]} accessibilityElementsHidden importantForAccessibility="no" />
-            <Image source={{ uri: '/guardian/deco-pink.webp' }} style={[styles.deco, { width: 421 * s, height: 421 * s, left: 1608 * s, top: 789 * s }]} accessibilityElementsHidden importantForAccessibility="no" />
-            <Image source={{ uri: '/guardian/qdori-hello.webp' }} style={[styles.deco, { width: 240 * s, height: 240 * s, left: 1430 * s, top: 300 * s }]} accessibilityElementsHidden importantForAccessibility="no" />
-          </>
-        )}
+        {/* 후기 시안 01·04(2171:2917, 2179:1086) 위 바에는 "둘러보기"가 없다. */}
+        <WebTopBar />
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingHorizontal: pad, paddingTop: Math.round(84 * s), paddingBottom: Math.round(40 * s) }]}>
           <View style={[styles.introColumn, { gap: Math.round(32 * k) }]}>
             <View style={{ gap: Math.round(16 * k) }}>
-              <View style={[styles.chip, { paddingHorizontal: Math.round(18 * k), paddingVertical: Math.round(8 * k) }]}>
-                <Text style={[text.bodySBold, styles.white]}>⏱ 약 1분</Text>
-              </View>
               <Text style={[text.h2, styles.white]} accessibilityRole="header">더 좋은 Q-Story를 함께 만들어 주세요</Text>
               <Text style={[text.bodyL, styles.onBrand]}>부모님의 솔직한 의견과 생생한 이용 경험이 큰 도움이 됩니다.</Text>
             </View>
@@ -155,7 +146,7 @@ export function CompletionSurveyModal({
               {checked && a.experiencedBy === null ? <Text style={[text.bodyS, styles.errorText]}>누가 체험했는지 골라 주세요.</Text> : null}
             </View>
 
-            <Text style={[text.bodyS, styles.onBrand]}>보내주신 의견은 큐돌이의 다음 이야기를 만드는 데 쓰여요.</Text>
+            <Text style={[text.bodyS, styles.onBrand]}>보내주신 의견은 다음 이야기를 만드는 데 쓰여요.</Text>
 
             <View style={[styles.introActions, { gap: Math.round(32 * k) }]}>
               <WebPillButton variant="white" size="cta" label="다음으로 →" onPress={next} />
@@ -198,6 +189,7 @@ export function CompletionSurveyModal({
 
   return createPortal(
     <View style={[styles.overlay, overlayFixed]} accessibilityViewIsModal aria-modal accessibilityLabel="체험 후기 설문">
+      {/* 후기 시안 01·04(2171:2917, 2179:1086) 위 바에는 "둘러보기"가 없다. */}
       <WebTopBar />
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingHorizontal: pad, paddingTop: Math.round(143 * s), paddingBottom: barHeight + Math.round(48 * k) }]}>
         <View style={[styles.band, { height: Math.max(Math.round(300 * s), headerBottom + Math.round(40 * k)) }]} />
@@ -223,7 +215,7 @@ export function CompletionSurveyModal({
           ) : (
             <>
               {askAge ? (
-                <SingleChoiceQuestion label="아이의 연령을 알려주세요." options={AGE_OPTIONS}
+                <SingleChoiceQuestion label="아이의 연령을 알려주세요. (선택)" options={AGE_OPTIONS}
                   value={a.childAgeBand} onChange={(v) => form.set('childAgeBand', v)} />
               ) : null}
               <SingleChoiceQuestion number={1} label="1. 아이는 얼마나 즐겁게 이용했나요?" options={ENJOYMENT_OPTIONS}
@@ -235,9 +227,9 @@ export function CompletionSurveyModal({
                 allowOther otherValue={a.bestAspectOther} onOtherChange={(v) => form.set('bestAspectOther', v)}
                 errorText={error(bestAspectAnswered(a))} />
               {disruptionQuestion(4)}
+              {/* 시안 후기04(2179:1225)는 5번에 "기타"가 없다. */}
               <SingleChoiceQuestion number={5} label="5. 다음 이용에 대한 생각은 어떠신가요?" options={RETRY_OPTIONS}
                 value={a.retryInterest} onChange={(v) => form.set('retryInterest', v)}
-                allowOther otherValue={a.retryInterestOther} onOtherChange={(v) => form.set('retryInterestOther', v)}
                 errorText={error(retryAnswered(a))} />
             </>
           )}
@@ -256,21 +248,25 @@ export function CompletionSurveyModal({
             label={`${guardian ? 6 : 8}. 부모님의 이야기를 더 듣고 싶어요`}
             description="실제 이용 경험을 서비스 개선에 반영하고 싶어요. 짧은 전화 인터뷰에 참여해 주실 수 있을까요?"
             errorText={interviewError ?? error(a.interviewParticipation !== '')}
+            gap={20}
           >
-            <View accessibilityRole="radiogroup" style={styles.rows}>
+            {/* 시안 후기04(2179:1245): 카드 안 모든 줄 사이가 20이다. 번호 입력칸과 안내 문구만 10. */}
+            <View accessibilityRole="radiogroup" style={{ gap: Math.round(20 * k) }}>
               <OptionRow label="네, 참여할 의향이 있어요" selected={a.interviewParticipation === 'YES'} onPress={() => form.set('interviewParticipation', 'YES')} />
               <OptionRow label="이번에는 참여하기 어려워요" selected={a.interviewParticipation === 'NO'} onPress={() => form.set('interviewParticipation', 'NO')} />
             </View>
             {a.interviewParticipation === 'YES' ? (
-              <View style={[styles.interview, { gap: Math.round(12 * k) }]}>
-                <Text style={[text.title, styles.ink]}>연락받으실 휴대전화 번호</Text>
-                <SurveyInput accessibilityLabel="연락받으실 휴대전화 번호" value={a.interviewPhone} onChangeText={(v) => form.set('interviewPhone', v)}
-                  placeholder="010-0000-0000" keyboardType="phone-pad" autoComplete="tel" maxLength={32}
-                  invalid={checked && interviewPhone(a.interviewPhone) === null} />
-                <Text style={[text.bodyS, styles.muted]}>참여 의사를 남겨주시면 인터뷰 일정과 진행 방법을 별도로 안내드려요.</Text>
-                <OptionRow multiple label="인터뷰 참여 안내 및 일정 조율을 위한 연락처 수집·이용에 동의합니다. (인터뷰 신청 시 필수)" selected={a.interviewContactConsent}
+              <>
+                <Text style={[text.h4, styles.ink]}>연락받으실 휴대전화 번호</Text>
+                <View style={{ gap: Math.round(10 * k) }}>
+                  <SurveyInput accessibilityLabel="연락받으실 휴대전화 번호" value={a.interviewPhone} onChangeText={(v) => form.set('interviewPhone', v)}
+                    placeholder="010-0000-0000" keyboardType="phone-pad" autoComplete="tel" maxLength={32}
+                    invalid={checked && interviewPhone(a.interviewPhone) === null} />
+                  <Text style={[text.bodyS, styles.muted]}>참여 의사를 남겨주시면 인터뷰 일정과 진행 방법을 별도로 안내드려요.</Text>
+                </View>
+                <OptionRow multiple roomy label="인터뷰 참여 안내 및 일정 조율을 위한 연락처 수집·이용에 동의합니다. (인터뷰 신청 시 필수)" selected={a.interviewContactConsent}
                   onPress={() => form.set('interviewContactConsent', !a.interviewContactConsent)} />
-              </View>
+              </>
             ) : null}
           </QuestionBlock>
 
@@ -323,11 +319,9 @@ const overlayFixed = { position: 'fixed' } as unknown as ViewStyle;
 const styles = StyleSheet.create({
   overlay: { top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, backgroundColor: webColors.white },
   brand: { backgroundColor: webColors.purple500, overflow: 'hidden' },
-  deco: { position: 'absolute' },
   scroll: { flex: 1 },
   scrollContent: { alignItems: 'center' },
   introColumn: { width: '100%', maxWidth: 864 },
-  chip: { alignSelf: 'flex-start', borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.16)' },
   introCard: { backgroundColor: webColors.white, borderRadius: 32, borderWidth: 2, borderColor: 'transparent' },
   introCardError: { borderColor: webColors.error },
   introActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' },
@@ -340,7 +334,6 @@ const styles = StyleSheet.create({
   purple: { color: webColors.purple600 },
   muted: { color: webColors.neutral500 },
   rows: { gap: 8 },
-  interview: { marginTop: 12 },
   actions: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
   actionsStack: { flexDirection: 'column', alignItems: 'stretch' },
   errorText: { color: webColors.error },

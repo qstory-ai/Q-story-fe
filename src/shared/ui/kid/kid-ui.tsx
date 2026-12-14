@@ -351,14 +351,17 @@ export function KidCtaButton({
   onPress,
   tone = 'purple',
   disabled = false,
+  icon = true,
 }: {
   label: string;
   onPress: () => void;
   tone?: 'purple' | 'orange';
   disabled?: boolean;
+  /** false면 스피커·화살표 없이 글자만 둔다(체험 완료 화면의 끝내기). */
+  icon?: boolean;
 }) {
   const { k } = useKidScale();
-  const speaker = tone === 'orange';
+  const speaker = tone === 'orange' && icon;
   return (
     <Pressable
       accessibilityRole="button"
@@ -372,7 +375,7 @@ export function KidCtaButton({
         {
           minHeight: Math.max(minTouchTarget, k(88)),
           borderRadius: 999,
-          backgroundColor: speaker ? kidColor.orange500 : kidColor.purple500,
+          backgroundColor: tone === 'orange' ? kidColor.orange500 : kidColor.purple500,
           paddingLeft: k(speaker ? 36 : 40),
           paddingRight: k(speaker ? 40 : 36),
           gap: k(14),
@@ -383,7 +386,7 @@ export function KidCtaButton({
     >
       {speaker ? <KidIcon name="speaker" size={k(30.6)} /> : null}
       <Text style={[styles.choiceText, { fontSize: Math.max(16, k(34)), lineHeight: Math.max(24, k(51)), letterSpacing: k(-0.68), color: kidColor.white }]}>{label}</Text>
-      {speaker ? null : (
+      {speaker || !icon ? null : (
         <Image
           source={{ uri: kidAsset('cta-arrow.svg') }}
           // 내려받은 화살표는 왼쪽을 본다. 시안에서도 뒤집어 쓴다.

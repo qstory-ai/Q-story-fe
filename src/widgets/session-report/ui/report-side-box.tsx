@@ -23,7 +23,7 @@ export function ReportSideBox({ title, body, saved, tone = 'default', children }
       <View style={styles.titleRow}>
         {saved ? (
           <View style={styles.check}>
-            <Icon name="check" size={14} color={RP.white} />
+            <Icon name="check" size={16} color={RP.white} />
           </View>
         ) : null}
         <Text style={[styles.title, brand && styles.titleBrand]} accessibilityRole="header">{title}</Text>
@@ -38,9 +38,9 @@ export function ReportSideBox({ title, body, saved, tone = 'default', children }
 export function ReportSideItem({ icon, label, action, onPress }: { icon: 'report' | 'sparkles' | 'book'; label: string; action?: string; onPress?: () => void }) {
   const content = (
     <>
-      <Icon name={icon} size={16} color={RP.purple500} />
+      <Icon name={icon} size={20} color={RP.purple500} />
       <Text style={styles.itemLabel} numberOfLines={1}>{label}</Text>
-      {action ? <Text style={styles.itemAction}>{action}</Text> : <Icon name="check" size={16} color={RP.green600} />}
+      {action ? <Text style={styles.itemAction}>{action}</Text> : <Icon name="check" size={18} color={RP.green600} />}
     </>
   );
   if (!onPress) return <View style={styles.item}>{content}</View>;
@@ -59,14 +59,14 @@ export function ReportSideButton({ label, onPress, kind = 'primary', icon }: {
   icon?: 'back' | 'replay' | 'report';
 }) {
   const box = { primary: styles.buttonPrimary, outline: styles.buttonOutline, white: styles.buttonWhite, outlineWhite: styles.buttonOutlineWhite }[kind];
-  const color = kind === 'primary' || kind === 'outlineWhite' ? RP.white : kind === 'white' ? RP.purple600 : RP.purple500;
+  const color = kind === 'primary' || kind === 'outlineWhite' ? RP.white : RP.purple600;
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.button, box, pressed && styles.pressed]}
     >
-      {icon ? <Icon name={icon} size={16} color={color} /> : null}
+      {icon ? <Icon name={icon} size={20} color={color} /> : null}
       <Text style={[styles.buttonText, { color }]}>{label}</Text>
     </Pressable>
   );
@@ -100,28 +100,28 @@ export function ReportSideLinks({ links, tone = 'default' }: { links: { label: s
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: RP.purple50, borderRadius: 32, padding: 24, gap: 14 },
+  box: { backgroundColor: RP.purple50, borderRadius: 32, paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24, gap: 16 },
   boxBrand: { backgroundColor: RP.purple500, paddingTop: 28, gap: 16 },
   titleBrand: { color: RP.white },
   bodyBrand: { color: RP.purple100 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { backgroundColor: RP.white, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
   chipText: { ...RT.bodyS, color: RP.purple600 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  check: { width: 22, height: 22, borderRadius: 11, backgroundColor: RP.green600, alignItems: 'center', justifyContent: 'center' },
-  title: { ...RT.bodyS, color: RP.neutral900, flexShrink: 1 },
-  body: { ...RT.bodySRegular, fontSize: 15, lineHeight: 23, color: RP.neutral700 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  check: { width: 28, height: 28, borderRadius: 14, backgroundColor: RP.green500, alignItems: 'center', justifyContent: 'center' },
+  title: { ...RT.bodyM, color: RP.neutral900, flexShrink: 1 },
+  body: { ...RT.bodySRegular, color: RP.neutral700 },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     backgroundColor: RP.white,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 14,
   },
-  itemLabel: { ...RT.bodySRegular, fontSize: 15, lineHeight: 22, color: RP.neutral800, flex: 1, minWidth: 0 },
-  itemAction: { ...RT.caption, fontWeight: '400', color: RP.purple500 },
+  itemLabel: { ...RT.bodyS, color: RP.neutral900, flex: 1, minWidth: 0 },
+  itemAction: { ...RT.bodyS, fontSize: 15, lineHeight: 24, color: RP.purple600 },
   button: {
     minHeight: 56,
     borderRadius: 999,
@@ -129,10 +129,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
+    paddingVertical: 16,
   },
   buttonPrimary: { backgroundColor: RP.purple500 },
-  buttonOutline: { backgroundColor: RP.white, borderWidth: 2, borderColor: RP.purple500 },
+  buttonOutline: { backgroundColor: RP.white, borderWidth: 1, borderColor: RP.purple500 },
   buttonWhite: { backgroundColor: RP.white, borderWidth: 2, borderColor: RP.white, boxShadow: '0 8px 20px rgba(46,20,115,0.25)' } as ViewStyle,
   buttonOutlineWhite: { borderWidth: 2, borderColor: RP.white },
   buttonText: { ...RT.bodyS },

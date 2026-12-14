@@ -31,9 +31,11 @@ export function QuestionBlock({
   children: ReactNode;
 }) {
   const { text, s } = useWebScale();
+  const g = Math.round(gap * Math.max(s, 0.8));
   return (
-    <WebCard error={Boolean(errorText)} style={[styles.card, !errorText && styles.cardPlain, { gap: Math.round(gap * Math.max(s, 0.8)) }]}>
-      <View accessibilityLabel={number ? `${number}번 문항` : undefined} style={styles.labelGroup}>
+    <WebCard error={Boolean(errorText)} style={[styles.card, !errorText && styles.cardPlain, { gap: g }]}>
+      {/* 시안은 제목과 설명 사이도 카드 간격(인터뷰 카드 20)과 같다. */}
+      <View accessibilityLabel={number ? `${number}번 문항` : undefined} style={{ gap: description ? g : 4 }}>
         <Text style={[text.h4, styles.label]} accessibilityRole="header">{label}</Text>
         {description ? <Text style={[text.bodyM, styles.description]}>{description}</Text> : null}
         {hint ? <Text style={[text.bodyS, styles.hint]}>{hint}</Text> : null}
@@ -51,6 +53,7 @@ export function OptionRow({
   multiple = false,
   tinted = false,
   large = false,
+  roomy = false,
   onPress,
 }: {
   label: string;
@@ -60,11 +63,13 @@ export function OptionRow({
   tinted?: boolean;
   /** FB-01 첫 질문의 큰 줄(반지름 12, 위아래 17). */
   large?: boolean;
+  /** 인터뷰 연락 동의 줄(시안 2179:1293) - 위아래 12, 체크와 글 사이 10. */
+  roomy?: boolean;
   onPress: () => void;
 }) {
   const { text, s } = useWebScale();
   const k = Math.max(s, 0.8);
-  const mark = Math.round(21.6 * k);
+  const mark = Math.round((roomy ? 22 : 21.6) * k);
   return (
     <Pressable
       accessibilityRole={multiple ? 'checkbox' : 'radio'}
@@ -73,7 +78,8 @@ export function OptionRow({
       onPress={onPress}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.row,
-        { paddingHorizontal: Math.round(16 * k), paddingVertical: Math.round((large ? 17 : 8) * k), minHeight: 44 },
+        { paddingHorizontal: Math.round(16 * k), paddingVertical: Math.round((large ? 17 : roomy ? 12 : 8) * k), minHeight: 44 },
+        roomy && { gap: Math.round(10 * k) },
         large && styles.rowLarge,
         (tinted || hovered || pressed) && styles.rowTinted,
         selected && styles.rowActive,
@@ -111,7 +117,7 @@ function Options({
   );
 }
 
-/** 시안 입력칸 - 한 줄(기타·전화번호)과 여러 줄(자유 서술) 둘 다. */
+/** 시안 입력칸 - 한 줄(기타·전화번호, 시안 2179:1290 높이 64·반지름 16)과 여러 줄(자유 서술) 둘 다. 안내 글은 Neutral/400. */
 export function SurveyInput({ multiline = false, invalid = false, ...props }: TextInputProps & { invalid?: boolean }) {
   const { text, s } = useWebScale();
   const k = Math.max(s, 0.8);
@@ -119,13 +125,13 @@ export function SurveyInput({ multiline = false, invalid = false, ...props }: Te
     <TextInput
       {...props}
       multiline={multiline}
-      placeholderTextColor={webColors.neutral500}
+      placeholderTextColor={webColors.neutral400}
       style={[
         styles.input,
         text.bodyM,
         multiline
           ? { minHeight: Math.round(124.8 * k), padding: Math.round(20 * k), borderRadius: 16, textAlignVertical: 'top' }
-          : { minHeight: 52, paddingHorizontal: Math.round(16 * k), borderRadius: 8 },
+          : { minHeight: Math.round(64 * k), paddingHorizontal: Math.round(20 * k), borderRadius: 16 },
         invalid && styles.inputInvalid,
       ]}
     />
@@ -189,7 +195,6 @@ export function MultiChoiceQuestion({
 }
 
 const styles = StyleSheet.create({
-  labelGroup: { gap: 4, marginBottom: 4 },
   label: { color: webColors.neutral900 },
   description: { color: webColors.neutral700 },
   hint: { color: webColors.neutral500 },

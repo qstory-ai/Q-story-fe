@@ -160,7 +160,7 @@ export function OnboardingParentPage() {
   const monthInvalid = (triedSubmit || monthText.length > 0) && birthMonth === null;
 
   const consents = (
-    <View style={[styles.consents, { gap: Math.round(16 * k) }]}>
+    <View style={[styles.consents, { gap: Math.round(20 * k) }]}>
       <ConsentRow
         text={text}
         k={k}
@@ -192,7 +192,9 @@ export function OnboardingParentPage() {
         onPress={() => navigate(-1)}
         style={[styles.back, { width: Math.round(95 * k), height: Math.round(95 * k), left: phone ? 16 : Math.round(72 * s), top: Math.round(72 * s) }]}
       >
-        <Icon name="back" size={Math.round(40 * k)} color={webColors.white} strokeWidth={2.6} />
+        {/* 시안의 뒤로 가기는 꺾쇠(가입 화면 AuthRoundBack과 같은 그림)다. */}
+        <Image source={{ uri: '/auth/back.svg' }} resizeMode="contain"
+          style={{ width: Math.round(19.4 * k), height: Math.round(32.4 * k) }} />
       </Pressable>
 
       <View style={[styles.column, enterFadeUp, { gap: Math.round(40 * s) }, phone && { paddingTop: Math.round(95 * k) + 16 }]}>
@@ -231,11 +233,12 @@ export function OnboardingParentPage() {
                 </View>
               </View>
 
-              <View style={[styles.right, { gap: Math.round(24 * k) }]}>
+              <View style={[styles.right, { gap: Math.round(12 * k) }]}>
                 <Text style={[text.title, styles.label]}>
                   아바타 <Text style={[text.bodyM, styles.muted]}>(선택)</Text>
                 </Text>
-                <View accessibilityRole="radiogroup" style={[styles.avatarGrid, { gap: Math.round(16 * k) }]}>
+                {/* 시안: 동그라미 안에는 그림만, 이름은 동그라미 아래. */}
+                <View accessibilityRole="radiogroup" style={[styles.avatarGrid, { columnGap: Math.round(16 * k), rowGap: Math.round(20 * k) }]}>
                   {SELECTABLE_CHILD_AVATARS.map((option) => {
                     const selected = option.key === avatarKey;
                     return (
@@ -245,26 +248,29 @@ export function OnboardingParentPage() {
                         accessibilityLabel={option.label}
                         aria-checked={selected}
                         onPress={() => setAvatarKey(option.key)}
-                        style={({ pressed }) => [
-                          styles.avatarChoice,
-                          {
-                            width: Math.round(151 * k),
-                            height: Math.round(106 * k),
-                            backgroundColor: option.tint,
-                            borderColor: selected ? webColors.purple500 : webColors.neutral200,
-                          },
-                          pressed && styles.pressed,
-                        ]}
+                        style={({ pressed }) => [styles.avatarItem, { gap: Math.round(4 * k) }, pressed && styles.pressed]}
                       >
-                        {option.image ? (
-                          <Image source={{ uri: option.image }} resizeMode="contain" style={{ width: Math.round(56 * k), height: Math.round(52 * k) }} />
-                        ) : null}
+                        <View
+                          style={[
+                            styles.avatarChoice,
+                            {
+                              width: Math.round(151.2 * k),
+                              height: Math.round(106.56 * k),
+                              backgroundColor: option.tint,
+                              borderColor: selected ? webColors.purple500 : webColors.neutral200,
+                            },
+                          ]}
+                        >
+                          {option.image ? (
+                            <Image source={{ uri: option.image }} resizeMode="contain" style={{ width: Math.round(96 * k), height: Math.round(90 * k) }} />
+                          ) : null}
+                        </View>
                         <Text style={[text.bodyM, selected ? styles.avatarLabelOn : styles.avatarLabel]}>{option.label}</Text>
                       </Pressable>
                     );
                   })}
                 </View>
-                <Text style={[text.bodyM, styles.muted]}>실제 아이 사진은 나중에 마이페이지에서 등록할 수 있어요.</Text>
+                <Text style={[text.bodyM, styles.muted, { marginBottom: Math.round(24 * k) }]}>실제 아이 사진은 나중에 마이페이지에서 등록할 수 있어요.</Text>
                 {consents}
               </View>
             </>
@@ -288,7 +294,7 @@ export function OnboardingParentPage() {
                 hitSlop={8}
                 style={styles.later}
               >
-                <Text style={[text.bodyM, styles.laterText]}>아이 등록은 나중에 할게요</Text>
+                <Text style={[text.bodyS, styles.laterText]}>아이 등록은 나중에 할게요</Text>
               </Pressable>
             </>
           )}
@@ -354,13 +360,13 @@ function ConsentRow({ text, k, tag, required = false, label, detail, checked, on
   const box = Math.round(43.2 * k);
   return (
     <View style={{ gap: 8 }}>
-      <View style={[styles.consentRow, { gap: Math.round(16 * k) }]}>
+      <View style={[styles.consentRow, { gap: Math.round(12 * k) }]}>
         <Pressable
           accessibilityRole="checkbox"
           aria-checked={checked}
           accessibilityLabel={`${tag} ${label}`}
           onPress={() => onChange(!checked)}
-          style={[styles.consentHit, { gap: Math.round(16 * k) }]}
+          style={[styles.consentHit, { gap: Math.round(12 * k) }]}
         >
           <View style={[styles.checkbox, { width: box, height: box }, checked ? styles.checkboxOn : styles.checkboxOff, showError && styles.checkboxError]}>
             {checked ? <Icon name="check" size={Math.round(26 * k)} color={webColors.white} strokeWidth={3} /> : null}
@@ -370,10 +376,10 @@ function ConsentRow({ text, k, tag, required = false, label, detail, checked, on
           </Text>
         </Pressable>
         <Pressable accessibilityRole="button" aria-expanded={open} accessibilityLabel={`${label} 내용 보기`} onPress={() => setOpen(!open)} hitSlop={8}>
-          <Text style={[text.bodyM, styles.muted, styles.underline]}>보기</Text>
+          <Text style={[text.bodyM, styles.muted]}>보기</Text>
         </Pressable>
       </View>
-      {open ? <Text style={[text.bodyS, styles.consentDetail, { marginLeft: box + Math.round(16 * k) }]}>{detail}</Text> : null}
+      {open ? <Text style={[text.bodyS, styles.consentDetail, { marginLeft: box + Math.round(12 * k) }]}>{detail}</Text> : null}
     </View>
   );
 }
@@ -419,14 +425,15 @@ const styles = StyleSheet.create({
   } as object,
   inputInvalid: { borderColor: webColors.error },
   avatarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  avatarItem: { alignItems: 'center' },
   avatarChoice: {
     borderRadius: 9999,
     borderWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    overflow: 'hidden',
   },
-  avatarLabel: { color: webColors.neutral700 },
+  avatarLabel: { color: webColors.neutral700, fontWeight: '700' },
   avatarLabelOn: { color: webColors.purple600, fontWeight: '700' },
   pressed: { opacity: 0.85 },
   consents: { width: '100%' },
@@ -438,8 +445,7 @@ const styles = StyleSheet.create({
   checkboxError: { borderColor: webColors.error },
   consentText: { flex: 1, color: webColors.neutral900 },
   tagRequired: { color: webColors.purple600, fontWeight: '700' },
-  tagOptional: { color: webColors.neutral500 },
-  underline: { textDecorationLine: 'underline' },
+  tagOptional: { color: webColors.neutral500, fontWeight: '700' },
   consentDetail: { color: webColors.neutral700 },
   actions: { alignItems: 'center' },
   later: { minHeight: 44, justifyContent: 'center' },

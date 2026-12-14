@@ -33,11 +33,11 @@ export function ReportCalendar({
     <View style={styles.box}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="이전 달" onPress={() => move(-1)} style={({ pressed }) => [styles.nav, pressed && styles.pressed]}>
-          <Icon name="back" size={16} color={RP.neutral700} />
+          <Icon name="chevronLeft" size={20} color={RP.neutral700} />
         </Pressable>
         <Text style={styles.month} accessibilityRole="header" aria-live="polite">{`${month.getFullYear()}년 ${month.getMonth() + 1}월`}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="다음 달" onPress={() => move(1)} style={({ pressed }) => [styles.nav, pressed && styles.pressed]}>
-          <Icon name="chevronRight" size={16} color={RP.neutral700} />
+          <Icon name="chevronRight" size={20} color={RP.neutral700} />
         </Pressable>
       </View>
       <View style={styles.week}>
@@ -87,23 +87,23 @@ export function ReportCalendar({
 }
 
 const styles = StyleSheet.create({
-  box: { borderWidth: 1.5, borderColor: RP.neutral200, borderRadius: 24, padding: 16, paddingTop: 20, gap: 8 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
-  nav: { width: 34, height: 34, borderRadius: 17, backgroundColor: RP.neutral100, alignItems: 'center', justifyContent: 'center' },
-  month: { ...RT.bodyM, fontWeight: '400', color: RP.neutral900 },
+  box: { borderWidth: 1, borderColor: RP.neutral200, borderRadius: 24, padding: 20, gap: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 12 },
+  nav: { width: 40, height: 40, borderRadius: 20, backgroundColor: RP.neutral100, alignItems: 'center', justifyContent: 'center' },
+  month: { ...RT.bodyL, color: RP.neutral900 },
   week: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', ...RT.caption, fontWeight: '400', color: RP.neutral500, paddingVertical: 6 },
+  weekday: { flex: 1, textAlign: 'center', ...RT.bodyS, fontSize: 15, lineHeight: 24, color: RP.neutral500, paddingVertical: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 4, gap: 4 },
-  day: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  day: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   today: { borderWidth: 1.5, borderColor: RP.purple500 },
   selected: { backgroundColor: RP.purple500, borderColor: RP.purple500 },
-  dayText: { ...RT.caption, fontSize: 15, fontWeight: '400', color: RP.neutral900 },
-  selectedText: { color: RP.white, fontWeight: '700' },
+  dayText: { ...RT.bodyS, color: RP.neutral900 },
+  selectedText: { color: RP.white },
   sunday: { color: RP.pink500 },
-  saturday: { color: RP.sky500 },
-  outside: { color: RP.neutral200 },
-  dot: { width: 5, height: 5, borderRadius: 3 },
+  saturday: { color: RP.sky600 },
+  outside: { color: RP.neutral300 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
   dotOn: { backgroundColor: RP.purple500 },
   dotDim: { backgroundColor: RP.purple200 },
   pressed: { opacity: 0.85 },

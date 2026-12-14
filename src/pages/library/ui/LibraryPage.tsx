@@ -15,9 +15,9 @@ import { loadLocalStoryProgress, progressForSelectedChild, type LocalStoryProgre
 import { mergeReadingShelves, useChildReadingProgress } from '@/entities/reading-progress';
 import { listCredentials, type IssuedCredential } from '@/entities/credential';
 import { CredentialMiniCard } from '@/widgets/credential';
-import { DASHBOARD_CONTENT_PADDING, DashCard, DashCover, DashHeading, DashNote, dashText, useDashboardWidth } from '@/widgets/parent-dashboard-kit';
+import { DASHBOARD_CONTENT_MAX, DASHBOARD_CONTENT_PADDING, DashCard, DashCover, DashHeading, DashNote, dashText, useDashboardWidth } from '@/widgets/parent-dashboard-kit';
 
-import { applyQuery, bylineFor, pickForTab, sortStories, type LibrarySort, type LibraryTab } from '../model/library-list';
+import { applyQuery, pickForTab, sortStories, type LibrarySort, type LibraryTab } from '../model/library-list';
 
 type CatalogLoad = { status: 'loading' } | { status: 'ready'; stories: StoryCatalogEntry[] } | { status: 'error'; message: string };
 type CredentialsLoad = { status: 'loading' } | { status: 'ready'; credentials: IssuedCredential[] } | { status: 'error' };
@@ -160,9 +160,10 @@ export function LibraryPage() {
       : tab === 'read'
         ? '아직 끝까지 읽은 이야기가 없어요.'
         : '이야기가 없어요.';
-  // 카드 안쪽 여백과 테두리(1.5 x 2)를 뺀 폭.
-  const gridInner = width - (compact ? 40 : 72) - 4;
-  const columns = gridInner >= 1300 ? 6 : gridInner >= 1040 ? 5 : gridInner >= 820 ? 4 : gridInner >= 520 ? 3 : 2;
+  // 카드 안쪽 여백(좌우 44, 좁으면 20)과 테두리(1 x 2)를 뺀 폭.
+  const gridInner = width - (compact ? 40 : 88) - 2;
+  // 시안 책 카드는 268 폭이다. 그 폭 근처로 열 수를 고르고 남는 폭을 고루 나눈다.
+  const columns = Math.max(2, Math.floor((gridInner + GRID_GAP) / (BOOK_CARD_TARGET + GRID_GAP)));
   const cardWidth = Math.floor((gridInner - GRID_GAP * (columns - 1)) / columns);
 
   return (
@@ -180,11 +181,11 @@ export function LibraryPage() {
               value={query}
               onChangeText={setQuery}
               placeholder="단이와 두두의 모험을 함께 따라가봐요."
-              placeholderTextColor={C.neutral500}
+              placeholderTextColor={C.neutral400}
               accessibilityLabel="이야기 검색"
               style={styles.searchInput}
             />
-            <Icon name="search" size={22} color={C.neutral500} />
+            <Icon name="search" size={24} color={C.neutral500} />
           </View>
         </DashCard>
 
@@ -259,7 +260,8 @@ export function LibraryPage() {
   );
 }
 
-const GRID_GAP = 20;
+const GRID_GAP = 24;
+const BOOK_CARD_TARGET = 268;
 
 /**
  * 고른 아이의 자격증 모음. 활동을 마치면 서버가 발급해 둔 카드를 최근 순으로 가로로 늘어놓는다.
@@ -311,7 +313,7 @@ function CredentialShelf({ childId, childName, compact }: { childId: string; chi
   );
 }
 
-/** 책 카드. 흰 카드 안에 세로 표지(210:288)와 제목, 저자(없으면 갈래). 폭은 격자 열 수에 맞춘다. */
+/** 책 카드. 흰 카드 안에 세로 표지(시안 236:322)와 제목, 저자(없으면 갈래). 폭은 격자 열 수에 맞춘다. */
 function BookCard({
   story,
   width,
@@ -330,8 +332,6 @@ function BookCard({
   onPickChild: (storyId: string) => void;
 }) {
   const locked = unlockStateFor(story, auth) === 'locked';
-  // 저자 자리. 서버가 저자를 주기 전까지는 갈래가 들어간다.
-  const byline = bylineFor(story);
   const coverWidth = width - 32;
   return (
     <Pressable
@@ -347,7 +347,7 @@ function BookCard({
       style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}
     >
       <View>
-        <DashCover uri={story.coverImageUrl} width={coverWidth} height={Math.round((coverWidth * 288) / 210)} radius={20} label={`${story.title} 표지 그림`} />
+        <DashCover uri={story.coverImageUrl} width={coverWidth} height={Math.round((coverWidth * 322) / 236)} radius={24} label={`${story.title} 표지 그림`} />
         {locked ? (
           <View style={styles.lock}>
             <Icon name="lock" size={16} color={C.white} />
@@ -358,11 +358,6 @@ function BookCard({
         <Text numberOfLines={1} style={styles.cardTitle}>
           {story.title}
         </Text>
-        {byline ? (
-          <Text numberOfLines={1} style={styles.cardByline}>
-            {byline}
-          </Text>
-        ) : null}
         {auth.status === 'authenticated' && auth.user.role === 'PARENT' && story.homeExperienceAvailable ? (
           <Text style={styles.cardHome}>수업 동화 · 집에서도 무료</Text>
         ) : null}
@@ -375,50 +370,49 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     width: '100%',
-    maxWidth: 1640,
+    maxWidth: DASHBOARD_CONTENT_MAX,
     alignSelf: 'center',
     paddingHorizontal: DASHBOARD_CONTENT_PADDING,
-    paddingTop: 24,
-    paddingBottom: 48,
-    gap: 20,
+    paddingTop: 48,
+    paddingBottom: 64,
+    gap: 24,
   },
-  cardCompact: { padding: 20, gap: 18, borderRadius: 24 },
-  headCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 20, paddingVertical: 32 },
-  headText: { gap: 6, flexShrink: 1 },
-  title: { ...dashText.h4, color: C.neutral900 },
-  subtitle: { ...dashText.sub, color: C.neutral700 },
+  cardCompact: { paddingHorizontal: 20, paddingVertical: 20, gap: 18, borderRadius: 24 },
+  headCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 24 },
+  headText: { gap: 4, flexShrink: 1 },
+  title: { ...dashText.h3, color: C.neutral900 },
+  subtitle: { ...dashText.bodySRegular, color: C.neutral700 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: 520,
+    width: 640,
     maxWidth: '100%',
-    minHeight: 56,
+    minHeight: 64,
     gap: 12,
     borderRadius: 999,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: C.neutral200,
-    backgroundColor: C.neutral50,
-    paddingLeft: 24,
-    paddingRight: 20,
+    backgroundColor: C.purple50,
+    paddingLeft: 28,
+    paddingRight: 24,
   },
   searchCompact: { width: '100%' },
-  searchInput: { flex: 1, minWidth: 0, height: 52, ...dashText.bodySRegular, fontSize: 16, color: C.neutral900, outlineStyle: 'none' } as never,
-  shelfCard: { gap: 16 },
-  caption: { ...dashText.sub, color: C.neutral500 },
+  searchInput: { flex: 1, minWidth: 0, height: 60, ...dashText.bodyMRegular, color: C.neutral900, outlineStyle: 'none' } as never,
+  shelfCard: { gap: 24 },
+  caption: { fontSize: 18, lineHeight: 28, fontWeight: '400', color: C.neutral500 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  segment: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: 999, backgroundColor: C.neutral100 },
-  segmentItem: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, borderRadius: 999, paddingHorizontal: 20 },
+  segment: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 6, borderRadius: 999, backgroundColor: C.neutral100 },
+  segmentItem: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 54, borderRadius: 999, paddingHorizontal: 24, paddingVertical: 12 },
   segmentItemActive: { backgroundColor: C.purple500 },
-  segmentLabel: { ...dashText.bodyS, fontSize: 16, color: C.neutral700 },
-  segmentLabelActive: { color: C.white },
+  segmentLabel: { ...dashText.bodyM, color: C.neutral700 },
+  segmentLabelActive: { color: C.neutral50 },
   sortIcon: { width: 18, height: 18 },
   emptyAction: { marginTop: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
-  card: { gap: 14, padding: 16, borderRadius: 24, borderWidth: 1.5, borderColor: C.neutral200, backgroundColor: C.white },
-  cardText: { gap: 4 },
-  cardTitle: { ...dashText.bodyS, color: C.neutral900 },
-  cardByline: { ...dashText.caption, color: C.neutral500 },
-  cardHome: { ...dashText.caption, fontWeight: '700', color: C.purple500 },
+  card: { gap: 16, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 20, borderRadius: 32, borderWidth: 1, borderColor: C.neutral200, backgroundColor: C.white },
+  cardText: { gap: 4, paddingHorizontal: 4 },
+  cardTitle: { ...dashText.bodyM, color: C.neutral900 },
+  cardHome: { ...dashText.sub, fontWeight: '700', color: C.purple500 },
   lock: {
     position: 'absolute',
     top: 10,

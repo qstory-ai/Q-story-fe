@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { AppNavShell, ErrorState, Icon, LoadingState, type IconName } from '@/shared/ui';
+import { APP_NAV_WIDE_BREAKPOINT, AppNavShell, ErrorState, Icon, LoadingState, type IconName } from '@/shared/ui';
 import { dashboardNavItems, homePathFor, libraryPathFor, listClassMemberships, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { ChildSelector } from '@/features/child-selector';
@@ -39,8 +39,8 @@ const COMPREHENSIVE_LIMIT = 20;
 const RECENT_TREND_LIMIT = 5;
 /** 이보다 넓으면 사이드바를 본문 왼쪽에 둔다. */
 const SIDEBAR_BREAKPOINT = 1080;
-const SIDEBAR_WIDTH = 300;
-const SIDEBAR_GAP = 34;
+const SIDEBAR_WIDTH = 360;
+const SIDEBAR_GAP = 40;
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
@@ -93,6 +93,7 @@ export function ReportHistoryPage() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { state } = useAuth();
+  const { width: windowWidth } = useWindowDimensions();
   const { load: childrenLoad, children, selectedChild } = useChildren();
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [tab, setTab] = useState<Tab>('records');
@@ -388,7 +389,12 @@ export function ReportHistoryPage() {
   }
 
   return (
-    <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)} onBack={() => navigate(homePathFor(state.user))}>
+    <AppNavShell
+      tone="warm"
+      items={dashboardNavItems(state.user, navigate, pathname)}
+      // 리포트 02~04 시안은 넓은 화면에 "뒤로" 줄이 없다. 상단 메뉴에 홈이 있어서 좁은 화면 상단바에만 둔다.
+      onBack={windowWidth >= APP_NAV_WIDE_BREAKPOINT ? undefined : () => navigate(homePathFor(state.user))}
+    >
       <View style={styles.content} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width - CONTENT_PADDING * 2)}>
         <View style={[styles.layout, sideBySide && styles.layoutWide]}>
           {sidebar}
@@ -410,7 +416,7 @@ function NavItem({ icon, label, count, active, onPress }: { icon: IconName; labe
       onPress={onPress}
       style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={17} color={active ? RP.purple500 : RP.neutral700} />
+      <Icon name={icon} size={22} color={active ? RP.purple600 : RP.neutral700} />
       <Text style={[styles.navLabel, active && styles.navActiveText]} numberOfLines={1}>{label}</Text>
       <Text style={[styles.navCount, active && styles.navActiveText]}>{count}</Text>
     </Pressable>
@@ -425,7 +431,7 @@ function SegmentButton({ icon, label, active, onPress }: { icon: IconName; label
       onPress={onPress}
       style={({ pressed }) => [styles.segmentItem, active && styles.segmentActive, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={16} color={active ? RP.white : RP.neutral700} />
+      <Icon name={icon} size={20} color={active ? RP.white : RP.neutral700} />
       <Text style={[styles.segmentLabel, active && styles.segmentLabelActive]}>{label}</Text>
     </Pressable>
   );
@@ -454,37 +460,37 @@ const styles = StyleSheet.create({
   },
   layout: { gap: 20 },
   layoutWide: { flexDirection: 'row', alignItems: 'flex-start', gap: SIDEBAR_GAP },
-  sidebar: { gap: 18 },
+  sidebar: { gap: 20 },
   sidebarWide: { width: SIDEBAR_WIDTH },
-  sideCard: { padding: 20, gap: 10 },
-  navCard: { padding: 12, gap: 0 },
+  sideCard: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24, gap: 20 },
+  navCard: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, gap: 0 },
   nav: { gap: 4 },
-  navItem: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderRadius: 14, paddingHorizontal: 14 },
+  navItem: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 16, padding: 16 },
   navItemActive: { backgroundColor: RP.purple50 },
-  navLabel: { ...RT.bodySRegular, fontSize: 15, color: RP.neutral800, flex: 1, minWidth: 0 },
-  navCount: { ...RT.caption, fontSize: 13, fontWeight: '400', color: RP.neutral500 },
-  navActiveText: { color: RP.purple500 },
-  filterNote: { ...RT.caption, fontSize: 13, lineHeight: 19, fontWeight: '400', color: RP.neutral500 },
-  summary: { backgroundColor: RP.purple50, borderRadius: 28, padding: 20, gap: 12 },
-  summaryTitle: { ...RT.bodyS, fontWeight: '400', color: RP.neutral900 },
-  summaryBody: { ...RT.caption, fontSize: 14, lineHeight: 22, fontWeight: '400', color: RP.neutral700 },
+  navLabel: { ...RT.bodyS, color: RP.neutral700, flex: 1, minWidth: 0 },
+  navCount: { ...RT.bodyS, fontSize: 15, lineHeight: 24, color: RP.neutral500 },
+  navActiveText: { color: RP.purple600 },
+  filterNote: { ...RT.bodySRegular, fontSize: 15, lineHeight: 24, color: RP.neutral500 },
+  summary: { backgroundColor: RP.purple50, borderRadius: 32, paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24, gap: 16 },
+  summaryTitle: { ...RT.bodyM, color: RP.neutral900 },
+  summaryBody: { ...RT.bodySRegular, color: RP.neutral700 },
   summaryStats: { flexDirection: 'row', gap: 8 },
-  summaryStat: { flex: 1, backgroundColor: RP.white, borderRadius: 16, paddingVertical: 14, alignItems: 'center', gap: 4 },
-  summaryValue: { ...RT.bodyM, fontWeight: '400' },
-  summaryLabel: { ...RT.caption, fontSize: 12, fontWeight: '400', color: RP.neutral500 },
-  main: { flex: 1, minWidth: 0, gap: 20 },
-  header: { paddingVertical: 32 },
+  summaryStat: { flex: 1, backgroundColor: RP.white, borderRadius: 20, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 2 },
+  summaryValue: { fontSize: 24, lineHeight: 34, fontWeight: '700' },
+  summaryLabel: { ...RT.bodyS, fontSize: 15, lineHeight: 24, color: RP.neutral500 },
+  main: { flex: 1, minWidth: 0, gap: 24 },
+  header: { paddingTop: 44, paddingBottom: 40 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 24 },
   headerStack: { flexDirection: 'column', alignItems: 'flex-start' },
   headerText: { flex: 1, minWidth: 0, gap: 8, alignItems: 'flex-start' },
-  headerChip: { backgroundColor: RP.purple500, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
-  headerChipText: { ...RT.caption, fontSize: 13, fontWeight: '400', color: RP.white },
-  title: { ...RT.h4, fontWeight: '400', color: RP.neutral900 },
-  subtitle: { ...RT.caption, fontSize: 15, lineHeight: 22, fontWeight: '400', color: RP.neutral700 },
-  segment: { flexDirection: 'row', backgroundColor: RP.neutral100, borderRadius: 999, padding: 5, gap: 4 },
-  segmentItem: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 999, paddingHorizontal: 18 },
+  headerChip: { backgroundColor: RP.purple500, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 4 },
+  headerChipText: { ...RT.bodyS, color: RP.white },
+  title: { ...RT.h3, fontWeight: '700', color: RP.neutral900 },
+  subtitle: { ...RT.bodySRegular, color: RP.neutral700 },
+  segment: { flexDirection: 'row', backgroundColor: RP.neutral100, borderRadius: 999, padding: 6, gap: 4 },
+  segmentItem: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingLeft: 20, paddingRight: 24, paddingVertical: 12 },
   segmentActive: { backgroundColor: RP.purple500 },
-  segmentLabel: { ...RT.caption, fontSize: 15, fontWeight: '400', color: RP.neutral700 },
-  segmentLabelActive: { color: RP.white, fontWeight: '700' },
+  segmentLabel: { ...RT.bodyS, color: RP.neutral700 },
+  segmentLabelActive: { color: RP.white },
   pressed: { opacity: 0.85 },
 });

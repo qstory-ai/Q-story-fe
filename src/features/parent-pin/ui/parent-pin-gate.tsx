@@ -20,6 +20,7 @@ type Step =
 
 const CHIP = '보호자 전용';
 const BACK = '← 돌아가기';
+const PIN_MISMATCH = '처음 정한 숫자와 달라요. 다시 입력하거나 처음부터 다시 정해 주세요.';
 
 function messageOf(reason: unknown, fallback: string): string {
   return reason instanceof Error && reason.message ? reason.message : fallback;
@@ -125,7 +126,8 @@ export function ParentPinGate({ children }: { children: ReactNode }) {
         fieldName="리포트 비밀번호"
         back={{ label: '← 다시 정하기', onPress: () => setStep({ kind: 'create' }) }}
         onSubmit={async (pin) => {
-          if (pin !== step.pin) { setStep({ kind: 'create', notice: '두 번 입력한 숫자가 달라요. 처음부터 다시 정해 주세요.' }); return null; }
+          // 다르면 이 단계에 남아 점을 채운 채 알려 준다. 처음부터 정하려면 '다시 정하기'를 누른다.
+          if (pin !== step.pin) return PIN_MISMATCH;
           try {
             await setParentPin(parent.token, pin, null);
             unlock();

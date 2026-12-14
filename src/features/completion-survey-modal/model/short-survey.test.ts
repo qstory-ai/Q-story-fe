@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  AGE_OPTIONS, EMPTY_ANSWERS, ENJOYMENT_OPTIONS, NO_DISRUPTION, OTHER_CHOICE, REVIEW_USAGE_OPTIONS,
+  AGE_OPTIONS, DISRUPTION_OPTIONS, EMPTY_ANSWERS, ENJOYMENT_OPTIONS, HELP_OPTIONS, NO_DISRUPTION, OTHER_CHOICE, RETRY_OPTIONS, REVIEW_USAGE_OPTIONS, VALUE_OPTIONS,
   buildShortSubmission, canSubmitSurvey, hasDisruption, surveyProgress, toggleDisruption, withExperiencedBy,
 } from './short-survey';
 
@@ -13,7 +13,7 @@ const done = {
   helpNeeded: '혼자서 이용했어요',
   bestAspect: '보호자 리포트',
   disruptions: [NO_DISRUPTION],
-  retryInterest: '잘 모르겠어요',
+  retryInterest: '판단하기 어려워요',
   interviewParticipation: 'NO',
 };
 
@@ -26,20 +26,24 @@ const guardianDone = {
   interviewParticipation: 'NO',
 };
 
-test('아무것도 안 골랐으면 1번째이고, 아이 갈래는 누가·나이·5문항·인터뷰로 8문항이다', () => {
-  assert.deepEqual(surveyProgress(EMPTY_ANSWERS, true), { current: 1, total: 8, answered: 0 });
-  assert.equal(surveyProgress(EMPTY_ANSWERS, false).total, 7);
-  assert.deepEqual(surveyProgress({ ...done, childAgeBand: '4세 이하' }, true), { current: 8, total: 8, answered: 8 });
+test('아무것도 안 골랐으면 1번째이고, 아이 갈래는 누가·5문항·인터뷰로 7문항이다', () => {
+  assert.deepEqual(surveyProgress(EMPTY_ANSWERS), { current: 1, total: 7, answered: 0 });
+  assert.deepEqual(surveyProgress(done), { current: 7, total: 7, answered: 7 });
+});
+
+test('나이는 선택 문항이라 골라도 진행률에 세지 않는다', () => {
+  assert.deepEqual(surveyProgress({ ...done, childAgeBand: '3세 이하' }), { current: 7, total: 7, answered: 7 });
+  assert.equal(surveyProgress({ ...EMPTY_ANSWERS, childAgeBand: '5세' }).answered, 0);
 });
 
 test('보호자만 둘러봤으면 누가·3문항·인터뷰로 5문항이고 나이를 세지 않는다', () => {
-  assert.equal(surveyProgress({ ...EMPTY_ANSWERS, experiencedBy: 'GUARDIAN_ONLY' }, true).total, 5);
-  assert.deepEqual(surveyProgress(guardianDone, true), { current: 5, total: 5, answered: 5 });
+  assert.equal(surveyProgress({ ...EMPTY_ANSWERS, experiencedBy: 'GUARDIAN_ONLY' }).total, 5);
+  assert.deepEqual(surveyProgress(guardianDone), { current: 5, total: 5, answered: 5 });
 });
 
 test('한 문장 소개를 적으면 후기 사용 동의가 필수 문항으로 붙는다', () => {
   const withReview = { ...done, freeComment: '좋아요' };
-  assert.equal(surveyProgress(withReview, false).total, 8);
+  assert.equal(surveyProgress(withReview).total, 8);
   assert.equal(canSubmitSurvey(withReview), false);
   const body = buildShortSubmission('SLEEP', { ...withReview, reviewUsage: REVIEW_USAGE_OPTIONS[1] });
   assert.equal(body.oneLineReview, '좋아요');
@@ -85,15 +89,15 @@ test('누가 체험했는지 바꾸면 갈래별 답을 비우고, 처음 아이
 });
 
 test('"특별한 불편은 없었어요"는 다른 불편과 같이 고를 수 없다', () => {
-  assert.deepEqual(toggleDisruption(['음성 인식', 'AI 답변'], NO_DISRUPTION), [NO_DISRUPTION]);
-  assert.deepEqual(toggleDisruption([NO_DISRUPTION], '음성 인식'), ['음성 인식']);
-  assert.deepEqual(toggleDisruption(['음성 인식'], '음성 인식'), []);
+  assert.deepEqual(toggleDisruption(['음성 인식·AI 답변', '독후 활동'], NO_DISRUPTION), [NO_DISRUPTION]);
+  assert.deepEqual(toggleDisruption([NO_DISRUPTION], '음성 인식·AI 답변'), ['음성 인식·AI 답변']);
+  assert.deepEqual(toggleDisruption(['음성 인식·AI 답변'], '음성 인식·AI 답변'), []);
 });
 
 test('불편을 골랐을 때만 개선 의견을 topPriority로 보낸다', () => {
   assert.equal(hasDisruption(done), false);
   assert.equal(buildShortSubmission('SLEEP', { ...done, improvementNote: '남은 글' }).topPriority, undefined);
-  const body = buildShortSubmission('SLEEP', { ...done, disruptions: ['AI 답변'], improvementNote: ' 더 짧게 ' });
+  const body = buildShortSubmission('SLEEP', { ...done, disruptions: ['음성 인식·AI 답변'], improvementNote: ' 더 짧게 ' });
   assert.equal(body.topPriority, '더 짧게');
 });
 
@@ -117,7 +121,17 @@ test('인터뷰는 꼭 골라야 하고, "네"는 번호와 동의가 모두 있
   assert.equal(body.interviewPhone, '01000000000');
 });
 
-test('선택지 글은 서버 SHORT_V1 목록과 같다', () => {
-  assert.deepEqual(AGE_OPTIONS, ['4세 이하', '5세', '6세', '7세', '8세', '9세', '10세 이상']);
+test('선택지 글은 시안 후기02·04(12-14)와 서버 SHORT_V1 목록과 같다', () => {
+  assert.deepEqual(AGE_OPTIONS, ['3세 이하', '4세', '5세', '6세', '7세', '8세', '9세', '10세 이상']);
   assert.equal(ENJOYMENT_OPTIONS.at(-1), '관찰하지 못했어요');
+  assert.equal(HELP_OPTIONS.length, 6);
+  assert.deepEqual(VALUE_OPTIONS, [
+    '아이가 동화를 즐기는 모습', '스스로 이용하는 모습', '아이의 질문과 생각 표현', '독후 활동 및 결과물', '보호자 리포트', '특별히 없었어요',
+  ]);
+  assert.deepEqual(DISRUPTION_OPTIONS, [
+    NO_DISRUPTION, '음성 인식·AI 답변', '버튼 조작·이용 방법', '로딩·동화 재생', '동화 내용·길이', '독후 활동', '리포트 내용',
+  ]);
+  assert.deepEqual(RETRY_OPTIONS, [
+    '아이가 또 하고 싶다고 했어요', '제가 다시 이용하게 해주고 싶어요', '더 이용해 봐야 알겠어요', '다시 이용할 생각은 없어요', '판단하기 어려워요',
+  ]);
 });

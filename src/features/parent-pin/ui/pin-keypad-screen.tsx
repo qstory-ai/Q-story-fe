@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { KidPillButton, KidScope, kidColor, kidWebColor, useKidScale } from '@/shared/ui';
 
-import { KEYPAD_ROWS, PIN_LENGTH, keyFromKeyboard, pressKey, type KeypadKey } from '@/shared/lib';
+import { KEYPAD_ROWS, PIN_LENGTH, keyFromKeyboard, pressKey, pressKeyAfterWrong, type KeypadKey } from '@/shared/lib';
 
 export type PinKeypadScreenProps = {
   chip: string;
@@ -12,7 +12,7 @@ export type PinKeypadScreenProps = {
   submitLabel: string;
   /** 숫자를 읽어 줄 때 쓰는 이름. 예: 보호자 코드, 리포트 비밀번호 */
   fieldName: string;
-  /** 6자리를 다 넣고 누르면 부른다. 오류 문구를 돌려주면 칸을 비우고 보여 준다. null이면 성공이다. */
+  /** 6자리를 다 넣고 누르면 부른다. 오류 문구를 돌려주면 점은 채운 채 두고 글을 보여 준다. null이면 성공이다. */
   onSubmit: (code: string) => Promise<string | null>;
   back?: { label: string; onPress: () => void };
   /** 처음부터 보여 줄 안내(예: 두 번 입력이 달랐을 때). */
@@ -24,16 +24,22 @@ export type PinKeypadScreenProps = {
 /**
  * 숫자 6자리 입력 화면(시안 TR-05, 틀렸을 때 TR-05 오류). 키패드나 키보드로 넣는다.
  * 체험 보호자 코드와 계정 부모 리포트 비밀번호가 같은 화면을 쓴다. 비교는 서버에서만 한다.
+ * 틀리면 시안처럼 점 여섯 개를 채운 채 오류 글을 보여 준다. 다음에 숫자를 누르면 처음부터 다시 넣고,
+ * 지우기와 ⌫는 평소처럼 지운다. 어느 키든 누르면 오류 글은 사라진다.
  */
 export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName, onSubmit, back, initialError = '', footer }: PinKeypadScreenProps) {
   const { k } = useKidScale();
   const [code, setCode] = useState('');
   const [error, setError] = useState(initialError);
   const [checking, setChecking] = useState(false);
+  // 방금 틀린 코드가 칸에 남아 있는지. 남아 있으면 다음 숫자는 새 입력의 첫 자리가 된다.
+  const wrongRef = useRef(false);
 
   const press = useCallback((key: KeypadKey) => {
+    const afterWrong = wrongRef.current;
+    wrongRef.current = false;
     setError('');
-    setCode((current) => pressKey(current, key));
+    setCode((current) => (afterWrong ? pressKeyAfterWrong(current, key) : pressKey(current, key)));
   }, []);
 
   const submit = async () => {
@@ -42,7 +48,7 @@ export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName,
     setChecking(true);
     try {
       const failure = await onSubmit(code);
-      if (failure !== null) { setCode(''); setError(failure); }
+      if (failure !== null) { wrongRef.current = true; setError(failure); }
     } finally {
       setChecking(false);
     }
@@ -69,18 +75,19 @@ export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName,
 
   return (
     <KidScope style={styles.root}>
-      <View style={[styles.column, { paddingTop: k(153.6), paddingBottom: k(68.7), paddingHorizontal: 16 }]}>
+      <View style={[styles.column, { paddingTop: k(153.6), paddingBottom: k(33.2), paddingHorizontal: 16 }]}>
         <View style={[styles.chip, { paddingHorizontal: k(16), paddingVertical: k(4) }]}>
           <Text style={[styles.chipText, { fontSize: Math.max(12, k(20)), lineHeight: Math.max(18, k(30)) }]}>{chip}</Text>
         </View>
-        <Text accessibilityRole="header" style={[styles.title, { marginTop: k(32.4), fontSize: Math.max(24, k(52)), lineHeight: Math.max(32, k(64)) }]}>
+        <Text accessibilityRole="header" style={[styles.title, { marginTop: k(22.4), fontSize: Math.max(24, k(52)), lineHeight: Math.max(32, k(64)) }]}>
           {title}
         </Text>
         <Text style={[styles.subtitle, { marginTop: k(16.4), fontSize: Math.max(14, k(22)), lineHeight: Math.max(20, k(32)) }]}>
           {subtitle}
         </Text>
 
-        <View style={[styles.content, { gap: k(72), rowGap: 24 }]}>
+        {/* 시안에서 숫자 칸과 키패드 줄의 가운데는 버튼 위 남는 자리보다 31.5 위에 있다. */}
+        <View style={[styles.content, { gap: k(72), rowGap: 24, paddingBottom: k(31.5) }]}>
           <View
             accessibilityRole="text"
             accessibilityLabel={`${fieldName} ${PIN_LENGTH}자리 중 ${code.length}자리 입력함`}
@@ -104,7 +111,7 @@ export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName,
 
         <View style={styles.footer}>
           <KidPillButton label={submitLabel} tone="purple" arrow disabled={checking} onPress={() => { void submit(); }} />
-          {/* 오류 글은 버튼 아래에 붙는다. 자리를 미리 잡아 두어 글이 생겨도 버튼이 움직이지 않는다. */}
+          {/* 오류 글은 버튼 아래 9.5에 붙는다(시안 TR-05 보호자 코드 오류). 자리를 미리 잡아 두어 글이 생겨도 버튼이 움직이지 않는다. */}
           <Text
             accessibilityLiveRegion="polite"
             role={error ? 'alert' : undefined}
@@ -154,7 +161,7 @@ function KeypadButton({ value, onPress }: { value: KeypadKey; onPress: () => voi
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden', backgroundColor: kidColor.purple100 },
   column: { flex: 1, alignItems: 'center' },
-  chip: { borderRadius: 999, backgroundColor: kidColor.purple500 },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: kidColor.purple500, backgroundColor: kidColor.purple500 },
   chipText: { fontWeight: '700', color: kidWebColor.neutral50 },
   title: { fontWeight: '700', textAlign: 'center', color: kidColor.neutral900 },
   subtitle: { fontWeight: '700', textAlign: 'center', color: kidColor.neutral700 },
@@ -168,6 +175,6 @@ const styles = StyleSheet.create({
   digit: { fontWeight: '800', color: kidColor.neutral900 },
   action: { fontWeight: '700', color: kidWebColor.purple600 },
   footer: { alignItems: 'center' },
-  error: { textAlign: 'center', color: kidWebColor.pink600 },
+  error: { fontWeight: '400', textAlign: 'center', color: kidWebColor.pink600 },
   back: { position: 'absolute' },
 });

@@ -47,6 +47,20 @@ type RoleStepLayoutProps = {
   footerAtBottom?: boolean;
   /** 버튼 줄 아래에 덧붙이는 부가 내용(예: 다른 참여 방법). */
   after?: ReactNode;
+  /**
+   * 가입 화면과 같은 왼쪽 소개(TUT-S1). 주면 eyebrow 대신 역할 칩, 설명 아래에 단계 목록이 붙고
+   * 넓은 화면에서 소개가 세로 가운데에 선다. 뒤로 버튼은 화면 왼쪽 위 모서리로 뺀다.
+   * 생략하면 지금까지의 위로 붙은 패널 그대로다.
+   */
+  intro?: RoleStepIntro;
+};
+
+export type RoleStepIntro = {
+  /** 역할 칩 글자 - 예: "선생님". */
+  chip: string;
+  steps: readonly string[];
+  /** 지금 단계(0부터). */
+  current: number;
 };
 
 export function RoleStepLayout({
@@ -59,6 +73,7 @@ export function RoleStepLayout({
   footer,
   footerAtBottom = true,
   after,
+  intro,
 }: RoleStepLayoutProps) {
   const window = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
@@ -73,10 +88,28 @@ export function RoleStepLayout({
   // 넓은 화면에서는 카드가 화면 높이를 채운다(시안 912 = 1080 - 84 × 2). 내용이 길면 그만큼 늘고 바깥이 스크롤한다.
   const cardMinHeight = wide ? Math.max(window.height - padY * 2, 560) : undefined;
 
+  // 소개형은 넓은 화면에서 뒤로 버튼을 패널 밖 모서리(시안 왼쪽 72, 위 72)에 띄운다.
+  const floatBack = Boolean(intro) && wide;
+
   const onLayout = (event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.width);
     if (next > 0 && next !== measuredWidth) setMeasuredWidth(next);
   };
+
+  const backButton = onBack ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={backLabel}
+      onPress={onBack}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.back,
+        !tablet && styles.backCompact,
+        (pressed || hovered) && styles.backActive,
+      ]}
+    >
+      <Image source={{ uri: iconBack }} style={styles.backIcon} accessibilityIgnoresInvertColors />
+    </Pressable>
+  ) : null;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.screen}>
@@ -93,26 +126,30 @@ export function RoleStepLayout({
             { paddingHorizontal: padX, paddingVertical: padY, gap },
           ]}
         >
-          <View style={[styles.panel, wide ? { width: panelWidth } : styles.panelStacked]}>
-            {onBack ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={backLabel}
-                onPress={onBack}
-                style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-                  styles.back,
-                  !tablet && styles.backCompact,
-                  (pressed || hovered) && styles.backActive,
-                ]}
-              >
-                <Image source={{ uri: iconBack }} style={styles.backIcon} accessibilityIgnoresInvertColors />
-              </Pressable>
-            ) : null}
-            <Text style={styles.eyebrow}>{eyebrow}</Text>
+          {floatBack && backButton ? (
+            <View style={[styles.backFloat, { left: Math.round(width * (72 / 1920)), top: 72 }]}>{backButton}</View>
+          ) : null}
+          <View
+            style={[
+              styles.panel,
+              wide ? { width: intro ? Math.max(panelWidth, 468) : panelWidth } : styles.panelStacked,
+              intro ? styles.panelIntro : null,
+              intro && wide ? styles.panelCentered : null,
+            ]}
+          >
+            {!floatBack ? backButton : null}
+            {intro ? (
+              <View style={styles.chip}>
+                <Text style={styles.chipText}>{intro.chip}</Text>
+              </View>
+            ) : (
+              <Text style={styles.eyebrow}>{eyebrow}</Text>
+            )}
             <Text style={[styles.title, !tablet && styles.titleCompact]} accessibilityRole="header">
               {title}
             </Text>
-            {description ? <Text style={styles.description}>{description}</Text> : null}
+            {description ? <Text style={intro ? styles.lead : styles.description}>{description}</Text> : null}
+            {intro ? <IntroSteps steps={intro.steps} current={intro.current} /> : null}
           </View>
 
           <View
@@ -135,6 +172,25 @@ export function RoleStepLayout({
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** 소개형 패널의 단계 목록 - 가입 화면(계정 만들기)과 같은 번호 동그라미 + 이름. */
+function IntroSteps({ steps, current }: { steps: readonly string[]; current: number }) {
+  return (
+    <View style={styles.steps} accessibilityRole="list" aria-label="가입 단계">
+      {steps.map((label, index) => {
+        const on = index === current;
+        return (
+          <View key={label} accessibilityRole="listitem" aria-current={on ? 'step' : undefined} style={styles.stepRow}>
+            <View style={[styles.stepDot, on && styles.stepDotOn]}>
+              <Text style={[styles.stepNumber, on && styles.stepNumberOn]}>{index + 1}</Text>
+            </View>
+            <Text style={[styles.stepLabel, on && styles.stepLabelOn]}>{label}</Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -280,6 +336,35 @@ const styles = StyleSheet.create({
   rowStacked: { flexDirection: 'column', alignItems: 'center' },
   panel: { gap: 28 },
   panelStacked: { width: '100%', maxWidth: 996, gap: 20 },
+  panelIntro: { gap: 20 },
+  panelCentered: { alignSelf: 'center' },
+  backFloat: { position: 'absolute', zIndex: 1 },
+  chip: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: L.border.interactive.primary.default,
+    backgroundColor: L.bg.brand,
+  },
+  chipText: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: L.text.inverse },
+  lead: { fontSize: 22, lineHeight: 32, color: L.text.secondary },
+  steps: { gap: 8 },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stepDot: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: L.bg.secondary,
+  },
+  stepDotOn: { backgroundColor: L.bg.brand },
+  stepNumber: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: L.text.tertiary },
+  stepNumberOn: { color: L.text.inverse },
+  stepLabel: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: L.text.tertiary },
+  stepLabelOn: { color: L.text.primary },
   back: {
     width: 79.2,
     height: 79.2,
@@ -387,9 +472,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   loading: { alignItems: 'center', gap: 12, paddingVertical: 32 },
+  // 시안 TUT-S5 실패(2233:1307): 20/30 분홍.
   error: {
-    fontSize: 18,
-    lineHeight: 27,
+    fontSize: 20,
+    lineHeight: 30,
     color: L.text.error,
   },
 });

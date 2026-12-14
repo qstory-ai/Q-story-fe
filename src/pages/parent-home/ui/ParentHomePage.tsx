@@ -18,6 +18,7 @@ import { EXITED_BADGE_LABEL, isExitedSession, listStoryCompletions, type StoryCo
 import { listParentTutorReports, tutorReportSource, type TutorReportSummary } from '@/entities/tutor';
 import { formatReportDuration, webOnly } from '@/widgets/session-report';
 import {
+  DASHBOARD_CONTENT_MAX,
   DASHBOARD_CONTENT_PADDING,
   DASHBOARD_SIDEBAR_BREAKPOINT,
   DASHBOARD_SIDEBAR_GAP,
@@ -192,7 +193,7 @@ export function ParentHomePage() {
         <View style={[styles.layout, sideBySide && styles.layoutWide]}>
           <View style={[styles.sidebar, sideBySide && styles.sidebarWide, webOnly(sideBySide ? { position: 'sticky', top: 24 } : {})]}>
             <DashCard style={[styles.sideCard, compact && styles.cardCompact]}>
-              <ChildSelector greeting="아이를 골라 주세요" />
+              <ChildSelector greeting="아이를 골라 주세요" variant="dashboard" />
             </DashCard>
             {sideBySide ? continueCard : null}
           </View>
@@ -211,7 +212,7 @@ export function ParentHomePage() {
                   <Text style={styles.headerBody}>{`${timeOfDayGreeting()}. ${selectedChild.name}에게 딱 맞는 이야기를 골라 봤어요.`}</Text>
                 ) : null}
               </View>
-              <NotificationBell token={state.token} />
+              <NotificationBell token={state.token} size={compact ? 'default' : 'large'} />
             </DashCard>
 
             {hero ? (
@@ -240,6 +241,7 @@ export function ParentHomePage() {
               <DashCard style={compact && styles.cardCompact}>
                 <DashHeading
                   icon="sparkles"
+                  size={compact ? 'default' : 'large'}
                   title={selectedChild ? `${selectedChild.name}에게 추천하는 작품` : '아이에게 추천하는 작품'}
                   subtitle={selectedChild ? AGE_BAND_LABELS[selectedChild.ageBand] + '에 어울리는 이야기예요.' : undefined}
                   right={
@@ -255,7 +257,7 @@ export function ParentHomePage() {
                     <StoryTile
                       key={story.storyId}
                       story={story}
-                      width={tileWidth(mainWidth - (compact ? 40 : 72) - 4)}
+                      width={tileWidth(mainWidth - (compact ? 40 : 88) - 2)}
                       locked={unlockStateFor(story, state) === 'locked'}
                       onPress={() => navigate(storyDestination(story, state))}
                     />
@@ -277,11 +279,13 @@ export function ParentHomePage() {
                 <DashNote title="아직 리포트가 없어요" body="첫 이야기를 끝까지 읽으면 여기에 리포트가 생겨요." />
               ) : (
                 <View style={styles.rows}>
-                  {recentActivity.map((entry) => (
+                  {recentActivity.map((entry, index) => (
                     <RecentActivityRow
                       key={entry.id}
                       entry={entry}
                       cover={coverOf(entry.storyId)}
+                      highlighted={index === 0}
+                      compact={compact}
                       onPress={() => navigate(`/reports/${entry.id}?from=home_card`)}
                     />
                   ))}
@@ -317,12 +321,12 @@ const RECENT_REPORT_LIMIT = 3;
 
 /* -------------------------------------------------------------------- helpers */
 
-/** 추천 격자 칸 너비 - 넓으면 4칸, 보통 3칸, 좁으면 2칸. */
+/** 추천 격자 칸 너비 - 시안은 1144 안쪽에 372 칸(3칸). 보통 3칸, 좁으면 2칸. */
 function tileWidth(inner: number): number {
-  const columns = inner >= 860 ? 4 : inner >= 560 ? 3 : 2;
+  const columns = inner >= 560 ? 3 : 2;
   return Math.floor((inner - TILE_GAP * (columns - 1)) / columns);
 }
-const TILE_GAP = 20;
+const TILE_GAP = 14;
 
 function HeroRecommendation({
   story,
@@ -345,18 +349,18 @@ function HeroRecommendation({
         onPress={onPress}
         style={({ pressed }) => [styles.heroCover, stacked && styles.heroCoverStacked, pressed && styles.pressed]}
       >
-        <DashCover uri={story.coverImageUrl} width="100%" height={stacked ? 200 : 300} radius={24} label={`${story.title} 표지 그림`} />
+        <DashCover uri={story.coverImageUrl} width="100%" height={stacked ? 200 : '100%'} radius={stacked ? 24 : 32} label={`${story.title} 표지 그림`} />
         {locked ? (
           <View style={styles.heroLockBadge}>
             <Icon name="lock" size={16} color={C.white} />
           </View>
         ) : null}
       </Pressable>
-      <View style={styles.heroText}>
-        <DashChip icon="sparkles" label="오늘의 추천" color={C.purple500} bg={C.purple50} />
-        <Text style={styles.heroTitle} numberOfLines={2}>{story.title}</Text>
-        {story.description ? <Text style={styles.heroBody} numberOfLines={4}>{story.description}</Text> : null}
-        <WebPillButton label={ctaLabel} onPress={onPress} arrow style={styles.heroCta} />
+      <View style={[styles.heroText, stacked && styles.heroTextStacked]}>
+        <DashChip icon="sparkles" label="오늘의 추천" color={C.purple600} bg={C.purple50} border={C.purple200} size={stacked ? 'default' : 'large'} />
+        <Text style={[styles.heroTitle, stacked && styles.heroTitleStacked]} numberOfLines={2}>{story.title}</Text>
+        {story.description ? <Text style={[styles.heroBody, stacked && styles.heroBodyStacked]} numberOfLines={4}>{story.description}</Text> : null}
+        <WebPillButton label={ctaLabel} onPress={onPress} arrow size={stacked ? 'md' : 'hero'} style={styles.heroCta} />
       </View>
     </DashCard>
   );
@@ -371,7 +375,7 @@ function StoryTile({ story, width, locked, onPress }: { story: StoryCatalogEntry
       style={({ pressed }) => [styles.tile, { width }, pressed && styles.pressed]}
     >
       <View>
-        <DashCover uri={story.coverImageUrl} width="100%" height={Math.round(width * 0.68)} radius={20} label={`${story.title} 표지 그림`} />
+        <DashCover uri={story.coverImageUrl} width="100%" height={Math.round((width * 252) / 372)} radius={24} label={`${story.title} 표지 그림`} />
         {locked ? (
           <View style={styles.tileLock}>
             <Icon name="lock" size={14} color={C.white} />
@@ -415,10 +419,14 @@ type RecentActivityEntry =
 function RecentActivityRow({
   entry,
   cover,
+  highlighted,
+  compact,
   onPress,
 }: {
   entry: RecentActivityEntry;
   cover: string | null;
+  highlighted: boolean;
+  compact: boolean;
   onPress: () => void;
 }) {
   return (
@@ -426,16 +434,32 @@ function RecentActivityRow({
       cover={cover}
       title={entry.label}
       meta={entry.meta}
+      highlighted={highlighted}
+      compact={compact}
       chips={
         entry.kind === 'completion' && entry.exited ? (
           <DashChip icon="clock" label={EXITED_BADGE_LABEL} color={C.orange700} bg={C.orange100} />
-        ) : entry.kind === 'tutor-report' ? (
+        ) : entry.kind === 'completion' ? (
+          // 끝까지 읽은 기록(endStatus가 중간 종료가 아님) - 시안 "본편 완료" 초록 칩.
+          <DashChip icon="check" label="본편 완료" color={C.green600} bg={C.green50} />
+        ) : (
           <DashChip icon="users" label="반·수업" color={C.purple600} bg={C.skyblue100} />
-        ) : null
+        )
       }
       onPress={onPress}
     />
   );
+}
+
+/** 기록 줄 날짜 - 시안 "12월 13일 (일) · 오후 3:55". 기기 시간대 기준. */
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+function formatRecordWhen(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return formatMonthDay(iso);
+  const hours = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const clock = `${hours < 12 ? '오전' : '오후'} ${hours % 12 === 0 ? 12 : hours % 12}:${minutes}`;
+  return `${formatMonthDay(iso)} (${WEEKDAYS[date.getDay()]}) · ${clock}`;
 }
 
 /**
@@ -482,7 +506,7 @@ function mergeRecentActivity(
       kind: 'completion' as const,
       storyId: completion.storyId,
       label: story?.title ?? completion.storyId,
-      meta: `${formatMonthDay(completion.completedAt)} · ${formatReportDuration(completion.durationSeconds)}`,
+      meta: `${formatRecordWhen(completion.completedAt)} · ${formatReportDuration(completion.durationSeconds)}`,
       iso: completion.completedAt,
       exited: isExitedSession(completion),
     };
@@ -492,7 +516,7 @@ function mergeRecentActivity(
     kind: 'tutor-report' as const,
     storyId: report.storyId,
     label: `${stories.find((s) => s.storyId === report.storyId)?.title ?? report.storyId} · ${tutorReportSource(report)}`,
-    meta: `${formatMonthDay(report.completedAt)} · ${formatReportDuration(report.durationSeconds)}`,
+    meta: `${formatRecordWhen(report.completedAt)} · ${formatReportDuration(report.durationSeconds)}`,
     iso: report.completedAt,
   }));
   return [...completionEntries, ...tutorEntries].sort((a, b) => (b.iso > a.iso ? 1 : -1));
@@ -502,31 +526,35 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     width: '100%',
-    maxWidth: 1640,
+    maxWidth: DASHBOARD_CONTENT_MAX,
     alignSelf: 'center',
     paddingHorizontal: DASHBOARD_CONTENT_PADDING,
-    paddingTop: 24,
-    paddingBottom: 48,
+    paddingTop: 48,
+    paddingBottom: 64,
   },
-  layout: { gap: 20 },
+  layout: { gap: 24 },
   layoutWide: { flexDirection: 'row', alignItems: 'flex-start', gap: DASHBOARD_SIDEBAR_GAP },
   sidebar: { gap: 18 },
   sidebarWide: { width: DASHBOARD_SIDEBAR_WIDTH },
-  sideCard: { padding: 24, gap: 16 },
-  main: { flex: 1, minWidth: 0, gap: 20 },
-  cardCompact: { padding: 20, gap: 18, borderRadius: 24 },
-  headerCard: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 32 },
-  headerText: { flex: 1, minWidth: 0, gap: 6 },
-  headerTitle: { ...dashText.h4, color: C.neutral900 },
-  headerBody: { ...dashText.sub, color: C.neutral700 },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 36 },
-  heroStacked: { flexDirection: 'column', alignItems: 'stretch' },
-  heroCover: { flex: 1, minWidth: 0 },
-  heroCoverStacked: { flex: 0 },
-  heroText: { flex: 1, minWidth: 0, gap: 14, alignItems: 'flex-start' },
-  heroTitle: { fontSize: 32, lineHeight: 42, fontWeight: '800', color: C.neutral900 },
-  heroBody: { ...dashText.bodySRegular, color: C.neutral700 },
-  heroCta: { marginTop: 8, alignSelf: 'flex-start' },
+  sideCard: { paddingHorizontal: 24, paddingVertical: 24, gap: 20 },
+  main: { flex: 1, minWidth: 0, gap: 24 },
+  cardCompact: { paddingHorizontal: 20, paddingVertical: 20, gap: 18, borderRadius: 24 },
+  headerCard: { flexDirection: 'row', alignItems: 'center', gap: 24 },
+  headerText: { flex: 1, minWidth: 0, gap: 8 },
+  headerTitle: { ...dashText.h3, color: C.neutral900 },
+  headerBody: { ...dashText.bodyMRegular, color: C.neutral700 },
+  // 시안: 삽화 560×460(반지름 32) · 간격 48 · 설명 칸. 좁아지면 삽화가 비율을 지키며 줄어든다.
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 48 },
+  heroStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 20 },
+  heroCover: { flexGrow: 560, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 560, aspectRatio: 560 / 460 },
+  heroCoverStacked: { flexGrow: 0, flexBasis: 'auto', maxWidth: undefined, aspectRatio: undefined },
+  heroTextStacked: { flexGrow: 0, flexBasis: 'auto' },
+  heroText: { flexGrow: 536, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 20, alignItems: 'flex-start' },
+  heroTitle: { ...dashText.h1, color: C.neutral900 },
+  heroTitleStacked: { ...dashText.h3 },
+  heroBody: { ...dashText.bodyL, color: C.neutral700 },
+  heroBodyStacked: { ...dashText.bodySRegular },
+  heroCta: { alignSelf: 'flex-start' },
   // 카탈로그 로딩 중 히어로 자리 placeholder.
   heroLoader: { alignItems: 'center', justifyContent: 'center', minHeight: 160 },
   heroLockBadge: {
@@ -541,7 +569,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(39,34,45,0.55)',
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: TILE_GAP },
-  tile: { gap: 10 },
+  tile: { gap: 14 },
   tileLock: {
     position: 'absolute',
     top: 10,
@@ -553,7 +581,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(39,34,45,0.55)',
   },
-  tileTitle: { ...dashText.bodyS, color: C.neutral900 },
+  tileTitle: { ...dashText.bodyLBold, color: C.neutral900 },
   continue: { gap: 10 },
   continueTitle: { ...dashText.bodyS, color: C.neutral900 },
   progressTrack: { height: 8, borderRadius: 4, backgroundColor: C.purple100, overflow: 'hidden' },

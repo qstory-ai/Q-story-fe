@@ -165,7 +165,7 @@ function DayCard({
   return (
     <View style={styles.dayCard}>
       <View style={styles.dayHead}>
-        <CoverThumb uri={stories.cover(record.storyId)} width={152} height={86} />
+        <CoverThumb uri={stories.cover(record.storyId)} width={176} height={99} radius={16} />
         <View style={styles.dayHeadText}>
           <Text style={styles.dayStory} numberOfLines={2}>{title}</Text>
           <Text style={styles.dayMeta}>{[formatClock(record.completedAt), formatMinutes(record.durationSeconds) && `${formatMinutes(record.durationSeconds)} 이용`].filter(Boolean).join(' · ')}</Text>
@@ -228,7 +228,7 @@ export function ByStoryView({
         return (
           <HomeCard key={group.storyId}>
             <View style={[styles.storyHead, !wide && styles.storyHeadStack]}>
-              <CoverThumb uri={stories.cover(group.storyId)} width={200} height={112} radius={16} />
+              <CoverThumb uri={stories.cover(group.storyId)} width={240} height={135} radius={16} />
               <View style={styles.storyHeadText}>
                 <Text style={styles.storyTitle} accessibilityRole="header">{title}</Text>
                 <Text style={homeStyles.muted}>{`읽은 횟수 ${group.records.length}회 · 마지막으로 읽은 날 ${formatMonthDay(group.lastReadAt)}`}</Text>
@@ -575,24 +575,24 @@ const styles = StyleSheet.create({
   list: { gap: 12 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   wrapRow: { flexWrap: 'wrap' },
-  calendarRow: { flexDirection: 'row', gap: 28, alignItems: 'flex-start' },
+  calendarRow: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
   calendarStack: { flexDirection: 'column', alignItems: 'stretch' },
   calendarCol: { flex: 1, minWidth: 0 },
-  dayCol: { gap: 14 },
+  dayCol: { gap: 16 },
   dayColWide: { flex: 1, minWidth: 0 },
-  dayTitle: { ...RT.bodyM, fontWeight: '400', color: RP.neutral900 },
+  dayTitle: { ...RT.bodyL, color: RP.neutral900 },
   dayEmpty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: RP.neutral200, borderRadius: 20, padding: 24 },
-  dayCard: { borderWidth: 1.5, borderColor: RP.purple500, borderRadius: 24, padding: 20, gap: 16 },
-  dayHead: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+  dayCard: { backgroundColor: RP.white, borderWidth: 1, borderColor: RP.purple500, borderRadius: 24, padding: 24, gap: 20 },
+  dayHead: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
   dayHeadText: { flex: 1, minWidth: 0, gap: 6 },
-  dayStory: { ...RT.bodyM, fontWeight: '400', color: RP.neutral900 },
-  dayMeta: { ...RT.caption, fontWeight: '400', color: RP.neutral500 },
+  dayStory: { ...RT.bodyL, color: RP.neutral900 },
+  dayMeta: { ...RT.bodySRegular, fontSize: 15, lineHeight: 24, color: RP.neutral500 },
   todayLine: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: RP.purple50, borderRadius: 14, paddingHorizontal: 18, paddingVertical: 12 },
   todayText: { ...RT.bodySRegular, fontSize: 15, lineHeight: 22, color: RP.neutral900, flex: 1 },
   dayStats: { flexDirection: 'row', gap: 8 },
-  dayStat: { flex: 1, minWidth: 0, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, gap: 2 },
-  dayStatLabel: { ...RT.caption, fontWeight: '400', fontSize: 13, color: RP.neutral700 },
-  dayStatValue: { ...RT.bodyS, fontSize: 15, fontWeight: '400' },
+  dayStat: { flex: 1, minWidth: 0, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, gap: 2 },
+  dayStatLabel: { ...RT.bodyS, fontSize: 15, lineHeight: 24, color: RP.neutral700 },
+  dayStatValue: { ...RT.bodyS },
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: RP.neutral50, borderRadius: 16, minHeight: 48 },
   moreText: { ...RT.bodySRegular, fontSize: 15, color: RP.neutral700 },
   storyHead: { flexDirection: 'row', alignItems: 'center', gap: 24 },
@@ -600,10 +600,10 @@ const styles = StyleSheet.create({
   storyHeadText: { flex: 1, minWidth: 0, gap: 8 },
   storyTitle: { ...RT.bodyL, fontSize: 24, lineHeight: 34, color: RP.neutral900 },
   roundList: { gap: 10, marginTop: -10 },
-  round: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: RP.neutral50, borderRadius: 14, paddingHorizontal: 20, minHeight: 54 },
+  round: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: RP.neutral50, borderRadius: 16, paddingHorizontal: 20, minHeight: 64 },
   roundBadge: { backgroundColor: RP.white, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
-  roundBadgeText: { ...RT.caption, fontSize: 13, color: RP.purple500 },
-  roundText: { ...RT.bodySRegular, fontSize: 16, color: RP.neutral900, flex: 1, minWidth: 0 },
+  roundBadgeText: { ...RT.bodyS, fontSize: 15, lineHeight: 24, color: RP.neutral700 },
+  roundText: { ...RT.bodyS, color: RP.neutral900, flex: 1, minWidth: 0 },
   workGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: -10 },
   work: { width: 250, borderWidth: 1.5, borderColor: RP.neutral200, borderRadius: 20, padding: 14, gap: 12, backgroundColor: RP.white },
   workArt: { height: 124, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -638,8 +638,8 @@ const styles = StyleSheet.create({
   teacherInitial: { ...RT.caption, fontSize: 15, color: RP.sky600 },
   teacherText: { flex: 1, minWidth: 0, gap: 2 },
   teacherPlace: { ...RT.caption, fontWeight: '400', color: RP.neutral500 },
-  empty: { alignItems: 'center', gap: 16, paddingVertical: 48, paddingHorizontal: 16 },
-  emptyArt: { width: 140, height: 140 },
-  emptyTitle: { ...RT.bodyL, fontSize: 24, lineHeight: 34, fontWeight: '400', color: RP.neutral900, textAlign: 'center' },
-  emptyBody: { ...RT.bodySRegular, fontSize: 15, lineHeight: 22, color: RP.neutral700, textAlign: 'center' },
+  empty: { alignItems: 'center', gap: 20, paddingVertical: 56, paddingHorizontal: 16 },
+  emptyArt: { width: 168, height: 168, marginBottom: 20 },
+  emptyTitle: { ...RT.h4, fontWeight: '700', color: RP.neutral900, textAlign: 'center' },
+  emptyBody: { ...RT.bodySRegular, color: RP.neutral700, textAlign: 'center', marginBottom: 20 },
 });

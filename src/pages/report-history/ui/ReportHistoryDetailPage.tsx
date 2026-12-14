@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 
-import { AppNavShell, storybookTheme } from '@/shared/ui';
+import { APP_NAV_WIDE_BREAKPOINT, AppNavShell, storybookTheme } from '@/shared/ui';
 import { dashboardNavItems, reportsPathFor, useAuth } from '@/entities/auth';
 import { useBackOr } from '@/shared/lib';
 import { reportViewSourceFrom } from '@/widgets/session-report';
@@ -17,6 +17,7 @@ export function ReportHistoryDetailPage() {
   const { state } = useAuth();
   const reportsFallback = state.status === 'authenticated' ? reportsPathFor(state.user) : '/reports';
   const goBack = useBackOr(reportsFallback);
+  const { width } = useWindowDimensions();
 
   // TUTOR는 자기가 진행한 세션, DIRECTOR는 자기 기관의 수업 기록(Q-35)을 연다 - 학생 상세·리포트 탭에서 여기로 온다.
   // 누가 어떤 기록을 열 수 있는지는 BE getStoryCompletion이 막으므로, 여기서는 역할 기반 페이지 접근만 허용한다.
@@ -37,7 +38,8 @@ export function ReportHistoryDetailPage() {
     <AppNavShell
       tone="warm"
       items={dashboardNavItems(state.user, navigate, pathname)}
-      onBack={goBack}
+      // 리포트 01 시안은 넓은 화면에 "리포트 목록" 줄 하나만 둔다. 셸의 "뒤로" 줄까지 두면 두 줄이 겹쳐 보여서 좁은 화면 상단바에만 둔다.
+      onBack={width >= APP_NAV_WIDE_BREAKPOINT ? undefined : goBack}
     >
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <CompletionReport

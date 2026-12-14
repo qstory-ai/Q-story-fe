@@ -39,8 +39,8 @@ export function useOrgScale() {
   };
 }
 
-/** 본문 칸 - 가운데 정렬, 최대 1640(보호자 리포트 탭과 같은 폭), 폰에서는 16 여백. */
-export function OrgPage({ children, maxWidth = 1640 }: { children: ReactNode; maxWidth?: number }) {
+/** 본문 칸 - 가운데 정렬, 최대 1680(넓은 화면 흰 상단바 안쪽 폭과 같아 로고·뒤로 줄과 왼쪽 끝이 맞는다), 폰에서는 16 여백. */
+export function OrgPage({ children, maxWidth = 1680 }: { children: ReactNode; maxWidth?: number }) {
   const { phone } = useOrgScale();
   return <View style={[styles.page, { maxWidth, paddingHorizontal: phone ? 16 : 24 }]}>{children}</View>;
 }

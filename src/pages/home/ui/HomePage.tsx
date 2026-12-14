@@ -31,6 +31,12 @@ export function HomePage() {
   const paramEntry = useMemo(() => readOnboardingParams(searchParams), [searchParams]);
   const [manualOnboarding, setManualOnboarding] = useState<OnboardingEntry | null>(null);
   const onboarding = paramEntry ?? manualOnboarding;
+  // 홈 시안(2181:924) 글자: 소개 36 Bold, 역할 안내 18, 아래 안내 15. 공용 webText에 없는 크기만 여기서 만든다.
+  const k = Math.max(s, 0.8);
+  const taglineText = { fontSize: Math.round(36 * s), lineHeight: Math.round(44 * s), fontWeight: '700' as const };
+  const noteText = { fontSize: Math.round(18 * k), lineHeight: Math.round(28 * k) };
+  const smallText = { fontSize: Math.round(15 * k), lineHeight: Math.round(24 * k) };
+  const cardPad = phone ? 20 : Math.round(48 * s);
   // OnboardingFlow가 이 화면 안에서 세션을 만들었다(가입 직후). 그 순간 아래
   // "로그인됐으면 역할 홈으로" 리다이렉트가 끼어들면 아이 등록 단계를 못 보고 홈으로 튕긴다 -
   // 흐름이 스스로 navigate(replace)로 떠날 때까지 리다이렉트를 보류한다.
@@ -73,33 +79,34 @@ export function HomePage() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <WebTopBar />
-      <View style={[styles.scroll, { paddingTop: Math.round(64 * s), paddingHorizontal: phone ? 16 : 32 }]}>
+      <View style={[styles.scroll, { paddingTop: Math.round(64 * s), paddingHorizontal: phone ? 16 : 32, gap: Math.round(40 * s) }]}>
         <View style={styles.header}>
-          <Text style={[text.bodySBold, styles.eyebrow]}>Q-Story</Text>
-          <Text style={[phone ? text.title : text.h4, styles.tagline]} accessibilityRole="header">
+          <Text style={[text.bodyMBold, styles.eyebrow]}>Q-Story</Text>
+          <Text style={[phone ? text.title : taglineText, styles.tagline]} accessibilityRole="header">
             우리 아이의 궁금증을 자극하고, 질문과 생각을 이끌어주는 상호작용형 동화
           </Text>
         </View>
 
-        <WebCard style={styles.column}>
+        <WebCard style={[styles.column, { padding: cardPad }]}>
           <StoryLibraryGrid />
         </WebCard>
 
         {/* Nothing below the grid until auth resolves - an account panel that flips to a sign-in
             panel a moment later reads as a glitch. */}
         {state.status === 'anonymous' && (
-          <WebCard style={[styles.column, styles.panel]}>
-            <Text style={[text.title, styles.panelTitle]}>가입하고 나에게 맞는 홈을 열어보세요</Text>
+          <WebCard style={[styles.column, styles.panel, { paddingTop: cardPad, paddingHorizontal: cardPad, paddingBottom: Math.round(40 * s) }]}>
+            <Text style={[text.h4, styles.panelTitle]}>가입하고 나에게 맞는 홈을 열어보세요</Text>
             <View style={[styles.authButtonRow, !isWide && styles.authButtonStack]}>
               <WebPillButton
                 variant="secondary"
+                size="hero"
                 label="로그인"
                 onPress={() => setManualOnboarding({ step: 'sign-in' })}
                 style={isWide ? styles.authButtonHalf : null}
               />
-              <WebPillButton label="회원가입" arrow onPress={() => setManualOnboarding({ step: 'role' })} style={isWide ? styles.authButtonHalf : null} />
+              <WebPillButton label="회원가입" size="hero" arrow onPress={() => setManualOnboarding({ step: 'role' })} style={isWide ? styles.authButtonHalf : null} />
             </View>
-            <Text style={[text.bodyS, styles.panelNote]}>또는 이미 어떤 역할인지 알고 있다면 바로 골라주세요.</Text>
+            <Text style={[noteText, styles.panelNote]}>또는 이미 어떤 역할인지 알고 있다면 바로 골라주세요.</Text>
             <View style={[styles.roles, isWide && styles.rolesWide]}>
               {ROLE_CARDS.map(({ role, title, description }) => (
                 <RoleCard
@@ -111,7 +118,7 @@ export function HomePage() {
                 />
               ))}
             </View>
-            <Text style={[text.caption, styles.panelNote]}>
+            <Text style={[smallText, styles.smallNote]}>
               기관 소속 선생님은 선생님으로 가입한 뒤, 관리자에게 받은 초대 코드로 기관에 연결해 주세요.
             </Text>
           </WebCard>
@@ -129,31 +136,32 @@ export function HomePage() {
           </WebCard>
         )}
 
-        <Text style={[text.caption, styles.beta]}>베타 서비스예요. 정식 출시를 준비하고 있어요.</Text>
+        <Text style={[smallText, styles.beta]}>베타 서비스예요. 정식 출시를 준비하고 있어요.</Text>
       </View>
     </SafeAreaView>
   );
 }
 
-/** 시안 본문 기둥 폭. 서재 격자(StoryLibraryGrid)가 세 칸으로 놓이는 폭에 맞췄다. */
-const COLUMN_MAX = 1240;
+/** 시안 본문 기둥 폭(홈 2181:924 본문 1440). */
+const COLUMN_MAX = 1440;
 
 const styles = StyleSheet.create({
   // TR-S03와 같은 옅은 보라 바탕, 위 흰 바, 가운데 기둥에 흰 카드를 쌓는다.
   screen: { flex: 1, minHeight: '100%', backgroundColor: webColors.purple100 },
-  scroll: { flex: 1, width: '100%', alignItems: 'center', gap: 28, paddingBottom: 48 },
+  scroll: { flex: 1, width: '100%', alignItems: 'center', paddingBottom: 48 },
   header: { width: '100%', maxWidth: COLUMN_MAX, gap: 12 },
   eyebrow: { color: webColors.purple600 },
   tagline: { color: webColors.neutral900 },
   column: { width: '100%', maxWidth: COLUMN_MAX },
-  panel: { gap: 20 },
+  panel: { gap: 28, alignItems: 'center' },
   panelTitle: { color: webColors.neutral900, textAlign: 'center' },
-  authButtonRow: { flexDirection: 'row', gap: 12, width: '100%' },
+  authButtonRow: { flexDirection: 'row', gap: 16, width: '100%' },
   authButtonStack: { flexDirection: 'column' },
   authButtonHalf: { flex: 1 },
-  roles: { width: '100%', gap: 12 },
+  roles: { width: '100%', gap: 16 },
   rolesWide: { flexDirection: 'row' },
   panelNote: { color: webColors.neutral700, textAlign: 'center' },
+  smallNote: { color: webColors.neutral500, textAlign: 'center' },
   logoutButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   link: { color: webColors.purple500, textAlign: 'center', textDecorationLine: 'underline' },
   beta: { color: webColors.neutral500, textAlign: 'center' },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { QA_ACCOUNT_ACTIVITY, QA_ACCOUNT_STORY_ID, QA_PAGES_ACTIVITY, QA_TRIAL_ACTIVITY, qaActivityEnabled, qaAppActivity, qaAppStoryAllowed, qaAppUrl, qaPath, qaSelection } from './catalog';
-import { QA_ACCOUNT_SANDBOX_NAME, isQaAccountSandbox, qaSandboxAuth, qaSandboxParam, qaSignupFormStep, resetQaSandboxAuth } from './sandbox';
+import { QA_ACCOUNT_SANDBOX_NAME, isQaAccountSandbox, qaSandboxAuth, qaSandboxParam, qaSignupFormStep, qaSignupSample, resetQaSandboxAuth } from './sandbox';
 
 const frameOf = (name: string, hostname: string, top = false) => {
   const win = { name, location: { hostname } } as { name: string; location: { hostname: string }; parent?: unknown };
@@ -38,9 +38,16 @@ test('app page checkpoints are unique simple names with same-origin urls', () =>
   assert.equal(qaAppActivity('author'), null);
 });
 
-test('trial checkpoints follow the guide order and open on any book', () => {
+test('trial checkpoints follow the Figma user flow and open on any book', () => {
   const ids = QA_TRIAL_ACTIVITY.checkpoints.map(item => item.id);
-  assert.deepEqual(ids, ['start', 'lastScene', 'after', 'finish', 'report', 'signup', 'signupLogin', 'signupTerms', 'onboardingParent', 'login', 'saveTrial', 'saved']);
+  assert.equal(new Set(ids).size, ids.length);
+  // 피그마 유저 플로우(2222:7268)의 구역 순서: 로그인 → 체험 → 후기 → 보호자 가입 → 리포트 → 선생님 → 기관.
+  const sections = ids.map(id => id.replace(/\d+$/, '')).filter(id => /^(log|try|com|rev|psu|rpt|tsu|org)$/.test(id));
+  assert.deepEqual([...new Set(sections)], ['log', 'try', 'com', 'rev', 'psu', 'rpt', 'tsu', 'org']);
+  for (const checkpoint of QA_TRIAL_ACTIVITY.checkpoints.filter(item => /^[a-z]{3}\d{2}$/.test(item.id))) {
+    // 라벨은 피그마 화면 번호로 시작한다(예: psu02 → "PSU-02 ...").
+    assert.ok(checkpoint.label.startsWith(`${checkpoint.id.slice(0, 3).toUpperCase()}-${checkpoint.id.slice(3)}`), checkpoint.label);
+  }
   for (const checkpoint of QA_TRIAL_ACTIVITY.checkpoints) {
     assert.match(checkpoint.id, /^[A-Za-z][A-Za-z0-9]{0,39}$/);
     assert.ok(checkpoint.url.startsWith('/') && !checkpoint.url.startsWith('//') && !checkpoint.url.startsWith('/admin'));
@@ -79,6 +86,20 @@ test('signup step and preview params are ignored outside the QA frame', () => {
 test('parent signup steps are listed in order in both account and trial flows', () => {
   assert.deepEqual(QA_ACCOUNT_ACTIVITY.checkpoints.filter(item => item.url.includes('role=parent') || item.url.startsWith('/onboarding')).map(item => item.url),
     ['/?flow=sign-up&role=parent', '/?flow=sign-up&role=parent&qaStep=1', '/?flow=sign-up&role=parent&qaStep=2', '/onboarding/parent?qaPreview=1']);
-  assert.deepEqual(QA_TRIAL_ACTIVITY.checkpoints.filter(item => item.url.includes('sign-up')).map(item => item.id), ['signup', 'signupLogin', 'signupTerms']);
+  assert.deepEqual(QA_TRIAL_ACTIVITY.checkpoints.filter(item => item.url.includes('role=parent')).map(item => item.id), ['psu01', 'psu02', 'psu03', 'psu04', 'psu05', 'psu06']);
   assert.equal(QA_TRIAL_ACTIVITY.storyId, 'SLEEP');
+});
+
+test('signup sample state is read only inside the QA frame', () => {
+  const outside = { name: 'other', parent: {}, location: { hostname: 'localhost', search: '?qaSample=agreed' } } as unknown as Window;
+  assert.equal(qaSignupSample(outside), null);
+  assert.equal(qaSignupSample(undefined), null);
+});
+
+test('user flow previews never send real survey, signup or PIN requests by url alone', () => {
+  const urls = QA_TRIAL_ACTIVITY.checkpoints.map(item => item.url);
+  for (const url of urls.filter(item => item.startsWith('/qa-preview/'))) assert.ok(url.startsWith('/qa-preview/survey'));
+  for (const id of ['psu02', 'psu03', 'psu04', 'psu05', 'psu06', 'tsu02', 'tsu06', 'org02']) {
+    assert.match(QA_TRIAL_ACTIVITY.checkpoints.find(item => item.id === id)!.url, /qaSample=(code|verified|agreed)/);
+  }
 });

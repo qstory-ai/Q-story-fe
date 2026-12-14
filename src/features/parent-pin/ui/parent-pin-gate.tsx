@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/entities/auth';
+import { qaSandboxParam } from '@/shared/qa';
 import { KidPillButton, KidScope, LoadingState, TextField, kidColor, kidWebColor, useKidScale } from '@/shared/ui';
 
 import { ParentPinApiError, clearParentPin, getParentPinStatus, setParentPin, verifyParentPin } from '../api/parent-pin-api';
@@ -42,23 +43,32 @@ export function ParentPinGate({ children }: { children: ReactNode }) {
   // 서버 확인 결과는 어느 계정 것인지와 같이 둔다. 계정이 바뀌면 다시 확인한다.
   const [checked, setChecked] = useState<{ userId: string; attempt: number; step: Step } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // 유저 플로우 QA(?qaPin=create|confirm)는 계정 PIN과 상관없이 설정 화면(RPT-01·02)을 보여 주고 서버에 저장하지 않는다.
+  const [preview, setPreview] = useState<Step | null>(() => {
+    const qaPin = qaSandboxParam('qaPin');
+    return qaPin === 'create' ? { kind: 'create' } : qaPin === 'confirm' ? { kind: 'confirm', pin: '' } : null;
+  });
   const unlocked = userId ? isPinUnlocked(userId) : true;
-  const step: Step = !userId || unlocked && checked?.userId !== userId
+  const step: Step = preview ?? (!userId || unlocked && checked?.userId !== userId
     ? { kind: 'open' }
-    : checked?.userId === userId && checked.attempt === attempt ? checked.step : { kind: 'checking' };
+    : checked?.userId === userId && checked.attempt === attempt ? checked.step : { kind: 'checking' });
 
   useEffect(() => {
-    if (!token || !userId || isPinUnlocked(userId)) return undefined;
+    if (preview || !token || !userId || isPinUnlocked(userId)) return undefined;
     const controller = new AbortController();
     const settle = (next: Step) => { if (!controller.signal.aborted) setChecked({ userId, attempt, step: next }); };
     getParentPinStatus(token, { signal: controller.signal })
       .then((status) => settle(status.set ? { kind: 'lock' } : { kind: 'create' }))
       .catch((reason) => settle(reason instanceof ParentPinApiError && reason.status === 404 ? { kind: 'open' } : { kind: 'failed' }));
     return () => controller.abort();
-  }, [token, userId, attempt]);
+  }, [preview, token, userId, attempt]);
 
-  const setStep = (next: Step) => { if (userId) setChecked({ userId, attempt, step: next }); };
+  const setStep = (next: Step) => {
+    if (preview) setPreview(next);
+    else if (userId) setChecked({ userId, attempt, step: next });
+  };
   const unlock = () => {
+    if (preview) { setPreview({ kind: 'open' }); return; }
     if (userId) rememberPinUnlock(userId);
     setStep({ kind: 'open' });
   };
@@ -127,6 +137,7 @@ export function ParentPinGate({ children }: { children: ReactNode }) {
         back={{ label: '← 다시 정하기', onPress: () => setStep({ kind: 'create' }) }}
         onSubmit={async (pin) => {
           // 다르면 이 단계에 남아 점을 채운 채 알려 준다. 처음부터 정하려면 '다시 정하기'를 누른다.
+          if (preview) { unlock(); return null; }
           if (pin !== step.pin) return PIN_MISMATCH;
           try {
             await setParentPin(parent.token, pin, null);

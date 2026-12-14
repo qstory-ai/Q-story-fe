@@ -153,3 +153,24 @@ export function useEmailVerification(email: string): EmailVerification {
     invalidate,
   };
 }
+
+/**
+ * 유저 플로우 QA의 가입 예시 상태(QA iframe의 ?qaSample=)에서 쓰는 인증 상태. 서버에 메일을 보내거나 코드를 묻지 않는다.
+ * code는 코드를 보낸 직후(PSU-02), 나머지는 인증을 마친 뒤(PSU-03)다.
+ */
+export function previewEmailVerification(live: EmailVerification, sample: 'code' | 'verified' | 'agreed'): EmailVerification {
+  const verified = sample !== 'code';
+  return {
+    ...live,
+    enabled: true,
+    verified,
+    codeSent: true,
+    sending: false,
+    confirming: false,
+    error: null,
+    resendIn: 0,
+    token: verified ? 'qa-preview' : null,
+    send: async () => {},
+    confirm: async () => {},
+  };
+}

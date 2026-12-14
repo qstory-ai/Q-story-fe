@@ -12,9 +12,10 @@ export { OTHER_CHOICE } from './short-survey';
 /**
  * 1분 후기 답과 제출 상태. 문항과 검사 규칙은 short-survey.ts에 있다.
  * 건너뛰면 reset으로 답을 비운다. 한 세션에서 여러 이야기를 완주할 수 있어 이전 답이 섞이지 않게 한다.
+ * preview(유저 플로우 QA)면 "아이가 직접 이용했어요"를 고른 채 시작하고, 제출해도 서버에 보내지 않고 보낸 것으로만 둔다.
  */
-export function useCompletionSurvey(storyId: string, knownAgeBand?: string) {
-  const [answers, setAnswers] = useState<ShortSurveyAnswers>(EMPTY_ANSWERS);
+export function useCompletionSurvey(storyId: string, knownAgeBand?: string, preview = false) {
+  const [answers, setAnswers] = useState<ShortSurveyAnswers>(() => (preview ? withExperiencedBy(EMPTY_ANSWERS, 'CHILD') : EMPTY_ANSWERS));
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -45,6 +46,7 @@ export function useCompletionSurvey(storyId: string, knownAgeBand?: string) {
   }, []);
 
   const submit = useCallback(async () => {
+    if (preview) { setSubmitted(true); return; }
     const body = buildShortSubmission(storyId, answers, { knownAgeBand, trafficType: currentTrafficType() });
     if (submittingRef.current || !body) return;
     submittingRef.current = true;
@@ -60,7 +62,7 @@ export function useCompletionSurvey(storyId: string, knownAgeBand?: string) {
       submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [storyId, answers, knownAgeBand]);
+  }, [storyId, answers, knownAgeBand, preview]);
 
   return { answers, set, setExperiencedBy, canSubmit: canSubmitSurvey(answers), error, submitting, submitted, submit, reset };
 }

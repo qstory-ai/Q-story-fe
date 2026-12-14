@@ -33,6 +33,7 @@ export function CompletionSurveyModal({
   onClose,
   childAgeBand,
   initialEnjoyment = null,
+  preview,
 }: {
   visible: boolean;
   storyId: string;
@@ -41,12 +42,17 @@ export function CompletionSurveyModal({
   childAgeBand?: string;
   /** 리포트 "05 · 1분 후기" 카드에서 고른 즐거움 답. 열 때 그 답을 미리 채운다. */
   initialEnjoyment?: string | null;
+  /**
+   * 유저 플로우 QA 예시(REV-01 intro, REV-02~04 form, REV-05 saved). 서버에 후기를 보내지 않고,
+   * 로그인 여부와 상관없이 비회원이 보는 가입 권유(후기05)를 보여 준다. 실제 화면에서는 쓰지 않는다.
+   */
+  preview?: 'intro' | 'form' | 'saved';
 }) {
-  const form = useCompletionSurvey(storyId, childAgeBand);
+  const form = useCompletionSurvey(storyId, childAgeBand, Boolean(preview));
   const { state: auth } = useAuth();
   const navigate = useNavigate();
   const { s, text, phone } = useWebScale();
-  const [step, setStep] = useState<'intro' | 'form'>('intro');
+  const [step, setStep] = useState<'intro' | 'form'>(preview === 'form' ? 'form' : 'intro');
   const [checked, setChecked] = useState(false);
   const [headerBottom, setHeaderBottom] = useState(0);
   // 열리는 순간에만 카드에서 고른 답을 채운다(렌더 중 이전 값 비교 - effect 안 setState를 피한다).
@@ -80,14 +86,14 @@ export function CompletionSurveyModal({
     if (appStays) close();
   };
 
-  if (form.submitted) {
-    if (auth.status !== 'authenticated') {
+  if (form.submitted || preview === 'saved') {
+    if (auth.status !== 'authenticated' || preview) {
       return createPortal(
         <View style={[styles.overlay, overlayFixed]}>
           <SurveySaveProposal
             onSignup={() => navigate(TRIAL_SIGNUP_PATH)}
             onLogin={() => navigate(TRIAL_LOGIN_PATH)}
-            onFinish={leaveToMainSite}
+            onFinish={preview ? close : leaveToMainSite}
           />
         </View>,
         document.body,

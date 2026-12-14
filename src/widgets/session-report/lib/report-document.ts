@@ -17,11 +17,15 @@ export type JourneyLine = {
   text: string;
   /** 말 없이 고른 것 - "'X'를 골랐어요"로 쓰고 따옴표를 붙이지 않는다. */
   chosen?: boolean;
+  /** 왼쪽 말풍선을 큐돌이가 아닌 사람이 말했을 때 그 이름. 꼬마 기자단은 책 속 친구(헨젤 등)가 답한다. */
+  speaker?: string;
 };
 
 export type JourneyPhaseKey = 'before' | 'during' | 'after' | 'stopped';
 
 export type JourneyPhase = {
+  /** 화면 목록 key. 읽은 후 단계는 활동마다 하나라 key가 겹칠 수 있다. */
+  id: string;
   key: JourneyPhaseKey;
   stage: string;
   title: string;
@@ -93,13 +97,19 @@ export function askedCount(analysis: ReportAnalysis | null | undefined, savedQue
   return questions.length > 0 ? questions.length : savedQuestionCount;
 }
 
-function activityLines(activity: ReadingActivity): JourneyLine[] {
+/**
+ * 활동의 질문 · 답을 대화 줄로. 보통은 큐돌이가 묻고 아이가 답한다.
+ * 꼬마 기자단은 거꾸로 아이(기자)가 묻고 책 속 친구가 답하므로, 질문을 아이 말로 · 답을 그 친구 말로 쓴다.
+ */
+export function activityLines(activity: ReadingActivity): JourneyLine[] {
+  const interview = activity.activityType === 'REPORTER';
+  const speaker = interview ? activity.answeredBy.trim() || '친구' : undefined;
   return activity.pairs.flatMap((pair, index) => {
     const lines: JourneyLine[] = [];
-    if (pair.question.trim()) lines.push({ key: `${activity.id}-q${index}`, who: 'qdori', text: pair.question.trim() });
-    if (pair.answer.trim()) {
-      lines.push({ key: `${activity.id}-a${index}`, who: 'child', text: pair.answer.trim() });
-    }
+    const question = pair.question.trim();
+    const answer = pair.answer.trim();
+    if (question) lines.push({ key: `${activity.id}-q${index}`, who: interview ? 'child' : 'qdori', text: question });
+    if (answer) lines.push(interview ? { key: `${activity.id}-a${index}`, who: 'qdori', text: answer, speaker } : { key: `${activity.id}-a${index}`, who: 'child', text: answer });
     return lines;
   });
 }
@@ -125,6 +135,7 @@ export function journeyPhases({ storyPackage, turns, activities, endStatus, read
   if (preLines.length > 0) {
     const childAsked = preLines.some((line) => line.who === 'child' && endsWithQuestion(line.text));
     phases.push({
+      id: 'before',
       key: 'before',
       stage: PHASE_STAGE.before,
       title: '표지 살펴보기',
@@ -147,6 +158,7 @@ export function journeyPhases({ storyPackage, turns, activities, endStatus, read
           ? '말 대신 예시를 골라 이야기를 이어 갔어요.'
           : null;
     phases.push({
+      id: 'during',
       key: 'during',
       stage: PHASE_STAGE.during,
       title: sceneTitleOf(storyPackage, during.firstSceneId) || storyPackage.reportCopy.storyTitle,
@@ -161,6 +173,7 @@ export function journeyPhases({ storyPackage, turns, activities, endStatus, read
     const total = storyPackage.presentation.scenes.length;
     const through = sceneNumberOf(storyPackage, readThroughSceneId);
     phases.push({
+      id: 'stopped',
       key: 'stopped',
       stage: PHASE_STAGE.stopped,
       title: sceneTitleOf(storyPackage, readThroughSceneId) || '읽다가 멈췄어요',
@@ -172,16 +185,17 @@ export function journeyPhases({ storyPackage, turns, activities, endStatus, read
     return phases;
   }
 
-  if (after.length > 0) {
-    const lines = after.flatMap((activity) => activityLines(activity));
+  // 읽은 후 활동은 하나씩 단계를 만든다. 한 단계로 묶으면 첫 활동 이름 아래에 다른 활동 대화가 섞인다(Q-108 12-14).
+  for (const activity of after) {
     phases.push({
+      id: `after-${activity.id}`,
       key: 'after',
       stage: PHASE_STAGE.after,
-      title: after[0].label,
-      lines,
+      title: activity.label,
+      lines: activityLines(activity),
       previewCount: 2,
       note: null,
-      results: after,
+      results: [activity],
     });
   }
   return phases;

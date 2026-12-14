@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { ReadingActivity } from './reading-activities';
-import { askedCount, choiceLine, formatClock, formatMinutes, formatMonthDayWeek, objectParticle, reportChips, reportMetrics } from './report-document';
+import { activityLines, askedCount, choiceLine, journeyPhases, formatClock, formatMinutes, formatMonthDayWeek, objectParticle, reportChips, reportMetrics } from './report-document';
 
 const activity = (activityType: ReadingActivity['activityType']): ReadingActivity => ({
   id: activityType,
@@ -53,4 +53,14 @@ test('날짜와 시간 표기', () => {
   assert.equal(formatClock(new Date(2026, 11, 2, 0, 5).toISOString()), '오전 12:05');
   assert.equal(formatMinutes(1080), '18분');
   assert.equal(formatMinutes(null), '');
+});
+
+test('읽은 후 활동은 활동마다 단계를 만들고, 기자단은 아이가 묻고 책 속 친구가 답한다', () => {
+  const base = { createdAt: '2026-12-14T00:00:00Z', body: '', pairsTitle: '', notes: [] };
+  const reporter = { ...base, id: 'r', activityType: 'REPORTER', label: '꼬마 기자단', title: '기사', answeredBy: '헨젤',
+    pairs: [{ question: '조약돌은 어디서 주웠어?', answer: '마당에서 주웠어.' }] } as unknown as ReadingActivity;
+  const author = { ...base, id: 'a', activityType: 'AUTHOR', label: '오늘은 내가 동화작가', title: '동화', answeredBy: '', pairs: [] } as unknown as ReadingActivity;
+  const phases = journeyPhases({ storyPackage: {} as never, turns: [], activities: [author, reporter], endStatus: 'COMPLETED' as never, readThroughSceneId: null, askedQuestions: 0 });
+  assert.deepEqual(phases.map((phase) => [phase.id, phase.title, phase.results.length]), [['after-a', '오늘은 내가 동화작가', 1], ['after-r', '꼬마 기자단', 1]]);
+  assert.deepEqual(activityLines(reporter).map((line) => [line.who, line.speaker, line.text]), [['child', undefined, '조약돌은 어디서 주웠어?'], ['qdori', '헨젤', '마당에서 주웠어.']]);
 });

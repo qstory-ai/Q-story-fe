@@ -6,7 +6,6 @@ import { SafeAreaView, WebCard, WebPillButton, WebTopBar, useWebScale, webColors
 import { homePathFor, useAuth } from '@/entities/auth';
 import { StoryLibraryGrid } from '@/features/story-library';
 import { OnboardingFlow, ROLE_CARDS, RoleCard } from '@/features/onboarding';
-import { hasSeenTutorial } from '@/shared/lib';
 import { readOnboardingParams, type OnboardingEntry } from '../model/onboarding-params';
 
 /**
@@ -47,13 +46,6 @@ export function HomePage() {
     if (homePath !== '/') {
       return <Navigate to={onboarding?.next ?? homePath} replace />;
     }
-  }
-
-  // 아직 로그인 전인 첫 방문자는 튜토리얼로 우회 - localStorage 마크를 두어 이후에는 뜨지 않음.
-  // 로그인/가입 딥링크로 들어온 경우(paramEntry)엔 튜토리얼을 건너뛴다 - 이미 뭘 할지 알고
-  // 왔다는 뜻이므로 중간에 튜토리얼을 끼우면 방해가 된다.
-  if (state.status === 'anonymous' && !hasSeenTutorial() && !paramEntry) {
-    return <Navigate to="/tutorial" replace />;
   }
 
   if (onboarding) {

@@ -78,7 +78,6 @@ export const QA_PAGES_ACTIVITY: QaAppActivity = {
     { id: 'home', group: '공통', label: '첫 화면', url: '/' },
     { id: 'library', group: '공통', label: '서재', url: '/library' },
     { id: 'demo', group: '공통', label: '체험 동화', url: '/demo' },
-    { id: 'tutorial', group: '공통', label: '사용법 안내', url: '/tutorial' },
     { id: 'join', group: '공통', label: '초대 코드로 참여', url: '/join' },
     { id: 'notFound', group: '공통', label: '없는 주소', url: '/qa-not-found' },
     { id: 'parentOnboarding', group: '보호자', label: '보호자 첫 설정', url: '/onboarding/parent', login: '보호자' },

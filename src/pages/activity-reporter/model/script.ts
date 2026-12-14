@@ -38,12 +38,15 @@ const GUEST_ART: Record<string, string> = {
  * card는 고르기 카드 그림(540×380), screen은 인터뷰 화면 칸(476×514, 흰 테두리 안쪽)이다.
  * 그림은 디자인 산출물이라 서버에 두지 않고 speakerId로 찾는다.
  * 단이 인터뷰 화면은 시안에 없어 같은 장면 원본에서 얼굴이 가운데 오게 잘랐다.
+ * 헨젤·그레텔은 「꼬마 기자단 03 · 헨젤/그레텔 고르기」(12/14 교체) 카드 그림이고, 인터뷰 화면도 같은 원본에서 가운데를 잘랐다.
  */
 export type GuestPortrait = { card: string; screen: string };
 
 const GUEST_PORTRAIT: Record<string, GuestPortrait> = {
   'SLEEP-SPK-DUDU': { card: `${DIR}guests/sleep-dudu-card.png`, screen: `${DIR}guests/sleep-dudu-screen.png` },
   'SLEEP-SPK-DANI': { card: `${DIR}guests/sleep-dani-card.png`, screen: `${DIR}guests/sleep-dani-screen.png` },
+  'HG-SPK-HANSEL': { card: `${DIR}guests/hg-hansel-card.png`, screen: `${DIR}guests/hg-hansel-screen.png` },
+  'HG-SPK-GRETEL': { card: `${DIR}guests/hg-gretel-card.png`, screen: `${DIR}guests/hg-gretel-screen.png` },
 };
 
 /** 피그마 인물 그림. 없으면 null이고 화면은 상반신 그림(guestArt)이나 책 표지를 쓴다. */

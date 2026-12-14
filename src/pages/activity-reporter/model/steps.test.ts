@@ -149,7 +149,8 @@ test('자격증 칸 이름과 안내는 서버가 정한 몇 번째 기사 · �
   assert.equal(interviewScript.topicGreeting('신기한 깃발의 비밀', '아름 기자'),
     '안녕, 아름 기자님! 「신기한 깃발의 비밀」 이야기를 물어보러 왔구나.\n궁금한 건 뭐든 물어봐!');
   assert.equal(guestPortrait('SLEEP-SPK-DUDU')?.card, 'activity-reporter/guests/sleep-dudu-card.png');
-  assert.equal(guestPortrait('HG-SPK-HANSEL'), null);
+  assert.equal(guestPortrait('HG-SPK-HANSEL')?.card, 'activity-reporter/guests/hg-hansel-card.png');
+  assert.equal(guestPortrait('HG-SPK-WITCH'), null);
   assert.equal(guestArt('SLEEP-SPK-DANI'), 'activity-reporter/guests/sleep-dani.webp');
   assert.equal(guestArt('SLEEP-SPK-DAD'), null);
   assert.equal(doneScript.guide('아름 기자', 'saved'), '아름 기자의 신문이 서재에 저장됐어. 엄마 아빠에게도 보여 줄게!');
@@ -165,7 +166,7 @@ test('guest card intro prefers the server cast intro, then the local table, then
 test('every Figma guest portrait goes through the kid image pipeline', () => {
   // shared/ui 안쪽 파일은 import할 수 없어서 생성된 맵을 글로 읽는다.
   const map = readFileSync(new URL('../../../shared/ui/kid/kid-image-map.ts', import.meta.url), 'utf8');
-  for (const id of ['SLEEP-SPK-DUDU', 'SLEEP-SPK-DANI']) {
+  for (const id of ['SLEEP-SPK-DUDU', 'SLEEP-SPK-DANI', 'HG-SPK-HANSEL', 'HG-SPK-GRETEL']) {
     const portrait = guestPortrait(id);
     assert.ok(map.includes(`'${portrait.card}':`), portrait.card);
     assert.ok(map.includes(`'${portrait.screen}':`), portrait.screen);

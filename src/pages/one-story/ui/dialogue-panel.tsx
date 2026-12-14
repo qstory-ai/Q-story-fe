@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { NO_SPEECH_REPROMPT_COPY } from '@/features/record-question';
-import { Icon, KID_BUDDY_NAME, KidBuddyImage, KidChoiceButton, KidIcon, KidMicButton, kidColor, storybookTheme, useKidScale } from '@/shared/ui';
+import { Icon, KID_BUDDY_NAME, KidChoiceButton, KidMicButton, kidColor, storybookTheme, useKidScale } from '@/shared/ui';
 
 import { punctuateChildQuestion } from '../lib/question-punctuation';
 import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
@@ -65,11 +65,14 @@ export function DialoguePanel({
       </View>
     ) : null;
 
-  // 글로 쓰기 · 도와줘 - 카드에서는 버튼 줄 끝에, 대화창에서는 머리 오른쪽에 둔다.
-  const headerActions = (
+  // 글로 쓰기 · 도와줘 - 책 읽기 전 대화창과 같은 선택 버튼으로 말하기 옆에 둔다.
+  // 예전엔 작은 머리 버튼이라 크기·자리가 다른 버튼과 달랐다(12/15 QA).
+  const extraActions = (
     <>
-      {childTurn || phase === 'offer-help' ? <HeaderLink label="글로 쓰기" glyph="activity-reporter/icon-write" onPress={dialogue.startTyping} /> : null}
-      {dialogue.canAskHelp && childTurn ? <HeaderLink label="도와줘!" buddy onPress={() => void dialogue.askHelp()} /> : null}
+      {childTurn || phase === 'offer-help' ? (
+        <KidChoiceButton label="글로 쓰기" glyph="activity-reporter/icon-write" onPress={dialogue.startTyping} />
+      ) : null}
+      {dialogue.canAskHelp && childTurn ? <KidChoiceButton label="도와줘!" tone="white" onPress={() => void dialogue.askHelp()} /> : null}
     </>
   );
 
@@ -93,8 +96,8 @@ export function DialoguePanel({
             recording ? undefined : (
               <>
                 {speakButton}
+                {extraActions}
                 {continueButton}
-                {headerActions}
                 {errorRow}
                 <PhaseControls dialogue={dialogue} onContinue={continueStory} />
               </>
@@ -136,7 +139,6 @@ export function DialoguePanel({
       <BuddyChatWindow
         subtitle="궁금한 건 언제든 물어봐!"
         messages={messages}
-        headerActions={headerActions}
         extras={
           <>
             {errorRow}
@@ -154,45 +156,13 @@ export function DialoguePanel({
           ) : (
             <>
               {canTalk || busy ? speakButton : null}
+              {busy ? null : extraActions}
               {continueButton}
             </>
           )
         }
       />
     </BuddyOverlay>
-  );
-}
-
-/**
- * 대화창 머리 오른쪽 작은 버튼. 시안에 아이콘이 없어 선택 버튼과 같은 짝으로 앞에 작은 동그라미를 단다.
- * - glyph: 흰 선 아이콘을 보라 동그라미에 얹는다(글로 쓰기는 탐험 기자의 연필).
- * - buddy: 동그라미 안에 큐돌이 얼굴을 넣는다. 다른 활동의 도와줘 큐돌이와 같은 뜻이다.
- */
-function HeaderLink({ label, glyph, buddy = false, onPress }: { label: string; glyph?: string; buddy?: boolean; onPress: () => void }) {
-  const { k, border } = useKidScale();
-  const dot = k(40);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [
-        panel.headerLink,
-        { minHeight: k(61), paddingLeft: glyph || buddy ? k(10) : k(24), paddingRight: k(24), gap: k(10), borderWidth: border(3) },
-        pressed && panel.chipPressed,
-      ]}
-    >
-      {glyph ? (
-        <View style={[panel.headerDot, { width: dot, height: dot, borderRadius: dot / 2, backgroundColor: kidColor.purple500 }]}>
-          <KidIcon name={glyph} size={k(22)} />
-        </View>
-      ) : buddy ? (
-        <View style={[panel.headerDot, { width: dot, height: dot, borderRadius: dot / 2, backgroundColor: kidColor.purple50 }]}>
-          <KidBuddyImage size={k(44)} />
-        </View>
-      ) : null}
-      <Text style={[panel.headerLinkText, { fontSize: k(26), lineHeight: k(39), letterSpacing: k(-0.52) }]}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -217,7 +187,7 @@ function PhaseControls({ dialogue, onContinue }: { dialogue: UseDialogue; onCont
         />
         <View style={panel.controls}>
           <Chip primary label="보내기" disabled={!dialogue.draft.trim()} onPress={dialogue.sendTyped} />
-          <Chip label="말로 할래" onPress={() => void dialogue.startTalking()} />
+          <Chip label="말로 할래" icon="choice-speak" onPress={() => void dialogue.startTalking()} />
           <Chip label="취소" onPress={dialogue.cancelInput} />
         </View>
         {dialogue.canMarkGuardianProxy && (
@@ -270,7 +240,7 @@ function PhaseControls({ dialogue, onContinue }: { dialogue: UseDialogue; onCont
     return (
       <View style={panel.controls}>
         <Chip primary label="응, 도와줘" onPress={() => void dialogue.askHelp('응, 도와줘')} />
-        <Chip label="말하기" onPress={() => void dialogue.startTalking()} />
+        <Chip label="말하기" icon="choice-speak" onPress={() => void dialogue.startTalking()} />
       </View>
     );
   }
@@ -295,17 +265,19 @@ function PhaseControls({ dialogue, onContinue }: { dialogue: UseDialogue; onCont
 
 function Chip({
   label,
+  icon,
   onPress,
   primary = false,
   disabled = false,
 }: {
   label: string;
+  icon?: string;
   onPress: () => void;
   /** 단계의 주 버튼 - 보라. 나머지는 흰 바탕에 연보라 테두리. */
   primary?: boolean;
   disabled?: boolean;
 }) {
-  return <KidChoiceButton label={label} tone={primary ? 'purple' : 'white'} disabled={disabled} onPress={onPress} />;
+  return <KidChoiceButton label={label} icon={icon} tone={primary ? 'purple' : 'white'} disabled={disabled} onPress={onPress} />;
 }
 
 /** 대화창 안 단계 버튼 둘레의 작은 글과 입력칸. */
@@ -349,18 +321,7 @@ const panel = StyleSheet.create({
     color: INK,
     fontSize: 20,
   },
-  chipPressed: { opacity: 0.8 },
   listenHint: { fontWeight: '700', color: kidColor.neutral700 },
-  headerLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 999,
-    borderColor: kidColor.purple200,
-    backgroundColor: kidColor.white,
-  },
-  headerDot: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  headerLinkText: { fontWeight: '800', color: kidColor.purple500 },
   proxyRow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   proxyBox: {
     width: 20,

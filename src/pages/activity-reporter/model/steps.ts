@@ -173,3 +173,19 @@ export function asInterviewQuestion(transcript: string): string {
   if (!text) return '';
   return /[?!？！]$/.test(text) ? text : `${text}?`;
 }
+
+/** 문장을 끝내는 말끝. 이 글자 뒤 마침표는 아이가 정말 문장을 끊은 것으로 본다. */
+const SENTENCE_END = /[다요어아야지해애네까자래게니죠걸데군나라]$/;
+
+/**
+ * 말로 들려준 기자의 생각을 신문에 넣을 문장으로 다듬는다(QA 12-14).
+ * 받아쓰기는 아이가 잠깐 쉰 자리에도 마침표를 찍는다("그레텔은 참. 용감하고…").
+ * 말끝이 아닌 자리의 마침표만 빼고, 말끝 뒤 마침표는 둔다. 끝에 문장부호가 없으면 마침표를 붙인다.
+ */
+export function asThoughtSentence(transcript: string): string {
+  const text = transcript.replace(/\s+/g, ' ').trim()
+    .replace(/([^\s.。]+)[.。]+(?=\s)/g, (match, word: string) => (SENTENCE_END.test(word) ? match : word))
+    .replace(/[\s,~]+$/, '');
+  if (!text) return '';
+  return /[.?!。？！…]$/.test(text) ? text : `${text}.`;
+}

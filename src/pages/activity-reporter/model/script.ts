@@ -125,7 +125,7 @@ const finishBase: BuddyCardScript = {
   text: '취재를 마칠까?',
   textSize: 46,
   choices: [
-    { label: '그만할래', icon: `${DIR}icon-ok`, tone: 'purple' },
+    { label: '마칠래', icon: `${DIR}icon-ok`, tone: 'purple' },
     { label: '계속할래', icon: `${DIR}icon-keep`, tone: 'orange' },
   ],
 };

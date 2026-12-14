@@ -4,7 +4,7 @@ import test from 'node:test';
 import { fitsStoryActivityPayload, parseReporterSummary } from '@/entities/story-activity';
 import { readFileSync } from 'node:fs';
 import {
-  asInterviewQuestion, initialReporterState, interviewNotes, notesToSummarize, noteKey, paperThoughtQuote, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes, thoughtCardMode,
+  asInterviewQuestion, asThoughtSentence, initialReporterState, interviewNotes, notesToSummarize, noteKey, paperThoughtQuote, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes, thoughtCardMode,
 } from './steps';
 import { doneScript, guestArt, guestIntro, guestPortrait, interviewScript, licenseScript, topicArt, withJosa } from './script';
 
@@ -219,4 +219,12 @@ test('기자의 생각 한마디: 서버가 전하는 말로 다듬은 글은 �
   assert.equal(paperThoughtQuote(' 기자님은 그레텔이 참 용감하다고 했어요. '), '기자님은 그레텔이 참 용감하다고 했어요.');
   assert.equal(paperThoughtQuote('그레텔은 참 용감해.'), '“그레텔은 참 용감해.”');
   assert.equal(paperThoughtQuote('  '), '');
+});
+
+test('받아 적은 기자의 생각은 말을 쉰 자리의 마침표만 뺀다(QA 12-14)', () => {
+  assert.equal(asThoughtSentence('그레텔은 참. 용감하고 멋있는 아이인 거 같애.'), '그레텔은 참 용감하고 멋있는 아이인 거 같애.');
+  assert.equal(asThoughtSentence('헨젤은. 용감하고. 착해'), '헨젤은 용감하고 착해.');
+  assert.equal(asThoughtSentence('재밌었어. 또 하고 싶어.'), '재밌었어. 또 하고 싶어.');
+  assert.equal(asThoughtSentence('마녀가 무서웠어요!'), '마녀가 무서웠어요!');
+  assert.equal(asThoughtSentence('  '), '');
 });

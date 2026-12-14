@@ -23,7 +23,7 @@ import {
   guestArt, guestIntro, guestPortrait, licenseCard, topicArt, loadingScript, passCard, pauseScript, photoScript, reporterArt, reporterScripts,
 } from '../model/script';
 import {
-  asInterviewQuestion, interviewNotes, noteKey, notesToSummarize, reporterNotes, reporterPayload, reporterReducer, restoredReporterState, savedPaper, summarizedNotes,
+  asInterviewQuestion, asThoughtSentence, interviewNotes, noteKey, notesToSummarize, reporterNotes, reporterPayload, reporterReducer, restoredReporterState, savedPaper, summarizedNotes,
   type ThoughtRecap,
 } from '../model/steps';
 import { DoneScreen, NewspaperScreen, WritingScreen } from './article-screens';
@@ -158,10 +158,14 @@ function ReporterActivity() {
   }, [needsGreeting, guestName, reporter, interviewScript, state.opening, state.angle]);
 
   // 인터뷰 화면에서 받아 적은 말은 질문 꼴로 다듬는다(QA 12-02, 마침표가 이상하게 찍히고 물음표가 없었다).
+  // 기자의 생각도 말을 쉰 자리에 찍힌 마침표를 뺀다(QA 12-14). "신문에는 이렇게 들어가"와 신문 지면에 그대로 실린다.
   const interviewing = state.screen === 'interview';
+  const thinking = state.screen === 'thought';
   const dispatchConversation = useCallback((action: ActivityConversationAction) => dispatchWorkshop(
-    interviewing && action.type === 'transcribed' ? { ...action, text: asInterviewQuestion(action.text) } : action,
-  ), [interviewing]);
+    action.type !== 'transcribed' ? action
+      : interviewing ? { ...action, text: asInterviewQuestion(action.text) }
+        : thinking ? { ...action, text: asThoughtSentence(action.text) } : action,
+  ), [interviewing, thinking]);
   const conversation = useActivityConversation({
     storyId, activity: 'REPORTER', speakerId: state.guest || undefined,
     voiceSpeakerId: state.guest || activityGuideVoice(context),

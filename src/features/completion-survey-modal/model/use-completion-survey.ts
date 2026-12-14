@@ -12,10 +12,11 @@ export { OTHER_CHOICE } from './short-survey';
 /**
  * 1분 후기 답과 제출 상태. 문항과 검사 규칙은 short-survey.ts에 있다.
  * 건너뛰면 reset으로 답을 비운다. 한 세션에서 여러 이야기를 완주할 수 있어 이전 답이 섞이지 않게 한다.
- * preview(유저 플로우 QA)면 "아이가 직접 이용했어요"를 고른 채 시작하고, 제출해도 서버에 보내지 않고 보낸 것으로만 둔다.
+ * preview(유저 플로우 QA)가 form·saved면 "아이가 직접 이용했어요"를 고른 채 시작한다. preview면 제출해도 서버에 보내지 않고 보낸 것으로만 둔다.
  */
-export function useCompletionSurvey(storyId: string, knownAgeBand?: string, preview = false) {
-  const [answers, setAnswers] = useState<ShortSurveyAnswers>(() => (preview ? withExperiencedBy(EMPTY_ANSWERS, 'CHILD') : EMPTY_ANSWERS));
+export function useCompletionSurvey(storyId: string, knownAgeBand?: string, preview: 'intro' | 'form' | 'saved' | null = null) {
+  // 첫 화면 예시(REV-01)는 시안처럼 아무것도 고르지 않은 1 / 7로 둔다.
+  const [answers, setAnswers] = useState<ShortSurveyAnswers>(() => (preview && preview !== 'intro' ? withExperiencedBy(EMPTY_ANSWERS, 'CHILD') : EMPTY_ANSWERS));
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);

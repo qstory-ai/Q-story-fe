@@ -109,26 +109,77 @@ export const QA_PAGES_ACTIVITY: QaAppActivity = {
 };
 
 /**
- * 로그인하지 않은 보호자가 무료 체험을 하고 가입해 기록을 옮기기까지. 순서는 보호자 안내 자료(12-12)를 따른다.
+ * 무료 체험부터 가입, 리포트까지의 유저 플로우. 순서와 화면 번호(LOG·TRY·REV·PSU·RPT·TSU·ORG)는 피그마 유저 플로우(2222:7268)를 따른다.
+ * 단계는 이전/다음 버튼으로 넘긴다. 앞 단계에서 무언가를 입력해야만 보이는 화면은 QA iframe에서만 읽는 예시 상태로 바로 연다.
+ * - qaSample: 가입 폼(인증 코드 보냄, 인증 완료, 약관 동의). 메일을 보내지 않고 가입 버튼도 계정을 만들지 않는다
+ * - /qa-preview/survey?qaSurvey=: 1분 후기. 리포트 없이 열고, 제출해도 서버에 저장하지 않는다
+ * - qaPin: 리포트 비밀번호 설정. 계정 PIN을 바꾸지 않는다
+ * - qaTab: 리포트 왼쪽 메뉴 탭
+ * - qaPreview: 이미 온보딩을 마친 계정도 첫 설정 화면을 다시 본다
  * 책마다 여는 흐름이라 storyId 자리에 실제 책 ID가 들어간다. 여기 storyId는 기본 책이다.
- * 체험 기록, 가입 메모, 후기 보냄 표시, 읽던 위치는 QA 칸 메모리에 남는다. 그래서 단계를 옮겨도 이어지고, 처음부터 다시를 누르면 새 체험이 된다.
+ * 체험 기록, 로그인, 읽던 위치는 QA 칸 메모리에 남는다. 그래서 단계를 옮겨도 이어지고, 처음부터 다시를 누르면 새 체험이 된다.
  * BE는 pages와 같이 단계 이름 모양만 검사한다.
  */
 export const QA_TRIAL_DEFAULT_STORY_ID = 'SLEEP';
+const PARENT_SIGNUP = '/?flow=sign-up&role=parent';
+const TUTOR_SIGNUP = '/?flow=sign-up&role=tutor';
+const ORG_SIGNUP = '/?flow=sign-up&role=organization';
+const SAMPLE_HINT = '예시 값이 채워진 화면이에요. 메일을 보내거나 계정을 만들지 않아요.';
 export const QA_TRIAL_ACTIVITY: QaAppActivity = {
-  id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '무료 체험', label: '무료 체험 흐름', description: '체험 시작부터 보호자 리포트, 1분 후기, 가입, 체험 기록 저장까지', checkpoints: [
-    { id: 'start', group: '아이 체험', label: '체험 시작 · 독서 전 활동', url: '/stories/:story/before', hint: '로그인하지 않은 상태로 시작해요. 처음부터 다시를 누르면 새 체험이 돼요.' },
-    { id: 'lastScene', group: '아이 체험', label: '마지막 장면부터 읽기', url: '/stories/:story/play?resume=1&scene=:lastScene', hint: '독서 전 활동을 건너뛰고 마지막 장면부터 읽어요. 마지막 장면을 끝까지 듣고 독후활동으로 넘어가야 리포트가 채워져요. 처음부터 읽으려면 앞 단계에서 이어 가세요.' },
-    { id: 'after', group: '아이 체험', label: '독후활동 고르기', url: '/stories/:story/after' },
-    { id: 'finish', group: '아이 체험', label: '체험 마무리 · 부모님께 보여드리기', url: '/stories/:story/finish', hint: '독후활동을 하나 끝낸 뒤에 보는 화면이에요. 보호자 코드를 정하는 화면까지 이어져요.' },
-    { id: 'report', group: '보호자', label: '보호자 리포트 · 1분 후기', url: '/stories/:story/play?resume=1&report=1', hint: '이 칸에서 이야기를 끝까지 읽은 뒤에 열어야 리포트가 채워져요. 덜 읽었으면 이어서 읽기 안내가 떠요.' },
-    { id: 'signup', group: '보호자', label: '회원가입 1 · 기본 정보', url: '/?flow=sign-up&role=parent', hint: '가입하면 실제 계정이 만들어져요. 테스트용 아이디를 써 주세요.' },
-    { id: 'signupLogin', group: '보호자', label: '회원가입 2 · 로그인 정보', url: '/?flow=sign-up&role=parent&qaStep=1', hint: '화면만 볼 때는 앞 단계를 채우지 않아도 돼요.' },
-    { id: 'signupTerms', group: '보호자', label: '회원가입 3 · 약관 동의', url: '/?flow=sign-up&role=parent&qaStep=2', hint: '화면만 볼 때는 앞 단계를 채우지 않아도 돼요. 가입 완료를 누르려면 1, 2단계 칸이 필요해요.' },
-    { id: 'onboardingParent', group: '보호자', label: '회원가입 4 · 아이 등록', url: '/onboarding/parent?qaPreview=1', login: '보호자', hint: '가입하면 이어지는 화면이에요. 등록을 누르면 실제 아이 프로필이 만들어져요.' },
-    { id: 'login', group: '보호자', label: '로그인', url: '/login' },
-    { id: 'saveTrial', group: '보호자', label: '아이 등록 · 체험 기록 저장', url: '/parent/save-trial', login: '보호자', hint: '이 칸에서 한 체험이 가입한 보호자 계정으로 옮겨져요.' },
-    { id: 'saved', group: '보호자', label: '체험 기록 저장 완료', url: '/parent/trial-saved', login: '보호자' },
+  id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '유저 플로우', label: '유저 플로우 (피그마)', description: '피그마 유저 플로우 순서대로: 로그인, 무료 체험, 1분 후기, 보호자·선생님·기관 가입, 리포트', checkpoints: [
+    { id: 'log02', group: '로그인 화면', label: 'LOG-02 비로그인 홈', url: '/', hint: 'LOG-01 랜딩페이지는 qstory.ai.kr(landing 레포)이라 여기서 열지 않아요.' },
+    { id: 'log03', group: '로그인 화면', label: 'LOG-03 로그인', url: '/login' },
+    { id: 'log04', group: '로그인 화면', label: 'LOG-04 보호자 홈', url: '/parent', login: '보호자' },
+
+    { id: 'start', group: '체험 진행 (피그마 앞 단계)', label: '체험 시작 · 독서 전 활동', url: '/stories/:story/before', hint: '로그인하지 않은 상태로 시작해요. 처음부터 다시를 누르면 새 체험이 돼요.' },
+    { id: 'lastScene', group: '체험 진행 (피그마 앞 단계)', label: '마지막 장면부터 읽기', url: '/stories/:story/play?resume=1&scene=:lastScene', hint: '마지막 장면을 끝까지 듣고 독후활동으로 넘어가야 TRY-03 리포트가 채워져요.' },
+    { id: 'after', group: '체험 진행 (피그마 앞 단계)', label: '독후활동 고르기', url: '/stories/:story/after' },
+
+    { id: 'try01', group: '독후 활동 후 체험자 선택', label: 'TRY-01 독후활동 완료 (취재 완료)', url: '/stories/:story/activities/reporter', hint: '꼬마 기자단을 끝까지 하면 마지막에 나와요. 바로 보려면 책 QA의 꼬마 기자단 · 활동 완료 단계를 여세요.' },
+    { id: 'try02', group: '독후 활동 후 체험자 선택', label: 'TRY-02 아이 완료 (끝내기 · 부모님께 보여드리기)', url: '/stories/:story/finish' },
+    { id: 'try03', group: '독후 활동 후 체험자 선택', label: 'TRY-03 체험 독서 리포트', url: '/stories/:story/play?resume=1&report=1', hint: '이 칸에서 이야기를 끝까지 읽은 뒤에 열어야 리포트가 채워져요. 덜 읽었으면 이어서 읽기 안내가 떠요.' },
+    { id: 'com05', group: '독후 활동 후 체험자 선택', label: 'COM-05 회원가입 역할 선택', url: '/?flow=sign-up&next=/reports' },
+
+    { id: 'rev01', group: '1분 후기', label: 'REV-01 후기 · 체험자 선택', url: '/qa-preview/survey?story=:story', hint: '리포트 없이 바로 여는 예시 화면이에요. 제출해도 저장하지 않아요.' },
+    { id: 'rev02', group: '1분 후기', label: 'REV-02~04 후기 설문 · 추천 · 연락처', url: '/qa-preview/survey?story=:story&qaSurvey=form', hint: 'REV-03·04는 같은 화면을 내려서 봐요. 인터뷰에 "네"를 고르면 연락처 칸이 펼쳐져요. 제출해도 저장하지 않아요.' },
+    { id: 'rev05', group: '1분 후기', label: 'REV-05 가입 유도 · 기록 저장 안내', url: '/qa-preview/survey?story=:story&qaSurvey=saved', hint: '후기를 보낸 뒤의 화면이에요. 가입 버튼은 COM-05로 가요.' },
+
+    { id: 'psu01', group: '보호자 회원가입', label: 'PSU-01 기본 정보 · 인증 코드 받기', url: PARENT_SIGNUP, hint: '빈 폼이에요. 실제로 가입하면 계정이 만들어지니 테스트용 아이디를 써 주세요.' },
+    { id: 'psu02', group: '보호자 회원가입', label: 'PSU-02 기본 정보 · 인증 코드 입력', url: `${PARENT_SIGNUP}&qaSample=code`, hint: SAMPLE_HINT },
+    { id: 'psu03', group: '보호자 회원가입', label: 'PSU-03 기본 정보 · 인증 완료', url: `${PARENT_SIGNUP}&qaSample=verified`, hint: SAMPLE_HINT },
+    { id: 'psu04', group: '보호자 회원가입', label: 'PSU-04 로그인 정보', url: `${PARENT_SIGNUP}&qaStep=1&qaSample=verified`, hint: SAMPLE_HINT },
+    { id: 'psu05', group: '보호자 회원가입', label: 'PSU-05 약관 동의', url: `${PARENT_SIGNUP}&qaStep=2&qaSample=verified`, hint: SAMPLE_HINT },
+    { id: 'psu06', group: '보호자 회원가입', label: 'PSU-06 약관 동의 · 동의 완료', url: `${PARENT_SIGNUP}&qaStep=2&qaSample=agreed`, hint: SAMPLE_HINT },
+    { id: 'psu07', group: '보호자 회원가입', label: 'PSU-07 아이 프로필 등록', url: '/onboarding/parent?qaPreview=1', login: '보호자', hint: '등록을 누르면 실제 아이 프로필이 만들어져요.' },
+    { id: 'psu08', group: '보호자 회원가입', label: 'PSU-08 가입 완료 · 기록 저장 안내', url: '/parent/trial-saved', login: '보호자', hint: '이 칸에서 한 체험을 옮긴 계정이어야 저장한 리포트가 보여요.' },
+    { id: 'psu09', group: '보호자 회원가입', label: 'PSU-09 서재', url: '/library', login: '보호자' },
+
+    { id: 'rpt01', group: '가입 후 보호자 리포트', label: 'RPT-01 리포트 비밀번호 설정', url: '/reports?qaPin=create', login: '보호자', hint: '예시 화면이라 계정 비밀번호를 바꾸지 않아요.' },
+    { id: 'rpt02', group: '가입 후 보호자 리포트', label: 'RPT-02 리포트 비밀번호 확인', url: '/reports?qaPin=confirm', login: '보호자', hint: '예시 화면이라 계정 비밀번호를 바꾸지 않아요.' },
+    { id: 'rpt03', group: '가입 후 보호자 리포트', label: 'RPT-03·04 리포트 · 독서 기록 · 날짜 선택', url: '/reports', login: '보호자', hint: '비밀번호를 정한 계정이면 먼저 비밀번호를 물어요. 달력에서 날짜를 누르면 RPT-04예요.' },
+    { id: 'rpt05', group: '가입 후 보호자 리포트', label: 'RPT-05 리포트 · 작품별', url: '/reports?qaTab=by-story', login: '보호자' },
+    { id: 'rpt06', group: '가입 후 보호자 리포트', label: 'RPT-06 리포트 · 종합 리포트', url: '/reports?qaTab=comprehensive', login: '보호자', hint: '기록이 없는 계정이면 "기록 없음" 화면이에요.' },
+
+    { id: 'tsu01', group: '선생님 회원가입', label: 'TSU-01 기본 정보 · 인증 코드 받기', url: TUTOR_SIGNUP },
+    { id: 'tsu02', group: '선생님 회원가입', label: 'TSU-02 기본 정보 · 인증 코드 입력', url: `${TUTOR_SIGNUP}&qaSample=code`, hint: SAMPLE_HINT },
+    { id: 'tsu03', group: '선생님 회원가입', label: 'TSU-03 기본 정보 · 인증 완료', url: `${TUTOR_SIGNUP}&qaSample=verified`, hint: SAMPLE_HINT },
+    { id: 'tsu04', group: '선생님 회원가입', label: 'TSU-04 로그인 정보', url: `${TUTOR_SIGNUP}&qaStep=1&qaSample=verified`, hint: SAMPLE_HINT },
+    { id: 'tsu05', group: '선생님 회원가입', label: 'TSU-05 약관 동의', url: `${TUTOR_SIGNUP}&qaStep=2&qaSample=verified`, hint: SAMPLE_HINT },
+    { id: 'tsu06', group: '선생님 회원가입', label: 'TSU-06 약관 동의 · 동의 완료', url: `${TUTOR_SIGNUP}&qaStep=2&qaSample=agreed`, hint: SAMPLE_HINT },
+    { id: 'tsu07', group: '선생님 회원가입', label: 'TSU-07 활동 방식 선택', url: '/onboarding/tutor?qaPreview=1', login: '선생님' },
+    { id: 'tsu08', group: '선생님 회원가입', label: 'TSU-08 초대 없이 내 반 만들기', url: '/onboarding/tutor?step=create&qaPreview=1', login: '선생님', hint: '반 만들기를 누르면 실제 반이 만들어져요.' },
+    { id: 'tsu09', group: '선생님 회원가입', label: 'TSU-09 내 반 시작 · 수업 준비', url: '/onboarding/tutor?step=ready&qaPreview=1', login: '선생님', hint: '예시 반으로 그린 화면이에요.' },
+    { id: 'tsu10', group: '선생님 회원가입', label: 'TSU-10 서재', url: '/tutor/library', login: '선생님' },
+    { id: 'tsu11', group: '선생님 회원가입', label: 'TSU-11 선생님 홈 · 반 없음', url: '/tutor', login: '선생님', hint: '반이 없는 선생님 계정이어야 이 화면이에요.' },
+    { id: 'tsu12', group: '선생님 회원가입', label: 'TSU-12 기관 소속 연결', url: '/tutor/join-organization', login: '선생님' },
+    { id: 'tsu13', group: '선생님 회원가입', label: 'TSU-13 초대 확인 실패', url: '/org-invite/code/QAWRONG0', login: '선생님', hint: '없는 초대 코드로 연 화면이에요.' },
+    { id: 'tsu14', group: '선생님 회원가입', label: 'TSU-14 기관·담임 초대 코드 입력', url: '/onboarding/tutor?step=code&qaPreview=1', login: '선생님' },
+    { id: 'tsu15', group: '선생님 회원가입', label: 'TSU-15·16 기관 연결 확인 · 완료', url: '/tutor/join-organization', login: '선생님', hint: '실제 기관 초대 코드를 넣어야 연결 확인(TSU-15)과 완료(TSU-16)가 보여요. 연결하면 실제로 소속돼요.' },
+
+    { id: 'org01', group: '기관 회원가입', label: 'ORG-01 담당자 정보', url: ORG_SIGNUP },
+    { id: 'org02', group: '기관 회원가입', label: 'ORG-02 약관 동의', url: `${ORG_SIGNUP}&qaStep=2&qaSample=verified`, hint: `${SAMPLE_HINT} 코드에는 ORG-01과 ORG-02 사이에 로그인 정보 단계가 있어요(12-14 결정).` },
+    { id: 'org03', group: '기관 회원가입', label: 'ORG-03~05 기관 정보 · 권한 확인 · 등록 완료', url: '/organization', login: '기관', hint: '기관을 아직 등록하지 않은 관리자 계정이어야 보여요. 등록하면 실제 기관이 만들어져요.' },
+    { id: 'org06', group: '기관 회원가입', label: 'ORG-06 관리자 홈', url: '/organization', login: '기관', hint: '기관을 등록한 관리자 계정이면 이 화면이에요.' },
   ],
 };
 

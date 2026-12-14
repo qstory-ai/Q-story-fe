@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
-import { qaSignupFormStep } from '@/shared/qa';
+import { qaSignupFormStep, qaSignupSample } from '@/shared/qa';
 import { afterSignUpPath } from '../model/after-sign-up';
-import { isEmailVerificationFailure, useEmailVerification } from '../model/email-verification';
+import { isEmailVerificationFailure, previewEmailVerification, useEmailVerification } from '../model/email-verification';
 import { loginErrorMessage } from '../model/login-error';
 import type { OnboardingRole } from '../model/role-cards';
 import { normalizeWorkPhone, ROLE_SELECT_CARDS, SIGNUP_INTRO, type RoleSelectCard } from '../model/signup-copy';
@@ -297,6 +297,10 @@ function RoleStep({
   );
 }
 
+/** 유저 플로우 QA 예시 상태(?qaSample=)에서 채우는 값. 실제 계정을 만들지 않는다. */
+const QA_SAMPLE = { displayName: '김큐스', email: 'qa-preview@qstory.ai.kr', loginId: 'qapreview', password: 'qapreview123' };
+const QA_SAMPLE_TERMS: TermsConsentState = { service: true, privacy: true, marketing: false, guardian: true, overseas: true };
+
 function SignUpStep({
   role,
   initialClassCode,
@@ -320,18 +324,21 @@ function SignUpStep({
   // 가입 폼 안의 작은 단계(0 기본 정보, 1 로그인 정보, 2 약관 동의). 한 화면에 칸이 너무 많아 나눴다.
   // QA iframe에서는 ?qaStep=으로 중간 단계부터 열 수 있다. 밖에서는 늘 0.
   const [formStep, setFormStep] = useState(() => qaSignupFormStep());
-  const [loginId, setLoginId] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  // 유저 플로우 QA의 예시 상태(?qaSample=). 칸을 예시 값으로 채우고, 메일 발송과 계정 생성은 하지 않는다. 밖에서는 늘 null.
+  const [qaSample] = useState(() => qaSignupSample());
+  const sampleLogin = qaSample === 'verified' || qaSample === 'agreed';
+  const [loginId, setLoginId] = useState(sampleLogin ? QA_SAMPLE.loginId : '');
+  const [email, setEmail] = useState(qaSample ? QA_SAMPLE.email : '');
+  const [password, setPassword] = useState(sampleLogin ? QA_SAMPLE.password : '');
   // 시안의 "비밀번호 확인" - 화면에서만 맞춰 보고 서버에는 보내지 않는다.
-  const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState(sampleLogin ? QA_SAMPLE.password : '');
   const [showPassword, setShowPassword] = useState(false);
-  const [displayName, setDisplayName] = useState('');
+  const [displayName, setDisplayName] = useState(qaSample ? QA_SAMPLE.displayName : '');
   // 기관 관리자의 업무용 전화번호(선택). 서버가 이 칸을 모르면(배포 전) 무시하고 가입은 그대로 된다.
   const [workPhone, setWorkPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [terms, setTerms] = useState<TermsConsentState>(EMPTY_TERMS_CONSENT);
+  const [terms, setTerms] = useState<TermsConsentState>(qaSample === 'agreed' ? QA_SAMPLE_TERMS : EMPTY_TERMS_CONSENT);
   // 보호자·교사 가입의 선택 항목 - 가입 뒤 계정의 화면 녹화 결정으로 남긴다(체크 안 함도 결정).
   // 기관 관리자 가입은 시안에 이 항목이 없어 묻지 않는다.
   const [allowRecording, setAllowRecording] = useState(false);
@@ -361,7 +368,8 @@ function SignUpStep({
   const workPhoneInvalid = normalizedWorkPhone === undefined;
 
   // 서버가 가입 이메일 인증을 켜 두었으면 1단계에서 코드를 확인해야 다음으로 간다. 꺼져 있으면 verified가 늘 true.
-  const verification = useEmailVerification(email);
+  const liveVerification = useEmailVerification(email);
+  const verification = qaSample ? previewEmailVerification(liveVerification, qaSample) : liveVerification;
   const emailCheckable = Boolean(email.trim()) && !emailInvalid;
   const { token: verificationToken, invalidate: invalidateVerification } = verification;
 
@@ -372,6 +380,10 @@ function SignUpStep({
 
   const onSubmit = useCallback(async () => {
     setError(null);
+    if (qaSample) {
+      setError('QA 예시 화면이라 계정을 만들지 않아요. 실제로 가입해 보려면 무료 체험 흐름의 앞 단계에서 시작해 주세요.');
+      return;
+    }
     setSubmitting(true);
     try {
       const input = {
@@ -449,6 +461,7 @@ function SignUpStep({
     onAuthed,
     verificationToken,
     invalidateVerification,
+    qaSample,
   ]);
 
   const fieldGap = px(20);

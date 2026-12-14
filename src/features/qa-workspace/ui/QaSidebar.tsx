@@ -15,7 +15,7 @@ export function QaSidebar() {
       <NavLink className={linkClass} to="/admin" end><LayoutGrid size={18} aria-hidden="true" />화면 QA</NavLink>
       <NavLink className={linkClass} to={qaPath(QA_ACCOUNT_STORY_ID, 'account', 'login')} state={{ qaReturnTo: '/admin' }}><KeyRound size={18} aria-hidden="true" />로그인·회원가입</NavLink>
       <NavLink className={linkClass} to={qaPath(QA_PAGES_STORY_ID, 'pages', 'home')} state={{ qaReturnTo: '/admin' }}><AppWindow size={18} aria-hidden="true" />앱 화면 둘러보기</NavLink>
-      <NavLink className={linkClass} to={qaPath(QA_TRIAL_DEFAULT_STORY_ID, 'trial', 'start')} state={{ qaReturnTo: '/admin' }}><Gift size={18} aria-hidden="true" />무료 체험 흐름</NavLink>
+      <NavLink className={linkClass} to={qaPath(QA_TRIAL_DEFAULT_STORY_ID, 'trial', 'log02')} state={{ qaReturnTo: '/admin' }}><Gift size={18} aria-hidden="true" />유저 플로우 (피그마)</NavLink>
       <NavLink className={linkClass} to="/admin/issues"><Bug size={18} aria-hidden="true" />버그 제보 목록</NavLink>
       {canManageAccounts && <NavLink className={linkClass} to="/admin/accounts"><Users size={18} aria-hidden="true" />가입 승인 관리</NavLink>}
     </nav>

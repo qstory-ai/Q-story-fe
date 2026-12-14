@@ -4,7 +4,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'r
 import { useNavigate } from 'react-router-dom';
 
 import { Modal, ModalBody, WebPillButton, WebTopBar, useWebScale, webColors } from '@/shared/ui';
-import { useAuth } from '@/entities/auth';
+import { Capacitor } from '@capacitor/core';
+import { MAIN_SITE_URL } from '@/shared/config';
+import { openExternalUrl } from '@/shared/lib';
+import { TRIAL_LOGIN_PATH, TRIAL_SIGNUP_PATH, useAuth } from '@/entities/auth';
 
 import { useCompletionSurvey } from '../model/use-completion-survey';
 import { interviewPhone } from '../model/interview';
@@ -70,15 +73,21 @@ export function CompletionSurveyModal({
     setChecked(false);
     onClose();
   };
+  // 후기05 "오늘은 마칠게요" - 시안 유저 플로우(2222:7268)대로 메인 홈페이지(LOG-01)로 나간다.
+  // 네이티브 앱은 홈페이지를 시스템 브라우저로 여니, 앱에서는 후기 창만 닫는다.
+  const leaveToMainSite = () => {
+    const { appStays } = openExternalUrl(MAIN_SITE_URL, Capacitor.isNativePlatform());
+    if (appStays) close();
+  };
 
   if (form.submitted) {
     if (auth.status !== 'authenticated') {
       return createPortal(
         <View style={[styles.overlay, overlayFixed]}>
           <SurveySaveProposal
-            onSignup={() => navigate('/signup?role=parent&next=/reports')}
-            onLogin={() => navigate('/login?next=/reports')}
-            onFinish={close}
+            onSignup={() => navigate(TRIAL_SIGNUP_PATH)}
+            onLogin={() => navigate(TRIAL_LOGIN_PATH)}
+            onFinish={leaveToMainSite}
           />
         </View>,
         document.body,

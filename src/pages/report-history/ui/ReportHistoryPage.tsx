@@ -10,6 +10,7 @@ import { storyPlayPath } from '@/features/story-library';
 import { fetchStoryReportCopy, listStories, type StoryReportCopy } from '@/entities/story';
 import { listStoryActivities, type StoryActivityRecord } from '@/entities/story-activity';
 import { messageForError } from '@/shared/api';
+import { qaSandboxParam } from '@/shared/qa';
 import { formatMonthDay, reportPalette as RP, reportType as RT, webOnly } from '@/widgets/session-report';
 import { buildComprehensiveReport, buildRecentApproachTrend, type ComprehensiveReport, type RecentApproachTrend, type ReportCopyByStoryId } from '@/entities/report';
 import {
@@ -96,7 +97,11 @@ export function ReportHistoryPage() {
   const { width: windowWidth } = useWindowDimensions();
   const { load: childrenLoad, children, selectedChild } = useChildren();
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
-  const [tab, setTab] = useState<Tab>('records');
+  // 유저 플로우 QA(?qaTab=by-story|comprehensive)는 RPT-05·06 탭부터 연다. 밖에서는 늘 독서 기록부터.
+  const [tab, setTab] = useState<Tab>(() => {
+    const qaTab = qaSandboxParam('qaTab');
+    return qaTab === 'by-story' || qaTab === 'comprehensive' ? qaTab : 'records';
+  });
   // 고르기 전에는(null) 집에서 읽은 기록이 없고 수업·체험 리포트만 있으면 그쪽을 먼저 연다 - 빈 탭부터 보이지 않게.
   const [sectionChoice, setSection] = useState<Section | null>(null);
   // "전체 아이" 보기 - 끄면 전역 선택 아이 기준. 아이가 없으면(selectedChild null) 자연히 전체.

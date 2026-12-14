@@ -23,6 +23,8 @@ speakers:
     voice: Charon
     profile: A tired middle-aged father whose worry, avoidance, regret, and responsibility remain distinct.
     direction: Use a low, restrained delivery. In the ending, sound sincere and accountable rather than sentimental.
+    mainCharacter: true
+    intro: 등불을 들고 남매를 찾아다닌 아버지
   STEPMOTHER:
     speakerId: HG-SPK-STEPMOTHER
     role: character
@@ -38,7 +40,7 @@ speakers:
     profile: A brave, clever ten-year-old Korean boy who protects his younger sister.
     direction: He is still a child, but he speaks up clearly and steadily at a full, confident speaking volume - never whispering, mumbling, or sounding timid. Sound youthful and warm. Even when he is scared, keep the voice firm and steady; sound determined and reassuring when he explains a plan.
     mainCharacter: true
-    intro: 조약돌로 집에 오는 길을 찾은 오빠
+    intro: 돌과 빵으로 길을 표시한 오빠
   GRETEL:
     speakerId: HG-SPK-GRETEL
     role: character
@@ -47,7 +49,7 @@ speakers:
     profile: A perceptive young girl who speaks directly and kindly to the child listening.
     direction: Sound youthful, curious, and warm in questions; calm and decisive during the escape.
     mainCharacter: true
-    intro: 열쇠를 찾아 오빠를 구한 동생
+    intro: 두 열쇠로 오빠를 구한 동생
   OLD_WOMAN:
     speakerId: HG-SPK-OLD_WOMAN
     role: character
@@ -64,3 +66,5 @@ speakers:
     samePersonKey: OLD_WOMAN_WITCH
     profile: The exact same elderly Korean woman as OLD_WOMAN, with the same age and core vocal identity after her disguise is revealed.
     direction: Preserve the same mature female voice. Remove all warmth and speak coldly, firmly, and impatiently without becoming a male voice.
+    mainCharacter: true
+    intro: 과자집에 살던 마녀

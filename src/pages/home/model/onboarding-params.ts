@@ -11,7 +11,7 @@ export type OnboardingEntry = {
 
 /**
  * `?flow=sign-in|sign-up|welcome` + 선택적 `?role=parent|organization|tutor` (+ `classCode`, `next`)를
- * OnboardingEntry로 정규화한다. 역할 없이 가입으로 오면(튜토리얼의 "선생님·기관으로 시작하기") 역할 선택부터
+ * OnboardingEntry로 정규화한다. 역할 없이 가입으로 오면(체험 리포트·1분 후기의 가입 버튼) 역할 선택부터
  * 보여 준다. 환영 화면은 없앴으므로 예전 `flow=welcome` 링크도 역할 선택으로 받는다.
  */
 export function readOnboardingParams(params: URLSearchParams): OnboardingEntry | null {

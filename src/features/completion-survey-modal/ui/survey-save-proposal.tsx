@@ -2,10 +2,10 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } 
 
 import { WebPillButton, WebTopBar, useWebScale, webColors } from '@/shared/ui';
 
-const CHECKS = ['오늘의 독서 리포트 저장', '아이의 활동 결과물 보관', '독서 기록 모아보기'];
+const CHECKS = ['다양한 동화 열람', '오늘의 독서 리포트 저장', '종합 독서 리포트 보기'];
 
 /**
- * 시안 FB-05(2102:3090) - 로그인하지 않은 체험에서 후기를 보낸 뒤 "오늘의 독서를 아이의 기록으로 만나보세요".
+ * 시안 후기05(2171:3157) - 로그인하지 않은 체험에서 후기를 보낸 뒤 "오늘의 독서를 아이의 기록으로 만나보세요".
  * 가입하면 지금 체험 기록이 계정으로 옮겨진다(가입 뒤 sync-demo-completion이 claim).
  * 오른쪽은 시안의 보호자 리포트 화면 캡처(report-preview.png)를 흰 카드에 얹는다.
  */
@@ -27,7 +27,8 @@ export function SurveySaveProposal({
 
   return (
     <View style={styles.page}>
-      <WebTopBar tone="brand" />
+      {/* 시안 후기05(2171:3157) 위 바에는 "둘러보기"가 없다. */}
+      <WebTopBar />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={[styles.row, !wide && styles.rowStack, { paddingHorizontal: phone ? 16 : Math.round(120 * s), paddingVertical: Math.round(96 * s), gap: Math.round(34 * s) }]}>
           <View style={[styles.left, { gap: Math.round(32 * k) }]}>

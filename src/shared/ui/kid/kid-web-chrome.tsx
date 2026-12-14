@@ -18,6 +18,7 @@ export const kidWebColor = {
   neutral50: primitives.neutral[50],
   purple50: primitives.purple[50],
   purple600: primitives.purple[600],
+  /** 보호자 코드·비밀번호가 틀렸을 때 글도 이 색이다(시안 TR-05 보호자 코드 오류). */
   pink600: primitives.pink[600],
 } as const;
 const pressedStyle = { opacity: 0.9, transform: [{ scale: 0.97 }] };

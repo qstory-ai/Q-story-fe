@@ -17,6 +17,7 @@ import { isAdminHost, isQaAccountSandbox, qaAppActivity, qaAppStoryAllowed } fro
 import { LEGACY_ROUTE_PATHS, legacyRedirectPath } from '@/shared/config';
 import { KidViewport, LoadingState, SafeAreaView, storybookTheme } from '@/shared/ui';
 
+import { RoleNavAccount } from './role-nav-account';
 import { PrefetchPlayScreen } from './prefetch-play-screen';
 import { UsageTracking } from './usage-tracking';
 
@@ -160,6 +161,7 @@ export function App() {
           <UsageTracking />
           <PushNotificationsBridge />
           <PwaInstallPrompt />
+          <RoleNavAccount>
         <Suspense fallback={<RouteLoadingFallback />}>
           {/* 새 필수 동의(약관 2026-10-v2)를 받지 않은 계정은 화면 대신 다시 동의 화면을 먼저 본다. */}
           <ReconsentGate>
@@ -245,6 +247,7 @@ export function App() {
           </Routes>
           </ReconsentGate>
           </Suspense>
+          </RoleNavAccount>
           </BrowserRouter>
         </BookmarksProvider>
       </ChildrenProvider>

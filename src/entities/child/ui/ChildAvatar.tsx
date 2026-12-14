@@ -4,11 +4,14 @@ import { Icon, storybookTheme } from '@/shared/ui';
 
 import { findChildAvatar } from '../model/avatars';
 
-/** sm: 목록 한 줄(마이페이지) · md: 홈·리포트 선택 줄 · lg: 이야기 시작 전 아이 선택. */
-export type ChildAvatarSize = 'sm' | 'md' | 'lg';
+/**
+ * xs: 보호자 상단바 계정 칸 · sm: 목록 한 줄(마이페이지) · md: 리포트 선택 줄 · home: 보호자 홈 아이 선택(시안 72)
+ * · lg: 이야기 시작 전 아이 선택.
+ */
+export type ChildAvatarSize = 'xs' | 'sm' | 'md' | 'home' | 'lg';
 
-const DIAMETER: Record<ChildAvatarSize, number> = { sm: 48, md: 60, lg: 84 };
-const EMOJI: Record<ChildAvatarSize, number> = { sm: 24, md: 28, lg: 40 };
+const DIAMETER: Record<ChildAvatarSize, number> = { xs: 36, sm: 48, md: 60, home: 72, lg: 84 };
+const EMOJI: Record<ChildAvatarSize, number> = { xs: 18, sm: 24, md: 28, home: 34, lg: 40 };
 
 /**
  * 아이 아바타 하나 - 아이를 고르는 곳(홈·리포트의 선택 줄, 이야기 시작 전 선택)과 아이 목록이 모두 이걸 쓴다(Q-36).
@@ -18,10 +21,13 @@ export function ChildAvatar({
   avatarKey,
   size = 'md',
   selected = false,
+  ringColor = storybookTheme.color.gold,
 }: {
   avatarKey: string | null | undefined;
   size?: ChildAvatarSize;
   selected?: boolean;
+  /** 선택 테두리 색. 기본은 금색, 보호자 홈 시안은 보라(Purple/500). */
+  ringColor?: string;
 }) {
   const preset = findChildAvatar(avatarKey);
   const diameter = DIAMETER[size];
@@ -32,7 +38,7 @@ export function ChildAvatar({
         {
           width: diameter,
           height: diameter,
-          borderColor: selected ? storybookTheme.color.gold : 'transparent',
+          borderColor: selected ? ringColor : 'transparent',
           backgroundColor: preset.tint ?? `${preset.accent}33`,
         },
       ]}

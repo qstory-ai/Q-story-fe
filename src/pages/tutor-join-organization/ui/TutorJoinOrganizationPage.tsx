@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
-import { ActionButton, Card, radius, TextField, storybookTheme } from '@/shared/ui';
+import { semanticColors, TextField } from '@/shared/ui';
 import { formatLongDate, isValidInviteCode, normalizeInviteCode } from '@/shared/lib';
 import { TUTOR_PATHS, useAuth, useRoleGuard } from '@/entities/auth';
 import { previewHomeroomInviteByCode, tutorInviteCodeDestination } from '@/entities/homeroom-invite';
@@ -11,7 +11,7 @@ import {
   type TutorOrganizationLink,
 } from '@/entities/organization-tutor';
 import { messageForError } from '@/shared/api';
-import { HomeListRow, HomeSection } from '@/features/home-section';
+import { HomeListRow } from '@/features/home-section';
 import {
   RoleStepBox,
   RoleStepButton,
@@ -20,6 +20,9 @@ import {
   RoleStepLayout,
 } from '@/widgets/role-step-layout';
 import { JoinBySearchSection } from './JoinBySearchSection';
+import { JoinGroup, JoinGroupButton, JoinGroupText } from './join-group';
+
+const L = semanticColors.light;
 
 type OrgsLoad = { status: 'loading' } | { status: 'ready'; organizations: TutorOrganizationLink[] } | { status: 'error'; message: string };
 
@@ -91,7 +94,7 @@ export function TutorJoinOrganizationPage() {
     <RoleStepLayout
       eyebrow="선생님 · 기관 소속 연결"
       title={'초대 코드를\n입력해 주세요'}
-      description="관리자나 담임에게 받은 코드를 입력하세요."
+      description="기관 관리자나 담임에게 받은 코드를 입력하세요."
       onBack={() => navigate('/mypage')}
       backLabel="마이페이지로"
       footerAtBottom={false}
@@ -121,10 +124,12 @@ export function TutorJoinOrganizationPage() {
             memberOrganizationIds={orgs.status === 'ready' ? orgs.organizations.map((o) => o.organizationId) : []}
           />
 
-          <HomeSection title="초대 링크로 참여" layout="list">
-            <Card variant="surface" elevation={1} style={styles.card}>
+          <JoinGroup title="초대 링크로 참여">
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>초대 링크 또는 토큰</Text>
               <TextField
-                label="초대 링크 또는 토큰"
+                label=""
+                accessibilityLabel="초대 링크 또는 토큰"
                 value={inviteInput}
                 onChangeText={(value) => {
                   setInviteInput(value);
@@ -132,23 +137,19 @@ export function TutorJoinOrganizationPage() {
                 }}
                 placeholder="https://... 또는 토큰 문자열"
                 errorText={inviteError ?? undefined}
+                style={styles.input}
               />
-              <ActionButton
-                label="링크로 확인하기"
-                variant="secondaryFull"
-                onPress={goToLink}
-                disabled={inviteInput.trim().length === 0}
-              />
-            </Card>
-          </HomeSection>
+            </View>
+            <JoinGroupButton label="링크로 확인하기" onPress={goToLink} disabled={inviteInput.trim().length === 0} />
+          </JoinGroup>
 
-          <HomeSection title="지금 소속된 기관" layout="list">
+          <JoinGroup title="지금 소속된 기관" box={false}>
             {orgs.status === 'loading' ? (
-              <View style={styles.centerBox}><ActivityIndicator color={storybookTheme.color.primary} /></View>
+              <View style={styles.centerBox}><ActivityIndicator color={L.bg.interactive.primary.default} /></View>
             ) : orgs.status === 'error' ? (
-              <Text style={[styles.body, styles.errorText]}>{orgs.message}</Text>
+              <JoinGroupText error>{orgs.message}</JoinGroupText>
             ) : orgs.organizations.length === 0 ? (
-              <Text style={styles.body}>아직 소속된 기관이 없어요. 위에서 기관을 찾아 신청하거나 코드·링크로 참여해 보세요.</Text>
+              <JoinGroupText muted>아직 소속된 기관이 없어요. 위에서 기관을 찾아 신청하거나 코드·링크로 참여해 보세요.</JoinGroupText>
             ) : (
               orgs.organizations.map((organization) => (
                 <HomeListRow
@@ -159,7 +160,7 @@ export function TutorJoinOrganizationPage() {
                 />
               ))
             )}
-          </HomeSection>
+          </JoinGroup>
         </View>
       }
     >
@@ -206,15 +207,10 @@ function extractOrgInviteToken(raw: string): string | null {
 }
 
 const styles = StyleSheet.create({
-  more: { gap: 20, marginTop: 28 },
-  // 보호자 화면과 같은 흰 폼 카드(radius 24).
-  card: { borderRadius: radius[24], gap: 12 },
-  body: {
-    fontSize: storybookTheme.type.sm,
-    lineHeight: storybookTheme.type.sm * storybookTheme.lineHeight.normal,
-    color: storybookTheme.color.onContentMuted,
-    paddingHorizontal: 4,
-  },
+  // 시안은 버튼 줄과 "다른 방법으로 연결하기" 사이가 48이다. 카드 끝 묶음 gap 32에 16을 더한다.
+  more: { gap: 20, marginTop: 16 },
+  field: { gap: 8, width: '100%' },
+  fieldLabel: { fontSize: 17, lineHeight: 26, color: L.text.secondary },
+  input: { minHeight: 60, borderRadius: 16, paddingHorizontal: 20, paddingVertical: 14, fontSize: 20 },
   centerBox: { alignItems: 'center', paddingVertical: 12 },
-  errorText: { color: storybookTheme.color.error },
 });

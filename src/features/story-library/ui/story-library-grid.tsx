@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensio
 import { useNavigate } from 'react-router-dom';
 
 import { isDevBuild } from '@/shared/config';
-import { SectionHeader, StoryCard, storybookTheme } from '@/shared/ui';
+import { StoryCard, storybookTheme, webColors } from '@/shared/ui';
 import { useAuth, type AuthState } from '@/entities/auth';
 import {
   StoryApiError,
@@ -154,7 +154,11 @@ export function StoryLibraryGrid() {
 
   return (
     <View style={styles.section}>
-      <SectionHeader title="우리 서재" subtitle={subtitleFor(auth)} />
+      {/* 홈 시안(2181:944): 제목 32 ExtraBold, 설명 20 Regular 회색. */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle} accessibilityRole="header">우리 서재</Text>
+        <Text style={styles.headerSubtitle}>{subtitleFor(auth)}</Text>
+      </View>
       <View style={styles.grid}>
         {pageStories.map((story) => {
           const unlock = unlockStateFor(story, auth);
@@ -182,23 +186,27 @@ export function StoryLibraryGrid() {
 }
 
 const styles = StyleSheet.create({
+  // 홈 시안 "우리 서재" 카드는 본문 폭을 다 쓰고 제목과 작품 목록 사이가 32다.
   section: {
     width: '100%',
-    maxWidth: storybookTheme.layout.wideMaxWidth,
-    alignSelf: 'center',
-    gap: 16,
+    gap: 32,
   },
+  header: { gap: 8 },
+  headerTitle: { color: webColors.neutral900, fontSize: 32, lineHeight: 42, fontWeight: '800' },
+  headerSubtitle: { color: webColors.neutral500, fontSize: 20, lineHeight: 30 },
   centerBox: {
     width: '100%',
     paddingVertical: 32,
     alignItems: 'center',
   },
+  // 작품 카드 사이 24(시안 작품 목록 gap). 칸마다 12씩 두고 바깥은 -12로 맞춘다.
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    marginHorizontal: -12,
   },
   cardSlot: {
-    padding: 8,
+    padding: 12,
   },
   pagination: {
     flexDirection: 'row',

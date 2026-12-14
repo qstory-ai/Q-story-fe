@@ -42,7 +42,7 @@ export function ReportJourney({
     <View>
       {phases.map((phase, index) => (
         <PhaseRow
-          key={phase.key}
+          key={phase.id}
           phase={phase}
           last={index === phases.length - 1}
           stacked={stacked}
@@ -155,9 +155,14 @@ function ChatLine({ line, bubble }: { line: JourneyLine; bubble: string }) {
     return (
       <View style={styles.qdoriRow}>
         <View style={styles.avatar}>
-          <Image source={{ uri: QDORI_AVATAR }} style={styles.avatarImage} accessibilityLabel="큐돌이" />
+          {line.speaker ? (
+            <Text style={styles.speakerInitial} accessibilityLabel={line.speaker}>{line.speaker.slice(0, 1)}</Text>
+          ) : (
+            <Image source={{ uri: QDORI_AVATAR }} style={styles.avatarImage} accessibilityLabel="큐돌이" />
+          )}
         </View>
         <View style={styles.qdoriBubble}>
+          {line.speaker ? <Text style={styles.speakerName}>{line.speaker}</Text> : null}
           <Text style={styles.qdoriText}>{line.text}</Text>
         </View>
       </View>
@@ -221,6 +226,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarImage: { width: 39.6, height: 39.6 },
+  speakerInitial: { ...RT.bodyS, color: RP.purple600 },
+  speakerName: { ...RT.caption, color: RP.purple600, marginBottom: 2 },
   qdoriBubble: {
     flexShrink: 1,
     backgroundColor: RP.white,

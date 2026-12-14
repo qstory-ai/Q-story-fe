@@ -4,7 +4,7 @@
  * 그림 경로는 public/kid 아래 상대 경로다.
  */
 
-import { renderCredential, type CredentialContent, type IssuedCredential } from '@/entities/credential';
+import type { CredentialContent, IssuedCredential } from '@/entities/credential';
 import { copyFiller, mergeCopy, type ActivityContent } from '@/entities/story-activity';
 
 const DIR = 'activity-reporter/';
@@ -158,56 +158,8 @@ const hintBase = {
   retry: { label: '힌트 다시 받기', icon: `${DIR}icon-retry` },
 } as const;
 
-/** 기자증 · 자격증 화면 글. 서버 템플릿(BE 110)과 같은 모양이고, 아래 함수들은 서버 값이 없을 때 쓰는 기본 문구다. */
+/** 자격증 화면 글. 서버 템플릿(BE 110)과 같은 모양이고, 아래 함수는 서버 값이 없을 때 쓰는 기본 문구다. 인터뷰 뒤 기자증은 12-14에 뺐다. */
 export type PressCardScript = CredentialContent;
-
-/**
- * 독서 후 04/5(발급 전 회색 → 발급 뒤 보라). 인터뷰를 마친 뒤에 발급한다.
- * 인물을 직접 만나 취재해 본 아이에게 주는 증표라 취재한 인물 이름을 함께 적는다.
- */
-export function passScript(owner: string, title: string, guest: string, child = ''): PressCardScript {
-  const kid = child.trim();
-  return {
-    screenTitle: '꼬마 기자증이 나왔어!',
-    cardTitle: '꼬마 기자증',
-    brand: PRESS_BRAND,
-    theme: 'pass',
-    icon: `${DIR}icon-newspaper`,
-    stamp: null,
-    photo: 'camera',
-    fields: [
-      { label: '이름', value: owner },
-      { label: '취재 사건', value: `「${title}」 ${guest} 인터뷰` },
-      { label: '발급', value: '큐스토리 신문사' },
-    ],
-    // 아이 이름을 알면 불러 준다(QA 12-02). 이름이 없으면 예전 문구 그대로다.
-    guide: `${withJosa(guest, '을', '를')} 멋지게 인터뷰했어! 이제 ${kid ? `${withJosa(kid, '이는', '는')} ` : ''}진짜 꼬마 기자야.`,
-    cta: '기사 쓰러 가기',
-  };
-}
-
-/**
- * 기자증. activity-context 템플릿이 있으면 그 글로 채우고, 없으면 기본 문구다.
- * child는 아이의 실제 이름이다(모르면 빈 값). 템플릿의 {child:이는/는}이 비면 그 자리는 빠진다.
- */
-export function passCard(template: CredentialContent | null, owner: string, title: string, guest: string, child = ''): PressCardScript {
-  return template ? renderCredential(template, { owner, title, guest, child }) : passScript(owner, title, guest, child);
-}
-
-/**
- * 기자증 사진 찍기. 처음 찍은 사진으로 바로 발급하고, 바꾸고 싶으면 다시 찍기만 있다.
- * 카메라를 못 쓰면(권한 거부 · 카메라 없음) 사진 없이 발급한다.
- */
-export const photoScript = {
-  starting: '카메라를 켜고 있어…',
-  live: '얼굴이 네모 안에 쏙 들어오게 해 줘!',
-  failed: '카메라를 쓸 수 없어서 사진 없이 만들게.',
-  shoot: '찰칵! 사진 찍기',
-  noPhoto: '사진 없이 받기',
-  keepOld: '찍은 사진 그대로 쓰기',
-  retake: { label: '다시 찍기', icon: `${DIR}icon-camera` },
-  photoLabel: (owner: string) => `${owner} 기자 사진`,
-} as const;
 
 /**
  * 독서 후 18(자격증, 1205:7458). 몇 번째 기사인지와 편집장 한마디는 서버가 activity_work 기록과 AI로 정한 값이다.
@@ -321,7 +273,7 @@ export const pauseScript = {
   toLibrary: { label: '서재로 갈래', icon: `${DIR}icon-library` },
 } as const;
 export const loadingScript = {
-  context: '이야기를 펼치고 있어…', photo: '기자증 사진을 꺼내고 있어…', retry: { label: '다시 불러오기', icon: `${DIR}icon-retry` },
+  context: '이야기를 펼치고 있어…', retry: { label: '다시 불러오기', icon: `${DIR}icon-retry` },
 } as const;
 
 /** 줄바꿈을 뺀 한 줄 글(지난 질문 말풍선, 취재 노트, 읽기 도구용). */

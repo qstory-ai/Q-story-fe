@@ -48,7 +48,7 @@ export function CompletionSurveyModal({
    */
   preview?: 'intro' | 'form' | 'saved';
 }) {
-  const form = useCompletionSurvey(storyId, childAgeBand, Boolean(preview));
+  const form = useCompletionSurvey(storyId, childAgeBand, preview ?? null);
   const { state: auth } = useAuth();
   const navigate = useNavigate();
   const { s, text, phone } = useWebScale();

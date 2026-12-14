@@ -165,7 +165,12 @@ export type ReporterTopic = {
   guestId: string; guestName: string; title: string; description: string;
   /** 기획이 정한 카드에만 있다(QA 12-03). 아이콘 한 글자, 카드 삽화 주소, 인물이 주제로 여는 첫 인사. */
   icon?: string; imageUrl?: string; opening?: string;
+  /** 카드 이름(BE 161). 화면은 이 값으로 피그마 카드 그림을 고른다. */
+  key?: string;
+  /** 인물이 둘인 카드(헨젤과 그레텔). 고르면 둘 중 누구를 인터뷰할지 한 번 더 묻는다. guestId는 첫 인물이다. */
+  guests?: ReporterTopicGuest[];
 };
+export type ReporterTopicGuest = { id: string; name: string; intro?: string };
 /**
  * 꼬마 기자단 취재거리. 서버가 책에서 일어난 일 세 개를 고르고 그 일을 아는 인물을 붙인다.
  * AI가 실패하면 서버가 인물마다 기본 카드를 준다. 형식이 맞지 않는 카드는 버린다.
@@ -189,6 +194,17 @@ export function parseReporterTopics(value: unknown): ReporterTopic[] {
     if (icon) topic.icon = icon;
     if (/^https?:\/\//.test(imageUrl)) topic.imageUrl = imageUrl;
     if (opening) topic.opening = opening;
+    const key = text(row.key);
+    if (key) topic.key = key;
+    const guests = Array.isArray(row.guests) ? row.guests.flatMap((guest): ReporterTopicGuest[] => {
+      if (!guest || typeof guest !== 'object') return [];
+      const value = guest as Record<string, unknown>;
+      const entry: ReporterTopicGuest = { id: text(value.id), name: text(value.name) };
+      if (!entry.id || !entry.name) return [];
+      if (text(value.intro)) entry.intro = text(value.intro);
+      return [entry];
+    }) : [];
+    if (guests.length > 1) topic.guests = guests;
     return [topic];
   }).slice(0, 3);
 }

@@ -87,3 +87,16 @@ export function authStorages(): { local: () => MemoryStorage | undefined; sessio
     ? { local: () => mapStorage(sandboxAuth().local), session: () => mapStorage(sandboxAuth().session) }
     : { local: () => globalThis.localStorage, session: () => globalThis.sessionStorage };
 }
+
+/**
+ * 가입 폼 예시 상태(유저 플로우 QA). QA iframe에서 ?qaSample=로 고른다. 밖에서는 늘 null.
+ * - code: 기본 정보를 채우고 인증 코드를 보낸 상태(PSU-02)
+ * - verified: 이메일 인증을 마친 상태(PSU-03). 로그인 정보도 채워 둔다
+ * - agreed: verified에 더해 약관에 모두 동의한 상태(PSU-06)
+ * 예시 상태에서는 인증 메일을 보내지 않고 가입 버튼도 계정을 만들지 않는다.
+ */
+export type QaSignupSample = 'code' | 'verified' | 'agreed';
+export function qaSignupSample(win?: SandboxWindow): QaSignupSample | null {
+  const value = qaSandboxParam('qaSample', win);
+  return value === 'code' || value === 'verified' || value === 'agreed' ? value : null;
+}

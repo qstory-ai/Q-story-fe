@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { normalizeInviteCode, isValidInviteCode, useBackOr, withParticle } from '@/shared/lib';
 import { messageForError } from '@/shared/api';
+import { qaSandboxParam } from '@/shared/qa';
 import { hasCompletedOnboarding, homePathFor, markOnboardingDone, useAuth } from '@/entities/auth';
 import { previewHomeroomInviteByCode, tutorInviteCodeDestination } from '@/entities/homeroom-invite';
 import { createTutorClass, type TutorClass } from '@/entities/tutor';
@@ -20,6 +21,10 @@ const TUTOR_SIGNUP_STEPS = ['계정 만들기', '활동 방식 선택 (개인 / 
 
 type Step = 'choose' | 'create' | 'ready' | 'code';
 const STEPS: readonly Step[] = ['choose', 'create', 'ready', 'code'];
+/** 유저 플로우 QA에서 반 준비 화면(TSU-09)을 그릴 예시 반. 서버에는 없다. */
+const QA_SAMPLE_CLASS: TutorClass = {
+  id: 'qa-preview', organizationId: null, tutorId: null, name: '큐스토리 반', joinCode: 'QA0000', createdAt: '2026-12-14T00:00:00Z', targetAge: '만 6세',
+};
 
 /**
  * IA "선생님 온보딩" - 회원가입 성공 직후 자동 진입. 이름·프로필 이미지는 signup 폼에서 이미 받았으므로
@@ -41,7 +46,10 @@ export function OnboardingTutorPage() {
   const rawStep = params.get('step');
   const requestedStep: Step = STEPS.includes(rawStep as Step) ? (rawStep as Step) : 'choose';
 
-  const [createdClass, setCreatedClass] = useState<TutorClass | null>(null);
+  // 유저 플로우 QA(?qaPreview=1): 이미 온보딩을 마친 선생님 계정도 이 화면(TSU-07~09, 14)을 다시 본다.
+  // 반 준비 화면(TSU-09)은 방금 만든 반 대신 예시 반으로 그린다. 처음 연 주소에서 한 번만 읽는다.
+  const [qaPreview] = useState(() => qaSandboxParam('qaPreview') === '1');
+  const [createdClass, setCreatedClass] = useState<TutorClass | null>(() => (qaPreview ? QA_SAMPLE_CLASS : null));
   // 반을 만들면 온보딩 완료로 남기는데, 그 순간 아래 effect가 홈으로 보내면 TUT-S3를 못 본다.
   const finishedHere = useRef(false);
 
@@ -52,10 +60,10 @@ export function OnboardingTutorPage() {
     if (state.status === 'loading' || finishedHere.current) return;
     if (state.status !== 'authenticated' || state.user.role !== 'TUTOR') {
       navigate('/', { replace: true });
-    } else if (hasCompletedOnboarding('tutor', state.user.id)) {
+    } else if (hasCompletedOnboarding('tutor', state.user.id) && !qaPreview) {
       navigate(homePathFor(state.user), { replace: true });
     }
-  }, [state, navigate]);
+  }, [state, navigate, qaPreview]);
 
   if (state.status !== 'authenticated') return null;
   const user = state.user;

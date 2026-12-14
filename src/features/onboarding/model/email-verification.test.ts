@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   isEmailVerificationFailure,
+  previewEmailVerification,
   isVerifiedFor,
   normalizeCode,
   normalizeEmail,
@@ -38,4 +39,24 @@ test('다시 받기 남은 초는 올림하고 지나면 0', () => {
   assert.equal(secondsLeft(null, 1000), 0);
   assert.equal(secondsLeft(61_000, 1_500), 60);
   assert.equal(secondsLeft(1_000, 5_000), 0);
+});
+
+test('QA 예시 인증 상태는 서버를 부르지 않고 코드 입력·인증 완료를 보여 준다', async () => {
+  const live = {
+    enabled: false, verified: true, codeSent: false, code: '', setCode: () => {}, sending: true, confirming: false,
+    error: '이전 오류', resendIn: 30, token: null,
+    send: async () => { throw new Error('서버를 부르면 안 된다'); },
+    confirm: async () => { throw new Error('서버를 부르면 안 된다'); },
+    invalidate: () => {},
+  };
+  const code = previewEmailVerification(live, 'code');
+  assert.equal(code.enabled, true);
+  assert.equal(code.codeSent, true);
+  assert.equal(code.verified, false);
+  assert.equal(code.error, null);
+  await code.send();
+  await code.confirm();
+  const verified = previewEmailVerification(live, 'verified');
+  assert.equal(verified.verified, true);
+  assert.equal(verified.token, 'qa-preview');
 });

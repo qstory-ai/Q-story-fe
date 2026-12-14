@@ -48,3 +48,11 @@ export function reportPrintPath(input: { ids?: readonly string[]; classId?: stri
   if (input.today) params.set('today', '1');
   return `/print/reports?${params.toString()}`;
 }
+
+/**
+ * 무료 체험(리포트·1분 후기)에서 가입하러 갈 때 쓰는 주소. 유저 플로우 시안(2222:7268)대로 역할 선택(COM-05)부터
+ * 보여 주고, 보호자로 가입하면 아이 등록 뒤 리포트로 돌아온다. 다른 역할은 next를 쓰지 않는다(after-sign-up).
+ */
+export const TRIAL_SIGNUP_PATH = '/signup?next=/reports';
+/** 무료 체험에서 로그인하러 갈 때 쓰는 주소. 로그인하면 리포트로 돌아온다. */
+export const TRIAL_LOGIN_PATH = '/login?next=/reports';

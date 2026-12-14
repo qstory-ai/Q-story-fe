@@ -40,6 +40,7 @@ export const GA_ROUTE_TEMPLATES: readonly string[] = [
   '/admin/qa/:storyId/:activity',
   '/',
   '/tutorial',
+  '/qa-preview/survey',
   '/onboarding/parent',
   '/onboarding/tutor',
   '/demo',

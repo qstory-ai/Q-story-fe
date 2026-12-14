@@ -30,9 +30,9 @@ const HomePage = page(() => import('@/pages/home'), 'HomePage');
 const AdminPage = page(() => import('@/pages/admin'), 'AdminPage');
 const QaAccountsPage = page(() => import('@/pages/admin'), 'QaAccountsPage');
 const QaIssuesPage = page(() => import('@/pages/admin'), 'QaIssuesPage');
-const TutorialPage = page(() => import('@/pages/tutorial'), 'TutorialPage');
 const OnboardingParentPage = page(() => import('@/pages/onboarding-parent'), 'OnboardingParentPage');
 const OnboardingTutorPage = page(() => import('@/pages/onboarding-tutor'), 'OnboardingTutorPage');
+const QaSurveyPreviewPage = page(() => import('@/pages/qa-survey-preview'), 'QaSurveyPreviewPage');
 const LoginPage = page(() => import('@/pages/login'), 'LoginPage');
 const ClassDetailPage = page(() => import('@/pages/class-detail'), 'ClassDetailPage');
 const ClassKioskPage = page(() => import('@/pages/class-kiosk'), 'ClassKioskPage');
@@ -171,7 +171,10 @@ export function App() {
             <Route path="/admin/accounts" element={<AdminGate><QaAccountsPage /></AdminGate>} />
             <Route path="/admin/issues" element={<AdminGate><QaIssuesPage /></AdminGate>} />
             <Route path="/admin/qa/:storyId/:activity" element={<AdminGate><QaActivityRoute /></AdminGate>} />
-            <Route path="/tutorial" element={<TutorialPage />} />
+            {/* 첫 방문 튜토리얼은 유저 플로우 시안(2222:7268)에 없어 지웠다. 예전 링크는 첫 화면으로. */}
+            <Route path="/tutorial" element={<Navigate to="/" replace />} />
+            {/* 유저 플로우 QA 전용. QA iframe 밖에서는 첫 화면으로 보낸다. */}
+            <Route path="/qa-preview/survey" element={<QaSurveyPreviewPage />} />
             <Route path="/onboarding/parent" element={<OnboardingParentPage />} />
             <Route path="/onboarding/tutor" element={<OnboardingTutorPage />} />
             <Route path="/demo" element={<TrialSessionGate defaultStoryId="HG"><DemoStoryRoute /></TrialSessionGate>} />

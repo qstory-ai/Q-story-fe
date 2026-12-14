@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { useAuth } from '@/entities/auth';
+import { TRIAL_LOGIN_PATH, TRIAL_SIGNUP_PATH, useAuth } from '@/entities/auth';
 import { useTrialSession, type TrialResult } from '@/entities/trial-session';
 import { GUEST_REPORT_LOCK } from '@/shared/config';
 import { ActionButton } from '@/shared/ui';
@@ -124,7 +124,7 @@ export function ParentReportPanel({
               label="회원가입하고 리포트 보기"
               onPress={() => {
                 trackReportAction('signup_click');
-                navigate('/signup?role=parent&next=/reports');
+                navigate(TRIAL_SIGNUP_PATH);
               }}
             />
           </View>
@@ -135,7 +135,7 @@ export function ParentReportPanel({
               label="로그인"
               onPress={() => {
                 trackReportAction('login_click');
-                navigate('/login');
+                navigate(TRIAL_LOGIN_PATH);
               }}
             />
           </View>
@@ -165,11 +165,11 @@ export function ParentReportPanel({
   </View> : null;
   const signup = () => {
     trackReportAction('signup_click');
-    navigate('/signup?role=parent&next=/reports');
+    navigate(TRIAL_SIGNUP_PATH);
   };
   const login = () => {
     trackReportAction('login_click');
-    navigate('/login');
+    navigate(TRIAL_LOGIN_PATH);
   };
 
   // 반 수업 기록(선생님 화면)은 기존 수업 기록 양식을 그대로 쓴다.
@@ -222,7 +222,7 @@ export function ParentReportPanel({
       <ReportSideLinks links={[{ label: '마치기', onPress: leaveStory }]} />
     </ReportSideBox>
   ) : (
-    <ReportSideBox tone="brand" title="이 리포트는 체험 기록이에요" body="가입하면 리포트와 로봇 설계도를 아이의 독서 기록에 저장할 수 있어요.">
+    <ReportSideBox tone="brand" title="이 리포트는 체험 기록이에요" body="가입하면 리포트와 활동 결과물을 아이의 독서 기록에 저장할 수 있어요.">
       <ReportSideChips labels={savedRecordChips(activities)} />
       <View style={panel.sideActions}>
         <ReportSideButton label="가입하고 기록 저장하기" kind="white" onPress={signup} />

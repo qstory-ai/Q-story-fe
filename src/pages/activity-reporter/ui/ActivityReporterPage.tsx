@@ -20,7 +20,7 @@ import { CredentialPhoto, CredentialPhotoStatus, useCredentialPhoto } from '@/wi
 import { KID_BUDDY_NAME, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 import {
-  guestArt, guestIntro, guestPortrait, licenseCard, loadingScript, passCard, pauseScript, photoScript, reporterArt, reporterScripts,
+  guestArt, guestIntro, guestPortrait, licenseCard, topicArt, loadingScript, passCard, pauseScript, photoScript, reporterArt, reporterScripts,
 } from '../model/script';
 import {
   asInterviewQuestion, interviewNotes, noteKey, notesToSummarize, reporterNotes, reporterPayload, reporterReducer, restoredReporterState, savedPaper, summarizedNotes,
@@ -33,7 +33,7 @@ import { PressCardScreen } from './press-card-screen';
 import { PassPhotoScreen } from './press-photo';
 import { ReporterScriptsContext } from './reporter-scripts';
 import { PhotoBackdrop, ReporterChoiceButton, ReporterShell, kidText } from './reporter-parts';
-import { TopicScreen } from './select-screens';
+import { GuestPickScreen, TopicScreen } from './select-screens';
 import { ThoughtScreen } from './thought-screen';
 import { paperNarration } from '../model/paper-narration';
 import { topicVoiceLine } from '../model/topic-voice';
@@ -230,6 +230,10 @@ function ReporterActivity() {
   const topicReady = Boolean(topicKey) && topics.key === topicKey;
   const topicList = topicReady ? topics.list : [];
   const topicPick = pick.key === topicKey ? pick.index : -1;
+  // 인물이 둘인 카드(헨젤과 그레텔)를 고르면 누구를 인터뷰할지 한 번 더 묻는다(피그마 03). topic은 고른 카드, index는 고른 인물이다.
+  const [pair, setPair] = useState<{ key: string; topic: number; index: number } | null>(null);
+  const pairTopic = pair && pair.key === topicKey ? topicList[pair.topic] : undefined;
+  const pairGuests = pairTopic?.guests ?? [];
   useEffect(() => {
     if (!topicKey || !storyId) return;
     const controller = new AbortController();
@@ -239,7 +243,13 @@ function ReporterActivity() {
     }));
     const timer = setTimeout(() => controller.abort(), 20_000);
     getReporterTopics(storyId, controller.signal)
-      .then(list => list.filter(topic => people.some(person => person.id === topic.guestId)))
+      .then(list => list.flatMap((topic): ReporterTopic[] => {
+        // 인터뷰할 수 없는 인물은 뺀다. 둘인 카드에서 하나만 남으면 그 인물 카드로 쓴다.
+        const guests = topic.guests?.filter(guest => people.some(person => person.id === guest.id));
+        if (guests && guests.length > 1) return [{ ...topic, guestId: guests[0].id, guests }];
+        if (guests?.length === 1) return [{ ...topic, guestId: guests[0].id, guestName: guests[0].name, guests: undefined }];
+        return people.some(person => person.id === topic.guestId) ? [{ ...topic, guests: undefined }] : [];
+      }))
       .catch(() => [] as ReporterTopic[])
       .then(list => { if (!controller.signal.aborted || !list.length) setTopics({ key: topicKey, list: list.length ? list : fallback() }); })
       .finally(() => clearTimeout(timer));
@@ -267,7 +277,10 @@ function ReporterActivity() {
   // 주제 카드를 누르면 그 카드의 인물·제목·설명을 읽는다. 로봇 활동 고르기와 같다(QA 12-13).
   const pickedTopic = topicList[topicPick];
   const pickedGuest = pickedTopic ? pickedTopic.guestName || people.find(person => person.id === pickedTopic.guestId)?.name || '' : '';
-  const pickedTopicLine = topicVoiceLine(pickedTopic, pickedGuest ? scripts.topicScript.tag(pickedGuest) : '');
+  const pickedPair = pairGuests[pair?.index ?? -1];
+  const pickedTopicLine = pairTopic
+    ? pickedPair ? topicVoiceLine({ title: pickedPair.name, description: guestIntro(pickedPair, '') }, '') : scripts.whoScript.title
+    : topicVoiceLine(pickedTopic, pickedGuest ? scripts.topicScript.tag(pickedGuest) : '');
   const greeting = state.screen === 'interview' && workshop.stage === 'ask' && workshop.turns.length === 0 ? workshop.question : '';
   const voiceLine = state.overlay ? state.overlay === 'finish' ? scripts.finishScript.text : ''
     : state.screen === 'request' ? requestScript(title).text
@@ -328,15 +341,27 @@ function ReporterActivity() {
       issued={state.passIssued} retaking={state.retaking} storage={photoStorage}
       onPhoto={uri => { dispatch({ type: 'photo', uri }); void photoStorage.save(uri); }} onIssueWithoutPhoto={() => dispatch({ type: 'issuePass' })}
       onRetake={() => dispatch({ type: 'retakePhoto' })} onNext={() => dispatch({ type: 'next' })} {...chrome} />;
+  } else if (state.screen === 'who' && pairTopic && pair) {
+    screen = <GuestPickScreen guests={pairGuests.map(guest => ({ id: guest.id, name: guest.name, intro: guestIntro(guest, scripts.whoScript.description(title)),
+      portrait: guestPortrait(guest.id), art: guestArt(guest.id) }))} selected={pair.index} coverUrl={coverUrl}
+      onSelect={index => setPair({ ...pair, index })}
+      onNext={() => {
+        const guest = pairGuests[pair.index];
+        if (!guest) return;
+        setPair(null);
+        dispatchWorkshop({ type: 'topic', topic: `${guest.name} 인터뷰 · 취재 방향: ${pairTopic.title}` });
+        dispatch({ type: 'pickTopic', guest: guest.id, angle: pairTopic.title, opening: undefined });
+      }} {...chrome} />;
   } else if (state.screen === 'who') {
     // 고른 카드의 제목은 인터뷰 주제로 넘겨 인물의 답이 그 이야기에 맞춰지게 한다.
     screen = <TopicScreen topics={topicList.map(topic => ({ ...topic, guestName: topic.guestName || people.find(person => person.id === topic.guestId)?.name || '',
-      art: guestArt(topic.guestId), portrait: guestPortrait(topic.guestId) }))} loading={!topicReady} selected={topicPick} coverUrl={coverUrl}
+      art: guestArt(topic.guestId), portrait: guestPortrait(topic.guestId), cardArt: topicArt(topic.key) }))} loading={!topicReady} selected={topicPick} coverUrl={coverUrl}
       onSelect={index => setPick({ key: topicKey, index })}
       onNext={() => {
         const topic = topicList[topicPick];
         const name = topic ? topic.guestName || people.find(person => person.id === topic.guestId)?.name : '';
         if (!topic || !name) return;
+        if (topic.guests && topic.guests.length > 1) { setPair({ key: topicKey, topic: topicPick, index: -1 }); return; }
         dispatchWorkshop({ type: 'topic', topic: `${name} 인터뷰 · 취재 방향: ${topic.title}` });
         dispatch({ type: 'pickTopic', guest: topic.guestId, angle: topic.title, opening: topic.opening });
       }} {...chrome} />;

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   asInterviewQuestion, initialReporterState, interviewNotes, notesToSummarize, noteKey, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes, thoughtCardMode,
 } from './steps';
-import { doneScript, guestArt, guestIntro, guestPortrait, interviewScript, licenseScript, withJosa } from './script';
+import { doneScript, guestArt, guestIntro, guestPortrait, interviewScript, licenseScript, topicArt, withJosa } from './script';
 
 const run = (actions, from = initialReporterState) => actions.reduce(reporterReducer, from);
 const toInterview = [{ type: 'next' }, { type: 'pickTopic', guest: 'dudu', angle: '신기한 깃발의 비밀' }];
@@ -150,7 +150,11 @@ test('자격증 칸 이름과 안내는 서버가 정한 몇 번째 기사 · �
     '안녕, 아름 기자님! 「신기한 깃발의 비밀」 이야기를 물어보러 왔구나.\n궁금한 건 뭐든 물어봐!');
   assert.equal(guestPortrait('SLEEP-SPK-DUDU')?.card, 'activity-reporter/guests/sleep-dudu-card.png');
   assert.equal(guestPortrait('HG-SPK-HANSEL')?.card, 'activity-reporter/guests/hg-hansel-card.png');
-  assert.equal(guestPortrait('HG-SPK-WITCH'), null);
+  assert.equal(guestPortrait('HG-SPK-WITCH')?.screen, 'activity-reporter/guests/hg-witch-screen.png');
+  assert.equal(guestPortrait('HG-SPK-STEPMOTHER'), null);
+  assert.equal(topicArt('hg-siblings'), 'activity-reporter/topics/hg-siblings.png');
+  assert.equal(topicArt('unknown'), null);
+  assert.equal(topicArt(undefined), null);
   assert.equal(guestArt('SLEEP-SPK-DANI'), 'activity-reporter/guests/sleep-dani.webp');
   assert.equal(guestArt('SLEEP-SPK-DAD'), null);
   assert.equal(doneScript.guide('아름 기자', 'saved'), '아름 기자의 신문이 서재에 저장됐어. 엄마 아빠에게도 보여 줄게!');
@@ -159,17 +163,21 @@ test('자격증 칸 이름과 안내는 서버가 정한 몇 번째 기사 · �
 test('guest card intro prefers the server cast intro, then the local table, then the default line', () => {
   assert.equal(guestIntro({ id: 'SLEEP-SPK-DANI', intro: '서버 소개' }, '기본'), '서버 소개');
   assert.equal(guestIntro({ id: 'SLEEP-SPK-DANI', intro: '  ' }, '기본'), '곰돌이를 구하고 싶은 친구');
-  assert.equal(guestIntro({ id: 'HG-SPK-GRETEL' }, '기본'), '열쇠를 찾아 오빠를 구한 동생');
+  assert.equal(guestIntro({ id: 'HG-SPK-GRETEL' }, '기본'), '두 열쇠로 오빠를 구한 동생');
   assert.equal(guestIntro({ id: 'NEW-SPK-ANY', intro: null }, '「새 책」 속 친구'), '「새 책」 속 친구');
 });
 
 test('every Figma guest portrait goes through the kid image pipeline', () => {
   // shared/ui 안쪽 파일은 import할 수 없어서 생성된 맵을 글로 읽는다.
   const map = readFileSync(new URL('../../../shared/ui/kid/kid-image-map.ts', import.meta.url), 'utf8');
-  for (const id of ['SLEEP-SPK-DUDU', 'SLEEP-SPK-DANI', 'HG-SPK-HANSEL', 'HG-SPK-GRETEL']) {
+  for (const id of ['SLEEP-SPK-DUDU', 'SLEEP-SPK-DANI', 'HG-SPK-HANSEL', 'HG-SPK-GRETEL', 'HG-SPK-FATHER', 'HG-SPK-WITCH']) {
     const portrait = guestPortrait(id);
     assert.ok(map.includes(`'${portrait.card}':`), portrait.card);
     assert.ok(map.includes(`'${portrait.screen}':`), portrait.screen);
+  }
+  for (const key of ['hg-father', 'hg-witch', 'hg-siblings']) {
+    const art = topicArt(key);
+    assert.ok(art && map.includes(`'${art}':`), key);
   }
 });
 

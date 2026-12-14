@@ -14,7 +14,12 @@ import { CoverArt, PatternBackdrop, ReporterShell, SelectedBadge, hardShadow, ki
  */
 
 type Chrome = { onHome: () => void; onPause: () => void };
-export type TopicCard = { guestId: string; guestName: string; title: string; description: string; art?: string | null; portrait?: GuestPortrait | null; icon?: string; imageUrl?: string };
+export type TopicCard = {
+  guestId: string; guestName: string; title: string; description: string;
+  art?: string | null; portrait?: GuestPortrait | null; icon?: string; imageUrl?: string;
+  /** 피그마 취재거리 카드 그림(TOPIC_ART). 서버 삽화(imageUrl) 다음, 인물 그림보다 먼저다. */
+  cardArt?: string | null;
+};
 
 /** 캐릭터 시트 종이색. contain으로 남는 양옆을 그림 바탕과 이어 보이게 채운다. */
 const GUEST_ART_BG = '#F7EFDB';
@@ -74,6 +79,8 @@ export function TopicScreen({ topics, loading, selected, coverUrl, onSelect, onN
               label={`${topicScript.tag(topic.guestName)}. ${topic.title}. ${topic.description}`} onPress={() => onSelect(index)}>
               {topic.imageUrl
                 ? <CoverArt uri={topic.imageUrl} width={art} height={artHeight} radius={36} label={topic.title} />
+                : topic.cardArt
+                ? <CoverArt uri={kidAsset(topic.cardArt)} width={art} height={artHeight} radius={36} label={topic.title} background={kidColor.white} />
                 : topic.portrait
                 ? <CoverArt uri={kidAsset(topic.portrait.card)} width={art} height={artHeight} radius={36} label={topic.guestName} background={kidColor.white} />
                 : topic.art
@@ -91,6 +98,51 @@ export function TopicScreen({ topics, loading, selected, coverUrl, onSelect, onN
         }) : (
           <Text accessibilityLiveRegion="polite" style={[kidText(k, 36, '800'), styles.centerText]}>{loading ? topicScript.loading : ''}</Text>
         )}
+      </ScrollView>
+    </ReporterShell>
+  );
+}
+
+/**
+ * 인물이 둘인 취재거리(헨젤과 그레텔)를 고른 뒤 누구를 인터뷰할지 고르는 화면(피그마 03 1896:2027).
+ * 카드는 인물 그림, 이름, 한 줄 소개다. 고르면 그 인물 인터뷰로 간다.
+ */
+export type GuestPickCard = { id: string; name: string; intro: string; portrait?: GuestPortrait | null; art?: string | null };
+
+export function GuestPickScreen({ guests, selected, coverUrl, onSelect, onNext, ...chrome }: Chrome & {
+  guests: GuestPickCard[]; selected: number; coverUrl: string | null; onSelect: (index: number) => void; onNext: () => void;
+}) {
+  const { whoScript } = useReporterScripts();
+  const { k } = useKidScale();
+  const picked = guests[selected];
+  const art = 464;
+  const artHeight = 326;
+  return (
+    <ReporterShell
+      label={whoScript.title}
+      background={reporterColor.mint50}
+      backdrop={<PatternBackdrop name="bg-dots-mint" width={2094} height={1278} />}
+      title={whoScript.title}
+      footer={<KidCtaButton label={picked ? whoScript.cta(picked.name) : whoScript.title} disabled={!picked} onPress={onNext} />}
+      {...chrome}
+    >
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.row, { gap: k(48), paddingVertical: k(40), paddingHorizontal: k(90) }]}>
+        {guests.map((guest, index) => {
+          const on = index === selected;
+          return (
+            <SelectCard key={guest.id} width={520} selected={on} label={`${guest.name}. ${guest.intro}`} onPress={() => onSelect(index)}>
+              {guest.portrait
+                ? <CoverArt uri={kidAsset(guest.portrait.card)} width={art} height={artHeight} radius={36} label={guest.name} background={kidColor.white} />
+                : guest.art
+                  ? <CoverArt uri={kidAsset(guest.art)} width={art} height={artHeight} radius={36} label={guest.name} fit="contain" background={GUEST_ART_BG} />
+                  : <CoverArt uri={coverUrl} width={art} height={artHeight} radius={36} label={guest.name} />}
+              <View style={[styles.texts, { width: k(art), gap: k(8) }]}>
+                <Text numberOfLines={1} style={kidText(k, 40, '800', on ? kidColor.neutral900 : kidColor.neutral400)}>{guest.name}</Text>
+                <Text numberOfLines={2} style={kidText(k, 26, '700', on ? kidColor.neutral700 : kidColor.neutral400)}>{guest.intro}</Text>
+              </View>
+            </SelectCard>
+          );
+        })}
       </ScrollView>
     </ReporterShell>
   );

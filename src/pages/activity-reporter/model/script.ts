@@ -39,6 +39,7 @@ const GUEST_ART: Record<string, string> = {
  * 그림은 디자인 산출물이라 서버에 두지 않고 speakerId로 찾는다.
  * 단이 인터뷰 화면은 시안에 없어 같은 장면 원본에서 얼굴이 가운데 오게 잘랐다.
  * 헨젤·그레텔은 「꼬마 기자단 03 · 헨젤/그레텔 고르기」(12/14 교체) 카드 그림이고, 인터뷰 화면도 같은 원본에서 가운데를 잘랐다.
+ * 아버지·마녀는 「02 · 취재 주제 고르기」 카드 그림이고, 인터뷰 화면은 같은 원본에서 인물 쪽을 잘랐다(12/15).
  */
 export type GuestPortrait = { card: string; screen: string };
 
@@ -47,7 +48,23 @@ const GUEST_PORTRAIT: Record<string, GuestPortrait> = {
   'SLEEP-SPK-DANI': { card: `${DIR}guests/sleep-dani-card.png`, screen: `${DIR}guests/sleep-dani-screen.png` },
   'HG-SPK-HANSEL': { card: `${DIR}guests/hg-hansel-card.png`, screen: `${DIR}guests/hg-hansel-screen.png` },
   'HG-SPK-GRETEL': { card: `${DIR}guests/hg-gretel-card.png`, screen: `${DIR}guests/hg-gretel-screen.png` },
+  'HG-SPK-FATHER': { card: `${DIR}topics/hg-father.png`, screen: `${DIR}guests/hg-father-screen.png` },
+  'HG-SPK-WITCH': { card: `${DIR}topics/hg-witch.png`, screen: `${DIR}guests/hg-witch-screen.png` },
 };
+
+/**
+ * 기획이 정한 취재거리 카드 그림(피그마 02 · 취재 주제 고르기 1896:3045, 464×260). 서버 카드의 key로 찾는다.
+ * 서버가 카드 삽화 주소(imageUrl)를 주면 그쪽이 먼저다.
+ */
+const TOPIC_ART: Record<string, string> = {
+  'hg-father': `${DIR}topics/hg-father.png`,
+  'hg-witch': `${DIR}topics/hg-witch.png`,
+  'hg-siblings': `${DIR}topics/hg-siblings.png`,
+};
+
+export function topicArt(key: string | undefined): string | null {
+  return key ? TOPIC_ART[key] ?? null : null;
+}
 
 /** 피그마 인물 그림. 없으면 null이고 화면은 상반신 그림(guestArt)이나 책 표지를 쓴다. */
 export function guestPortrait(speakerId: string): GuestPortrait | null {
@@ -61,8 +78,10 @@ export function guestPortrait(speakerId: string): GuestPortrait | null {
 const GUEST_INTRO: Record<string, string> = {
   'SLEEP-SPK-DUDU': '밤새 깃발을 만든 로봇 친구',
   'SLEEP-SPK-DANI': '곰돌이를 구하고 싶은 친구',
-  'HG-SPK-HANSEL': '조약돌로 집에 오는 길을 찾은 오빠',
-  'HG-SPK-GRETEL': '열쇠를 찾아 오빠를 구한 동생',
+  'HG-SPK-HANSEL': '돌과 빵으로 길을 표시한 오빠',
+  'HG-SPK-GRETEL': '두 열쇠로 오빠를 구한 동생',
+  'HG-SPK-FATHER': '등불을 들고 남매를 찾아다닌 아버지',
+  'HG-SPK-WITCH': '과자집에 살던 마녀',
 };
 
 export function guestIntro(person: { id: string; intro?: string | null }, fallback: string): string {

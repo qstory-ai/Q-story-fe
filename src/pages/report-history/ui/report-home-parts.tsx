@@ -36,7 +36,7 @@ const STATUS: Record<RecordStatus, { label: string; icon: IconName; color: strin
 
 export function StatusChip({ status, suffix }: { status: RecordStatus; suffix?: string }) {
   const tone = STATUS[status];
-  return <Chip icon={tone.icon} label={suffix ? `${tone.label.replace(' 완료', '')} ${suffix}` : tone.label} color={tone.color} bg={tone.bg} />;
+  return <Chip icon={tone.icon} label={suffix ? `${tone.label} ${suffix}` : tone.label} color={tone.color} bg={tone.bg} />;
 }
 
 export function Chip({ icon, label, color, bg }: { icon?: IconName; label: string; color: string; bg: string }) {

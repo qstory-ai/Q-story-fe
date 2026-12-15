@@ -12,16 +12,9 @@ export const FINISH_COPY = {
   byeTitle: '다음에 또 만나자!',
   byeSubtitle: '오늘의 동화 체험이 끝났어요.',
   restart: '처음으로',
-  back: '← 아이 화면으로 돌아가기',
-  guardianOnly: '보호자 전용',
-  codeTitle: '오늘 아이가 남긴 생각을 만나보세요.',
-  codeSubtitle: '체험 시작 때 정한 보호자 코드 6자리를 입력하면 아이의 질문과 대화, 독후 활동을 확인할 수 있어요.',
-  openReport: '오늘의 리포트 확인하기',
   clear: '지우기',
   backspace: '⌫',
-  wrong: '코드가 맞지 않아요. 다시 입력해 주세요.',
   incomplete: '코드 6자리를 모두 입력해 주세요.',
-  locked: '코드를 여러 번 틀렸어요. 5분 뒤에 다시 입력해 주세요.',
   resume: '이어 하기',
 } as const;
 

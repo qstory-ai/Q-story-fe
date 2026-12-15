@@ -1,7 +1,7 @@
 import { useTrialSession, useTrialCheckpoint } from '@/entities/trial-session';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { activityGuideVoice, activityRequest, finishActivitySession, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityMailStatus, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
+import { activityGuideVoice, activityRequest, activityRetryDelay, finishActivitySession, generateActivityWork, getActivityContext, type ActivityContext, type ActivityWork, type ActivityMailStatus, type ActivityWorkExtra, type WorkActivity } from '@/entities/story-activity';
 import { narrationChunks } from '@/entities/narration';
 import { playResponseAudio, primeResponseAudio, type BufferedResponseAudio } from '@/shared/lib';
 
@@ -138,12 +138,15 @@ export function useActivityWork(storyId: string | undefined, activity: WorkActiv
             if (!reply.audio?.dataBase64 || !reply.audio.mimeType) throw new Error('목소리를 준비하지 못했어. 다시 눌러 줘.');
             return reply.audio;
           } catch (failure) {
-            if (controller.signal.aborted || attempt >= 1) throw failure;
-            await new Promise(resolve => setTimeout(resolve, 400));
+            // 요청 상한(429)에 걸리면 기다렸다 다시 받는다. 예전에는 한 번만 다시 보내 읽기가 중간에 끊겼다(QA 12-15).
+            const delay = controller.signal.aborted ? null : activityRetryDelay(failure, attempt);
+            if (delay === null) throw failure;
+            await new Promise(resolve => setTimeout(resolve, delay));
           }
         }
       };
       // 지금 조각을 읽는 동안 다음 조각 음성을 미리 받아 둔다. 조각마다 합성을 기다리면 문장 사이가 몇 초씩 끊겼다.
+      // 한 번에 한 조각만 받으러 간다(앞 조각이 다 온 뒤 다음 조각). 서버 요청 상한을 넘지 않게 하려는 것이다.
       let next = fetchChunk(chunks[0]);
       for (let index = 0; index < chunks.length; index += 1) {
         const ready = await next;

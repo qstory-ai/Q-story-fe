@@ -29,3 +29,14 @@ test('인물이 둘인 카드는 key와 두 인물을 받고, 하나뿐이면 gu
     { guestId: 'HG-SPK-WITCH', guestName: '마녀', title: '마녀와 과자집의 비밀', description: '', key: 'hg-witch' },
   ]);
 });
+
+test('요청 상한(429)이면 서버가 말한 시간이나 점점 길게 기다렸다 다시 보내고, 다른 실패는 한 번만 다시 보낸다', async () => {
+  const { ActivityRequestError, activityRetryDelay, retryAfterMs } = await import('./activity-work-api');
+  const limited = new ActivityRequestError('쉬는 중', 429);
+  assert.deepEqual([0, 1, 2, 3, 4].map(attempt => activityRetryDelay(limited, attempt)), [1500, 3000, 6000, 8000, null]);
+  assert.equal(activityRetryDelay(new ActivityRequestError('쉬는 중', 429, 2000), 0), 2000);
+  assert.equal(activityRetryDelay(new Error('끊김'), 0), 400);
+  assert.equal(activityRetryDelay(new Error('끊김'), 1), null);
+  assert.equal(retryAfterMs('3'), 3000);
+  assert.equal(retryAfterMs(null), null);
+});

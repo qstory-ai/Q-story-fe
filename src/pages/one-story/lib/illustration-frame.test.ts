@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { ILLUSTRATION_ASPECT, MAX_SIDE_CROP, PORTRAIT_CENTER, PORTRAIT_SIDE_CROP, illustrationFrame } from './illustration-frame';
+import { ILLUSTRATION_ASPECT, MAX_SIDE_CROP, PORTRAIT_CENTER, PORTRAIT_SIDE_CROP, illustrationFocusX, illustrationFrame } from './illustration-frame';
 
 test('wider screens fit the width and crop only the bottom', () => {
   // 휴대폰 가로 844x390 - 위는 붙이고 아래만 넘친다.
@@ -42,4 +42,17 @@ test('portrait screens enlarge the picture and center it above the caption', () 
   assert.ok(phone.top > 0);
   assert.ok(Math.abs(phone.top + phone.height / 2 - 844 * PORTRAIT_CENTER) < 1e-9);
   assert.ok(Math.abs(phone.width / phone.height - ILLUSTRATION_ASPECT) < 1e-9);
+});
+
+test('그림마다 정한 자리가 있으면 태블릿에서 그쪽을 남기고 반대쪽을 더 자른다(QA 12-15, p35 흰 천)', () => {
+  const focus = illustrationFocusX('https://cdn.example/hansel-gretel/illustrations/hg40-p35-marked-return-path-s2.webp');
+  assert.equal(focus, 0.85);
+  assert.equal(illustrationFocusX('https://cdn.example/hg40-p01-home-table-s1.webp'), 0.5);
+  const tablet = illustrationFrame(1180, 820, focus);
+  assert.ok(tablet);
+  // 흰 천은 그림 너비의 98%까지 있다. 화면 오른쪽 끝이 그보다 바깥이어야 한다.
+  const visibleRight = (1180 - tablet.left) / tablet.width;
+  assert.ok(visibleRight >= 0.98, String(visibleRight));
+  // 넓은 화면은 양옆을 자르지 않아 그대로다.
+  assert.deepEqual(illustrationFrame(1920, 1080, focus), illustrationFrame(1920, 1080));
 });

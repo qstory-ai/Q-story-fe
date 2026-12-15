@@ -9,7 +9,7 @@ import {
   backdropMotion,
   type AttemptBackdropView,
 } from '../lib/attempt-backdrop';
-import { ILLUSTRATION_ASPECT, illustrationFrame } from '../lib/illustration-frame';
+import { ILLUSTRATION_ASPECT, illustrationFocusX, illustrationFrame } from '../lib/illustration-frame';
 
 /**
  * 리더 배경 삽화. 질문 초대 시도 장면이 막힌 줄에 오면 지금 그림 위로 막힌 모습의 그림을 크로스페이드하고(약 600ms), 맞는
@@ -49,7 +49,7 @@ export function IllustrationBackdrop({
   const [emphasis] = useState(() => new Animated.Value(0));
   const [fit] = useState(() => new Animated.Value(0));
   const [screen, setScreen] = useState({ width: 0, height: 0 });
-  const frame = illustrationFrame(screen.width, screen.height);
+  const frame = illustrationFrame(screen.width, screen.height, illustrationFocusX(illustration.uri));
   const fullStyle = frame ? { position: 'absolute' as const, ...frame } : StyleSheet.absoluteFill;
   // 원래 그림으로 돌아가는 동안에도 시도 장면 그림이 보이며 사라지도록 마지막 그림을 들고 있는다.
   const [overlayImage, setOverlayImage] = useState<ImageSource | null>(null);

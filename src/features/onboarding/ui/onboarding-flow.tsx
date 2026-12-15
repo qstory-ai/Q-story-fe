@@ -576,7 +576,7 @@ function SignUpStep({
                         : '재전송'
                       : '인증하기'
                   }
-                  accessibilityLabel={verification.codeSent ? '인증번호 다시 받기' : '이메일 인증번호 받기'}
+                  accessibilityLabel={verification.codeSent ? '인증 코드 다시 받기' : '이메일 인증 코드 받기'}
                   onPress={() => void verification.send()}
                   disabled={!emailCheckable || verification.resendIn > 0}
                   loading={verification.sending}
@@ -589,7 +589,7 @@ function SignUpStep({
           <AuthField
             size="md"
             required
-            label="인증번호"
+            label="인증 코드"
             value={verification.code}
             onChangeText={verification.setCode}
             keyboardType="number-pad"
@@ -603,7 +603,7 @@ function SignUpStep({
             trailing={
               <AuthFieldButton
                 label="확인"
-                accessibilityLabel="인증번호 확인"
+                accessibilityLabel="인증 코드 확인"
                 onPress={() => void verification.confirm()}
                 disabled={verification.code.length !== 6}
                 loading={verification.confirming}

@@ -6,6 +6,7 @@ import { useActivityExit } from '@/features/reading-flow';
 import { KID_BUDDY_NAME, KidCtaButton, KidIcon, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 import { PRESS_BRAND, paperDate, reporterArt } from '../model/script';
+import { paperThoughtQuote } from '../model/steps';
 import { useReporterScripts } from './reporter-scripts';
 import { PatternBackdrop, PhotoBackdrop, ReporterChoiceButton, ReporterShell, SunburstBackdrop, hardShadow, kidText, reporterColor } from './reporter-parts';
 
@@ -174,8 +175,8 @@ function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date, onSe
   const guest = paper.guestName;
   // 아이의 생각이 없으면 같은 자리에 편집장 한마디를 싣는다.
   const quote = paper.thought.trim()
-    ? { label: paperScript.thoughtLabel, text: paper.thought.trim(), by: paperScript.thoughtBy(owner) }
-    : paper.editorComment.trim() ? { label: `${paperScript.credits.editor} 한마디`, text: paper.editorComment.trim(), by: `${paperScript.credits.editorName} ${paperScript.credits.editor}` } : null;
+    ? { label: paperScript.thoughtLabel, text: paperThoughtQuote(paper.thought), by: paperScript.thoughtBy(owner) }
+    : paper.editorComment.trim() ? { label: `${paperScript.credits.editor} 한마디`, text: `“${paper.editorComment.trim()}”`, by: `${paperScript.credits.editorName} ${paperScript.credits.editor}` } : null;
   return (
     <View
       style={[
@@ -221,7 +222,7 @@ function PaperSheet({ paper, title, body, bookTitle, coverUrl, owner, date, onSe
         {quote ? (
           <View style={[styles.grow, { backgroundColor: kidColor.orange100, borderRadius: k(24), paddingHorizontal: k(32), paddingVertical: k(28), gap: k(12) }]}>
             <Text style={paperText(k, 22, '900', reporterColor.orange700)}>{quote.label}</Text>
-            <Text style={paperText(k, 32, '900', kidColor.neutral900, 1.45)}>{`“${quote.text}”`}</Text>
+            <Text style={paperText(k, 32, '900', kidColor.neutral900, 1.45)}>{quote.text}</Text>
             <Text style={paperText(k, 22, '700', kidColor.neutral800)}>{quote.by}</Text>
           </View>
         ) : <View style={styles.grow} />}

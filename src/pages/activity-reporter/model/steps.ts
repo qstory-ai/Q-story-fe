@@ -131,6 +131,16 @@ export function thoughtCardMode(editing: boolean, recap: ThoughtRecap | null): '
   return 'input';
 }
 
+/**
+ * 신문 "기자의 생각 한마디" 칸의 글(12-15). 서버가 "기자님은 ~라고 했어요."처럼 전하는 말로 다듬은 글은 그대로 싣고,
+ * 예전 신문처럼 아이가 한 말 그대로인 글만 따옴표로 감싼다.
+ */
+export function paperThoughtQuote(thought: string): string {
+  const text = thought.trim();
+  if (!text) return '';
+  return text.startsWith('기자님') ? text : `“${text}”`;
+}
+
 /** 서재 저장 기록. 신문 지면 전체는 work.paper에 있고 work.id가 서버 activity_work 행을 가리킨다. */
 export function reporterPayload(state: ReporterState, work: ActivityWork | null, sessionId: string) {
   return {

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { fitsStoryActivityPayload, parseReporterSummary } from '@/entities/story-activity';
 import { readFileSync } from 'node:fs';
 import {
-  asInterviewQuestion, initialReporterState, interviewNotes, notesToSummarize, noteKey, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes, thoughtCardMode,
+  asInterviewQuestion, initialReporterState, interviewNotes, notesToSummarize, noteKey, paperThoughtQuote, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes, thoughtCardMode,
 } from './steps';
 import { doneScript, guestArt, guestIntro, guestPortrait, interviewScript, licenseScript, topicArt, withJosa } from './script';
 
@@ -213,4 +213,10 @@ test('받아 적은 인터뷰 질문은 마침표를 빼고 물음표로 끝낸�
   assert.equal(asInterviewQuestion('정말 멋지다!'), '정말 멋지다!');
   assert.equal(asInterviewQuestion('왜 그랬어?'), '왜 그랬어?');
   assert.equal(asInterviewQuestion(' . '), '');
+});
+
+test('기자의 생각 한마디: 서버가 전하는 말로 다듬은 글은 그대로, 예전 원문은 따옴표로 싣는다', () => {
+  assert.equal(paperThoughtQuote(' 기자님은 그레텔이 참 용감하다고 했어요. '), '기자님은 그레텔이 참 용감하다고 했어요.');
+  assert.equal(paperThoughtQuote('그레텔은 참 용감해.'), '“그레텔은 참 용감해.”');
+  assert.equal(paperThoughtQuote('  '), '');
 });

@@ -49,7 +49,7 @@ export function MicBlock({ listening, disabled, hint = '눌러서 말해줘!', o
       <View style={styles.center}>
         <KidMicButton listening={listening} disabled={disabled} onPress={onPress} label={listening ? '다 말했어' : '말하기'} />
         {onType && !listening ? (
-          <View style={[styles.typeSlot, { marginLeft: k(32), width: k(200) }]}>
+          <View style={[styles.typeSlot, { marginLeft: k(32), width: Math.max(160, k(260)) }]}>
             <PillButton label="글로 쓸래" glyph="glyph-pencil.svg" size="small" disabled={disabled} onPress={onType} />
           </View>
         ) : null}

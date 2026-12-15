@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { trialGuardianCodeRequired, useTrialSession } from '@/entities/trial-session';
+import { useTrialSession } from '@/entities/trial-session';
+import { TrialGuardianCodeScreen, trialReportNeedsCode } from '@/features/parent-pin';
 import { trialReportPath, useActivityExit, useGoHome } from '@/features/reading-flow';
 import {
   KID_BUDDY_NAME,
@@ -21,7 +22,6 @@ import {
 } from '@/shared/ui';
 
 import { FINISH_COPY, type FinishStep } from '../model/finish-flow';
-import { GuardianCodeScreen } from './guardian-code-screen';
 
 /**
  * 무료 체험 마무리 화면(시안 TR-04 아이 완료 → TR-05 보호자 코드 → TR-07 체험 종료).
@@ -49,7 +49,7 @@ export function ActivityFinishPage() {
   useEffect(() => {
     if (!trial) return;
     let active = true;
-    void trialGuardianCodeRequired(trial).then((required) => { if (active) setCodeRequired(required); });
+    void trialReportNeedsCode(trial).then((required) => { if (active) setCodeRequired(required); });
     return () => { active = false; };
   }, [trial]);
 
@@ -58,13 +58,13 @@ export function ActivityFinishPage() {
 
   const showParents = async () => {
     if (!trial) { openReport(); return; }
-    const required = codeRequired ?? await trialGuardianCodeRequired(trial);
+    const required = codeRequired ?? await trialReportNeedsCode(trial);
     if (required) setStep('code');
     else openReport();
   };
 
   if (step === 'code' && trial) {
-    return <GuardianCodeScreen trial={trial} onBack={() => setStep('done')} onVerified={openReport} />;
+    return <TrialGuardianCodeScreen trial={trial} onBack={() => setStep('done')} onVerified={openReport} />;
   }
 
   const pause = paused ? <FinishPauseOverlay homeLabel={exit.home.label} onResume={() => setPaused(false)} onHome={goHome} /> : null;

@@ -5,6 +5,7 @@ import { SafeAreaView, ThemeModeProvider } from '@/shared/ui';
 import type { StoryRuntimePackage } from '@/entities/story';
 import type { PlayEntrySource, PlaySetting } from '@/entities/play-session';
 import { CompletionSurveyModal } from '@/features/completion-survey-modal';
+import { TrialGuardianCodeScreen } from '@/features/parent-pin';
 import { StoryReadingGate } from '@/features/reading-flow';
 import { useQaRuntime, useQaSession } from '@/shared/qa';
 
@@ -106,6 +107,11 @@ function StoryReader({
       return next;
     });
   }, [isClassLesson]);
+
+  // 보호자 코드를 정한 체험은 리포트 전에 코드를 묻는다(완료 화면 버튼·report=1 주소). 돌아가기는 완료 화면으로.
+  if (runtime.guardianGateVisible && runtime.trial) {
+    return <TrialGuardianCodeScreen trial={runtime.trial} onBack={runtime.closeGuardianGate} onVerified={runtime.passGuardianGate} />;
+  }
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={qaEmbedded ? [styles.safeArea, styles.qaEmbedded] : styles.safeArea}>

@@ -51,6 +51,7 @@ import {
   nextNarrationSpeed,
   saveNarrationSpeed,
 } from '@/features/narrate-story';
+import { trialReportNeedsCode } from '@/features/parent-pin';
 import { primeRecorderAudio, useAudioRecorderAdapter } from '@/features/record-question';
 import { chapterReturnNavigation, storyChaptersPath, type ChapterNavigation } from '@/features/story-library';
 
@@ -347,6 +348,8 @@ export function useOneStoryRuntime(
     number | null
   >(null);
   const [parentReportVisible, setParentReportVisible] = useState(false);
+  // 체험 리포트는 보호자 코드를 정했으면 코드를 맞힌 뒤에만 연다(완료 화면 버튼·report=1 주소 모두). 마무리 화면과 같은 규칙.
+  const [guardianGateVisible, setGuardianGateVisible] = useState(false);
   const [completionSurveyVisible, setCompletionSurveyVisible] = useState(false);
   // 리포트 후기 카드에서 고른 첫 답(아이 즐거움). 설문을 열 때 미리 채운다.
   const [completionSurveyEnjoyment, setCompletionSurveyEnjoyment] = useState<string | null>(null);
@@ -1664,6 +1667,15 @@ export function useOneStoryRuntime(
     [clearPlaybackView, clearSessionTracking, stopNarration, storyManifest, storyTimeline, trackPlaybackControl],
   );
 
+  // 리포트를 연다. 보호자 코드를 정한 체험이면 코드 화면을 먼저 띄운다(QA 12-15 잠금 우회).
+  const showParentReport = useCallback(async () => {
+    if (trial && await trialReportNeedsCode(trial)) {
+      setGuardianGateVisible(true);
+      return;
+    }
+    setParentReportVisible(true);
+  }, [trial]);
+
   // openReport: 체험 뒤 독서 후 활동에서 돌아온 경우(report=1). 다 읽은 기록을 되살려 리포트를 바로 연다.
   const restoreResumeCandidate = useCallback(async (openReport: boolean) => {
     if (!resumeCandidate) {
@@ -1689,7 +1701,8 @@ export function useOneStoryRuntime(
         : null,
     );
     const reopenReport = openReport && resumeCandidate.state.status === 'complete';
-    setParentReportVisible(reopenReport);
+    setParentReportVisible(false);
+    if (reopenReport) void showParentReport();
     setResumeCandidate(null);
     activeNarrationIdRef.current = null;
     // Q-39: 저장해 둔 회차를 이어 간다 - 대화 기록·완주 리포트가 한 회차로 남는다(옛 진행 기록은 새 회차).
@@ -1711,7 +1724,7 @@ export function useOneStoryRuntime(
       play_setting: playSetting,
       play_session_id: resumeCandidate.sessionId ?? sessionIdRef.current,
     });
-  }, [getTurnRecorder, playSetting, prepareMicrophoneForAutoListen, resumeCandidate, stopNarration, storyManifest, storyPackage, trackStoryEvent]);
+  }, [getTurnRecorder, playSetting, prepareMicrophoneForAutoListen, resumeCandidate, showParentReport, stopNarration, storyManifest, storyPackage, trackStoryEvent]);
   const resumeStory = useCallback(() => restoreResumeCandidate(false), [restoreResumeCandidate]);
   const openReportOnEntry = wantsReportOnEntry(location.search);
   const candidateKind = !resumeCandidate ? 'none' : resumeCandidate.state.status === 'complete' ? 'complete' : 'in-progress';
@@ -1893,9 +1906,15 @@ export function useOneStoryRuntime(
   });
   const openParentReport = useCallback(() => {
     if (!parentReportInPlayer) return;
-    setParentReportVisible(true);
+    void showParentReport();
     void trackStoryEvent('parent_report_opened');
-  }, [parentReportInPlayer, trackStoryEvent]);
+  }, [parentReportInPlayer, showParentReport, trackStoryEvent]);
+
+  const closeGuardianGate = useCallback(() => setGuardianGateVisible(false), []);
+  const passGuardianGate = useCallback(() => {
+    setGuardianGateVisible(false);
+    setParentReportVisible(true);
+  }, []);
 
   const closeParentReport = useCallback(() => {
     setParentReportVisible(false);
@@ -2062,6 +2081,10 @@ export function useOneStoryRuntime(
     leaveStory: () => leaveStory(),
     openParentReport,
     closeParentReport,
+    trial,
+    guardianGateVisible: guardianGateVisible && Boolean(trial),
+    closeGuardianGate,
+    passGuardianGate,
     openCompletionSurvey,
     openCompletionSurveyWith,
     completionSurveyEnjoyment,

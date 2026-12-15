@@ -7,6 +7,7 @@ import {
   KidBuddyButton,
   KidHintButton,
   KidMicButton,
+  KidPillButton,
   KidTag,
   kidAsset,
   kidColor,
@@ -279,6 +280,8 @@ export type InterviewStageProps = {
   onCloseOverlay: () => void;
   onWriteArticle: () => void;
   onFinish: () => void;
+  /** 마이크 아래 "활동 마치기"(시안 TR-A01). 취재 마치기 확인 카드를 띄운다. */
+  onAskFinish: () => void;
   onHome: () => void;
   onPause: () => void;
 };
@@ -329,7 +332,13 @@ export function InterviewStage(props: InterviewStageProps) {
   if (overlay) {
     center = null;
   } else if (stage === 'reply') {
-    center = full ? null : <ReporterChoiceButton label={interviewScript.askMore} icon={interviewScript.askMoreIcon} tone="purple" onPress={props.onAskMore} />;
+    // 답을 들은 뒤에도 활동 마치기를 둔다. 더 물어보기는 마이크를 바로 켜서 마이크 화면에 머무를 일이 드물다.
+    center = (
+      <>
+        {full ? null : <ReporterChoiceButton label={interviewScript.askMore} icon={interviewScript.askMoreIcon} tone="purple" onPress={props.onAskMore} />}
+        {count === 0 ? null : <KidPillButton label={interviewScript.finishActivity} size="s" onPress={props.onAskFinish} />}
+      </>
+    );
   } else if (editing) {
     center = (
       <View style={[styles.row, styles.wrap, { gap: k(24) }]}>
@@ -347,6 +356,8 @@ export function InterviewStage(props: InterviewStageProps) {
             <ReporterChoiceButton label={interviewScript.typeInstead} icon="activity-reporter/icon-write" tone="white" disabled={waiting} onPress={props.onType} />
           </View>
         )}
+        {/* 질문을 하나라도 해서 노트가 생기면 활동 마치기를 둔다. 빈 노트로는 신문을 만들 수 없다. */}
+        {listening || count === 0 ? null : <KidPillButton label={interviewScript.finishActivity} size="s" disabled={waiting} onPress={props.onAskFinish} />}
       </>
     );
   }

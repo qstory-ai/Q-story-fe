@@ -28,6 +28,9 @@ export const AUTHOR_COPY = {
   sceneOneQuestion: '',
   retellQuestion: '좋아, 다시 말해 줘!\n그다음에 어떤 일이 생기면 좋을까?',
   sceneDoneText: '첫 번째 장면이 준비됐어!\n이제 어떤 모험을 떠나 볼까?',
+  /** 말하기 화면 마이크 아래 버튼(시안 TR-A02). 장면 1은 장면 2로 넘어가서 장면 마치기라고 쓴다. */
+  finishScene: '장면 마치기',
+  finishActivity: '활동 마치기',
   chooseLabel: '어디서 이야기를 이어 볼까?',
   endingLabel: '이야기의 마지막 뒤',
   themeLabel: '어떤 모험을 떠나 볼까?',

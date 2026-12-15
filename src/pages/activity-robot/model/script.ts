@@ -161,6 +161,8 @@ export const COPY = {
   note: '설계 노트',
   help: '도와줘!',
   micHint: '눌러서 말해줘!',
+  /** 질문 화면 마이크 아래 버튼(시안 TR-A03). 설계 노트 확인으로 간다. */
+  showResult: '결과물 보기',
   listening: '응응, 듣고 있어…',
   speakMore: '더 말할래',
   nextQuestion: '다음 질문',

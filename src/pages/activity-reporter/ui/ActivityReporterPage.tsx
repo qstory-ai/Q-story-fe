@@ -384,6 +384,7 @@ function ReporterActivity() {
         onCloseOverlay={() => dispatch({ type: 'closeOverlay' })}
         onWriteArticle={() => { conversation.cancel(); dispatch({ type: 'writeArticle' }); }}
         onFinish={() => { conversation.cancel(); dispatchWorkshop({ type: 'more' }); dispatch({ type: 'finishInterview' }); }}
+        onAskFinish={() => { conversation.cancel(); dispatch({ type: 'askFinish' }); }}
         {...chrome}
       />
     );

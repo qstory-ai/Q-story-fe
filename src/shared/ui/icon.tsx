@@ -33,6 +33,7 @@ import {
   Users,
   UserRound,
   X,
+  LayoutGrid,
 } from 'lucide-react';
 
 /**
@@ -75,6 +76,7 @@ export const ICONS = {
   close: X,
   menu: Menu,
   alert: CircleAlert,
+  grid: LayoutGrid,
 } as const;
 
 export type IconName = keyof typeof ICONS;

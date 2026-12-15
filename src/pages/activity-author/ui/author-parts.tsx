@@ -191,7 +191,7 @@ export function PillButton({
       <View style={[styles.center, { width: circle, height: circle, borderRadius: circle / 2, backgroundColor: colors.circle }]}>
         <Image source={{ uri: authorAsset(glyph) }} style={{ width: glyphSize, height: glyphSize }} />
       </View>
-      <Text style={[aText(k, box.text, '700'), { fontSize: Math.max(14, k(box.text)), lineHeight: Math.max(21, k(box.text * 1.5)) }]}>{label}</Text>
+      <Text numberOfLines={1} style={[aText(k, box.text, '700'), { fontSize: Math.max(14, k(box.text)), lineHeight: Math.max(21, k(box.text * 1.5)) }]}>{label}</Text>
     </Pressable>
   );
 }

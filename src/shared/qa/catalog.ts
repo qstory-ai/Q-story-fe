@@ -150,7 +150,7 @@ export const QA_TRIAL_ACTIVITY: QaAppActivity = {
     { id: 'psu04', group: '보호자 회원가입', label: 'PSU-04 로그인 정보', url: `${PARENT_SIGNUP}&qaStep=1&qaSample=verified`, hint: SAMPLE_HINT },
     { id: 'psu05', group: '보호자 회원가입', label: 'PSU-05 약관 동의', url: `${PARENT_SIGNUP}&qaStep=2&qaSample=verified`, hint: SAMPLE_HINT },
     { id: 'psu06', group: '보호자 회원가입', label: 'PSU-06 약관 동의 · 동의 완료', url: `${PARENT_SIGNUP}&qaStep=2&qaSample=agreed`, hint: SAMPLE_HINT },
-    { id: 'psu07', group: '보호자 회원가입', label: 'PSU-07 아이 프로필 등록', url: '/onboarding/parent?qaPreview=1', login: '보호자', hint: '등록을 누르면 실제 아이 프로필이 만들어져요.' },
+    { id: 'psu07', group: '보호자 회원가입', label: 'PSU-07 아이 프로필 등록', url: '/onboarding/parent?qaPreview=1', login: '보호자', hint: '아이가 없는 보호자 계정이어야 입력 폼이 보여요. 아이가 있으면 동의 단계만 나와요. 등록을 누르면 실제 아이 프로필이 만들어져요.' },
     { id: 'psu08', group: '보호자 회원가입', label: 'PSU-08 가입 완료 · 기록 저장 안내', url: '/parent/trial-saved', login: '보호자', hint: '이 칸에서 한 체험을 옮긴 계정이어야 저장한 리포트가 보여요.' },
     { id: 'psu09', group: '보호자 회원가입', label: 'PSU-09 서재', url: '/library', login: '보호자' },
 
@@ -177,7 +177,7 @@ export const QA_TRIAL_ACTIVITY: QaAppActivity = {
     { id: 'tsu15', group: '선생님 회원가입', label: 'TSU-15·16 기관 연결 확인 · 완료', url: '/tutor/join-organization', login: '선생님', hint: '실제 기관 초대 코드를 넣어야 연결 확인(TSU-15)과 완료(TSU-16)가 보여요. 연결하면 실제로 소속돼요.' },
 
     { id: 'org01', group: '기관 회원가입', label: 'ORG-01 담당자 정보', url: ORG_SIGNUP },
-    { id: 'org02', group: '기관 회원가입', label: 'ORG-02 약관 동의', url: `${ORG_SIGNUP}&qaStep=2&qaSample=verified`, hint: `${SAMPLE_HINT} 코드에는 ORG-01과 ORG-02 사이에 로그인 정보 단계가 있어요(12-14 결정).` },
+    { id: 'org02', group: '기관 회원가입', label: 'ORG-02 약관 동의', url: `${ORG_SIGNUP}&qaStep=2&qaSample=agreed`, hint: `${SAMPLE_HINT} 코드에는 ORG-01과 ORG-02 사이에 로그인 정보 단계가 있어요(12-14 결정).` },
     { id: 'org03', group: '기관 회원가입', label: 'ORG-03~05 기관 정보 · 권한 확인 · 등록 완료', url: '/organization', login: '기관', hint: '기관을 아직 등록하지 않은 관리자 계정이어야 보여요. 등록하면 실제 기관이 만들어져요.' },
     { id: 'org06', group: '기관 회원가입', label: 'ORG-06 관리자 홈', url: '/organization', login: '기관', hint: '기관을 등록한 관리자 계정이면 이 화면이에요.' },
   ],

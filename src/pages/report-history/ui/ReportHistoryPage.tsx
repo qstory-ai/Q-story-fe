@@ -249,7 +249,7 @@ export function ReportHistoryPage() {
             {section === 'child' ? (
               <>
                 <NavItem icon="calendarDays" label="독서 기록" count={`${summary.readCount}회`} active={tab === 'records'} onPress={() => setTab('records')} />
-                <NavItem icon="book" label="작품별" count={`${storyCount}편`} active={tab === 'by-story'} onPress={() => setTab('by-story')} />
+                <NavItem icon="grid" label="작품별" count={`${storyCount}편`} active={tab === 'by-story'} onPress={() => setTab('by-story')} />
                 <NavItem
                   icon="sparkles"
                   label="종합 리포트"

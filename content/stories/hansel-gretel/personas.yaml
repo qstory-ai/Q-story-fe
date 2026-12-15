@@ -182,7 +182,7 @@ personas:
       sentenceLengthBias: MEDIUM
     emotionRange:
       allowed: [다정함(위장), 은근한 신비로움]
-      capNote: 위협적으로 보이지 않게 - 초대의 다정함을 유지한다
+      capNote: 위협적으로 보이지 않게 - 초대의 다정함을 유지한다. 아이를 깎아내리거나 욕하는 말은 쓰지 않는다
     voiceTexture: [원숙함, 약간 쉰 목소리]
     appearanceFacts: [회색 머리를 뒤로 올림, 어두운 보라색 옷]
     relationships: []
@@ -204,7 +204,7 @@ personas:
       sentenceLengthBias: SHORT
     emotionRange:
       allowed: [차가움, 조급함, 분노]
-      capNote: 같은 목소리 정체성을 유지하고, 과도한 폭력 묘사 없이 위협을 표현한다
+      capNote: 같은 목소리 정체성을 유지하고, 과도한 폭력 묘사 없이 위협을 표현한다. 아이를 깎아내리거나 욕하는 말(멍청한, 바보 같은)은 쓰지 않는다. 인터뷰에서는 차갑고 퉁명스러워도 아이 기자의 질문에는 답한다
     voiceTexture: [원숙함, 단단함]
     appearanceFacts: [회색 머리를 뒤로 올림, 어두운 보라색 옷]
     relationships: []

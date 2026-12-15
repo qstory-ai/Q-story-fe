@@ -427,8 +427,8 @@ const styles = StyleSheet.create({
   wrap: { flexWrap: 'wrap' },
   faded: { opacity: 0.45 },
   input: { padding: 0, minHeight: 60 },
-  // 말풍선 아래 밝은 바탕이라 흰 글씨는 안 보였다(QA 12-15).
-  error: { color: kidColor.neutral700, fontSize: 20, fontWeight: '700', textAlign: 'center' },
+  // 말풍선 아래 흐린 방 사진 위라 흰 글씨는 안 보였다(QA 12-15). 흰 바탕 띠에 진한 글씨로 쓴다.
+  error: { alignSelf: 'center', color: kidColor.neutral800, fontSize: 20, fontWeight: '700', textAlign: 'center', backgroundColor: 'rgba(255, 255, 255, 0.9)', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 6, overflow: 'hidden' },
   screen: { flex: 1, overflow: 'hidden', borderColor: kidColor.white, backgroundColor: kidColor.white },
   nameSlot: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   badge: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: reporterColor.pink500 },

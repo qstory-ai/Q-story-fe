@@ -115,8 +115,9 @@ export function GuestPickScreen({ guests, selected, coverUrl, onSelect, onNext, 
   const { whoScript } = useReporterScripts();
   const { k } = useKidScale();
   const picked = guests[selected];
-  const art = 464;
-  const artHeight = 326;
+  // 피그마 03: 카드 600, 그림 540×380, 카드 사이 60, 이름과 소개는 가운데.
+  const art = 540;
+  const artHeight = 380;
   return (
     <ReporterShell
       label={whoScript.title}
@@ -126,19 +127,19 @@ export function GuestPickScreen({ guests, selected, coverUrl, onSelect, onNext, 
       footer={<KidCtaButton label={picked ? whoScript.cta(picked.name) : whoScript.title} disabled={!picked} onPress={onNext} />}
       {...chrome}
     >
-      <ScrollView style={styles.scroll} contentContainerStyle={[styles.row, { gap: k(48), paddingVertical: k(40), paddingHorizontal: k(90) }]}>
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.row, { gap: k(60), paddingVertical: k(40), paddingHorizontal: k(90) }]}>
         {guests.map((guest, index) => {
           const on = index === selected;
           return (
-            <SelectCard key={guest.id} width={520} selected={on} label={`${guest.name}. ${guest.intro}`} onPress={() => onSelect(index)}>
+            <SelectCard key={guest.id} width={600} selected={on} label={`${guest.name}. ${guest.intro}`} onPress={() => onSelect(index)}>
               {guest.portrait
                 ? <CoverArt uri={kidAsset(guest.portrait.card)} width={art} height={artHeight} radius={36} label={guest.name} background={kidColor.white} />
                 : guest.art
                   ? <CoverArt uri={kidAsset(guest.art)} width={art} height={artHeight} radius={36} label={guest.name} fit="contain" background={GUEST_ART_BG} />
                   : <CoverArt uri={coverUrl} width={art} height={artHeight} radius={36} label={guest.name} />}
-              <View style={[styles.texts, { width: k(art), gap: k(8) }]}>
-                <Text numberOfLines={1} style={kidText(k, 40, '800', on ? kidColor.neutral900 : kidColor.neutral400)}>{guest.name}</Text>
-                <Text numberOfLines={2} style={kidText(k, 26, '700', on ? kidColor.neutral700 : kidColor.neutral400)}>{guest.intro}</Text>
+              <View style={[styles.pairTexts, { width: k(art), gap: k(4) }]}>
+                <Text numberOfLines={1} style={[kidText(k, 44, '800', kidColor.neutral900), styles.centerText]}>{guest.name}</Text>
+                <Text numberOfLines={2} style={[kidText(k, 26, '700', kidColor.neutral700), styles.centerText]}>{guest.intro}</Text>
               </View>
             </SelectCard>
           );
@@ -153,6 +154,7 @@ const styles = StyleSheet.create({
   row: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
   card: { alignItems: 'center' },
   texts: { alignItems: 'flex-start' },
+  pairTexts: { alignItems: 'center' },
   tag: { borderRadius: 999 },
   centerText: { textAlign: 'center' },
 });

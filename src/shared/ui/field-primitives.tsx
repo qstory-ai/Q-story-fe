@@ -1,4 +1,4 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 
 import { storybookTheme } from './theme';
 import { focusRing, semanticColors } from './tokens';
@@ -22,9 +22,9 @@ export function FieldDescription({ children, disabled, nativeID }: { children: s
   return <Text nativeID={nativeID} style={[styles.description, disabled && styles.descriptionDisabled]}>{children}</Text>;
 }
 
-export function FieldError({ children, nativeID }: { children: string; nativeID?: string }) {
+export function FieldError({ children, nativeID, style }: { children: string; nativeID?: string; style?: StyleProp<TextStyle> }) {
   return (
-    <Text nativeID={nativeID} style={styles.error} accessibilityLiveRegion="polite">
+    <Text nativeID={nativeID} style={[styles.error, style]} accessibilityLiveRegion="polite">
       {children}
     </Text>
   );

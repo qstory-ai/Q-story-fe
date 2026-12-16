@@ -73,8 +73,8 @@ export function AppNavShell({ items, onBack, tone = 'console', children }: AppNa
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const account = useAppNavAccount();
 
-  // 보호자·관리자 시안: 넓은 화면은 흰 상단바 하나(로고 · 메뉴 · 계정). 계정 값은 앱이 보호자·관리자일 때만 준다.
-  // 관리자 화면은 tone이 console이어도 상단바를 쓴다. 값이 없는 교사 화면은 tone과 상관없이 아래 사이드바 그대로다.
+  // 보호자·관리자·선생님 시안: 넓은 화면은 흰 상단바 하나(로고 · 메뉴 · 계정). 계정 값은 앱이 세 역할일 때만 준다.
+  // tone이 console이어도 상단바를 쓴다. 값이 없는 STAFF·QA 화면은 tone과 상관없이 아래 사이드바 그대로다.
   if (isWide && account) {
     return (
       // 시안 바탕은 흰색(base/white) - 아이보리 대신 흰 바탕에 테두리 카드를 얹는다.

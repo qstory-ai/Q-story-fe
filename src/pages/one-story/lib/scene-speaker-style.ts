@@ -12,13 +12,16 @@ export type SceneSpeakerStyle = {
   color: string;
   tint: string;
   faceImageUri?: string;
-  /** 시안처럼 얼굴을 좌우로 뒤집어 바 안쪽을 보게 한다. */
-  faceFlipped?: boolean;
+  /**
+   * 얼굴 그림 크기와 바 아랫변에서 띄울 거리(1920 기준). 없으면 206×206 정사각형을 바 아랫변에 붙인다.
+   * 단이·두두는 민재가 캐릭터 시트에서 오려 낸 시안 그림 그대로라 시안 치수를 쓴다.
+   */
+  faceBox?: { width: number; height: number; bottom: number };
 };
 
 const SCENE_SPEAKERS: Record<string, SceneSpeakerStyle> = {
-  'SLEEP-SPK-DANI': { displayName: '단이', color: '#2f7cb0', tint: '#ddf1ff', faceImageUri: avatar('sleep-dani-cutout') },
-  'SLEEP-SPK-DUDU': { displayName: '두두', color: '#45996c', tint: '#dcf7e8', faceImageUri: avatar('sleep-dudu-cutout'), faceFlipped: true },
+  'SLEEP-SPK-DANI': { displayName: '단이', color: '#2f7cb0', tint: '#ddf1ff', faceImageUri: avatar('sleep-dani-face'), faceBox: { width: 225, height: 230, bottom: 6 } },
+  'SLEEP-SPK-DUDU': { displayName: '두두', color: '#45996c', tint: '#dcf7e8', faceImageUri: avatar('sleep-dudu-face'), faceBox: { width: 204, height: 231, bottom: 6 } },
   'HG-SPK-HANSEL': { displayName: '헨젤', color: '#2f7cb0', tint: '#ddf1ff', faceImageUri: avatar('hansel-cutout') },
   'HG-SPK-GRETEL': { displayName: '그레텔', color: '#c4507a', tint: '#ffe3ee', faceImageUri: avatar('gretel-cutout') },
   'HG-SPK-WITCH': { displayName: '마녀', color: '#6b4c9a', tint: '#ece4f7' },

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { NO_SPEECH_REPROMPT_COPY } from '@/features/record-question';
 import { Icon, KID_BUDDY_NAME, KidChoiceButton, KidMicButton, kidColor, storybookTheme, useKidScale } from '@/shared/ui';
 
+import { balanceQuestionLines } from '../lib/balance-lines';
 import { punctuateChildQuestion } from '../lib/question-punctuation';
 import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
 import { CHAT_OPEN_LINE, type UseDialogue } from '../model/use-dialogue';
@@ -83,7 +84,8 @@ export function DialoguePanel({
   if (!childHasSpoken && (canTalk || recording)) {
     const question = lastCharacter?.text ?? CHAT_OPEN_LINE;
     const listeningLine = dialogue.listenPrompt === NO_SPEECH_REPROMPT_COPY ? dialogue.listenPrompt : CHAT_LISTENING_LINE;
-    const cardText = retryLine ?? (recording && !invite ? dialogue.livePartial || listeningLine : question);
+    // 큐돌이가 물은 질문은 듣는 동안에도 질문 카드와 같은 자리에서 줄을 바꾼다(QA 12-15, 마이크를 누르면 문장 가운데서 끊겼다).
+    const cardText = retryLine ?? (recording && !invite ? dialogue.livePartial || listeningLine : invite ? balanceQuestionLines(question) : question);
     return (
       <BuddyOverlay label={`${KID_BUDDY_NAME}와 이야기하기`}>
         <BuddyQuestionCard

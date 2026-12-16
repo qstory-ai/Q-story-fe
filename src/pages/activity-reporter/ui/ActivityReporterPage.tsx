@@ -53,6 +53,8 @@ export function ActivityReporterPage() {
 const EMPTY_HINT: HintState = { loading: false, hints: [], error: '' };
 /** 요약은 기다리지 않아도 되는 덧붙임이라 힌트(20초)보다 짧게 끊는다. */
 const SUMMARY_TIMEOUT_MS = 12_000;
+/** 취재거리 카드는 서버가 AI로 고르느라 오래 걸릴 수 있다. 한 번에 이만큼 기다리고, 실패하면 한 번 더 받는다. */
+const TOPIC_TIMEOUT_MS = 45_000;
 
 function ReporterActivity() {
   const qa = useQaSession();
@@ -219,14 +221,18 @@ function ReporterActivity() {
   useEffect(() => () => hintRequest.current?.abort(), []);
 
   // 취재거리(2차 수정안 23-2). 고르기 화면에 들어오면 서버에 카드 세 장을 요청한다.
-  // 서버에 닿지 못하면 인물마다 기본 카드를 화면이 만든다. 아이가 여기서 멈추지 않게 하려는 것이다.
-  // 받은 카드는 요청 키(이야기 · 인물 목록)와 함께 둔다. 키가 다르면 아직 받는 중이다.
+  // 기획 카드가 있는 이야기도 서버가 20초 넘게 걸릴 때가 있어, 예전처럼 화면이 인물 기본 카드(「두두의 이야기」)로 바꾸면
+  // 기획 카드를 영영 못 본다(QA 12-15). 그래서 한 번에 넉넉히 기다리고, 실패하면 한 번 더 받은 뒤, 그래도 안 되면 다시 받기 버튼을 보인다.
+  // 서버가 답은 했는데 쓸 카드가 하나도 없을 때만 인물 기본 카드를 만든다.
+  // 받은 카드는 요청 키(이야기 · 인물 목록 · 다시 받기 횟수)와 함께 둔다. 키가 다르면 아직 받는 중이다.
   const peopleKey = people.map(person => person.id).join(',');
-  const topicKey = state.screen === 'who' && storyId && context ? `${storyId}:${peopleKey}` : '';
-  const [topics, setTopics] = useState<{ key: string; list: ReporterTopic[] }>({ key: '', list: [] });
+  const [topicRetry, setTopicRetry] = useState(0);
+  const topicKey = state.screen === 'who' && storyId && context ? `${storyId}:${peopleKey}:${topicRetry}` : '';
+  const [topics, setTopics] = useState<{ key: string; list: ReporterTopic[]; failed?: boolean }>({ key: '', list: [] });
   const [pick, setPick] = useState<{ key: string; index: number }>({ key: '', index: -1 });
   const topicReady = Boolean(topicKey) && topics.key === topicKey;
   const topicList = topicReady ? topics.list : [];
+  const topicFailed = topicReady && Boolean(topics.failed);
   const topicPick = pick.key === topicKey ? pick.index : -1;
   // 인물이 둘인 카드(헨젤과 그레텔)를 고르면 누구를 인터뷰할지 한 번 더 묻는다(피그마 03). topic은 고른 카드, index는 고른 인물이다.
   const [pair, setPair] = useState<{ key: string; topic: number; index: number } | null>(null);
@@ -234,24 +240,38 @@ function ReporterActivity() {
   const pairGuests = pairTopic?.guests ?? [];
   useEffect(() => {
     if (!topicKey || !storyId) return;
-    const controller = new AbortController();
+    let cancelled = false;
+    let controller: AbortController | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const fallback = (): ReporterTopic[] => people.slice(0, 3).map(person => ({
       guestId: person.id, guestName: person.name, title: scripts.topicScript.fallbackTitle(person.name),
       description: guestIntro(person, scripts.whoScript.description(title)),
     }));
-    const timer = setTimeout(() => controller.abort(), 20_000);
-    getReporterTopics(storyId, controller.signal)
-      .then(list => list.flatMap((topic): ReporterTopic[] => {
-        // 인터뷰할 수 없는 인물은 뺀다. 둘인 카드에서 하나만 남으면 그 인물 카드로 쓴다.
-        const guests = topic.guests?.filter(guest => people.some(person => person.id === guest.id));
-        if (guests && guests.length > 1) return [{ ...topic, guestId: guests[0].id, guests }];
-        if (guests?.length === 1) return [{ ...topic, guestId: guests[0].id, guestName: guests[0].name, guests: undefined }];
-        return people.some(person => person.id === topic.guestId) ? [{ ...topic, guests: undefined }] : [];
-      }))
-      .catch(() => [] as ReporterTopic[])
-      .then(list => { if (!controller.signal.aborted || !list.length) setTopics({ key: topicKey, list: list.length ? list : fallback() }); })
-      .finally(() => clearTimeout(timer));
-    return () => { clearTimeout(timer); controller.abort(); };
+    const usable = (list: ReporterTopic[]) => list.flatMap((topic): ReporterTopic[] => {
+      // 인터뷰할 수 없는 인물은 뺀다. 둘인 카드에서 하나만 남으면 그 인물 카드로 쓴다.
+      const guests = topic.guests?.filter(guest => people.some(person => person.id === guest.id));
+      if (guests && guests.length > 1) return [{ ...topic, guestId: guests[0].id, guests }];
+      if (guests?.length === 1) return [{ ...topic, guestId: guests[0].id, guestName: guests[0].name, guests: undefined }];
+      return people.some(person => person.id === topic.guestId) ? [{ ...topic, guests: undefined }] : [];
+    });
+    const attempt = (left: number) => {
+      controller = new AbortController();
+      const current = controller;
+      timer = setTimeout(() => current.abort(), TOPIC_TIMEOUT_MS);
+      getReporterTopics(storyId, current.signal)
+        .then(list => {
+          if (cancelled) return;
+          const cards = usable(list);
+          setTopics({ key: topicKey, list: cards.length ? cards : fallback() });
+        }, () => {
+          if (cancelled) return;
+          if (left > 0) attempt(left - 1);
+          else setTopics({ key: topicKey, list: [], failed: true });
+        })
+        .finally(() => clearTimeout(timer));
+    };
+    attempt(1);
+    return () => { cancelled = true; clearTimeout(timer); controller?.abort(); };
     // 카드는 topicKey가 바뀔 때만 다시 받는다(people 배열과 문구는 매번 새로 만들어진다).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topicKey]);
@@ -341,7 +361,7 @@ function ReporterActivity() {
   } else if (state.screen === 'who') {
     // 고른 카드의 제목은 인터뷰 주제로 넘겨 인물의 답이 그 이야기에 맞춰지게 한다.
     screen = <TopicScreen topics={topicList.map(topic => ({ ...topic, guestName: topic.guestName || people.find(person => person.id === topic.guestId)?.name || '',
-      art: guestArt(topic.guestId), portrait: guestPortrait(topic.guestId), cardArt: topicArt(topic.key) }))} loading={!topicReady} selected={topicPick} coverUrl={coverUrl}
+      art: guestArt(topic.guestId), portrait: guestPortrait(topic.guestId), cardArt: topicArt(topic.key) }))} loading={!topicReady} failed={topicFailed} onRetry={() => setTopicRetry(value => value + 1)} selected={topicPick} coverUrl={coverUrl}
       onSelect={index => setPick({ key: topicKey, index })}
       onNext={() => {
         const topic = topicList[topicPick];

@@ -1,4 +1,5 @@
 import { copyFiller, mergeCopy, type ActivityContent } from '@/entities/story-activity';
+import { childGivenName } from '@/shared/lib';
 
 /**
  * 독서 전 활동 안내 문구(피그마 「수정안」 독서 전01~10). 대화 내용은 실제 인식·응답으로 채운다.
@@ -49,7 +50,7 @@ function lastHangulCode(text: string): number | null {
  * 이름을 모르면 부르는 말을 빼고 묻는다.
  */
 export function askLine(childName?: string | null): string {
-  const name = childName?.trim();
+  const name = childGivenName(childName);
   if (!name) return '표지를 보니 앞으로\n어떤 이야기가 전개될 것 같아?';
   const code = lastHangulCode(name);
   const call = code === null ? name : `${name}${(code - 0xac00) % 28 === 0 ? '야' : '아'}`;

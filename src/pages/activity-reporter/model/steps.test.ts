@@ -4,7 +4,7 @@ import test from 'node:test';
 import { fitsStoryActivityPayload, parseReporterSummary } from '@/entities/story-activity';
 import { readFileSync } from 'node:fs';
 import {
-  asInterviewQuestion, initialReporterState, interviewNotes, notesToSummarize, noteKey, reporterNotes, reporterPayload, reporterReducer, savedPaper, summarizedNotes, thoughtCardMode,
+  asInterviewQuestion, asThoughtSentence, initialReporterState, interviewNotes, notesToSummarize, noteKey, paperThoughtQuote, reporterNotes, reporterPayload, reporterReducer, restoredReporterState, savedPaper, summarizedNotes, thoughtCardMode,
 } from './steps';
 import { doneScript, guestArt, guestIntro, guestPortrait, interviewScript, licenseScript, topicArt, withJosa } from './script';
 
@@ -38,64 +38,27 @@ test('취재거리 카드를 고르면 인물과 방향을 함께 들고 바로 
   assert.equal(run([{ type: 'pickTopic', guest: 'dani', angle: '다른 방향' }], picked).guest, 'dudu');
 });
 
-test('기자증은 인터뷰를 마친 뒤에 나오고, 발급해야 생각 한마디로 넘어간다', () => {
-  const pass = run(finishInterview, run(toInterview));
-  assert.equal(pass.screen, 'pass');
-  assert.equal(run([{ type: 'next' }], pass).screen, 'pass');
-  const issued = run([{ type: 'issuePass' }], pass);
-  assert.equal(issued.passIssued, true);
-  assert.equal(run([{ type: 'next' }], issued).screen, 'thought');
+test('인터뷰를 마치면 기자증 없이 바로 생각 한마디로 간다(QA 12-14)', () => {
+  const thought = run(finishInterview, run(toInterview));
+  assert.equal(thought.screen, 'thought');
+  // 예전 기자증 화면에서 멈춘 이어하기 기록은 생각 한마디로 연다.
+  assert.equal(restoredReporterState({ ...initialReporterState, screen: 'pass' }).screen, 'thought');
 });
 
-test('처음 찍은 사진으로 바로 발급하고, 다시 찍기 전까지 그 사진이 자격증까지 간다', () => {
-  const pass = run(finishInterview, run(toInterview));
-  // 빈 사진은 무시한다(카메라 영상이 아직 없을 때).
-  assert.equal(run([{ type: 'photo', uri: '' }], pass).passIssued, false);
-  const first = run([{ type: 'photo', uri: 'data:first' }], pass);
-  assert.equal(first.passIssued, true);
-  assert.equal(first.photo, 'data:first');
-
-  // 다시 찍는 동안에는 앞 사진을 지우지 않고, 새로 찍기 전에는 다음으로 넘어가지 않는다.
-  const retaking = run([{ type: 'retakePhoto' }], first);
-  assert.equal(retaking.retaking, true);
-  assert.equal(retaking.photo, 'data:first');
-  assert.equal(run([{ type: 'next' }], retaking).screen, 'pass');
-  const second = run([{ type: 'photo', uri: 'data:second' }], retaking);
-  assert.equal(second.retaking, false);
-  assert.equal(second.photo, 'data:second');
-
-  const license = run([{ type: 'next' }, { type: 'keepThought', text: '' }, { type: 'generated' }, { type: 'next' }], second);
-  assert.equal(license.screen, 'license');
-  assert.equal(license.photo, 'data:second');
-  // 사진은 서재 저장 기록에 넣지 않는다.
-  assert.equal(JSON.stringify(reporterPayload(license, null, 's1')).includes('data:second'), false);
-});
-
-test('카메라를 못 쓰면 사진 없이 발급하고, 다시 찍다 실패하면 앞 사진을 그대로 쓴다', () => {
-  const pass = run(finishInterview, run(toInterview));
-  const noPhoto = run([{ type: 'issuePass' }], pass);
-  assert.equal(noPhoto.passIssued, true);
-  assert.equal(noPhoto.photo, '');
-  const kept = run([{ type: 'photo', uri: 'data:first' }, { type: 'retakePhoto' }, { type: 'issuePass' }], pass);
-  assert.equal(kept.retaking, false);
-  assert.equal(kept.photo, 'data:first');
-  assert.equal(run([{ type: 'next' }], kept).screen, 'thought');
-});
-
-test('취재 노트 → 취재 마칠까 → 기자증 순서로만 인터뷰를 끝낸다', () => {
+test('취재 노트 → 취재 마칠까 → 생각 한마디 순서로만 인터뷰를 끝낸다', () => {
   const interview = run(toInterview);
   assert.equal(run([{ type: 'finishInterview' }], interview).screen, 'interview');
   const finish = run([{ type: 'openNote' }, { type: 'writeArticle' }], interview);
   assert.equal(finish.overlay, 'finish');
   // 덮개가 떠 있는 동안 다른 행동은 무시한다.
   assert.equal(run([{ type: 'openHint' }], finish).overlay, 'finish');
-  const pass = run([{ type: 'finishInterview' }], finish);
-  assert.equal(pass.screen, 'pass');
-  assert.equal(pass.overlay, null);
+  const thought = run([{ type: 'finishInterview' }], finish);
+  assert.equal(thought.screen, 'thought');
+  assert.equal(thought.overlay, null);
 });
 
 test('생각은 다듬어 넣고, 기사가 오면 신문 → 자격증 → 완료로 간다', () => {
-  const thought = run([...finishInterview, { type: 'issuePass' }, { type: 'next' }], run(toInterview));
+  const thought = run(finishInterview, run(toInterview));
   assert.equal(thought.screen, 'thought');
   const writing = run([{ type: 'keepThought', text: '  두두는 용감해 ' }], thought);
   assert.equal(writing.screen, 'writing');
@@ -213,4 +176,18 @@ test('받아 적은 인터뷰 질문은 마침표를 빼고 물음표로 끝낸�
   assert.equal(asInterviewQuestion('정말 멋지다!'), '정말 멋지다!');
   assert.equal(asInterviewQuestion('왜 그랬어?'), '왜 그랬어?');
   assert.equal(asInterviewQuestion(' . '), '');
+});
+
+test('기자의 생각 한마디: 서버가 전하는 말로 다듬은 글은 그대로, 예전 원문은 따옴표로 싣는다', () => {
+  assert.equal(paperThoughtQuote(' 기자님은 그레텔이 참 용감하다고 했어요. '), '기자님은 그레텔이 참 용감하다고 했어요.');
+  assert.equal(paperThoughtQuote('그레텔은 참 용감해.'), '“그레텔은 참 용감해.”');
+  assert.equal(paperThoughtQuote('  '), '');
+});
+
+test('받아 적은 기자의 생각은 말을 쉰 자리의 마침표만 뺀다(QA 12-14)', () => {
+  assert.equal(asThoughtSentence('그레텔은 참. 용감하고 멋있는 아이인 거 같애.'), '그레텔은 참 용감하고 멋있는 아이인 거 같애.');
+  assert.equal(asThoughtSentence('헨젤은. 용감하고. 착해'), '헨젤은 용감하고 착해.');
+  assert.equal(asThoughtSentence('재밌었어. 또 하고 싶어.'), '재밌었어. 또 하고 싶어.');
+  assert.equal(asThoughtSentence('마녀가 무서웠어요!'), '마녀가 무서웠어요!');
+  assert.equal(asThoughtSentence('  '), '');
 });

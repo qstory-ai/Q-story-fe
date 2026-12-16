@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { AppNavShell, ErrorState, LoadingState, StoryCard } from '@/shared/ui';
+import { APP_NAV_WIDE_BREAKPOINT, AppNavShell, ErrorState, LoadingState, StoryCard, useAppNavAccount } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { NotificationBell } from '@/features/notification-center';
 import { TUTOR_PATHS, dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
@@ -54,6 +54,10 @@ export function TutorHomePage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [stories, setStories] = useState<StoryCatalogEntry[]>([]);
   const [contentWidth, setContentWidth] = useState(0);
+  // 넓은 화면에서 상단바가 알림 종을 이미 보여 주면 머리글 종은 뺀다(종이 두 개가 되지 않게).
+  const { width: windowWidth } = useWindowDimensions();
+  const navAccount = useAppNavAccount();
+  const topBarHasBell = windowWidth >= APP_NAV_WIDE_BREAKPOINT && navAccount !== null;
 
   useRoleGuard(navigate, ['TUTOR']);
 
@@ -242,9 +246,11 @@ export function TutorHomePage() {
                 {isFirstVisit ? (
                   <WorkspaceButton label="새 반 만들기" icon="plus" onPress={() => navigate(TUTOR_PATHS.newClass)} />
                 ) : null}
-                <View style={styles.bell}>
-                  <NotificationBell token={state.token} />
-                </View>
+                {topBarHasBell ? null : (
+                  <View style={styles.bell}>
+                    <NotificationBell token={state.token} />
+                  </View>
+                )}
               </>
             }
           />

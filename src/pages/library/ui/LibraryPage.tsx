@@ -274,8 +274,9 @@ function CredentialShelf({ childId, childName, compact }: { childId: string; chi
   useEffect(() => {
     // 아이가 바뀌면 key로 새로 그려서 loading부터 시작한다. 다시 시도는 누를 때 loading으로 바꾼다.
     const controller = new AbortController();
+    // 꼬마 기자단은 자격증 하나로 통일했다(QA 12-14). 예전에 받은 기자증(PASS)은 서재에 보이지 않게 뺀다.
     listCredentials({ childId }, controller.signal)
-      .then((credentials) => setLoad({ status: 'ready', credentials }))
+      .then((credentials) => setLoad({ status: 'ready', credentials: credentials.filter((credential) => credential.kind !== 'PASS') }))
       .catch(() => {
         if (!controller.signal.aborted) setLoad({ status: 'error' });
       });

@@ -102,6 +102,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const [notesOpen, setNotesOpen] = useState(false);
   const [view, setView] = useState(trial?.read('AUTHOR', 'view', { group: 0, page: 0 }) ?? { group: 0, page: 0 });
   const [viewed, setViewed] = useState<number[]>(trial?.read('AUTHOR', 'viewed', []) ?? []);
+  /** 지도에서 고른 장면(groups 순서). 고르기만 하고 [장면 보기]로 연다. -1이면 고르지 않았다. */
+  const [mapPick, setMapPick] = useState(-1);
   const [savedView, setSavedView] = useState(trial?.read('AUTHOR', 'savedView', false) ?? false);
   const [savedPages, setSavedPages] = useState<BookPage[]>(trial?.read('AUTHOR', 'savedPages', []) ?? []);
   useTrialCheckpoint('AUTHOR', { state, phase, fromPlan, retell, selection, themeChoice, boundary, scene, view, viewed, savedView, savedPages });
@@ -597,18 +599,21 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       // 25 나만의 동화 지도(만든 뒤) · 26 장면 팝업(13-1). 팝업은 지도 위에 덮는다.
       case 'scenes':
       case 'view': {
-        const highlight = groups.findIndex((_, index) => !viewed.includes(index));
+        // 지도에서 장면을 누르면 고르기만 하고, [장면 보기]를 눌러야 연다(QA 12-03 · 12-15, 누르자마자 열렸다).
+        // 고른 것이 없으면 아직 안 본 첫 장면을 밝혀 둔다.
+        const firstUnviewed = groups.findIndex((_, index) => !viewed.includes(index));
+        const highlight = mapPick >= 0 && mapPick < groups.length ? mapPick : firstUnviewed;
         const stopOf = (no: SceneNo): MapStop | null => {
           const index = groups.findIndex(group => group.scene === no);
           const group = groups[index];
           if (!group) return null;
           return {
             label: mapLayout.stopLabels[no - 1], picture: groupPicture(group.pages), drawing: group.pages.some(page => page.drawing),
-            onPress: () => openGroup(index),
+            onPress: () => setMapPick(index),
           };
         };
         const cta = highlight >= 0
-          ? { label: '장면 보기', onPress: () => openGroup(highlight) }
+          ? { label: '장면 보기', onPress: () => { setMapPick(-1); openGroup(highlight); } }
           : { label: savedView ? exit.label : '다 봤어!', disabled: !groups.length, onPress: () => { stop(); if (savedView) goLibrary(); else setPhase('done'); } };
         const group = groups[view.group];
         const page = group?.pages[viewPage];
@@ -638,7 +643,8 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
         return (
           <AuthorShell label={phase === 'view' ? tag : '나만의 동화 지도'} background={MAP_GROUND} backdrop={mapBackdrop} overlay={popup} {...shell}>
             <StoryMap layout={mapLayout} input={{ chapters, branchAt, destination: author.themes.includes(theme) ? theme : undefined }} stops={[stopOf(1), stopOf(2)]}
-              current={highlight >= 0 ? (groups[highlight].scene === 1 ? 0 : 1) : undefined} cta={cta} />
+              current={highlight >= 0 ? (groups[highlight].scene === 1 ? 0 : 1) : undefined}
+              selected={mapPick >= 0 && groups[mapPick] ? (groups[mapPick].scene === 1 ? 0 : 1) : undefined} cta={cta} />
           </AuthorShell>
         );
       }

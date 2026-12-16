@@ -1,4 +1,4 @@
-import { hasKoreanBatchim } from '@/shared/lib';
+import { childGivenName, hasKoreanBatchim } from '@/shared/lib';
 
 const HANGUL_END = /[가-힣]$/;
 // 문장 처음이나 띄어쓰기·문장부호·여는 따옴표 뒤에 오는 "너도", "너라면", "너는"만 바꾼다("너무", "너희"는 그대로).
@@ -9,7 +9,8 @@ const YOU_AS_SUBJECT = /(^|[\s.,!?“"‘'])네가(?=\s)/g;
 
 /** 아이를 부르는 이름 - 받침이 있으면 "이"를 붙인다(민준 → 민준이, 서아 → 서아). 한글로 끝나지 않으면 그대로. */
 export function childNickname(childName: string): string {
-  const name = childName.trim();
+  // 김민서 → 민서(QA 12-15). 성까지 붙여 「김민서도」로 부르지 않는다.
+  const name = childGivenName(childName);
   if (!name || !HANGUL_END.test(name)) return name;
   return hasKoreanBatchim(name) ? `${name}이` : name;
 }

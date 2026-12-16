@@ -5,11 +5,12 @@ const ONE_LINE_MAX = 14;
  * 앞 묶음이 더 확실한 구절 끝이라 먼저 고른다. "놀고 싶었던"의 '고'처럼 뒤에 '싶'이 오면 구절 끝이 아니다.
  */
 const STRONG_ENDINGS = ['는데', '지만', '면서', '니까', ',', '!', '.', '?'];
-const WEAK_ENDINGS = ['데', '고', '서', '면'];
+// '에'는 「남매 앞에 / 다리도 배도 없는 물길이」처럼 자리를 말하는 구절 끝이다(QA 12-15).
+const WEAK_ENDINGS = ['데', '고', '서', '면', '에'];
 
 /**
  * 큐돌이 질문 카드 글을 두 줄로 나눈다(QA 12-02). 브라우저에 맡기면 "더 / 놀고"처럼 뜻 중간에서 줄이 바뀌었다.
- * 이미 줄바꿈이 있거나 짧으면 그대로 둔다. 가운데 근처(30~70%)에 구절이 끝나는 자리가 있으면 거기서,
+ * 이미 줄바꿈이 있거나 짧으면 그대로 둔다. 가운데 근처(25~75%)에 구절이 끝나는 자리가 있으면 거기서,
  * 없으면 두 줄 길이가 가장 비슷한 띄어쓰기에서 나눈다.
  * 문장이 둘 이상이면 문장 끝에서 먼저 줄을 바꾸고, 긴 문장만 다시 두 줄로 나눈다(QA 12-11 헨젤과 그레텔 2번째 질문).
  */
@@ -19,14 +20,33 @@ export function balanceQuestionLines(text: string): string {
   const sentences = splitSentences(trimmed);
   if (sentences.length > 1) {
     return sentences
-      .map((sentence) => (sentence.length <= SENTENCE_LINE_MAX ? sentence : splitInTwo(sentence)))
+      .map((sentence) => (lineWidth(sentence) <= LINE_WIDTH_MAX ? sentence : splitToFit(sentence)))
       .join('\n');
   }
-  return splitInTwo(trimmed);
+  return splitToFit(trimmed);
 }
 
-/** 문장이 여럿일 때 이 길이까지는 한 문장을 한 줄에 둔다. */
-const SENTENCE_LINE_MAX = 24;
+/**
+ * 넓은 질문 카드(1102) 한 줄에 들어가는 글 너비(한글 한 글자 = 1). 큐돌이 그림을 뺀 글 칸은 약 718이고 글자 크기는 44다.
+ * 예전에는 글자 수 24로 셌는데, 「“남매 앞에 다리도 배도 없는 물길이 있네.」(한글 18자)도 한 줄을 넘어
+ * 브라우저가 「…배도 없는 / 물길이 있네.」로 줄을 바꿨다(QA 12-15). 그래서 한글 글자 너비로 세고 17을 넘으면 나눈다.
+ */
+const LINE_WIDTH_MAX = 17;
+
+/** 줄 너비 어림값. 띄어쓰기는 0.3, 문장부호·따옴표는 0.5, 나머지는 1로 센다. */
+export function lineWidth(text: string): number {
+  let width = 0;
+  for (const char of text) width += char === ' ' ? 0.3 : /[.,!?“”"‘’'…~]/.test(char) ? 0.5 : 1;
+  return width;
+}
+
+/** 두 줄로 나누고, 그래도 넘치는 줄은 한 번 더 나눈다. 브라우저가 구절 가운데서 줄을 바꾸지 않게 하려는 것이다. */
+function splitToFit(sentence: string): string {
+  return splitInTwo(sentence)
+    .split('\n')
+    .map((line) => (lineWidth(line) <= LINE_WIDTH_MAX ? line : splitInTwo(line)))
+    .join('\n');
+}
 
 /** ". ", "? ", "! " 뒤에서 문장을 나눈다. 닫는 따옴표는 앞 문장에 붙인다. */
 function splitSentences(text: string): string[] {
@@ -40,7 +60,7 @@ function splitInTwo(trimmed: string): string {
   if (spaces.length === 0) return trimmed;
   const total = trimmed.length;
   const middle = total / 2;
-  const nearMiddle = spaces.filter((at) => at >= total * 0.3 && at <= total * 0.7);
+  const nearMiddle = spaces.filter((at) => at >= total * 0.25 && at <= total * 0.75);
   const byMiddle = (a: number, b: number) => Math.abs(a - middle) - Math.abs(b - middle);
   const endsWith = (at: number, endings: string[]) =>
     endings.some((ending) => trimmed.slice(0, at).endsWith(ending)) && !trimmed.slice(at + 1).startsWith('싶');

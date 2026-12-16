@@ -8,7 +8,6 @@ import { useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { reporterQaState } from '../model/qa';
 import { readingPlayerPath, useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
-import { credentialTemplate } from '@/entities/credential';
 import { activityGuideVoice, generateReporterHints, getReporterTopics, summarizeReporterText, type ReporterTopic } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
@@ -16,21 +15,20 @@ import { useGuideVoice, useLoadingGuideVoice } from '@/features/narrate-story';
 import { NO_SPEECH_REPROMPT_COPY, useActivityConversation, type ActivityConversationAction } from '@/features/record-question';
 import { ActivitySaveError, useSaveStoryActivity } from '@/features/save-story-activity';
 import { confirmedTurns, initialWorkshopState, workshopHistory, workshopReducer } from '@/widgets/activity-workshop';
-import { CredentialPhoto, CredentialPhotoStatus, useCredentialPhoto } from '@/widgets/credential';
+import { CredentialPhoto, useCredentialPhoto } from '@/widgets/credential';
 import { KID_BUDDY_NAME, KidScope, kidAsset, kidColor, kidPauseOverlayStyle, useKidScale } from '@/shared/ui';
 
 import {
-  guestArt, guestIntro, guestPortrait, licenseCard, topicArt, loadingScript, passCard, pauseScript, photoScript, reporterArt, reporterScripts,
+  guestArt, guestIntro, guestPortrait, licenseCard, topicArt, loadingScript, pauseScript, reporterArt, reporterScripts,
 } from '../model/script';
 import {
-  asInterviewQuestion, interviewNotes, noteKey, notesToSummarize, reporterNotes, reporterPayload, reporterReducer, restoredReporterState, savedPaper, summarizedNotes,
+  asInterviewQuestion, asThoughtSentence, interviewNotes, noteKey, notesToSummarize, reporterNotes, reporterPayload, reporterReducer, restoredReporterState, savedPaper, summarizedNotes,
   type ThoughtRecap,
 } from '../model/steps';
 import { DoneScreen, NewspaperScreen, WritingScreen } from './article-screens';
 import { BuddyChoiceCard } from './buddy-card';
 import { InterviewStage, type HintState } from './interview-stage';
 import { PressCardScreen } from './press-card-screen';
-import { PassPhotoScreen } from './press-photo';
 import { ReporterScriptsContext } from './reporter-scripts';
 import { PhotoBackdrop, ReporterChoiceButton, ReporterShell, kidText } from './reporter-parts';
 import { GuestPickScreen, TopicScreen } from './select-screens';
@@ -81,12 +79,8 @@ function ReporterActivity() {
   const [state, dispatch] = useReducer(reporterReducer, restoredReporterState(trial?.read('REPORTER', 'state', initial.state) ?? initial.state));
   const photoStorage = useCredentialPhoto({ child: attribution.childId ? child : null,
     tutorStudentId: attribution.tutorStudentId, lessonId: attribution.lessonId });
-  const autoPhoto = state.screen === 'pass' && !state.passIssued && !state.photo ? photoStorage.photo : null;
-  const waitingProfilePhoto = state.screen === 'pass' && !state.passIssued
-    && (photoStorage.loading || photoStorage.status === 'load-error' || Boolean(autoPhoto));
-  useEffect(() => {
-    if (autoPhoto) dispatch({ type: 'photo', uri: autoPhoto });
-  }, [autoPhoto]);
+  // 자격증 사진은 동화 작가처럼 아이 프로필에 저장된 사진을 쓴다(QA 12-14, 기자증 사진 찍기를 뺐다). 없으면 사진 칸이 빈다.
+  const credentialPhoto = photoStorage.photo;
   const [workshop, dispatchWorkshop] = useReducer(workshopReducer, trial?.read('REPORTER', 'workshop', initial.workshop) ?? initial.workshop);
   useQaCurrentStep('reporter', state.screen, 0, `${state.screen}:${workshop.stage}`);
   useTrialCheckpoint('REPORTER', { state, workshop });
@@ -158,10 +152,14 @@ function ReporterActivity() {
   }, [needsGreeting, guestName, reporter, interviewScript, state.opening, state.angle]);
 
   // 인터뷰 화면에서 받아 적은 말은 질문 꼴로 다듬는다(QA 12-02, 마침표가 이상하게 찍히고 물음표가 없었다).
+  // 기자의 생각도 말을 쉰 자리에 찍힌 마침표를 뺀다(QA 12-14). "신문에는 이렇게 들어가"와 신문 지면에 그대로 실린다.
   const interviewing = state.screen === 'interview';
+  const thinking = state.screen === 'thought';
   const dispatchConversation = useCallback((action: ActivityConversationAction) => dispatchWorkshop(
-    interviewing && action.type === 'transcribed' ? { ...action, text: asInterviewQuestion(action.text) } : action,
-  ), [interviewing]);
+    action.type !== 'transcribed' ? action
+      : interviewing ? { ...action, text: asInterviewQuestion(action.text) }
+        : thinking ? { ...action, text: asThoughtSentence(action.text) } : action,
+  ), [interviewing, thinking]);
   const conversation = useActivityConversation({
     storyId, activity: 'REPORTER', speakerId: state.guest || undefined,
     voiceSpeakerId: state.guest || activityGuideVoice(context),
@@ -271,7 +269,6 @@ function ReporterActivity() {
   const mic = () => { if (workshop.stage === 'listening') void conversation.finishMic(); else void conversation.startMic(); };
   const editDraft = (text: string) => dispatchWorkshop({ type: 'edit', text });
   const guideVoice = activityGuideVoice(context);
-  const pass = passCard(credentialTemplate(work.context?.credentials, 'REPORTER', 'PASS'), reporter, title, guestName, participant.name?.trim() ?? '');
   const license = work.work?.paper ? licenseCard(work.work.credential, reporter, { title: work.work.title, ...work.work.paper }) : null;
   // 안내는 큐돌이, 인터뷰 첫 인사는 고른 인물 목소리다. 사진·생각 확인은 각 화면의 실제 문구를 읽는다.
   // 주제 카드를 누르면 그 카드의 인물·제목·설명을 읽는다. 로봇 활동 고르기와 같다(QA 12-13).
@@ -330,17 +327,6 @@ function ReporterActivity() {
         </View>
       </ReporterShell>
     );
-  } else if (waitingProfilePhoto) {
-    screen = (
-      <ReporterShell label={loadingScript.photo} background={kidColor.neutral900} backdrop={<PhotoBackdrop uri={kidAsset(reporterArt.requestBackdrop)} blur={10} />} {...chrome}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: kidColor.ivory, padding: 24 }}><CredentialPhotoStatus value={photoStorage} /></View>
-      </ReporterShell>
-    );
-  } else if (state.screen === 'pass') {
-    screen = <PassPhotoScreen storyId={storyId} speakerId={guideVoice} paused={workshop.paused} script={pass} owner={reporter} photo={state.photo}
-      issued={state.passIssued} retaking={state.retaking} storage={photoStorage}
-      onPhoto={uri => { dispatch({ type: 'photo', uri }); void photoStorage.save(uri); }} onIssueWithoutPhoto={() => dispatch({ type: 'issuePass' })}
-      onRetake={() => dispatch({ type: 'retakePhoto' })} onNext={() => dispatch({ type: 'next' })} {...chrome} />;
   } else if (state.screen === 'who' && pairTopic && pair) {
     screen = <GuestPickScreen guests={pairGuests.map(guest => ({ id: guest.id, name: guest.name, intro: guestIntro(guest, scripts.whoScript.description(title)),
       portrait: guestPortrait(guest.id), art: guestArt(guest.id) }))} selected={pair.index} coverUrl={coverUrl}
@@ -409,7 +395,7 @@ function ReporterActivity() {
       onNext={() => { if (work.reading) void work.read(''); if (state.savedView) goLibrary(); else dispatch({ type: 'next' }); }} {...chrome} />;
   } else if (state.screen === 'license' && license) {
     screen = <PressCardScreen script={license} look="license"
-      photo={state.photo ? <CredentialPhoto uri={state.photo} label={photoScript.photoLabel(reporter)} /> : null}
+      photo={credentialPhoto ? <CredentialPhoto uri={credentialPhoto} label={`${reporter} 사진`} /> : null}
       onNext={() => dispatch({ type: 'next' })} {...chrome} />;
   } else if (state.screen === 'done') {
     screen = <DoneScreen guide={doneScript.guide(reporter, save.status)} onBack={goLibrary} onHome={leaveHome} />;

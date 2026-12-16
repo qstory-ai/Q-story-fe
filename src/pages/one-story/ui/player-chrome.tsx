@@ -372,7 +372,7 @@ export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime;
             </Text>
             {speaker?.faceImageUri ? (
               // 얼굴(시안 '화자 얼굴' 196×255). 바 윗변보다 111 위에서 시작해 바 아랫변까지 내려오고 왼쪽 아래만 바처럼 둥글게 자른다.
-              // 아바타 그림은 크림색 바탕이 있어 곱하기로 겹쳐 바탕을 지운다. 그래서 바 위로 나온 부분도 삽화 위에 얼굴만 보인다.
+              // 얼굴 그림은 바탕이 투명해서 바 위로 나온 부분도 삽화 위에 얼굴만 보인다. 크기는 faceBox(없으면 206 정사각형), 가로 가운데.
               <View
                 pointerEvents="none"
                 style={[
@@ -385,8 +385,12 @@ export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime;
                   accessibilityIgnoresInvertColors
                   style={[
                     chrome.speakerFace,
-                    { left: (k(196) - k(206)) / 2, width: k(206), height: k(206) },
-                    speaker.faceFlipped ? { transform: [{ scaleX: -1 }] } : null,
+                    {
+                      left: (k(196) - k(speaker.faceBox?.width ?? 206)) / 2,
+                      bottom: k(speaker.faceBox?.bottom ?? 0),
+                      width: k(speaker.faceBox?.width ?? 206),
+                      height: k(speaker.faceBox?.height ?? 206),
+                    },
                   ]}
                 />
               </View>
@@ -463,7 +467,7 @@ const chrome = StyleSheet.create({
   captionSpacer: { flex: 1 },
   speakerFaceCell: { alignSelf: 'stretch' },
   speakerFaceFrame: { position: 'absolute', overflow: 'hidden' },
-  speakerFace: { position: 'absolute', bottom: 0, mixBlendMode: 'multiply' } as never,
+  speakerFace: { position: 'absolute' },
   speakerTab: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   speakerTabText: { fontWeight: '800', color: kidColor.white, textAlign: 'center' },
   beckonLayer: { ...fill, zIndex: 35 },

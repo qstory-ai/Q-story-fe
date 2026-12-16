@@ -8,8 +8,10 @@ test('등장인물이 말하면 자막 바에 쓸 이름과 색을 돌려준다'
   assert.equal(dani?.displayName, '단이');
   assert.equal(dani?.color, '#2f7cb0');
   assert.equal(dani?.tint, '#ddf1ff');
-  assert.match(dani?.faceImageUri ?? '', /avatars\/sleep-dani-cutout\.webp$/);
+  assert.match(dani?.faceImageUri ?? '', /avatars\/sleep-dani-face\.webp$/);
+  assert.deepEqual(dani?.faceBox, { width: 225, height: 230, bottom: 6 });
   assert.equal(sceneSpeakerStyle('SLEEP-SPK-DUDU')?.color, '#45996c');
+  assert.equal(sceneSpeakerStyle('HG-SPK-GRETEL')?.faceBox, undefined);
 });
 
 test('얼굴 그림이 없는 인물은 이름 탭과 색만 준다', () => {

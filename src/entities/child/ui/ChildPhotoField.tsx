@@ -52,7 +52,7 @@ export function ChildPhotoField({
         </View>
         <View style={styles.side}>
           <Text style={styles.hint}>
-            기자증 같은 자격증에 들어가요. 넣지 않으면 활동할 때 카메라로 찍어요. 보호자만 볼 수 있고 언제든 뺄 수 있어요.
+            활동 자격증 사진으로 들어가요. 넣지 않으면 활동할 때 카메라로 찍어요. 보호자만 볼 수 있고 언제든 뺄 수 있어요.
           </Text>
           <View style={styles.buttons}>
             <ActionButton

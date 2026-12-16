@@ -5,7 +5,7 @@ import { useAuth } from '@/entities/auth';
 import { getChildPhoto, type Child } from '../api/child-api';
 
 /**
- * 아이 프로필 사진(be 114). 보호자가 아이 프로필에 넣어 두면 기자증 같은 자격증이 카메라 대신 이 사진으로 바로 나온다.
+ * 아이 프로필 사진(be 114). 보호자가 아이 프로필에 넣어 두면 자격증이 카메라 대신 이 사진으로 바로 나온다.
  * 크기는 자격증 카메라(credential-camera.tsx)와 같은 440x540이다. 그래서 자격증 사진 칸에 그대로 맞는다.
  */
 export const CHILD_PHOTO_WIDTH = 440;

@@ -27,10 +27,10 @@ export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string
     { id: 'scenes', label: '완성한 장면 목록', sample: true }, { id: 'view', label: '그림책 읽기', sample: true },
     { id: 'done', label: '작품 완성', sample: true }, { id: 'credential', label: '작가 자격증', sample: true },
   ] },
-  { id: 'reporter', label: '꼬마 기자단', description: '인물 인터뷰부터 신문과 기자증까지', checkpoints: [
+  { id: 'reporter', label: '꼬마 기자단', description: '인물 인터뷰부터 신문과 기자 자격증까지', checkpoints: [
     { id: 'request', label: '취재 요청' }, { id: 'who', label: '취재거리 고르기' },
     { id: 'interview', label: '인터뷰 시작', sample: true },
-    { id: 'pass', label: '기자증 사진 찍기', sample: true }, { id: 'thought', label: '기자의 생각 한마디', sample: true },
+    { id: 'thought', label: '기자의 생각 한마디', sample: true },
     { id: 'paper', label: '완성한 신문 읽기', sample: true }, { id: 'license', label: '기자 자격증', sample: true },
     { id: 'done', label: '활동 완료', sample: true },
   ] },

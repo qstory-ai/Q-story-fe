@@ -3,18 +3,16 @@ import type { WorkshopTurn } from '@/widgets/activity-workshop';
 
 /**
  * 꼬마 기자단 화면 단계. 인터뷰 대화(녹음 · 받아쓰기 · 인물의 답)는 공통 workshopReducer가 맡고,
- * 여기서는 어느 화면을 보여 줄지와 덮개 · 기자증 발급 · 기자의 생각만 정한다.
- * 취재 요청 → 인터뷰 대상 → 취재 방향 → 인터뷰 → 기자증 → 생각 한마디 → 기사 만드는 중 → 신문 → 자격증 → 완료.
- * 기자증은 인터뷰를 마친 뒤에 발급한다(2026-12-01 피드백).
+ * 여기서는 어느 화면을 보여 줄지와 덮개 · 기자의 생각만 정한다.
+ * 취재 요청 → 취재거리 고르기 → 인터뷰 → 생각 한마디 → 기사 만드는 중 → 신문 → 자격증 → 완료.
+ * 인터뷰 뒤 기자증은 뺐다(QA 12-14). 서재에 기자증과 자격증이 두 장 쌓여서, 동화 작가처럼 마지막 자격증 하나만 준다.
  * 취재 방향은 인물을 고른 뒤 AI가 만든 세 방향 중 하나를 고른다(QA 12-02). 방향을 못 받아도 그냥 인터뷰로 넘어갈 수 있다.
  */
-export type ReporterScreen = 'request' | 'pass' | 'who' | 'interview' | 'thought' | 'writing' | 'paper' | 'license' | 'done';
+export type ReporterScreen = 'request' | 'who' | 'interview' | 'thought' | 'writing' | 'paper' | 'license' | 'done';
 export type ReporterOverlay = 'hint' | 'note' | 'finish' | null;
 
 export type ReporterState = {
   screen: ReporterScreen;
-  /** 기자증이 회색(발급 전)에서 보라(발급 뒤)로 바뀌었는지. */
-  passIssued: boolean;
   overlay: ReporterOverlay;
   /** 고른 인물 id. */
   guest: string;
@@ -26,39 +24,35 @@ export type ReporterState = {
   thought: string;
   /** 저장한 신문을 다시 보는 중이면 자격증 · 저장을 건너뛴다. */
   savedView: boolean;
-  /**
-   * 기자증 사진(기기 안 data URL). 처음 찍은 사진이 기자증 · 자격증에 끝까지 쓰이고, 다시 찍기로만 바뀐다.
-   * 서버로 보내거나 서재에 저장하지 않는다. 활동을 나가면 사라진다.
-   */
-  photo: string;
-  /** 다시 찍기를 눌러 카메라가 다시 켜진 상태. 새로 찍을 때까지 앞 사진은 그대로 둔다. */
-  retaking: boolean;
 };
 
 export type ReporterAction =
-  | { type: 'next' | 'issuePass' | 'retakePhoto' | 'openHint' | 'openNote' | 'closeOverlay' | 'writeArticle' | 'finishInterview' | 'backToInterview' | 'generated' }
+  | { type: 'next' | 'openHint' | 'openNote' | 'closeOverlay' | 'writeArticle' | 'finishInterview' | 'backToInterview' | 'generated' }
   | { type: 'pick'; guest: string }
   /** 취재거리 카드(2차 수정안 23-2). 인물과 취재 방향을 한 번에 정하고 인터뷰실로 간다. */
   | { type: 'pickTopic'; guest: string; angle: string; opening?: string }
-  | { type: 'photo'; uri: string }
   | { type: 'keepThought'; text: string }
   | { type: 'openSaved'; guest: string; thought: string };
 
 export const initialReporterState: ReporterState = {
-  screen: 'request', passIssued: false, overlay: null, guest: '', angle: '', opening: '', thought: '', savedView: false, photo: '', retaking: false,
+  screen: 'request', overlay: null, guest: '', angle: '', opening: '', thought: '', savedView: false,
 };
 
 /** 버튼 하나로 넘어가는 화면의 다음 화면. 인터뷰 · 생각 · 기사 만드는 중은 따로 넘긴다. */
 const NEXT_SCREEN: Partial<Record<ReporterScreen, ReporterScreen>> = {
-  request: 'who', pass: 'thought', paper: 'license', license: 'done',
+  request: 'who', paper: 'license', license: 'done',
 };
 
 /**
  * 이어하기로 되살린 상태. 2차 수정안 23-2 전에는 취재 방향 고르기(angle) 화면이 따로 있었다.
  * 그 화면에서 멈춘 기록은 취재거리 고르기(who)로 돌려 다시 고르게 한다.
+ * 예전 기자증(pass) 화면에서 멈춘 기록은 다음 화면인 생각 한마디로 보낸다(QA 12-14).
  */
 export function restoredReporterState(state: ReporterState): ReporterState {
-  return (state.screen as string) === 'angle' ? { ...state, screen: 'who', guest: '', angle: '', opening: '' } : state;
+  const screen = state.screen as string;
+  if (screen === 'angle') return { ...state, screen: 'who', guest: '', angle: '', opening: '' };
+  if (screen === 'pass') return { ...state, screen: 'thought' };
+  return state;
 }
 
 export function reporterReducer(state: ReporterState, action: ReporterAction): ReporterState {
@@ -66,17 +60,12 @@ export function reporterReducer(state: ReporterState, action: ReporterAction): R
   if (state.overlay) {
     if (action.type === 'closeOverlay') return { ...state, overlay: null };
     if (action.type === 'writeArticle' && state.overlay === 'note') return { ...state, overlay: 'finish' };
-    if (action.type === 'finishInterview' && state.overlay === 'finish') return { ...state, overlay: null, screen: 'pass' };
+    if (action.type === 'finishInterview' && state.overlay === 'finish') return { ...state, overlay: null, screen: 'thought' };
     return state;
   }
   switch (action.type) {
-    // 사진을 찍으면 그 사진으로 바로 발급한다. 카메라를 못 쓰는 기기는 issuePass로 사진 없이 발급한다.
-    case 'photo': return state.screen === 'pass' && action.uri ? { ...state, photo: action.uri, passIssued: true, retaking: false } : state;
-    case 'issuePass': return state.screen === 'pass' ? { ...state, passIssued: true, retaking: false } : state;
-    case 'retakePhoto': return state.screen === 'pass' && state.passIssued ? { ...state, retaking: true } : state;
     case 'pickTopic': return state.screen === 'who' && action.guest ? { ...state, guest: action.guest, angle: action.angle.trim(), opening: action.opening?.trim() ?? '', screen: 'interview' } : state;
     case 'next':
-      if (state.screen === 'pass' && (!state.passIssued || state.retaking)) return state;
       if (state.savedView && state.screen === 'paper') return state;
       return NEXT_SCREEN[state.screen] ? { ...state, screen: NEXT_SCREEN[state.screen]! } : state;
     case 'openHint': return state.screen === 'interview' ? { ...state, overlay: 'hint' } : state;
@@ -172,4 +161,20 @@ export function asInterviewQuestion(transcript: string): string {
     .replace(/[\s.。,~…]+$/, '');
   if (!text) return '';
   return /[?!？！]$/.test(text) ? text : `${text}?`;
+}
+
+/** 문장을 끝내는 말끝. 이 글자 뒤 마침표는 아이가 정말 문장을 끊은 것으로 본다. */
+const SENTENCE_END = /[다요어아야지해애네까자래게니죠걸데군나라]$/;
+
+/**
+ * 말로 들려준 기자의 생각을 신문에 넣을 문장으로 다듬는다(QA 12-14).
+ * 받아쓰기는 아이가 잠깐 쉰 자리에도 마침표를 찍는다("그레텔은 참. 용감하고…").
+ * 말끝이 아닌 자리의 마침표만 빼고, 말끝 뒤 마침표는 둔다. 끝에 문장부호가 없으면 마침표를 붙인다.
+ */
+export function asThoughtSentence(transcript: string): string {
+  const text = transcript.replace(/\s+/g, ' ').trim()
+    .replace(/([^\s.。]+)[.。]+(?=\s)/g, (match, word: string) => (SENTENCE_END.test(word) ? match : word))
+    .replace(/[\s,~]+$/, '');
+  if (!text) return '';
+  return /[.?!。？！…]$/.test(text) ? text : `${text}.`;
 }

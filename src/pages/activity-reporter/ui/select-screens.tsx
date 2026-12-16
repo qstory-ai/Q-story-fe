@@ -5,7 +5,7 @@ import { KidCtaButton, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 import { useReporterScripts } from './reporter-scripts';
 import type { GuestPortrait } from '../model/script';
-import { CoverArt, PatternBackdrop, ReporterShell, SelectedBadge, hardShadow, kidText, reporterColor } from './reporter-parts';
+import { CoverArt, PatternBackdrop, ReporterChoiceButton, ReporterShell, SelectedBadge, hardShadow, kidText, reporterColor } from './reporter-parts';
 
 /**
  * 취재거리 고르기(2차 수정안 23-2, 피그마 1489:2118). 예전에는 인물을 고르고(23) 취재 방향을 다시 골랐다(QA 12-02).
@@ -53,8 +53,10 @@ function SelectCard({ width, selected, label, onPress, children }: { width: numb
   );
 }
 
-export function TopicScreen({ topics, loading, selected, coverUrl, onSelect, onNext, ...chrome }: Chrome & {
-  topics: TopicCard[]; loading: boolean; selected: number; coverUrl: string | null; onSelect: (index: number) => void; onNext: () => void;
+export function TopicScreen({ topics, loading, failed = false, onRetry, selected, coverUrl, onSelect, onNext, ...chrome }: Chrome & {
+  topics: TopicCard[]; loading: boolean;
+  /** 서버에서 카드를 끝내 받지 못했다. 기본 카드 대신 다시 받기 버튼을 보인다. */
+  failed?: boolean; onRetry?: () => void; selected: number; coverUrl: string | null; onSelect: (index: number) => void; onNext: () => void;
 }) {
   const { topicScript } = useReporterScripts();
   const { k } = useKidScale();
@@ -90,12 +92,17 @@ export function TopicScreen({ topics, loading, selected, coverUrl, onSelect, onN
                 <View style={[styles.tag, { paddingHorizontal: k(20), paddingVertical: k(6), backgroundColor: on ? reporterColor.greenLine : kidColor.neutral400 }]}>
                   <Text style={kidText(k, 24, '800', kidColor.white)}>{topicScript.tag(topic.guestName)}</Text>
                 </View>
-                <Text numberOfLines={1} style={kidText(k, 40, '800', on ? kidColor.neutral900 : kidColor.neutral400)}>{topic.icon ? `${topic.icon} ${topic.title}` : topic.title}</Text>
+                <Text numberOfLines={2} style={kidText(k, 40, '800', on ? kidColor.neutral900 : kidColor.neutral400, 1.3)}>{topic.icon ? `${topic.icon} ${topic.title}` : topic.title}</Text>
                 <Text numberOfLines={2} style={[kidText(k, 26, '700', on ? kidColor.neutral700 : kidColor.neutral400), { minHeight: k(78) }]}>{topic.description}</Text>
               </View>
             </SelectCard>
           );
-        }) : (
+        }) : failed ? (
+          <View style={[styles.center, { gap: k(32) }]}>
+            <Text accessibilityLiveRegion="polite" style={[kidText(k, 36, '800'), styles.centerText]}>{topicScript.failed}</Text>
+            {onRetry ? <ReporterChoiceButton label={topicScript.retry.label} icon={topicScript.retry.icon} tone="white" onPress={onRetry} /> : null}
+          </View>
+        ) : (
           <Text accessibilityLiveRegion="polite" style={[kidText(k, 36, '800'), styles.centerText]}>{loading ? topicScript.loading : ''}</Text>
         )}
       </ScrollView>
@@ -151,7 +158,9 @@ export function GuestPickScreen({ guests, selected, coverUrl, onSelect, onNext, 
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, alignSelf: 'stretch' },
-  row: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
+  // 제목이 두 줄인 카드가 있어도 한 줄의 카드 높이를 맞춘다(QA 12-15, 셋째 카드 제목이 잘렸다).
+  row: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', alignContent: 'center', justifyContent: 'center' },
+  center: { alignItems: 'center' },
   card: { alignItems: 'center' },
   texts: { alignItems: 'flex-start' },
   pairTexts: { alignItems: 'center' },

@@ -1,5 +1,5 @@
 import { pickCopy, type PickCopy } from '@/entities/story-activity';
-import { hasKoreanBatchim } from '@/shared/lib';
+import { childGivenName, hasKoreanBatchim } from '@/shared/lib';
 
 /**
  * 독서 후 이동 화면(피그마 「중-후 이동화면」 1196:7045)의 활동 표.
@@ -92,7 +92,7 @@ export const COPY = {
  * 모둠 수업이나 이름을 모르면 이름 없이 말한다.
  */
 export function doneVoiceLine(childName: string | null | undefined): string {
-  const name = childName?.trim();
+  const name = childGivenName(childName);
   const tail = '오늘 책 읽기를 완료했구나! 그럼 재밌는 독후활동을 해볼까?';
   if (!name) return tail;
   const called = hasKoreanBatchim(name) ? `${name}이` : name;

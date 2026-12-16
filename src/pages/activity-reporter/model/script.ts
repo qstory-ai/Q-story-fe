@@ -353,7 +353,10 @@ export function reporterScripts(content: ActivityContent | null | undefined) {
       /** 고르기 전 버튼 글. */
       pick: '취재할 이야기를 골라 줘',
       loading: '책 속에서 취재거리를 찾고 있어…',
-      /** AI도 서버도 못 쓸 때 화면이 인물로 만드는 기본 카드. */
+      /** 서버에서 카드를 끝내 받지 못했을 때. 기본 카드로 바꾸지 않고 다시 받게 한다(QA 12-15). */
+      failed: '취재거리를 아직 못 찾았어. 다시 찾아볼까?',
+      retry: { label: '다시 찾아보기', icon: `${DIR}icon-retry` },
+      /** 서버가 답했지만 쓸 카드가 없을 때 화면이 인물로 만드는 기본 카드. */
       fallbackTitle: (guest: string) => `${guest}의 이야기`,
     },
     interviewScript: {

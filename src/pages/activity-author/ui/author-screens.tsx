@@ -116,8 +116,16 @@ export function WorkScreen({
       <View pointerEvents="box-none" style={[styles.columns, { top: k(210), left: k(90), right: k(130), gap: k(60) }]}>
         <View style={{ width: k(480) }}>
           <View style={[styles.preview, { borderRadius: k(48), borderWidth: border(3) }]}>
-            {picture.uri ? <Image source={{ uri: picture.uri }} style={[styles.full, picture.drawing ? styles.faded : null]} resizeMode="cover" accessibilityLabel={`${sceneTag} 그림`} /> : null}
-            {picture.drawing ? <View style={[fill, styles.center]}><Text accessibilityLiveRegion="polite" style={aText(k, 26, '800', kidColor.purple500)}>큐돌이가 그리는 중…</Text></View> : null}
+            {picture.uri ? <Image source={{ uri: picture.uri }} style={[styles.full, picture.drawing ? styles.faded : null]} resizeMode="cover" accessibilityLabel={`${sceneTag} 그림`} /> : (
+              // 장면 2는 첫 그림이 오기 전까지 깔 그림이 없어 하얀 빈칸이었다(QA 12-15). 그림 그리는 큐돌이를 대신 둔다.
+              <View pointerEvents="none" style={[fill, styles.center, styles.placeholder, { gap: k(16), padding: k(32) }]}>
+                <Image source={{ uri: authorAsset('qdori-author.png') }} style={{ width: k(260), height: k(260) }} resizeMode="contain" accessibilityLabel="" />
+                <Text accessibilityLiveRegion="polite" style={[aText(k, 26, '800', kidColor.purple500), styles.centerText]}>
+                  {picture.drawing ? '큐돌이가 그리는 중…' : '말해 주면\n이 칸에 그림을 그려 줄게!'}
+                </Text>
+              </View>
+            )}
+            {picture.drawing && picture.uri ? <View style={[fill, styles.center]}><Text accessibilityLiveRegion="polite" style={aText(k, 26, '800', kidColor.purple500)}>큐돌이가 그리는 중…</Text></View> : null}
           </View>
           <View style={{ position: 'absolute', left: k(24), top: k(24) }}><SmallTag label={status} /></View>
           <View pointerEvents="none" style={[styles.sceneTagRow, { top: k(479) }]}><SmallTag label={sceneTag} size={32} /></View>
@@ -431,6 +439,7 @@ const styles = StyleSheet.create({
   wrap: { flexWrap: 'wrap' },
   shrink: { flexShrink: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
+  placeholder: { backgroundColor: kidColor.purple50 },
   full: { width: '100%', height: '100%' },
   faded: { opacity: 0.3 },
   pressed: { opacity: 0.85 },

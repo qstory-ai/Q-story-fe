@@ -53,8 +53,44 @@ export async function activityRequest<T>(path: string, signal: AbortSignal, inpu
     ...(input === undefined ? {} : { body: JSON.stringify(input) }),
   });
   const body = await response.json().catch(() => null);
-  if (!response.ok || !body || body.ok === false) throw new Error(body?.failure?.safeDetail ?? '연결하지 못했어. 잠시 뒤 다시 시도해 줘.');
+  if (!response.ok || !body || body.ok === false) {
+    const rateLimited = response.status === 429 || body?.failure?.code === 'RATE_LIMITED';
+    // 요청 상한(429)의 서버 문구는 이야기와 상관없이 「그레텔이 잠깐 쉬고 있어」였다(QA 12-15). 활동 화면에서는 어느 책에서나 맞는 말로 바꾼다.
+    const message = rateLimited ? ACTIVITY_RATE_LIMITED_COPY : body?.failure?.safeDetail ?? '연결하지 못했어. 잠시 뒤 다시 시도해 줘.';
+    throw new ActivityRequestError(message, response.status, retryAfterMs(response.headers.get('retry-after')));
+  }
   return body as T;
+}
+
+/** 활동 요청이 요청 상한(429)에 걸렸을 때 아이에게 보이는 말. 특정 인물 이름을 쓰지 않는다. */
+export const ACTIVITY_RATE_LIMITED_COPY = '큐돌이가 잠깐 숨을 고르고 있어. 조금 뒤에 다시 해 줘.';
+
+/** 활동 API 실패. status는 HTTP 상태(429면 요청 상한), retryAfterMs는 서버가 알려 준 기다릴 시간이다. */
+export class ActivityRequestError extends Error {
+  constructor(message: string, readonly status: number, readonly retryAfterMs: number | null = null) {
+    super(message);
+    this.name = 'ActivityRequestError';
+  }
+}
+
+export function retryAfterMs(header: string | null): number | null {
+  if (!header) return null;
+  const seconds = Number(header.trim());
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.round(seconds * 1000);
+  const at = Date.parse(header);
+  return Number.isNaN(at) ? null : Math.max(0, at - Date.now());
+}
+
+/**
+ * 실패한 요청을 다시 보내기 전에 기다릴 시간. 요청 상한(429)이면 서버가 말한 시간, 없으면 1.5초부터 두 배씩(최대 8초) 기다린다.
+ * 그 밖의 실패는 첫 번째만 잠깐 기다려 다시 보내고, 더 보내지 않는다(null).
+ */
+export function activityRetryDelay(failure: unknown, attempt: number): number | null {
+  if (failure instanceof ActivityRequestError && failure.status === 429) {
+    if (attempt >= 4) return null;
+    return Math.min(failure.retryAfterMs ?? 1500 * 2 ** attempt, 8000);
+  }
+  return attempt === 0 ? 400 : null;
 }
 
 export async function getActivityContext(storyId: string, signal: AbortSignal) {

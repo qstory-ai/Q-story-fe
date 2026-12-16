@@ -18,7 +18,21 @@ export const PORTRAIT_CENTER = 0.42;
 
 export type IllustrationFrame = { width: number; height: number; left: number; top: number };
 
-export function illustrationFrame(screenWidth: number, screenHeight: number): IllustrationFrame | null {
+/**
+ * 좁은 가로 화면(태블릿)에서 양옆을 자를 때 그림마다 지킬 자리. 0.5면 가운데(양옆 같게), 1에 가까울수록 왼쪽을 더 자르고 오른쪽을 남긴다.
+ * 헨젤과 그레텔 p35는 나무에 묶은 흰 천이 그림 오른쪽 끝(93~98%)에 있어 1180×820에서 잘렸다(QA 12-15).
+ * 왼쪽 그레텔은 10% 안쪽부터 그려져 있어 왼쪽을 조금 더 잘라도 인물은 남는다.
+ */
+const ILLUSTRATION_FOCUS_X: [RegExp, number][] = [
+  [/hg40-p35-marked-return-path/, 0.85],
+];
+
+export function illustrationFocusX(uri: string | null | undefined): number {
+  if (!uri) return 0.5;
+  return ILLUSTRATION_FOCUS_X.find(([pattern]) => pattern.test(uri))?.[1] ?? 0.5;
+}
+
+export function illustrationFrame(screenWidth: number, screenHeight: number, focusX = 0.5): IllustrationFrame | null {
   if (screenWidth <= 0 || screenHeight <= 0) return null;
   if (screenWidth / screenHeight >= ILLUSTRATION_ASPECT) {
     return { width: screenWidth, height: screenWidth / ILLUSTRATION_ASPECT, left: 0, top: 0 };
@@ -31,5 +45,5 @@ export function illustrationFrame(screenWidth: number, screenHeight: number): Il
   }
   // 높이를 꽉 채우는 너비(cover)와 양옆을 MAX_SIDE_CROP씩만 자르는 너비 중 작은 쪽.
   const width = Math.min(screenHeight * ILLUSTRATION_ASPECT, screenWidth / (1 - 2 * MAX_SIDE_CROP));
-  return { width, height: width / ILLUSTRATION_ASPECT, left: (screenWidth - width) / 2, top: 0 };
+  return { width, height: width / ILLUSTRATION_ASPECT, left: (screenWidth - width) * focusX, top: 0 };
 }

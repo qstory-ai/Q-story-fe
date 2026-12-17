@@ -43,6 +43,8 @@ export type ReadingActivity = {
   learnerName?: string;
   /** 나만의 로봇 만들기 설계도의 설계자 이름(payload.designer). 없으면 리포트가 아이 이름을 쓴다. */
   designer?: string;
+  /** 로봇 활동을 집 짓기로 한 기록(헨젤과 그레텔). 저장 기록 이름을 「집 설계도」로 적는다. */
+  house?: boolean;
 };
 
 export const ACTIVITY_LABEL: Record<StoryActivityType, string> = {
@@ -64,6 +66,8 @@ export function mergeReadingActivities(...groups: ReadingActivity[][]): ReadingA
     || (a.learnerName ?? '').localeCompare(b.learnerName ?? '', 'ko'));
 }
 
+/** 집 짓기 기록인데 활동 이름이 없을 때 쓰는 이름. */
+const HOUSE_LABEL = '나만의 집 짓기';
 const ORDER: StoryActivityType[] = ['PRE_READING', 'REPORTER', 'AUTHOR', 'ROBOT'];
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_PAIRS = 6;
@@ -139,7 +143,13 @@ export function toReadingActivity(source: ActivitySource): ReadingActivity | nul
       const pairs = pairsOf(payload.answers, 'question', 'answer');
       if (!title && !pairs.length) return null;
       const designer = text(payload.designer);
-      return { ...base, title: title || ACTIVITY_LABEL.ROBOT, body: text(work.body), pairsTitle: '로봇 설계', pairs, answeredBy: '', notes: [], ...(designer ? { designer } : {}) };
+      // 헨젤과 그레텔은 같은 활동으로 집을 짓는다. 저장할 때 남긴 활동 이름과 테마를 쓴다(QA 12-18).
+      const house = payload.theme === 'HOUSE';
+      const label = text(payload.activityTitle) || (house ? HOUSE_LABEL : base.label);
+      return {
+        ...base, label, title: title || label, body: text(work.body), pairsTitle: house ? '집 설계' : '로봇 설계', pairs, answeredBy: '', notes: [],
+        ...(designer ? { designer } : {}), ...(house ? { house } : {}),
+      };
     }
   }
 }

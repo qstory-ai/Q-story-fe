@@ -276,10 +276,12 @@ const SAVED_ACTIVITY_NAME: Record<ReadingActivity['activityType'], string> = {
   AUTHOR: '동화 장면',
   ROBOT: '로봇 설계도',
 };
+/** 헨젤과 그레텔 집 짓기는 로봇 활동으로 저장되지만 이름은 집 설계도다(QA 12-18). */
+const savedActivityName = (activity: ReadingActivity) => (activity.house ? '집 설계도' : SAVED_ACTIVITY_NAME[activity.activityType]);
 function savedRecordChips(activities: ReadingActivity[]): string[] {
-  const counts = new Map<ReadingActivity['activityType'], number>();
-  for (const activity of activities) counts.set(activity.activityType, (counts.get(activity.activityType) ?? 0) + 1);
-  return ['+ 독서 리포트 1개', ...[...counts].map(([type, count]) => `+ ${SAVED_ACTIVITY_NAME[type]} ${count}개`)];
+  const counts = new Map<string, number>();
+  for (const activity of activities) counts.set(savedActivityName(activity), (counts.get(savedActivityName(activity)) ?? 0) + 1);
+  return ['+ 독서 리포트 1개', ...[...counts].map(([name, count]) => `+ ${name} ${count}개`)];
 }
 
 const panel = StyleSheet.create({

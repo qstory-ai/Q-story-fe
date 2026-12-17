@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { activityPath, blueprintRows, canSpeak, createRobotState, generatingRows, generatingStep, isNoteComplete, moreTalkPrompt, noteItems, robotAnswers, robotHistory, robotPayload, robotReducer } from './flow';
-import { robotDesigner, certificateFields } from './script';
+import { QUESTIONS, robotDesigner, certificateFields } from './script';
 import { fitsStoryActivityPayload } from '@/entities/story-activity';
 const run = (actions, from = createRobotState()) => actions.reduce(robotReducer, from);
 const say = text => [{ type: 'type' }, { type: 'edit', text }, { type: 'submit' }, { type: 'reply', text: '네 생각을 들었어.' }];
@@ -42,6 +42,10 @@ test('notes, worksheet and saved payload use actual answers for all three topics
   assert.equal(payload.scripted, false); assert.equal(payload.robotName, '민서 박사의 로봇');
   assert.deepEqual(payload.answers.map(item => item.answer), ['네모 머리에 초록 날개', '꽃에 물을 줘', '꽃이 목말라 보여서']);
   assert.equal(run([{ type: 'build' }, { type: 'sheetDone' }, { type: 'keep' }, { type: 'receive' }], state).stage, 'done');
+  assert.equal('theme' in payload, false);
+  // 집 짓기는 리포트가 이름을 바르게 적도록 테마와 활동 이름을 같이 남긴다(QA 12-18).
+  const house = robotPayload(state, '아름 건축가', { robotName: '무지개 구름집', questions: QUESTIONS, theme: 'HOUSE' }, '나만의 집 꾸미기');
+  assert.equal(house.theme, 'HOUSE'); assert.equal(house.activityTitle, '나만의 집 꾸미기');
 });
 test('more speech and corrections update only the selected topic', () => {
   let state = complete();

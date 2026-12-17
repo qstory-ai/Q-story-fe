@@ -114,8 +114,8 @@ function RobotActivity({ startAt = 'intro', onHelp }: ActivityRobotPageProps) {
   const activitySave = useSaveStoryActivity(storyId, 'ROBOT', new URLSearchParams(location.search).get('childId'));
   const { save: saveActivity } = activitySave;
   useEffect(() => {
-    if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer, copy), work: generatedWork, sessionId: work.sessionId }));
-  }, [step, state, designer, copy, generatedWork, work.sessionId, saveActivity]);
+    if (step === 'done') saveActivity(activityCardPayload({ ...robotPayload(state, designer, copy, pick.cards.ROBOT.title), work: generatedWork, sessionId: work.sessionId }));
+  }, [step, state, designer, copy, pick, generatedWork, work.sessionId, saveActivity]);
 
   const { finish: finishWork } = work;
   useEffect(() => { if (step === 'done' && generatedWork) void finishWork(); }, [step, generatedWork, finishWork]);

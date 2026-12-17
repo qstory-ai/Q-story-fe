@@ -49,7 +49,7 @@ export function RobotBlueprint({ activity, designerFallback, onClose }: {
   ].filter((row): row is { label: string; value: string } => Boolean(row));
 
   const view = (
-    <View style={styles.backdrop} accessibilityViewIsModal aria-modal role="dialog" aria-label={`${activity.title} 로봇 설계도`}>
+    <View style={styles.backdrop} accessibilityViewIsModal aria-modal role="dialog" aria-label={`${activity.title} ${activity.house ? '집' : '로봇'} 설계도`}>
       <View style={{ width: STAGE_W * scale, height: STAGE_H * scale, overflow: 'hidden' }}>
         <View style={[styles.stage, { transform: [{ scale }] }, webOnly({ transformOrigin: 'top left' })]}>
           <Image source={{ uri: reportAsset('robot-blueprint-bg.png') }} style={styles.bg} resizeMode="cover" accessibilityElementsHidden importantForAccessibility="no" />
@@ -69,7 +69,7 @@ export function RobotBlueprint({ activity, designerFallback, onClose }: {
           <View style={styles.sheet}>
             <View style={[styles.tape, styles.sheetTape]} />
             <View style={styles.sheetFrame}>
-              <Text style={styles.eyebrow}>ROBOT BLUEPRINT</Text>
+              <Text style={styles.eyebrow}>{activity.house ? 'HOUSE BLUEPRINT' : 'ROBOT BLUEPRINT'}</Text>
               <Text style={styles.robotName} numberOfLines={2}>{activity.title}</Text>
               {answers.map((pair, index) => (
                 <View key={pair.question || index} style={styles.answer}>

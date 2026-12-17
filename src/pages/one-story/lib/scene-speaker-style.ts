@@ -19,15 +19,21 @@ export type SceneSpeakerStyle = {
   faceBox?: { width: number; height: number; bottom: number };
 };
 
+/**
+ * 헨젤과 그레텔 얼굴은 지금 삽화와 같은 그림체인 캐릭터 시트(헨젤과_그레텔_리뉴얼/Character)의 정면 그림에서 머리와 어깨만 오려 냈다.
+ * 노파와 마녀는 같은 인물이라 같은 얼굴을 쓴다. 단이·두두와 같은 비율(675×690)이라 상자 치수도 같게 둔다.
+ */
+const HG_FACE_BOX = { width: 225, height: 230, bottom: 6 };
+
 const SCENE_SPEAKERS: Record<string, SceneSpeakerStyle> = {
   'SLEEP-SPK-DANI': { displayName: '단이', color: '#2f7cb0', tint: '#ddf1ff', faceImageUri: avatar('sleep-dani-face'), faceBox: { width: 225, height: 230, bottom: 6 } },
   'SLEEP-SPK-DUDU': { displayName: '두두', color: '#45996c', tint: '#dcf7e8', faceImageUri: avatar('sleep-dudu-face'), faceBox: { width: 204, height: 231, bottom: 6 } },
-  'HG-SPK-HANSEL': { displayName: '헨젤', color: '#2f7cb0', tint: '#ddf1ff', faceImageUri: avatar('hansel-cutout') },
-  'HG-SPK-GRETEL': { displayName: '그레텔', color: '#c4507a', tint: '#ffe3ee', faceImageUri: avatar('gretel-cutout') },
-  'HG-SPK-WITCH': { displayName: '마녀', color: '#6b4c9a', tint: '#ece4f7' },
-  'HG-SPK-OLD_WOMAN': { displayName: '할머니', color: '#6b4c9a', tint: '#ece4f7' },
-  'HG-SPK-FATHER': { displayName: '아빠', color: '#8a5a2b', tint: '#f5e8d8' },
-  'HG-SPK-STEPMOTHER': { displayName: '새엄마', color: '#b4532f', tint: '#fde4da' },
+  'HG-SPK-HANSEL': { displayName: '헨젤', color: '#2f7cb0', tint: '#ddf1ff', faceImageUri: avatar('hg-hansel-face'), faceBox: HG_FACE_BOX },
+  'HG-SPK-GRETEL': { displayName: '그레텔', color: '#c4507a', tint: '#ffe3ee', faceImageUri: avatar('hg-gretel-face'), faceBox: HG_FACE_BOX },
+  'HG-SPK-WITCH': { displayName: '마녀', color: '#6b4c9a', tint: '#ece4f7', faceImageUri: avatar('hg-witch-face'), faceBox: HG_FACE_BOX },
+  'HG-SPK-OLD_WOMAN': { displayName: '할머니', color: '#6b4c9a', tint: '#ece4f7', faceImageUri: avatar('hg-witch-face'), faceBox: HG_FACE_BOX },
+  'HG-SPK-FATHER': { displayName: '아빠', color: '#8a5a2b', tint: '#f5e8d8', faceImageUri: avatar('hg-father-face'), faceBox: HG_FACE_BOX },
+  'HG-SPK-STEPMOTHER': { displayName: '새엄마', color: '#b4532f', tint: '#fde4da', faceImageUri: avatar('hg-stepmother-face'), faceBox: HG_FACE_BOX },
 };
 
 /** 지금 줄을 말하는 화자의 자막 바 꾸밈. 이름은 이야기 데이터에 있는 이름을 먼저 쓴다. */

@@ -11,14 +11,23 @@ test('등장인물이 말하면 자막 바에 쓸 이름과 색을 돌려준다'
   assert.match(dani?.faceImageUri ?? '', /avatars\/sleep-dani-face\.webp$/);
   assert.deepEqual(dani?.faceBox, { width: 225, height: 230, bottom: 6 });
   assert.equal(sceneSpeakerStyle('SLEEP-SPK-DUDU')?.color, '#45996c');
-  assert.equal(sceneSpeakerStyle('HG-SPK-GRETEL')?.faceBox, undefined);
 });
 
-test('얼굴 그림이 없는 인물은 이름 탭과 색만 준다', () => {
-  const witch = sceneSpeakerStyle('HG-SPK-WITCH');
-  assert.equal(witch?.displayName, '마녀');
-  assert.equal(witch?.faceImageUri, undefined);
-  assert.equal(sceneSpeakerStyle('HG-SPK-OLD_WOMAN')?.color, witch?.color);
+test('헨젤과 그레텔 인물은 모두 삽화와 같은 그림체의 얼굴을 쓴다', () => {
+  const faces = {
+    'HG-SPK-HANSEL': 'hg-hansel-face',
+    'HG-SPK-GRETEL': 'hg-gretel-face',
+    'HG-SPK-WITCH': 'hg-witch-face',
+    'HG-SPK-OLD_WOMAN': 'hg-witch-face',
+    'HG-SPK-FATHER': 'hg-father-face',
+    'HG-SPK-STEPMOTHER': 'hg-stepmother-face',
+  };
+  for (const [id, file] of Object.entries(faces)) {
+    const style = sceneSpeakerStyle(id);
+    assert.ok(style?.faceImageUri?.endsWith(`avatars/${file}.webp`), id);
+    assert.deepEqual(style?.faceBox, { width: 225, height: 230, bottom: 6 });
+  }
+  assert.equal(sceneSpeakerStyle('HG-SPK-OLD_WOMAN')?.color, sceneSpeakerStyle('HG-SPK-WITCH')?.color);
 });
 
 test('이야기 데이터의 이름이 있으면 그 이름을 쓴다', () => {

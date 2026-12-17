@@ -54,6 +54,21 @@ describe('toReadingActivity', () => {
     } }));
     assert.equal(activity?.title, '지우봇');
     assert.deepEqual(activity?.pairs, [{ question: '무엇을 도와줄까?', answer: '숙제' }]);
+    assert.equal(activity?.label, '나만의 로봇 만들기');
+    assert.equal(activity?.house, undefined);
+  });
+
+  it('헨젤과 그레텔 집 짓기는 저장한 활동 이름과 집 설계로 적는다(QA 12-18)', () => {
+    const answers = [{ question: '어떤 집을 지을까?', answer: '구름 지붕' }];
+    const named = toReadingActivity(source({ activityType: 'ROBOT', createdAt: completedAt, payload: {
+      scripted: false, robotName: '무지개 구름집', answers, theme: 'HOUSE', activityTitle: '나만의 집 꾸미기',
+    } }));
+    assert.equal(named?.label, '나만의 집 꾸미기');
+    assert.equal(named?.pairsTitle, '집 설계');
+    assert.equal(named?.house, true);
+    const unnamed = toReadingActivity(source({ activityType: 'ROBOT', createdAt: completedAt, payload: { answers, theme: 'HOUSE' } }));
+    assert.equal(unnamed?.label, '나만의 집 짓기');
+    assert.equal(unnamed?.title, '나만의 집 짓기');
   });
 });
 

@@ -1,5 +1,6 @@
 import type { ActivityConversationAction } from '@/features/record-question';
 import { QUESTIONS, robotName, type ActivityId, type RobotQuestion } from './script';
+import type { RobotTheme } from '@/entities/story-activity';
 
 export type RobotStep = 'pick' | 'intro' | 'ask' | 'requesting' | 'listening' | 'transcribing' | 'heard' | 'thinking' | 'reply' | 'error' | 'review' | 'sheet' | 'confirm' | 'certificate' | 'done' | 'saved';
 export type RobotTurn = { question: number; prompt?: string; child: string; buddy: string; inputMode: 'VOICE' | 'TEXT'; ignored: boolean };
@@ -114,8 +115,19 @@ export function moreTalkPrompt(state: Pick<RobotState, 'turns' | 'question'>, co
 export const hasRobotIdeas = (state: Pick<RobotState, 'turns'>) => robotAnswers(state).some(Boolean);
 export const isNoteComplete = (state: Pick<RobotState, 'turns'>) => robotAnswers(state).every(Boolean);
 export const activityPath = (storyId: string, id: ActivityId, search = '') => `/stories/${storyId}/activities/${id}${search}`;
-export const robotPayload = (state: RobotState, designer: string, copy?: { robotName: string; questions: readonly RobotQuestion[] }) => ({
+/**
+ * 저장할 로봇 활동 기록. theme·activityTitle은 리포트가 읽는다(QA 12-18).
+ * 헨젤과 그레텔은 같은 활동으로 집을 지어서, 이게 없으면 리포트가 「나만의 로봇 만들기」로 적었다.
+ */
+export const robotPayload = (
+  state: RobotState,
+  designer: string,
+  copy?: { robotName: string; questions: readonly RobotQuestion[]; theme?: RobotTheme },
+  activityTitle?: string,
+) => ({
   scripted: false, answers: noteItems(state, copy?.questions), designer, robotName: copy?.robotName ?? robotName(designer),
+  ...(copy?.theme === 'HOUSE' ? { theme: 'HOUSE' as const } : {}),
+  ...(activityTitle?.trim() ? { activityTitle: activityTitle.trim() } : {}),
 });
 export function robotHistory(state: RobotState) {
   const history = state.turns.flatMap((turn, index) => [

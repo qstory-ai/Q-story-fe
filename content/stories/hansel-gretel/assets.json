@@ -96,8 +96,8 @@
     {
       "slug": "p16-kitchen-door-locked",
       "category": "SCENE_ART",
-      "file": "illustrations/hg40-p16-kitchen-door-locked-s1.webp",
-      "integrity": "sha256-JC4yKAb29qUapqOHaRQDOv2L1cqOFxE9HWI75XJMqOk="
+      "file": "illustrations/hg40-p16-kitchen-door-locked-s2.webp",
+      "integrity": "sha256-LIImAyGmp3lH6tlnBxqiEwJKuSiBWTBVyDQosfyCoxo="
     },
     {
       "slug": "p17-witch-reveal",
@@ -126,8 +126,8 @@
     {
       "slug": "p21-witch-cooking-keys",
       "category": "SCENE_ART",
-      "file": "illustrations/hg40-p21-witch-cooking-keys-s1.webp",
-      "integrity": "sha256-EfDdwi3InwOeCgqC6s5pG2gHgScXAJcIryL1f+AW9qY="
+      "file": "illustrations/hg40-p21-witch-cooking-keys-s2.webp",
+      "integrity": "sha256-YVm3foxSRogPa36kikKCoPMR+Awb/WXDzMzCJ2XFStw="
     },
     {
       "slug": "p22-witch-cooking-keys",
@@ -180,8 +180,8 @@
     {
       "slug": "p30-packing-food",
       "category": "SCENE_ART",
-      "file": "illustrations/hg40-p30-packing-food-s1.webp",
-      "integrity": "sha256-0LLFhxBHgv1Epls/88VvFc8evjp+zTLQDs3MPQeEFBY="
+      "file": "illustrations/hg40-p30-packing-food-s2.webp",
+      "integrity": "sha256-62HVZTx68gy75t6XIlrzsqMpLxdzfx/e7oqHnSVYOy0="
     },
     {
       "slug": "p31-candy-house-exit",
@@ -204,14 +204,14 @@
     {
       "slug": "p34-water-return",
       "category": "SCENE_ART",
-      "file": "illustrations/hg40-p34-water-return-s1.webp",
-      "integrity": "sha256-rsW+eZBxOnJeRw0q0/5wFztyqUeaVXeHO3Xu4Z1Oycg="
+      "file": "illustrations/hg40-p34-water-return-s2.webp",
+      "integrity": "sha256-SH2jmd8W5oetX/pDZlC0RPGfVj85PKy8mgJmWnvHPqA="
     },
     {
       "slug": "p35-marked-return-path",
       "category": "SCENE_ART",
-      "file": "illustrations/hg40-p35-marked-return-path-s2.webp",
-      "integrity": "sha256-S9j2M31QeslkGdlaZLENr9QIR4BPIUX5BRRQL/Eh978="
+      "file": "illustrations/hg40-p35-marked-return-path-s3.webp",
+      "integrity": "sha256-8hZLHQ4P5qq746RqQOg7Kuxujr0sMln7l/gsPFqVLuc="
     },
     {
       "slug": "p36-father-runs-home",

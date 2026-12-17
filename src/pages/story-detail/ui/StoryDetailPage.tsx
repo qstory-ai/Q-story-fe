@@ -408,8 +408,9 @@ function ChapterList({
 const STATUS_LABEL = { done: '다 읽음', current: '이어 읽을 곳', locked: '아직 안 읽음' } as const;
 
 /**
- * 장 한 줄(515×82, 테두리 2, radius 12). 체크는 다 읽은 장, 자물쇠는 아직 안 읽은 장이다.
- * 다 읽은 장과 이어 읽을 장은 눌러서 고를 수 있고, 고른 줄만 연보라 바탕 · 보라 테두리 · 재생 아이콘이 된다.
+ * 장 한 줄(515×82, 테두리 2, radius 12). 체크는 다 읽은 장, 재생은 이어 읽을 장, 자물쇠는 아직 못 가는 장이다.
+ * 다 읽은 장과 이어 읽을 장은 눌러서 고를 수 있고, 고른 줄은 연보라 바탕 · 보라 테두리 · 재생 아이콘이 된다.
+ * 예전에는 이어 읽을 장도 고르기 전엔 자물쇠였다. 체험에서 바로 열리는 1장까지 잠긴 것처럼 보였다(QA 12-18).
  */
 function ChapterItem({ row, picked, onPick }: { row: ChapterRow; picked: boolean; onPick: (id: string) => void }) {
   const { k, border } = useKidScale();
@@ -445,7 +446,7 @@ function ChapterItem({ row, picked, onPick }: { row: ChapterRow; picked: boolean
         {row.title}
       </Text>
       <View style={{ width: icon, height: icon }}>
-        {picked ? (
+        {picked || row.status === 'current' ? (
           <Image source={{ uri: kidAsset('library/chapter-play.svg') }} style={styles.fill} />
         ) : row.status === 'done' ? (
           <Image source={{ uri: kidAsset('library/chapter-done.svg') }} style={styles.fill} />

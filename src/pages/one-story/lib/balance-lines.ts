@@ -27,11 +27,19 @@ export function balanceQuestionLines(text: string): string {
 }
 
 /**
- * 넓은 질문 카드(1102) 한 줄에 들어가는 글 너비(한글 한 글자 = 1). 큐돌이 그림을 뺀 글 칸은 약 718이고 글자 크기는 44다.
+ * 넓은 질문 카드(1102) 한 줄에 들어가는 글 너비(한글 한 글자 = 1). 큐돌이 그림을 뺀 글 칸은 약 718이다.
  * 예전에는 글자 수 24로 셌는데, 「“남매 앞에 다리도 배도 없는 물길이 있네.」(한글 18자)도 한 줄을 넘어
- * 브라우저가 「…배도 없는 / 물길이 있네.」로 줄을 바꿨다(QA 12-15). 그래서 한글 글자 너비로 세고 17을 넘으면 나눈다.
+ * 브라우저가 「…배도 없는 / 물길이 있네.」로 줄을 바꿨다(QA 12-15). 그래서 한글 글자 너비로 센다.
+ * 글자 크기 44에서는 17까지 한 줄에 들어간다. 17을 넘는 줄이 있으면 카드가 글자를 40으로 줄이고(questionCardFontSize),
+ * 그러면 19까지 들어간다. 이 문장(18.8)은 44에서 713, 40에서 648로 재서 정했다(QA 12-18, 「남매 앞에 /」로 끊겼다).
  */
-const LINE_WIDTH_MAX = 17;
+const LINE_WIDTH_MAX = 19;
+const LINE_WIDTH_AT_44 = 17;
+
+/** 질문 카드 글자 크기(1920 기준). 줄 하나라도 44에서 넘치면 40으로 줄여서 줄바꿈한 대로 보이게 한다. */
+export function questionCardFontSize(text: string): 44 | 40 {
+  return text.split('\n').some((line) => lineWidth(line) > LINE_WIDTH_AT_44) ? 40 : 44;
+}
 
 /** 줄 너비 어림값. 띄어쓰기는 0.3, 문장부호·따옴표는 0.5, 나머지는 1로 센다. */
 export function lineWidth(text: string): number {

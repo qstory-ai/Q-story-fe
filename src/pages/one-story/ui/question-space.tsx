@@ -3,6 +3,7 @@ import { Image, Platform, ScrollView, StyleSheet, Text, View, useWindowDimension
 
 import { KID_BUDDY_NAME, KidBuddyImage, KidIcon, KidScope, kidColor, kidModalSurface, modalBackdropStyle, useKidScale } from '@/shared/ui';
 
+import { questionCardFontSize } from '../lib/balance-lines';
 import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
 
 /**
@@ -80,7 +81,9 @@ export function BuddyQuestionCard({
   const textScale = useReaderTextScale();
   const cardWidth = Math.min(k(wide ? 1102 : 868), width - 32);
   const stacked = cardWidth < 420;
-  const textStyle = { fontSize: k(44), lineHeight: k(66), letterSpacing: k(-0.88) };
+  // 큐돌이가 묻는 넓은 카드는 balanceQuestionLines가 줄을 나눈 대로 보이게, 긴 줄이 있으면 글자를 조금 줄인다(QA 12-18).
+  const fontSize = wide ? questionCardFontSize(text) : 44;
+  const textStyle = { fontSize: k(fontSize), lineHeight: k(fontSize * 1.5), letterSpacing: k(-fontSize / 50) };
 
   return (
     <ScrollView

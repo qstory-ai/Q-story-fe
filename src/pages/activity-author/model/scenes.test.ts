@@ -1,7 +1,7 @@
 // @ts-nocheck -- Node test runner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { groupPicture, sceneGroups, sceneIdea, scenePages, scenePicture, sceneTurnCount } from './scenes';
+import { groupPicture, pageQuote, sceneGroups, sceneIdea, scenePages, scenePicture, sceneTurnCount } from './scenes';
 
 const turn = (child, extra = {}) => ({ child, buddy: '좋아', topic: '', inputMode: 'VOICE', ignored: false, ...extra });
 
@@ -42,4 +42,11 @@ test('장면 지도 카드는 시작 컷의 책 삽화보다 아이 말로 그�
   assert.equal(groupPicture([opening, drawn, later]), 'flag2.jpg');
   assert.equal(groupPicture([opening, { text: '그리는 중', scene: 1 as const, turn: 0, drawing: true }]), 'book.jpg');
   assert.equal(groupPicture([]), undefined);
+});
+
+test('그림책 쪽 인용은 그 쪽이 나온 턴의 말만 쓰고 시작 컷에는 붙이지 않는다', () => {
+  const turns = [turn('하얀 조약돌로 표시할래'), turn('조약돌 따라 집에 돌아왔어')];
+  const pages = scenePages([{ text: '시작' }, { text: '조약돌' }, { text: '집' }], [{ turn: null }, { turn: 0 }, { turn: 1 }], turns, null);
+  assert.deepEqual(pages.map((page) => pageQuote(page, turns)), [undefined, '하얀 조약돌로 표시할래', '조약돌 따라 집에 돌아왔어']);
+  assert.equal(pageQuote({ turn: 0 }, [turn('  ')]), undefined);
 });

@@ -127,7 +127,10 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const author = useMemo(() => authorCopy(content, { name: named, isGroup: participant.isGroup }), [content, named, participant.isGroup]);
   const owner = author.owner;
   // 고른 적이 없거나 DB 문구가 바뀌어 목록에 없으면 첫 번째 이야기 종류다. "내 마음대로 말할래"(freeTheme)는 카드 목록 밖이라 따로 받는다.
-  const theme = author.themes.includes(themeChoice) || (themeChoice && themeChoice === author.freeTheme) ? themeChoice : author.themes[0];
+  // 장면 2 질문이 정해진 책(HG 마녀 뒷이야기)은 카드를 고르지 않고 sceneTwoTitle이 이야기 종류다.
+  const fixedSceneTwo = Boolean(author.sceneTwoQuestion);
+  const theme = author.themes.includes(themeChoice) || (themeChoice && (themeChoice === author.freeTheme || (fixedSceneTwo && themeChoice === author.sceneTwoTitle)))
+    ? themeChoice : fixedSceneTwo ? author.sceneTwoTitle : author.themes[0];
   const canSpeak = !state.wantsToEnd || state.replacing !== null;
   useTurnImages(state.turns, dispatch);
   const conversation = useActivityConversation({
@@ -159,10 +162,14 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const viewPage = Math.max(0, Math.min(view.page, (groups[view.group]?.pages.length ?? 1) - 1));
 
   // 장면 1은 계획 질문부터, 장면 2는 고른 모험으로 시작 → 자세히 → 끝 순서로 묻는다.
-  const planQuestion = fromPlan && state.round === 0;
   const sceneCount = sceneTurnCount(state.turns, boundary, scene);
+  // 장면 2를 책이 정한 질문으로 열었으면 첫 질문은 AI에게 다시 받지 않는다.
+  const planQuestion = (fromPlan && state.round === 0)
+    || (scene === 2 && fixedSceneTwo && sceneCount === 0 && state.question === author.sceneTwoQuestion);
+  const sceneOneTopic = author.sceneOneTopic || '이어지는 이야기';
+  const sceneTwoTopic = fixedSceneTwo && author.sceneTwoTopic ? author.sceneTwoTopic : theme;
   const question = useActivityQuestion({
-    storyId, activity: 'AUTHOR', topic: authorStageTopic(sceneCount, scene === 1 ? '이어지는 이야기' : theme), selection,
+    storyId, activity: 'AUTHOR', topic: authorStageTopic(sceneCount, scene === 1 ? sceneOneTopic : sceneTwoTopic), selection,
     notes: workshopNotes(state), slot: `${selection}:${state.round}`,
     participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, search].join(':'),
     enabled: phase === 'talk' && state.stage === 'ask' && !state.paused && !planQuestion,
@@ -173,7 +180,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   });
   const prompt = state.question || question.error || '네 생각과 이어지는 이야깃거리를 찾고 있어…';
   const planLine = phase !== 'plan' || plan.status === 'loading' ? ''
-    : !plan.value ? '이야기의 마지막 뒤에서 이어 가 보자!' : retell ? author.retellQuestion : plan.value.recap;
+    : !plan.value ? author.sceneOneRecap || '이야기의 마지막 뒤에서 이어 가 보자!' : retell ? author.retellQuestion : plan.value.recap;
   // 질문을 준비하는 동안은 말하기 · 글쓰기 버튼을 누를 수 없다.
   const waitingQuestion = state.stage === 'ask' && !state.question && !question.error;
 
@@ -195,21 +202,23 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
 
   const startPlan = (value: AuthorPlan, again: boolean) => {
     stop();
-    setSelection(value.sceneId);
+    // 책이 장면 1을 정해 두었으면(HG 2장) 서버가 다른 장면을 주더라도 그 장면에 붙인다.
+    const sceneId = author.sceneOneId || value.sceneId;
+    setSelection(sceneId);
     setFromPlan(true);
     setScene(1);
-    dispatch({ type: 'topic', topic: author.topic(value.sceneId === 'ENDING' ? author.endingLabel : value.sceneTitle, '이어지는 이야기') });
+    dispatch({ type: 'topic', topic: author.sceneOneTopic || author.topic(sceneId === 'ENDING' ? author.endingLabel : value.sceneTitle, '이어지는 이야기') });
     dispatch({ type: 'question', text: again ? author.retellQuestion : value.fromReading ? value.question : author.sceneOneQuestion || value.question });
     setPhase('talk');
   };
-  // 시작 계획을 못 받았으면 이야기의 마지막 뒤에서 질문을 새로 받아 시작한다.
+  // 시작 계획을 못 받았으면 이야기의 마지막 뒤(책이 정한 장면 1이 있으면 그 장면)에서 질문을 새로 받아 시작한다.
   const startEnding = () => {
     stop();
-    setSelection('ENDING');
+    setSelection(author.sceneOneId || 'ENDING');
     // 책이 장면 1 첫 질문을 정해 두었으면 AI 질문 대신 그 질문으로 시작한다.
     setFromPlan(Boolean(author.sceneOneQuestion));
     setScene(1);
-    dispatch({ type: 'topic', topic: author.topic(author.endingLabel, '이어지는 이야기') });
+    dispatch({ type: 'topic', topic: author.sceneOneTopic || author.topic(author.endingLabel, '이어지는 이야기') });
     if (author.sceneOneQuestion) dispatch({ type: 'question', text: author.sceneOneQuestion });
     setPhase('talk');
   };
@@ -221,7 +230,13 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     setFromPlan(false);
     setFixing(false);
     dispatch({ type: 'more' });
-    dispatch({ type: 'topic', topic: author.topic(sceneTitle, value) });
+    if (fixedSceneTwo) {
+      // 기획서(HG 6-4): 7장 뒤 마녀의 뒷이야기. 카드나 보기 없이 정해진 질문 하나로 열고 아이 생각을 따른다.
+      dispatch({ type: 'topic', topic: author.sceneTwoTopic || author.topic(author.endingLabel, value) });
+      dispatch({ type: 'question', text: author.sceneTwoQuestion });
+    } else {
+      dispatch({ type: 'topic', topic: author.topic(sceneTitle, value) });
+    }
     setPhase('talk');
   };
   const generate = useCallback(() => {
@@ -358,7 +373,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const mapBackdrop = <PhotoBackdrop name={MAP_BACKGROUND} />;
   // 지도의 원래 이야기 회차 수와 바꾼 이야기가 매달릴 회차. 고르기 전에는 시작 계획의 회차, 마지막(ENDING)이나 모르면 마지막 회차다.
   const chapters = context?.scenes.length ?? 0;
-  const branchId = selection || plan.value?.sceneId;
+  const branchId = author.sceneOneId || selection || plan.value?.sceneId;
   const branchFound = context?.scenes.findIndex(item => item.id === branchId) ?? -1;
   const branchAt = branchFound >= 0 ? branchFound : chapters - 1;
   // 동화마다 다른 지도 배치(길·섬·회차 자리)와 두 장면 이름. 따로 없는 동화는 회차를 한 줄로 놓는 기본 배치다.
@@ -431,7 +446,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
           <AuthorShell label={author.recapLabel} background={authorColor.pink100} backdrop={deskBackdrop} {...shell}>
             {plan.status === 'loading' ? <BuddyCard eyebrow={author.recapLabel} text="네가 읽은 이야기를 떠올리고 있어…" textSize={40} />
               : !value ? (
-                <BuddyCard eyebrow={author.endingLabel} text="이야기의 마지막 뒤에서 이어 가 보자!"
+                <BuddyCard eyebrow={author.sceneOneId ? author.sceneOneTitle : author.endingLabel} text={author.sceneOneRecap || '이야기의 마지막 뒤에서 이어 가 보자!'}
                   actions={<PillButton label="좋아, 시작!" glyph="glyph-check.svg" onPress={startEnding} />} />
               ) : retell ? (
                 <BuddyCard text={author.retellQuestion} actionsGap={111}
@@ -522,7 +537,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
         const idea = sceneIdea(state.turns, boundary, 1);
         return (
           <AuthorShell label={author.sceneDoneText} background={authorColor.pink100} backdrop={deskBackdrop} {...shell}
-            footer={<KidCtaButton label={author.themeCta} onPress={() => { stop(); setPhase('theme'); }} />}>
+            footer={<KidCtaButton label={author.themeCta} onPress={() => { if (fixedSceneTwo) startSceneTwo(author.sceneTwoTitle); else { stop(); setPhase('theme'); } }} />}>
             <BuddyCard tag="장면 1 ✓" eyebrow={idea ? `첫 번째 장면 완성! · “${idea}”` : '첫 번째 장면 완성!'} text={author.sceneDoneText} />
           </AuthorShell>
         );

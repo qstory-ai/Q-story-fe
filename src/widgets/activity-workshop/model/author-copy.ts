@@ -26,6 +26,19 @@ export const AUTHOR_COPY = {
    * 게스트로 시작하면 "이야기가 끝난 다음 날" 기본 질문이 나와서 장면 1(깃발) 대신 섬 이야기로 흘렀다(QA 12-02).
    */
   sceneOneQuestion: '',
+  /**
+   * 책이 정해 둔 장면 1(원작 장면 id). 있으면 AI가 고른 장면 대신 이 회차에 바꾼 이야기를 붙인다.
+   * HG는 기획서대로 2장(빵 조각)을 바꾸는 활동이라 HG-F02다(BE 165).
+   */
+  sceneOneId: '',
+  /** 장면 1이 정해진 책에서 시작 계획을 못 받았을 때 첫 말. */
+  sceneOneRecap: '',
+  /** 장면 1 대화 주제. 비어 있으면 "{scene} 뒤 · 이어지는 이야기"다. */
+  sceneOneTopic: '',
+  /** 있으면 모험 고르기를 건너뛰고 이 질문으로 장면 2를 시작한다(HG 마녀 뒷이야기). 이야기 종류 이름은 sceneTwoTitle이다. */
+  sceneTwoQuestion: '',
+  /** 장면 2 대화 주제. sceneTwoQuestion과 함께 쓴다. */
+  sceneTwoTopic: '',
   retellQuestion: '좋아, 다시 말해 줘!\n그다음에 어떤 일이 생기면 좋을까?',
   sceneDoneText: '첫 번째 장면이 준비됐어!\n이제 어떤 모험을 떠나 볼까?',
   chooseLabel: '어디서 이야기를 이어 볼까?',

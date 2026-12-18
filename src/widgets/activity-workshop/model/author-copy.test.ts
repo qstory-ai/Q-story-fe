@@ -67,3 +67,17 @@ test('장면 1 첫 질문은 책 문구에 있을 때만 쓰고 이야기 변수
   const sleep = authorCopy({ COMMON: { vars: { hero: '단이' } }, AUTHOR: { sceneOneQuestion: '{hero}의 배에 달 깃발을 네가 새로 만든다면\n무엇으로 만들고 싶어?' } });
   assert.equal(sleep.sceneOneQuestion, '단이의 배에 달 깃발을 네가 새로 만든다면\n무엇으로 만들고 싶어?');
 });
+
+test('장면을 정해 둔 책(HG)은 장면 1 회차와 장면 2 질문을 문구로 받고, 없는 책은 비어 있다', () => {
+  const plain = authorCopy(null);
+  assert.equal(plain.sceneOneId, '');
+  assert.equal(plain.sceneTwoQuestion, '');
+  const hg = authorCopy({ AUTHOR: {
+    sceneOneId: 'HG-F02', sceneOneTopic: '2장 바꾸기 · 빵 대신 다른 것으로 길 표시하기',
+    sceneTwoTitle: '마녀의 뒷이야기', sceneTwoQuestion: '과자집에 남았던 마녀는\n그 뒤 어떻게 되었을까?',
+  } });
+  assert.equal(hg.sceneOneId, 'HG-F02');
+  assert.equal(hg.sceneOneTopic, '2장 바꾸기 · 빵 대신 다른 것으로 길 표시하기');
+  assert.equal(hg.sceneTwoTitle, '마녀의 뒷이야기');
+  assert.equal(hg.sceneTwoQuestion, '과자집에 남았던 마녀는\n그 뒤 어떻게 되었을까?');
+});

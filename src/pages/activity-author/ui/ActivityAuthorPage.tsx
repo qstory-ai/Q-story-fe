@@ -24,7 +24,7 @@ import {
 import { CredentialCard, CredentialPhoto, useCredentialPhoto } from '@/widgets/credential';
 import { KidCtaButton, KidTag, useKidScale } from '@/shared/ui';
 
-import { groupPicture, sceneGroups, sceneIdea, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, sceneWords, type SceneNo } from '../model/scenes';
+import { groupPicture, pageQuote, sceneGroups, sceneIdea, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, sceneWords, type SceneNo } from '../model/scenes';
 import { useAuthorHelp } from '../model/use-author-help';
 import { mapLayoutOf } from './map-layouts';
 import { MAP_BACKGROUND, MAP_GROUND, ScenePopup, StoryMap, type MapStop } from './scene-map';
@@ -642,7 +642,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
             tag={tag}
             title={group.scene === 1 ? work.work?.title || author.sceneOneTitle : savedView ? author.sceneTwoTitle : theme}
             text={page.text}
-            quote={savedView ? undefined : page.turn !== null ? state.turns[page.turn]?.child : sceneIdea(state.turns, boundary, group.scene)}
+            quote={savedView ? undefined : pageQuote(page, state.turns)}
             quoteLabel="내가 직접 말한 생각"
             picture={page.imageUrl ?? (page.drawing ? sceneImage : null)}
             drawing={page.drawing}

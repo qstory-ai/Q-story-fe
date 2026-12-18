@@ -723,7 +723,7 @@ function SignUpStep({
           if (typeof window !== 'undefined') {
             window.alert?.(
               kind === 'marketing'
-                ? '마케팅 정보 수신 동의 문서는 곧 공개돼요.'
+                ? '새 동화·이벤트 소식 받기 안내 문서는 곧 공개돼요.'
                 : '이용약관/개인정보 처리방침 문서는 곧 공개돼요.',
             );
           }

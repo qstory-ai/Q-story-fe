@@ -15,7 +15,7 @@ import { QA_SERVERS, qaServerForHost } from '@/shared/qa';
 const NAME_TOKEN = '{이름}';
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
-const MARKETING_FOOTER = '이 메일은 큐스토리 가입 때 마케팅 정보 수신에 동의하신 분께 보내드렸어요.\n더 받고 싶지 않으시면 큐스토리 마이페이지 > 알림 설정에서 마케팅 알림을 꺼 주세요.';
+const MARKETING_FOOTER = '이 메일은 큐스토리 새 동화·이벤트 소식 받기(광고성 정보 수신)에 동의하신 분께 보내드렸어요.\n더 받고 싶지 않으시면 큐스토리 마이페이지 > 알림 설정에서 마케팅 알림을 꺼 주세요.';
 const SERVICE_FOOTER = '이 메일은 큐스토리 회원께 보내드리는 서비스 안내 메일이에요.';
 const SENDER_LINE = '큐스토리 | qstoryai@gmail.com';
 const audienceLabels: Record<MailAudience, string> = { MARKETING: '마케팅 수신 동의 회원', ALL: '전체 회원' };

@@ -49,6 +49,13 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/qa/screens/favorite', true],
   ['POST v1/qa/access/request', true],
   ['GET v1/admin/qa/accounts', true],
+  // 관리자 회원 메일(BE 166) - 받는 사람 수, 시험 발송, 한 번에 보내기, 보낸 기록, 가입 안내 메일 틀.
+  ['GET v1/admin/mail/audience', true],
+  ['POST v1/admin/mail/test', true],
+  ['GET v1/admin/mail/campaigns', true],
+  ['POST v1/admin/mail/campaigns', true],
+  ['GET v1/admin/mail/templates/welcome', true],
+  ['PUT v1/admin/mail/templates/welcome', true],
   ['POST v1/auth/login', true],
   ['POST v1/auth/refresh', true],
   ['POST v1/auth/oauth/google', true],
@@ -301,6 +308,8 @@ const MAX_COMPLETION_SURVEY_BODY_BYTES = 16_384;
 // Matches application.yml's spring.servlet.multipart.max-file-size/max-request-size (4MB); the
 // generic AUTH_PATH_PREFIXES cap below (8KB) would 413 every real photo.
 const MAX_PROFILE_IMAGE_BODY_BYTES = 4 * 1024 * 1024;
+// 관리자 회원 메일은 이미지(2MB까지)와 본문(1만 자)을 multipart로 보낸다. 서버 multipart 상한(4MB)과 같게.
+const MAX_ADMIN_MAIL_BODY_BYTES = 4 * 1024 * 1024;
 // 아이 프로필 사진은 data URL JSON이다. ChildPhotoService 상한(400KB)을 base64로 늘린 크기에 여유를 둔다.
 const MAX_CHILD_PHOTO_BODY_BYTES = Math.ceil((400 * 1024) / 3) * 4 + 4_096;
 const CHILD_PHOTO_PATH = /^v1\/(?:parents\/me\/children|tutor-students)\/[^/]+\/photo$/;
@@ -321,6 +330,7 @@ function maxBodyBytesFor(upstreamPath) {
   if (upstreamPath === 'v1/stt/stream-tickets') return MAX_AUTH_BODY_BYTES;
   if (upstreamPath === 'v1/completion-surveys') return MAX_COMPLETION_SURVEY_BODY_BYTES;
   if (upstreamPath === 'v1/auth/me/profile-image') return MAX_PROFILE_IMAGE_BODY_BYTES;
+  if (upstreamPath.startsWith('v1/admin/mail/')) return MAX_ADMIN_MAIL_BODY_BYTES;
   if (CHILD_PHOTO_PATH.test(upstreamPath)) return MAX_CHILD_PHOTO_BODY_BYTES;
   if (AUTH_PATH_PREFIXES.some((prefix) => upstreamPath.startsWith(prefix))) return MAX_AUTH_BODY_BYTES;
   return MAX_TRANSCRIPTION_BODY_BYTES;

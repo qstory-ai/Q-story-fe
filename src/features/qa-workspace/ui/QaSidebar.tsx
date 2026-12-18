@@ -1,4 +1,4 @@
-import { AppWindow, BookOpen, Gift, Bug, ChevronDown, Contact, KeyRound, LayoutGrid, LogOut, MonitorPlay, Settings, Users } from 'lucide-react';
+import { AppWindow, BookOpen, Gift, Bug, ChevronDown, Contact, KeyRound, LayoutGrid, LogOut, Mail, MonitorPlay, Settings, Users } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '@/entities/auth';
 import { QA_ACCOUNT_STORY_ID, QA_PAGES_STORY_ID, QA_TRIAL_DEFAULT_STORY_ID, qaPath } from '@/shared/qa';
@@ -18,6 +18,7 @@ export function QaSidebar() {
       <NavLink className={linkClass} to={qaPath(QA_TRIAL_DEFAULT_STORY_ID, 'trial', 'log02')} state={{ qaReturnTo: '/admin' }}><Gift size={18} aria-hidden="true" />유저 플로우 (피그마)</NavLink>
       <NavLink className={linkClass} to="/admin/issues"><Bug size={18} aria-hidden="true" />버그 제보 목록</NavLink>
       {canManageAccounts && <NavLink className={linkClass} to="/admin/accounts"><Users size={18} aria-hidden="true" />가입 승인 관리</NavLink>}
+      {canManageAccounts && <NavLink className={linkClass} to="/admin/mail"><Mail size={18} aria-hidden="true" />회원 메일</NavLink>}
     </nav>
     {state.status === 'authenticated' && state.user.role === 'STAFF' && <details className="qa-staff-nav">
       <summary>운영 도구 <ChevronDown size={14} aria-hidden="true" /></summary>

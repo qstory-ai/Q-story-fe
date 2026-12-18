@@ -5,7 +5,7 @@ import { NO_SPEECH_REPROMPT_COPY } from '@/features/record-question';
 import { Icon, KID_BUDDY_NAME, KidChoiceButton, KidMicButton, kidColor, storybookTheme, useKidScale } from '@/shared/ui';
 
 import { balanceQuestionLines } from '../lib/balance-lines';
-import { punctuateChildQuestion } from '../lib/question-punctuation';
+import { punctuateChildQuestion } from '@/shared/lib';
 import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
 import { CHAT_OPEN_LINE, type UseDialogue } from '../model/use-dialogue';
 import { inviteBuddyImage } from './question-invite-space';

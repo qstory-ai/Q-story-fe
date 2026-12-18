@@ -1,4 +1,5 @@
 import type { ActivityWork, ReporterPaper } from '@/entities/story-activity';
+import { punctuateChildQuestion } from '@/shared/lib';
 import type { WorkshopTurn } from '@/widgets/activity-workshop';
 
 /**
@@ -151,8 +152,11 @@ export function savedPaper(work: ActivityWork): ReporterPaper | null {
 }
 
 /**
- * 말로 한 인터뷰 질문을 질문답게 다듬는다(QA 12-02).
- * 받아쓰기가 말끝마다 붙인 마침표는 빼고, 끝에 물음표나 느낌표가 없으면 물음표를 붙인다.
+ * 말로 한 인터뷰 말을 다듬는다(QA 12-02).
+ * 받아쓰기가 말끝마다 붙인 마침표는 뺀다. 물음표는 묻는 말로 보일 때만 붙인다.
+ * 예전에는 모든 말에 물음표를 붙여 "마녀가 예뻐."가 "마녀가 예뻐?"가 됐다(파일럿 12-16).
+ * 말풍선은 되묻는 말처럼 보였고 인물도 칭찬을 질문으로 받아 "무엇이 예쁘다는 말이냐?"라고 답했다.
+ * 억양으로만 묻는 말("밤에 무서웠어")은 서버가 문맥을 보고 childTextCorrected로 물음표를 붙여 준다.
  * 아이가 직접 쓴 글은 건드리지 않는다(받아 적은 말에만 쓴다).
  */
 export function asInterviewQuestion(transcript: string): string {
@@ -160,7 +164,7 @@ export function asInterviewQuestion(transcript: string): string {
     .replace(/[.。]+(?=\s)/g, '')
     .replace(/[\s.。,~…]+$/, '');
   if (!text) return '';
-  return /[?!？！]$/.test(text) ? text : `${text}?`;
+  return punctuateChildQuestion(text);
 }
 
 /** 문장을 끝내는 말끝. 이 글자 뒤 마침표는 아이가 정말 문장을 끊은 것으로 본다. */

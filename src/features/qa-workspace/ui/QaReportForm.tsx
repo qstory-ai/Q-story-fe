@@ -46,7 +46,7 @@ export function QaReportForm({ screen, messages, token, onSaved, onDone, onDisca
     } catch (failure) { setError(failure instanceof Error ? failure.message : '제보를 저장하지 못했어요.'); }
     finally { setBusy(false); }
   };
-  if (saved) return <div className="qa-report-success"><div role="status"><CheckCircle2 size={44} aria-hidden="true" /><h2>버그를 제보했어요</h2><p>팀의 제보 목록에 저장했어요.<br />이 화면의 체크리스트도 ‘문제 있음’으로 바뀌었어요.</p></div><div className="qa-account-actions"><button className="qa-primary" onClick={onDone}>QA 계속하기</button><Link to={`/admin/issues?issue=${saved.id}`}>제보 확인하기 →</Link></div></div>;
+  if (saved) return <div className="qa-report-success"><div role="status"><CheckCircle2 size={44} aria-hidden="true" /><h2>버그를 제보했어요</h2><p>팀의 제보 목록에 저장했어요.<br />이 화면의 체크리스트도 ‘문제 있음’으로 바뀌었어요.</p></div><div className="qa-account-actions"><button className="qa-primary" onClick={onDone}>QA 계속하기</button><Link to={`/qa/issues?issue=${saved.id}`}>제보 확인하기 →</Link></div></div>;
   return <form className="qa-report-form" onSubmit={event => void submit(event)} onPaste={paste}>
     <div><h2>버그 제보</h2><p>문제만 적어 주세요. 확인 중인 화면 캡처와 접속 환경은 자동으로 첨부해요.</p></div>
     <div className="qa-report-context"><span>{snapshot.screen.storyTitle} · {selection?.group.label}</span><strong>{selection?.checkpoint.label}</strong>{snapshot.screen.scenario !== 'normal' && <small>{QA_SCENARIOS[snapshot.screen.scenario]}</small>}<small>화면 링크 · 단계 · 버전 · 캡처 · 접속 환경 자동 첨부</small></div>

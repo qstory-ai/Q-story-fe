@@ -10,7 +10,7 @@ const ENTRY_HREF = typeof window === 'undefined' ? null : window.location.href;
 
 /** 팀 내부 화면(녹화 다시 보기)은 기록하지 않는다 - 녹화를 보는 화면이 다시 녹화되지 않게. */
 function isInternalPath(pathname: string) {
-  return pathname === '/internal' || pathname.startsWith('/internal/') || pathname === '/admin' || pathname.startsWith('/admin/');
+  return pathname === '/internal' || pathname.startsWith('/internal/') || pathname === '/admin' || pathname.startsWith('/admin/') || pathname === '/qa' || pathname.startsWith('/qa/');
 }
 
 /**

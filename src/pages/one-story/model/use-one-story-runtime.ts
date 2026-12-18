@@ -1863,7 +1863,7 @@ export function useOneStoryRuntime(
     setHomeMenuVisible(false);
     // QA 작업 공간에서 나가면 QA 목록으로 돌아간다.
     if (qaSession) {
-      navigate(`/admin?story=${encodeURIComponent(storyPackage.storyId)}&activity=reading`);
+      navigate(`/qa?story=${encodeURIComponent(storyPackage.storyId)}&activity=reading`);
       return;
     }
     if (plan.externalUrl) {

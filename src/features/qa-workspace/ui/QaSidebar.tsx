@@ -9,14 +9,14 @@ export function QaSidebar() {
   const { canManageAccounts } = useQaAccess();
   const linkClass = ({ isActive }: { isActive: boolean }) => `qa-nav-item${isActive ? ' qa-nav-active' : ''}`;
   return <aside className="qa-sidebar">
-    <NavLink className="qa-brand" to="/admin"><span className="qa-brand-mark">Q</span><span className="qa-brand-name">Q STORY<small>QA WORKSPACE</small></span></NavLink>
+    <NavLink className="qa-brand" to="/qa"><span className="qa-brand-mark">Q</span><span className="qa-brand-name">Q STORY<small>QA WORKSPACE</small></span></NavLink>
     <nav className="qa-main-nav" aria-label="관리자 메뉴">
       <p className="qa-nav-label">워크스페이스</p>
-      <NavLink className={linkClass} to="/admin" end><LayoutGrid size={18} aria-hidden="true" />화면 QA</NavLink>
-      <NavLink className={linkClass} to={qaPath(QA_ACCOUNT_STORY_ID, 'account', 'login')} state={{ qaReturnTo: '/admin' }}><KeyRound size={18} aria-hidden="true" />로그인·회원가입</NavLink>
-      <NavLink className={linkClass} to={qaPath(QA_PAGES_STORY_ID, 'pages', 'home')} state={{ qaReturnTo: '/admin' }}><AppWindow size={18} aria-hidden="true" />앱 화면 둘러보기</NavLink>
-      <NavLink className={linkClass} to={qaPath(QA_TRIAL_DEFAULT_STORY_ID, 'trial', 'log02')} state={{ qaReturnTo: '/admin' }}><Gift size={18} aria-hidden="true" />유저 플로우 (피그마)</NavLink>
-      <NavLink className={linkClass} to="/admin/issues"><Bug size={18} aria-hidden="true" />버그 제보 목록</NavLink>
+      <NavLink className={linkClass} to="/qa" end><LayoutGrid size={18} aria-hidden="true" />화면 QA</NavLink>
+      <NavLink className={linkClass} to={qaPath(QA_ACCOUNT_STORY_ID, 'account', 'login')} state={{ qaReturnTo: '/qa' }}><KeyRound size={18} aria-hidden="true" />로그인·회원가입</NavLink>
+      <NavLink className={linkClass} to={qaPath(QA_PAGES_STORY_ID, 'pages', 'home')} state={{ qaReturnTo: '/qa' }}><AppWindow size={18} aria-hidden="true" />앱 화면 둘러보기</NavLink>
+      <NavLink className={linkClass} to={qaPath(QA_TRIAL_DEFAULT_STORY_ID, 'trial', 'log02')} state={{ qaReturnTo: '/qa' }}><Gift size={18} aria-hidden="true" />유저 플로우 (피그마)</NavLink>
+      <NavLink className={linkClass} to="/qa/issues"><Bug size={18} aria-hidden="true" />버그 제보 목록</NavLink>
       {canManageAccounts && <NavLink className={linkClass} to="/admin/accounts"><Users size={18} aria-hidden="true" />가입 승인 관리</NavLink>}
       {canManageAccounts && <NavLink className={linkClass} to="/admin/mail"><Mail size={18} aria-hidden="true" />회원 메일</NavLink>}
     </nav>

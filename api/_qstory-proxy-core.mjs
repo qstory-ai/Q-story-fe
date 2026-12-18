@@ -48,6 +48,7 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/qa/screens/visit', true],
   ['POST v1/qa/screens/favorite', true],
   ['POST v1/qa/access/request', true],
+  ['POST v1/qa/test-session', true],
   ['GET v1/admin/qa/accounts', true],
   // 관리자 회원 메일(BE 166) - 받는 사람 수, 시험 발송, 한 번에 보내기, 보낸 기록, 가입 안내 메일 틀.
   ['GET v1/admin/mail/audience', true],

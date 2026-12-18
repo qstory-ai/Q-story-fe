@@ -104,7 +104,7 @@ export function AdminPage() {
           {activity ? <>
             <div className="qa-section-heading"><div><span className="qa-field-label">03 · 단계 바로 열기</span><h2>{activity.label}</h2></div>{available && <span className="qa-total">{points.length}개 화면</span>}</div>
             {!available ? <div className="qa-empty"><BookOpen size={28} aria-hidden="true" /><p>「{story.title}」에는 이 활동이 없어요.</p>
-              {alternatives.length ? <><small>활동을 제공하는 책으로 이동해 주세요.</small><div className="qa-account-actions">{alternatives.map(item => <Link className="qa-primary" key={item.storyId} to={`/admin?story=${encodeURIComponent(item.storyId)}&activity=${activity.id}`}>{item.title}에서 보기</Link>)}</div></> : <p>아직 이 활동을 제공하는 책이 없어요.</p>}
+              {alternatives.length ? <><small>활동을 제공하는 책으로 이동해 주세요.</small><div className="qa-account-actions">{alternatives.map(item => <Link className="qa-primary" key={item.storyId} to={`/qa?story=${encodeURIComponent(item.storyId)}&activity=${activity.id}`}>{item.title}에서 보기</Link>)}</div></> : <p>아직 이 활동을 제공하는 책이 없어요.</p>}
             </div> : <>
               <div className="qa-stage-filters">
                 <label className="qa-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="단계 검색" placeholder="확인할 단계 검색" value={query} onChange={event => setFilter('q', event.target.value)} /></label>
@@ -126,7 +126,7 @@ export function AdminPage() {
               <p className="qa-footnote">예시 상태에서 시작한 뒤에는 {QA_SERVERS[server].label}에서 실제로 진행해요. 오류 상황은 화면 안의 ‘이동·오류 설정’에서 선택하세요.</p>
             </>}
           </> : <div className="qa-empty">이 책에는 열린 활동이 없어요.</div>}
-        </section><aside className="qa-personal-panel"><QaSavedScreens returnTo={location.pathname + location.search} /><details className="qa-guide"><summary>QA는 이렇게 진행해요</summary><ol><li>확인할 단계를 바로 열어요.</li><li>문제가 있으면 ‘버그 제보’를 눌러요.</li><li>수정된 화면을 확인하고 상태를 바꿔요.</li></ol><p>기본 화면의 상태는 이 목록에서, 오류 상황의 상태는 활동 화면 안에서 확인할 수 있어요.</p><Link className="qa-text-link" to="/admin/issues">팀의 버그 제보 보기 <ArrowRight size={14} aria-hidden="true" /></Link></details></aside></div>
+        </section><aside className="qa-personal-panel"><QaSavedScreens returnTo={location.pathname + location.search} /><details className="qa-guide"><summary>QA는 이렇게 진행해요</summary><ol><li>확인할 단계를 바로 열어요.</li><li>문제가 있으면 ‘버그 제보’를 눌러요.</li><li>수정된 화면을 확인하고 상태를 바꿔요.</li></ol><p>기본 화면의 상태는 이 목록에서, 오류 상황의 상태는 활동 화면 안에서 확인할 수 있어요.</p><Link className="qa-text-link" to="/qa/issues">팀의 버그 제보 보기 <ArrowRight size={14} aria-hidden="true" /></Link></details></aside></div>
       </>}
       <footer className="qa-workspace-footer"><QaBuildInfo /></footer>
       <div className={notice ? 'qa-toast' : 'qa-sr-only'} role="status">{notice}</div>

@@ -11,3 +11,4 @@ export * from './model/password-rules';
 export * from './model/role-guard';
 export * from './model/role-label';
 export * from './model/onboarding-done';
+export * from './model/qa-sandbox-session';

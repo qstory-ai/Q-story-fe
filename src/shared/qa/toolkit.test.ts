@@ -18,7 +18,7 @@ test('error links land on an interactive checkpoint and keep the second scene/qu
   assert.equal(qaScenarioStep('robot', 'ask3'), 'ask3');
   assert.equal(qaScenarioStep('reporter', 'paper'), 'interview');
   assert.equal(qaScenarioStep('before', 'intro'), 'heard');
-  assert.equal(qaScreenPath({ storyId: 'SLEEP', activity: 'robot', step: 'ask3', scenario: 'stt-failed' }), '/admin/qa/SLEEP/robot?step=ask3&scenario=stt-failed');
+  assert.equal(qaScreenPath({ storyId: 'SLEEP', activity: 'robot', step: 'ask3', scenario: 'stt-failed' }), '/qa/SLEEP/robot?step=ask3&scenario=stt-failed');
 });
 test('unsupported scenario query values fail closed', () => {
   assert.equal(qaScenario(null), 'normal');

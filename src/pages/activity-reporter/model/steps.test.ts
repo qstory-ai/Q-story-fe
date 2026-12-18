@@ -170,9 +170,14 @@ test('thought card shows the Q-dol recap, waits for it, or falls back to the edi
   assert.equal(thoughtCardMode(true, { source: '장갑', status: 'manual', text: '아까 장갑 이야기 했지?' }), 'input');
 });
 
-test('받아 적은 인터뷰 질문은 마침표를 빼고 물음표로 끝낸다', () => {
+test('받아 적은 인터뷰 말은 마침표를 빼고, 묻는 말일 때만 물음표로 끝낸다', () => {
   assert.equal(asInterviewQuestion('두두야. 깃발은 왜 만들었어.'), '두두야 깃발은 왜 만들었어?');
-  assert.equal(asInterviewQuestion('  밤에 무서웠어  '), '밤에 무서웠어?');
+  assert.equal(asInterviewQuestion('열쇠는 어디 있었니.'), '열쇠는 어디 있었니?');
+  // 칭찬·감상에는 물음표를 붙이지 않는다(파일럿 12-16, "마녀가 예뻐?"로 보였다).
+  assert.equal(asInterviewQuestion('마녀가 예뻐.'), '마녀가 예뻐');
+  assert.equal(asInterviewQuestion('넌 엄청 예뻐.'), '넌 엄청 예뻐');
+  // 억양으로만 묻는 말은 글만으로 알 수 없어 그대로 둔다. 서버가 문맥을 보고 다듬는다.
+  assert.equal(asInterviewQuestion('  밤에 무서웠어  '), '밤에 무서웠어');
   assert.equal(asInterviewQuestion('정말 멋지다!'), '정말 멋지다!');
   assert.equal(asInterviewQuestion('왜 그랬어?'), '왜 그랬어?');
   assert.equal(asInterviewQuestion(' . '), '');

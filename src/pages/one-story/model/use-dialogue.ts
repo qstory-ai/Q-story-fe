@@ -49,7 +49,7 @@ import {
   planFillerCut,
   thinkingFillerClipId,
 } from '../lib/dialogue-voice';
-import { punctuateChildQuestion } from '../lib/question-punctuation';
+import { punctuateChildQuestion } from '@/shared/lib';
 import type { QuestionSkipReason } from '../lib/question-skip';
 import {
   STT_BATCH_TIMEOUT_MS,

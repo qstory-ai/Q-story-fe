@@ -69,6 +69,17 @@ export function scenePages(
   });
 }
 
+/**
+ * 그림책 한 쪽에 붙일 아이 말. 그 쪽이 나온 턴의 말만 쓴다.
+ * 시작 컷은 아이가 말하기 전 원작 장면이라 턴이 없고 인용도 없다.
+ * 예전엔 장면의 마지막 말을 대신 붙여서 HG 바꾼 이야기 1쪽(길을 표시하기 전)에 집에 돌아온 말이 떴다(12-18).
+ */
+export function pageQuote(page: { turn: number | null }, turns: WorkshopTurn[]): string | undefined {
+  if (page.turn === null) return undefined;
+  const said = turns[page.turn]?.child.trim();
+  return said || undefined;
+}
+
 /** 장면별로 묶는다. 쪽이 없는 장면은 뺀다. */
 export function sceneGroups(pages: ScenePage[]) {
   return ([1, 2] as const)

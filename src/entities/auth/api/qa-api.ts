@@ -30,3 +30,10 @@ export function reviewQaAccount(token: string, account: QaAccount, status: Exclu
     method: 'POST', body: JSON.stringify({ status, expectedStatus: account.status }),
   }, { baseUrl: apiBaseUrl, token });
 }
+
+/** 역할별 공용 테스트 계정 로그인. QA 승인을 받은 사람만 받는다. 서버가 계정이 없으면 만든다. */
+export function fetchQaTestSession(token: string, role: 'PARENT' | 'TUTOR' | 'DIRECTOR') {
+  return requestJson<{ role: string; auth: AuthResponse }, AuthApiError>(AuthApiError, '/v1/qa/test-session', {
+    method: 'POST', body: JSON.stringify({ role }), signal: AbortSignal.timeout(15_000),
+  }, { baseUrl: apiBaseUrl, token });
+}

@@ -12,7 +12,7 @@ import {
   type WebText,
 } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
-import { qaSandboxParam } from '@/shared/qa';
+import { qaSetupPreview } from '@/shared/qa';
 import { loadTrials, rememberTrialChild } from '@/entities/trial-session';
 import {
   CONSENT_VERSION,
@@ -60,30 +60,33 @@ export function OnboardingParentPage() {
   const [next] = useState(() => readNext(location.state) ?? readNext({ next: new URLSearchParams(location.search).get('next') }));
   const { s, text, narrow, phone } = useWebScale();
 
-  const [name, setName] = useState('');
-  const [yearText, setYearText] = useState('');
-  const [monthText, setMonthText] = useState('');
+  // QA iframe에서는 미리보기로 연다. 칸을 예시 값으로 채우고, 버튼을 눌러도 아이·동의를 저장하지 않고 홈으로 넘어간다.
+  const [preview] = useState(() => qaSetupPreview());
+  const [name, setName] = useState(preview ? '김하늘' : '');
+  const [yearText, setYearText] = useState(preview ? '2020' : '');
+  const [monthText, setMonthText] = useState(preview ? '5' : '');
   const [avatarKey, setAvatarKey] = useState<ChildAvatarKey>(SELECTABLE_CHILD_AVATARS[0].key);
   const [createdChild, setCreatedChild] = useState<Child | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [consentAudio, setConsentAudio] = useState(false);
-  const [consentReport, setConsentReport] = useState(false);
+  const [consentReport, setConsentReport] = useState(preview);
   const [triedSubmit, setTriedSubmit] = useState(false);
 
-  // QA iframe에서 ?qaPreview=1로 열면 이미 마친 계정도 이 화면을 다시 볼 수 있다.
+  // QA iframe에서는 이미 마친 계정도 이 화면을 다시 볼 수 있다.
   useEffect(() => {
     if (state.status === 'loading') return;
     if (state.status !== 'authenticated' || state.user.role !== 'PARENT') {
       navigate('/', { replace: true });
-    } else if (hasCompletedOnboarding('parent', state.user.id) && qaSandboxParam('qaPreview') !== '1') {
+    } else if (hasCompletedOnboarding('parent', state.user.id) && !preview) {
       navigate(next ?? homePathFor(state.user), { replace: true });
     }
-  }, [state, navigate, next]);
+  }, [state, navigate, next, preview]);
 
   // 이미 아이 프로필이 있는 계정이면 같은 아이를 또 만들지 않도록 아이 입력을 숨기고 동의만 받는다.
   // 프로필 수정(아바타 등)은 홈의 아이 관리에서 할 수 있다.
-  const childExists = load.status === 'ready' && children.length > 0 && !createdChild;
+  // 미리보기는 테스트 계정에 아이가 있어도 처음 가입한 보호자처럼 입력 칸을 보여 준다.
+  const childExists = !preview && load.status === 'ready' && children.length > 0 && !createdChild;
 
   const birthYear = parseBirthYearInput(yearText);
   const birthMonth = parseBirthMonthInput(monthText);
@@ -105,6 +108,10 @@ export function OnboardingParentPage() {
 
   async function finish() {
     if (state.status !== 'authenticated' || submitting) return;
+    if (preview) {
+      navigate(next ?? homePathFor(state.user), { replace: true });
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -121,6 +128,10 @@ export function OnboardingParentPage() {
   async function submitChild() {
     setTriedSubmit(true);
     if (!canCreateChild || birthYear === null || birthMonth === null) return;
+    if (preview) {
+      if (state.status === 'authenticated') navigate(next ?? homePathFor(state.user), { replace: true });
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {

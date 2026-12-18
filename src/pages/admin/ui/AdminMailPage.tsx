@@ -262,6 +262,6 @@ export function AdminMailPage() {
       ? <p className="qa-mail-warning">운영서버예요. 여기서 보내는 메일은 실제 회원에게 나가요.</p>
       : <p className="qa-mail-help">개발서버예요. 개발서버에 가입한 계정에게만 나가요.</p>}
     {canManageAccounts && state.status === 'authenticated' ? <MailWorkspace key={state.token} token={state.token} />
-      : <><p>승인 관리자만 이용할 수 있어요.</p><Link to="/admin">화면 QA로 돌아가기</Link></>}
+      : <><p>승인 관리자만 이용할 수 있어요.</p><Link to="/qa">화면 QA로 돌아가기</Link></>}
   </section></main>;
 }

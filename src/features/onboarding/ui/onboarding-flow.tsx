@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
-import { qaSignupFormStep, qaSignupSample } from '@/shared/qa';
+import { isQaAccountSandbox, qaSandboxParam, qaSignupFormStep, qaSignupSample, qaTestLogin } from '@/shared/qa';
 import { afterSignUpPath } from '../model/after-sign-up';
 import { isEmailVerificationFailure, previewEmailVerification, useEmailVerification } from '../model/email-verification';
 import { loginErrorMessage } from '../model/login-error';
@@ -128,7 +128,9 @@ export function OnboardingFlow({
     (token, user, next) => {
       onSessionCreated?.();
       setSession(token, user);
-      const path = afterSignUpPath(user.role as OnboardingRole, signUpNext);
+      const signedUpPath = afterSignUpPath(user.role as OnboardingRole, signUpNext);
+      // QA iframe에서는 테스트 기관 관리자가 이미 기관을 가지고 있다. 기관 등록 화면을 미리보기로 연다.
+      const path = signedUpPath === '/organization' && isQaAccountSandbox() ? '/organization?qaPreview=1' : signedUpPath;
       const returnTo = signUpNext ?? next;
       goHome(path === '/onboarding/parent' && returnTo ? `${path}?next=${encodeURIComponent(returnTo)}` : path,
         path === '/onboarding/parent' && returnTo ? { next: returnTo } : undefined);
@@ -297,7 +299,7 @@ function RoleStep({
   );
 }
 
-/** 유저 플로우 QA 예시 상태(?qaSample=)에서 채우는 값. 실제 계정을 만들지 않는다. */
+/** 유저 플로우 QA 예시 상태(?qaSample=)에서 채우는 값. 가입 완료를 누르면 새 계정 대신 역할별 테스트 계정으로 들어간다. */
 const QA_SAMPLE = { displayName: '김큐스', email: 'qa-preview@qstory.ai.kr', loginId: 'qapreview', password: 'qapreview123' };
 const QA_SAMPLE_TERMS: TermsConsentState = { service: true, privacy: true, marketing: false, guardian: true, overseas: true };
 
@@ -325,7 +327,10 @@ function SignUpStep({
   // QA iframe에서는 ?qaStep=으로 중간 단계부터 열 수 있다. 밖에서는 늘 0.
   const [formStep, setFormStep] = useState(() => qaSignupFormStep());
   // 유저 플로우 QA의 예시 상태(?qaSample=). 칸을 예시 값으로 채우고, 메일 발송과 계정 생성은 하지 않는다. 밖에서는 늘 null.
-  const [qaSample] = useState(() => qaSignupSample());
+  // QA iframe에서 따로 고르지 않으면 모든 칸을 채우고 약관에도 동의한 상태로 연다. 버튼만 눌러 끝까지 넘어갈 수 있다.
+  // ?qaSample=empty면 빈 폼이다. 어느 쪽이든 QA iframe에서는 가입 완료가 계정을 만들지 않는다.
+  const [qaSandbox] = useState(() => isQaAccountSandbox());
+  const [qaSample] = useState(() => qaSignupSample() ?? (qaSandbox && qaSandboxParam('qaSample') !== 'empty' ? 'agreed' : null));
   const sampleLogin = qaSample === 'verified' || qaSample === 'agreed';
   const [loginId, setLoginId] = useState(sampleLogin ? QA_SAMPLE.loginId : '');
   const [email, setEmail] = useState(qaSample ? QA_SAMPLE.email : '');
@@ -335,7 +340,7 @@ function SignUpStep({
   const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState(qaSample ? QA_SAMPLE.displayName : '');
   // 기관 관리자의 업무용 전화번호(선택). 서버가 이 칸을 모르면(배포 전) 무시하고 가입은 그대로 된다.
-  const [workPhone, setWorkPhone] = useState('');
+  const [workPhone, setWorkPhone] = useState(qaSample && role === 'DIRECTOR' ? '02-1234-5678' : '');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [terms, setTerms] = useState<TermsConsentState>(qaSample === 'agreed' ? QA_SAMPLE_TERMS : EMPTY_TERMS_CONSENT);
@@ -380,8 +385,17 @@ function SignUpStep({
 
   const onSubmit = useCallback(async () => {
     setError(null);
-    if (qaSample) {
-      setError('QA 예시 화면이라 계정을 만들지 않아요. 실제로 가입해 보려면 무료 체험 흐름의 앞 단계에서 시작해 주세요.');
+    if (qaSandbox) {
+      // QA iframe에서는 계정을 만들지 않고 이 역할의 공용 테스트 계정으로 들어가 다음 화면을 이어서 본다.
+      setSubmitting(true);
+      try {
+        const auth = await qaTestLogin<{ token: string; user: UserSummary }>(role);
+        onAuthed(auth.token, auth.user);
+      } catch (failure) {
+        setError(messageForError(failure, '테스트 계정으로 들어가지 못했어요. QA 화면에서 처음부터 다시를 눌러 주세요.'));
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
     setSubmitting(true);
@@ -461,7 +475,7 @@ function SignUpStep({
     onAuthed,
     verificationToken,
     invalidateVerification,
-    qaSample,
+    qaSandbox,
   ]);
 
   const fieldGap = px(20);
@@ -837,6 +851,13 @@ function StepBackButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** QA iframe 로그인 화면에서 이 아이디를 넣으면 비밀번호 없이 그 역할의 공용 테스트 계정으로 들어간다. */
+const QA_TEST_LOGIN_IDS: Record<string, 'PARENT' | 'TUTOR' | 'DIRECTOR'> = {
+  'qa-test-parent': 'PARENT',
+  'qa-test-tutor': 'TUTOR',
+  'qa-test-director': 'DIRECTOR',
+};
+
 function SignInStep({
   onExit,
   onAuthed,
@@ -850,8 +871,10 @@ function SignInStep({
   onGoResetPassword: (loginId: string) => void;
 }) {
   const { px, font } = useAuthScale();
-  const [loginId, setLoginId] = useState('');
-  const [password, setPassword] = useState('');
+  // QA iframe에서는 보호자 테스트 계정 아이디를 채워 둔다. 아이디를 qa-test-tutor, qa-test-director로 바꾸면 그 역할로 들어간다.
+  const [qaSandbox] = useState(() => isQaAccountSandbox());
+  const [loginId, setLoginId] = useState(qaSandbox ? 'qa-test-parent' : '');
+  const [password, setPassword] = useState(qaSandbox ? 'qa-test-account' : '');
   // 끄면 짧은 토큰을 sessionStorage에 둔다 - 탭(네이티브 앱은 앱 프로세스)이 닫히면 로그아웃된다(entities/auth session.ts).
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -863,14 +886,17 @@ function SignInStep({
     setError(null);
     setSubmitting(true);
     try {
-      const response = await login({ loginId: loginId.trim(), password, rememberMe });
+      const testRole = qaSandbox ? QA_TEST_LOGIN_IDS[loginId.trim()] : undefined;
+      const response = testRole
+        ? await qaTestLogin<{ token: string; user: UserSummary }>(testRole)
+        : await login({ loginId: loginId.trim(), password, rememberMe });
       onAuthed(response.token, response.user);
     } catch (failure) {
       setError(loginErrorMessage(failure));
     } finally {
       setSubmitting(false);
     }
-  }, [loginId, password, rememberMe, onAuthed]);
+  }, [loginId, password, rememberMe, onAuthed, qaSandbox]);
 
   return (
     <AuthPage topBar={{ onLogo: onExit }}>

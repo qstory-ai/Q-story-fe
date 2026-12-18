@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { MARKETING_CONSENT_DESCRIPTION, MARKETING_CONSENT_LABEL } from '@/entities/auth';
 import { AuthCheck, semanticColors, useAuthScale } from '@/shared/ui';
 
 import {
@@ -148,7 +149,8 @@ export function TermsConsentWeb({ value, onChange, role, onOpenDoc, recording, o
             description: ORG_GUARDIAN_ACK_DESCRIPTION,
           })
         : null}
-      {row('[선택] 마케팅 정보 수신 동의', value.marketing, (next) => onChange({ ...value, marketing: next }), {
+      {row(MARKETING_CONSENT_LABEL, value.marketing, (next) => onChange({ ...value, marketing: next }), {
+        description: MARKETING_CONSENT_DESCRIPTION,
         view: { label: '보기', onPress: () => onOpenDoc?.('marketing') },
       })}
       {recording

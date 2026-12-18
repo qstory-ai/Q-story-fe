@@ -1,8 +1,9 @@
 /**
  * 가입 시 보내는 약관 동의 - BE 계약(`consents`)과 같은 필드명. 버전을 올리면 BE 기록에 그대로 남는다.
  * 2026-10-v2: 법정대리인(보호자) 확인(guardian)과 개인정보 국외 이전 동의(overseasTransfer)를 더했다(공개 전 확인사항 A5·A9).
+ * 2026-12-v3: 마케팅 항목 이름을 받는 내용이 보이게 바꿨다(MARKETING_CONSENT_LABEL). 필수 항목은 그대로다.
  */
-export const CONSENT_VERSION = '2026-10-v2';
+export const CONSENT_VERSION = '2026-12-v3';
 
 export type ConsentPayload = {
   version: string;
@@ -14,6 +15,11 @@ export type ConsentPayload = {
   /** 개인정보 국외 이전 동의 - 모든 가입에 필수. */
   overseasTransfer: boolean;
 };
+
+/** 선택 마케팅 동의 항목 - 무엇을 받는지 이름에 보이게 한다(12-19). 광고성 정보라는 표시는 빼지 않는다(정보통신망법 제50조). */
+export const MARKETING_CONSENT_LABEL = '[선택] 새 동화·이벤트 소식 받기(광고성 정보)';
+export const MARKETING_CONSENT_DESCRIPTION =
+  '새 동화와 이벤트 소식을 이메일로 보내 드려요. 광고성 정보이고, 마이페이지 알림 설정에서 언제든 끌 수 있어요.';
 
 /** 서버가 아직 받지 않았다고 알려 주는 필수 동의(UserSummary.pendingConsents). */
 export type PendingConsent = 'GUARDIAN' | 'OVERSEAS_TRANSFER' | 'ORG_GUARDIAN_ACK';

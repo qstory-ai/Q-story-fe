@@ -34,6 +34,7 @@ import { listStories, unlockStateFor, type StoryCatalogEntry } from '@/entities/
 import { storyDestination } from '@/features/story-library';
 import { INSTITUTION_KIND_LABEL, type PublicInstitution } from '@/entities/public-institution';
 import { useBackOr } from '@/shared/lib';
+import { qaSandboxParam } from '@/shared/qa';
 import {
   RoleStepBox,
   RoleStepButton,
@@ -51,6 +52,9 @@ import {
 export function OrganizationSignupPage() {
   const { state } = useAuth();
   const [registered, setRegistered] = useState<RegisteredOrganization | null>(null);
+  // QA iframe에서 ?qaPreview=1로 열면 기관이 있는 테스트 관리자도 기관 등록 화면(ORG-03~05)을 본다.
+  // 칸을 예시 값으로 채우고 등록을 눌러도 기관을 만들지 않는다. 완료 화면을 닫으면 관리자 홈으로 간다.
+  const [preview, setPreview] = useState(() => qaSandboxParam('qaPreview') === '1');
 
   if (state.status === 'loading') {
     return (
@@ -62,8 +66,11 @@ export function OrganizationSignupPage() {
     );
   }
   if (state.status === 'authenticated' && state.user.role === 'DIRECTOR') {
-    if (state.user.organizationId && registered) {
-      return <RegisteredStep registered={registered} onDone={() => setRegistered(null)} />;
+    if (preview && !registered) {
+      return <CreateOrganizationStep token={state.token} user={state.user} preview onRegistered={setRegistered} />;
+    }
+    if ((state.user.organizationId || preview) && registered) {
+      return <RegisteredStep registered={registered} onDone={() => { setRegistered(null); setPreview(false); }} />;
     }
     return state.user.organizationId ? (
       <ClassManagementStep token={state.token} organizationId={state.user.organizationId} user={state.user} />
@@ -96,21 +103,24 @@ function Redirect({ to }: { to: string }) {
 function CreateOrganizationStep({
   token,
   user,
+  preview = false,
   onRegistered,
 }: {
   token: string;
   user: UserSummary;
+  /** QA 미리보기. 직접 입력 칸을 예시 기관으로 채우고 등록해도 저장하지 않는다. */
+  preview?: boolean;
   onRegistered: (registered: RegisteredOrganization) => void;
 }) {
   const goBack = useBackOr('/mypage');
   const { setSession } = useAuth();
   const [step, setStep] = useState<'info' | 'confirm'>('info');
-  const [mode, setMode] = useState<'search' | 'manual'>('search');
+  const [mode, setMode] = useState<'search' | 'manual'>(preview ? 'manual' : 'search');
   const [picked, setPicked] = useState<PublicInstitution | null>(null);
-  const [name, setName] = useState('');
-  const [institutionType, setInstitutionType] = useState('');
+  const [name, setName] = useState(preview ? '큐스토리 유치원' : '');
+  const [institutionType, setInstitutionType] = useState(preview ? '유치원' : '');
   // 원아 보호자 동의 확인(필수, A5) - 기관 단위로 남는다.
-  const [guardianAck, setGuardianAck] = useState(false);
+  const [guardianAck, setGuardianAck] = useState(preview);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -121,6 +131,10 @@ function CreateOrganizationStep({
 
   const onSubmit = useCallback(async () => {
     setError(null);
+    if (preview) {
+      onRegistered({ name: organizationName, contact });
+      return;
+    }
     setSubmitting(true);
     try {
       const type = institutionType.trim();
@@ -137,7 +151,7 @@ function CreateOrganizationStep({
       setError(messageForError(failure, '기관을 등록하지 못했어요. 잠시 후 다시 시도해 주세요.'));
       setSubmitting(false);
     }
-  }, [token, mode, picked, organizationName, institutionType, guardianAck, contact, onRegistered, setSession]);
+  }, [token, mode, picked, organizationName, institutionType, guardianAck, contact, onRegistered, setSession, preview]);
 
   if (step === 'confirm') {
     return (

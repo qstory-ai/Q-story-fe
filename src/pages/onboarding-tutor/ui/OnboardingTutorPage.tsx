@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { normalizeInviteCode, isValidInviteCode, useBackOr, withParticle } from '@/shared/lib';
 import { messageForError } from '@/shared/api';
-import { qaSandboxParam } from '@/shared/qa';
+import { qaSetupPreview } from '@/shared/qa';
 import { hasCompletedOnboarding, homePathFor, markOnboardingDone, useAuth } from '@/entities/auth';
 import { previewHomeroomInviteByCode, tutorInviteCodeDestination } from '@/entities/homeroom-invite';
 import { createTutorClass, type TutorClass } from '@/entities/tutor';
@@ -46,9 +46,9 @@ export function OnboardingTutorPage() {
   const rawStep = params.get('step');
   const requestedStep: Step = STEPS.includes(rawStep as Step) ? (rawStep as Step) : 'choose';
 
-  // 유저 플로우 QA(?qaPreview=1): 이미 온보딩을 마친 선생님 계정도 이 화면(TSU-07~09, 14)을 다시 본다.
-  // 반 준비 화면(TSU-09)은 방금 만든 반 대신 예시 반으로 그린다. 처음 연 주소에서 한 번만 읽는다.
-  const [qaPreview] = useState(() => qaSandboxParam('qaPreview') === '1');
+  // QA iframe에서는 미리보기로 연다. 이미 온보딩을 마친 테스트 계정도 이 화면(TSU-07~09, 14)을 다시 보고,
+  // 반 만들기는 칸을 채워 둔 채 저장하지 않는다. 반 준비 화면(TSU-09)은 예시 반으로 그린다.
+  const [qaPreview] = useState(() => qaSetupPreview());
   const [createdClass, setCreatedClass] = useState<TutorClass | null>(() => (qaPreview ? QA_SAMPLE_CLASS : null));
   // 반을 만들면 온보딩 완료로 남기는데, 그 순간 아래 effect가 홈으로 보내면 TUT-S3를 못 본다.
   const finishedHere = useRef(false);
@@ -81,6 +81,7 @@ export function OnboardingTutorPage() {
     return (
       <CreateClassStep
         token={state.token}
+        preview={qaPreview}
         onBack={() => go('choose')}
         onLater={finishLater}
         onCreated={(created) => {
@@ -174,23 +175,30 @@ export function OnboardingTutorPage() {
 
 function CreateClassStep({
   token,
+  preview,
   onBack,
   onLater,
   onCreated,
 }: {
   token: string;
+  /** QA 미리보기. 칸을 예시 값으로 채우고 반을 만들지 않은 채 다음 화면으로 넘어간다. */
+  preview: boolean;
   onBack: () => void;
   onLater: () => void;
   onCreated: (created: TutorClass) => void;
 }) {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(preview ? QA_SAMPLE_CLASS.name : '');
   // 대상 연령은 선택. 비우면 보내지 않는다.
-  const [ageBand, setAgeBand] = useState('');
+  const [ageBand, setAgeBand] = useState(preview ? QA_SAMPLE_CLASS.targetAge ?? '' : '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
     if (!name.trim() || submitting) return;
+    if (preview) {
+      onCreated({ ...QA_SAMPLE_CLASS, name: name.trim(), targetAge: ageBand.trim() || null });
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {

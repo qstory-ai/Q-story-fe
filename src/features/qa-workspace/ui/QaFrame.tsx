@@ -28,14 +28,14 @@ export function QaFrame({ children }: { children: ReactNode }) {
       .finally(() => clearTimeout(timer));
     return () => { active = false; controller.abort(); clearTimeout(timer); };
   }, [storyId, activity, attempt, validSelection]);
-  if (!selection || !storyId || !scenario) return <main className="qa-shell qa-center"><h1>없는 QA 단계예요</h1><Link to="/admin">QA 목록으로</Link></main>;
+  if (!selection || !storyId || !scenario) return <main className="qa-shell qa-center"><h1>없는 QA 단계예요</h1><Link to="/qa">QA 목록으로</Link></main>;
   const { group, checkpoint } = selection;
   const available = context && qaActivityEnabled(group.id, context.activities) && qaCheckpointEnabled(checkpoint, context.activities);
   const guest = context?.characters.find(person => !person.id.endsWith('-GUIDE') && person.id !== context.narratorId) ?? null;
   const scenarioValid = scenario === 'normal' || qaScenarioStep(group.id, checkpoint.id) === checkpoint.id || (group.id === 'before' && checkpoint.id === 'prompt');
-  if (error) return <main className="qa-shell qa-center" role="alert"><p>{error}</p><button onClick={() => { setError(''); setAttempt(value => value + 1); }}>다시 불러오기</button><Link to="/admin">QA 목록</Link></main>;
+  if (error) return <main className="qa-shell qa-center" role="alert"><p>{error}</p><button onClick={() => { setError(''); setAttempt(value => value + 1); }}>다시 불러오기</button><Link to="/qa">QA 목록</Link></main>;
   if (!context) return <main className="qa-shell qa-center" role="status">활동을 준비하고 있어요…</main>;
-  if (!available || !scenarioValid || (group.id === 'reporter' && !guest)) return <main className="qa-shell qa-center"><p>이 책에서 확인할 수 없는 활동 또는 오류 상황이에요.</p><Link to={`/admin?story=${encodeURIComponent(storyId)}&activity=${group.id}`}>다른 책에서 이 활동 확인하기</Link></main>;
+  if (!available || !scenarioValid || (group.id === 'reporter' && !guest)) return <main className="qa-shell qa-center"><p>이 책에서 확인할 수 없는 활동 또는 오류 상황이에요.</p><Link to={`/qa?story=${encodeURIComponent(storyId)}&activity=${group.id}`}>다른 책에서 이 활동 확인하기</Link></main>;
   return <QaRun key={`${storyId}:${group.id}:${checkpoint.id}:${scenario}:${run}`} storyId={storyId} activity={group.id} step={checkpoint.id} scenario={scenario} context={context} restart={() => setRun(value => value + 1)} settingsOpen={settingsOpen} onSettingsToggle={() => setSettingsOpen(value => !value)}>
     <QaSessionContext.Provider value={{ activity: group.id, step: checkpoint.id, guest, imageUrl: context.coverImageUrl }}>{children}</QaSessionContext.Provider>
   </QaRun>;
@@ -80,7 +80,7 @@ function QaRun({ storyId, activity, step, scenario, context, restart, children, 
   return <QaRuntimeContext.Provider value={runtime}><div className="qa-runner">
     <header className="qa-toolbar">
       <div className="qa-run-heading">
-        <Link className="qa-back" to={returnTo}><ArrowLeft size={16} aria-hidden="true" />{returnTo.startsWith('/admin/issues') ? '제보로 돌아가기' : 'QA 목록'}</Link>
+        <Link className="qa-back" to={returnTo}><ArrowLeft size={16} aria-hidden="true" />{returnTo.startsWith('/qa/issues') ? '제보로 돌아가기' : 'QA 목록'}</Link>
         <div className="qa-run-context"><small>{context.title} · {selection.group.label}</small><strong>현재 화면: {currentLabel}</strong></div>
         <span className="qa-environment">{scenario === 'normal' ? '개발서버' : QA_SCENARIOS[scenario]}</span>
         <div className="qa-step-navigation"><button className="qa-icon-button" title="이전 단계 열기" aria-label="이전 단계 열기" disabled={currentIndex <= 0} onClick={() => move(qaPath(storyId, activity, points[currentIndex - 1].id))}><ChevronLeft size={18} aria-hidden="true" /></button><span>{currentIndex + 1} / {points.length}</span><button className="qa-icon-button" title="다음 단계 열기" aria-label="다음 단계 열기" disabled={currentIndex < 0 || currentIndex >= points.length - 1} onClick={() => move(qaPath(storyId, activity, points[currentIndex + 1].id))}><ChevronRight size={18} aria-hidden="true" /></button></div>

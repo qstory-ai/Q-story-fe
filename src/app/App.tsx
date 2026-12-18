@@ -117,7 +117,7 @@ function QaActivityRoute() {
     // 무료 체험은 고른 책으로 연다. 책을 바꾸면 화면을 새로 만든다.
     return storyId && qaAppStoryAllowed(appActivity, storyId)
       ? <QaAppFrame key={`${appActivity.id}:${storyId}`} activity={{ ...appActivity, storyId }} />
-      : <Navigate to="/admin" replace />;
+      : <Navigate to="/qa" replace />;
   }
   return <QaFrame key={`${storyId}:${activity}`}>
     {activity === 'reading' ? <QaStoryPlayer /> : <KidViewport embedded>
@@ -127,9 +127,16 @@ function QaActivityRoute() {
   </QaFrame>;
 }
 
+/** 예전 QA 주소(/admin, /admin/issues, /admin/qa/...)를 /qa 아래 같은 화면으로 옮긴다. 검색 조건과 돌아갈 곳도 그대로 넘긴다. */
+function LegacyQaRedirect() {
+  const location = useLocation();
+  const path = location.pathname.replace(/^\/admin(?:\/qa)?/, '/qa');
+  return <Navigate to={path + location.search + location.hash} state={location.state} replace />;
+}
+
 function RootPage() {
   // QA 계정 화면 iframe 안에서는 관리자 주소여도 실제 첫 화면(가입 흐름)을 보여 준다.
-  return isAdminHost(window.location.hostname) && !isQaAccountSandbox() ? <Navigate to="/admin" replace /> : <HomePage />;
+  return isAdminHost(window.location.hostname) && !isQaAccountSandbox() ? <Navigate to="/qa" replace /> : <HomePage />;
 }
 
 /**
@@ -168,11 +175,15 @@ export function App() {
           <ReconsentGate>
           <Routes>
             <Route path="/" element={<RootPage />} />
-            <Route path="/admin" element={<AdminGate><AdminPage /></AdminGate>} />
+            <Route path="/qa" element={<AdminGate><AdminPage /></AdminGate>} />
+            <Route path="/qa/issues" element={<AdminGate><QaIssuesPage /></AdminGate>} />
+            <Route path="/qa/:storyId/:activity" element={<AdminGate><QaActivityRoute /></AdminGate>} />
             <Route path="/admin/accounts" element={<AdminGate><QaAccountsPage /></AdminGate>} />
             <Route path="/admin/mail" element={<AdminGate><AdminMailPage /></AdminGate>} />
-            <Route path="/admin/issues" element={<AdminGate><QaIssuesPage /></AdminGate>} />
-            <Route path="/admin/qa/:storyId/:activity" element={<AdminGate><QaActivityRoute /></AdminGate>} />
+            {/* 12-19 QA를 /qa로 옮겼다. 저장해 둔 예전 QA 링크는 같은 화면으로 보낸다. */}
+            <Route path="/admin" element={<LegacyQaRedirect />} />
+            <Route path="/admin/issues" element={<LegacyQaRedirect />} />
+            <Route path="/admin/qa/:storyId/:activity" element={<LegacyQaRedirect />} />
             {/* 첫 방문 튜토리얼은 유저 플로우 시안(2222:7268)에 없어 지웠다. 예전 링크는 첫 화면으로. */}
             <Route path="/tutorial" element={<Navigate to="/" replace />} />
             {/* 유저 플로우 QA 전용. QA iframe 밖에서는 첫 화면으로 보낸다. */}

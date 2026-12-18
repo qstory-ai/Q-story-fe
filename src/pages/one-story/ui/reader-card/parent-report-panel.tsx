@@ -28,6 +28,7 @@ import {
 import type { OneStoryRuntime } from '../../model';
 import { styles } from '../styles';
 import { hasSubmittedSurvey } from '@/features/completion-survey-modal';
+import { StoryEndMarketingOptIn } from '@/features/marketing-optin';
 import { ReportFeedbackActions } from './report-feedback-actions';
 import { ReportQuickSurvey } from './report-quick-survey';
 
@@ -257,6 +258,10 @@ export function ParentReportPanel({
         footer={
           <View style={panel.footer}>
             {quickSurvey}
+            {/* 가입 때 소식 받기를 건너뛴 고객에게 다 읽은 직후 한 번 더 묻는다(12-19). */}
+            {token && authState.status === 'authenticated' ? (
+              <StoryEndMarketingOptIn token={token} userId={authState.user.id} role={authState.user.role} />
+            ) : null}
             {loadFailure}
             {readAgain}
             <SessionCodeNote code={sessionCode} />

@@ -117,8 +117,8 @@ function NotificationSection({ token, user }: { token: string; user: UserSummary
     <>
       <View style={styles.switchCard}>
         <SwitchField
-          label="새 작품 출시 알림"
-          description="새 이야기가 서재에 올라올 때 이메일과 앱 알림으로 알려드려요."
+          label="새 동화·이벤트 소식 받기"
+          description="새 동화와 이벤트 소식을 이메일과 앱 알림으로 알려드려요. 광고성 정보예요."
           checked={load.settings.marketingEnabled}
           onChange={(next) => toggle('marketingEnabled', next)}
           disabled={savingKey === 'marketingEnabled'}

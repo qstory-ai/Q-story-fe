@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { MARKETING_CONSENT_DESCRIPTION, MARKETING_CONSENT_LABEL } from '@/entities/auth';
 import { Checkbox, storybookTheme } from '@/shared/ui';
 
 import {
@@ -17,7 +18,7 @@ import {
 
 /**
  * IA "회원가입 > 약관 동의" - 필수(서비스 이용약관·개인정보 수집·이용·개인정보 국외 이전, 보호자는 법정대리인 확인까지)와
- * 선택(마케팅 정보 수신 동의). 전체 동의 상단 토글은 화면에 보이는 항목이 모두 켜졌을 때만 켜진 것으로 보인다.
+ * 선택(새 동화·이벤트 소식 받기, 마케팅 정보 수신 동의). 전체 동의 상단 토글은 화면에 보이는 항목이 모두 켜졌을 때만 켜진 것으로 보인다.
  *
  * 보호자·교사 가입에는 선택 항목 "화면 녹화 허용"(recording)이 하나 더 붙는다 - 약관 동의 기록(consents)이 아니라
  * 가입 뒤 계정의 화면 녹화 결정(POST /v1/me/recording-consent)으로 남긴다. 체크하지 않아도 결정으로 남는다.
@@ -103,7 +104,8 @@ export function TermsConsent({ value, onChange, role, onOpenDoc, recording }: Pr
         <GuardianConsent checked={value.guardian} onChange={(next) => onChange({ ...value, guardian: next })} />
       ) : null}
       <ConsentRow
-        label="[선택] 마케팅 정보 수신 동의"
+        label={MARKETING_CONSENT_LABEL}
+        description={MARKETING_CONSENT_DESCRIPTION}
         checked={value.marketing}
         onChange={(next) => onChange({ ...value, marketing: next })}
         onOpenDoc={() => onOpenDoc?.('marketing')}

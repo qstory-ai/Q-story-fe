@@ -29,6 +29,7 @@ function page<M, K extends keyof M>(load: () => Promise<M>, name: K) {
 const HomePage = page(() => import('@/pages/home'), 'HomePage');
 const AdminPage = page(() => import('@/pages/admin'), 'AdminPage');
 const QaAccountsPage = page(() => import('@/pages/admin'), 'QaAccountsPage');
+const AdminMailPage = page(() => import('@/pages/admin'), 'AdminMailPage');
 const QaIssuesPage = page(() => import('@/pages/admin'), 'QaIssuesPage');
 const OnboardingParentPage = page(() => import('@/pages/onboarding-parent'), 'OnboardingParentPage');
 const OnboardingTutorPage = page(() => import('@/pages/onboarding-tutor'), 'OnboardingTutorPage');
@@ -169,6 +170,7 @@ export function App() {
             <Route path="/" element={<RootPage />} />
             <Route path="/admin" element={<AdminGate><AdminPage /></AdminGate>} />
             <Route path="/admin/accounts" element={<AdminGate><QaAccountsPage /></AdminGate>} />
+            <Route path="/admin/mail" element={<AdminGate><AdminMailPage /></AdminGate>} />
             <Route path="/admin/issues" element={<AdminGate><QaIssuesPage /></AdminGate>} />
             <Route path="/admin/qa/:storyId/:activity" element={<AdminGate><QaActivityRoute /></AdminGate>} />
             {/* 첫 방문 튜토리얼은 유저 플로우 시안(2222:7268)에 없어 지웠다. 예전 링크는 첫 화면으로. */}

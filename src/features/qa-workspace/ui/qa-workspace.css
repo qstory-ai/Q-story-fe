@@ -429,3 +429,26 @@
 .qa-account-stage > .qa-account-frame { flex: 1; min-width: 0; }
 .qa-report-form .qa-report-shot .qa-account-actions { align-items: center; }
 .qa-report-form .qa-file-button { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; font-size: inherit; }
+
+/* 회원 메일(/admin/mail) */
+.qa-mail-tabs { display: flex; gap: 8px; margin: 20px 0 16px; }
+.qa-mail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-bottom: 32px; }
+@media (max-width: 1100px) { .qa-mail-grid { grid-template-columns: 1fr; } }
+.qa-mail-form { display: grid; gap: 8px; background: white; border: 1px solid #e0e3ed; border-radius: 14px; padding: 20px; }
+.qa-mail-form .qa-field-label { margin-top: 8px; }
+.qa-mail-audience { border: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.qa-shell .qa-mail-audience label, .qa-shell .qa-mail-toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.qa-shell .qa-mail-audience input, .qa-shell .qa-mail-toggle input { width: auto; display: inline-block; margin: 0; }
+.qa-shell .qa-mail-image input[type=file] { padding: 8px; }
+.qa-mail-image { display: grid; gap: 6px; justify-items: start; }
+.qa-shell .qa-mail-help { color: #697085; font-size: 13px; margin: 4px 0; }
+.qa-shell .qa-mail-warning { color: #9a3b1c; background: #fdf0ea; border: 1px solid #f3c9b6; border-radius: 9px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
+.qa-shell .qa-mail-muted { color: #959bac; }
+.qa-mail-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.qa-mail-preview { position: sticky; top: 16px; }
+.qa-mail-preview-subject { margin-top: 6px; padding: 12px 16px; background: white; border: 1px solid #e0e3ed; border-bottom: none; border-radius: 14px 14px 0 0; font-weight: 700; }
+.qa-mail-preview-body { background: #f6f4ef; border: 1px solid #e0e3ed; border-radius: 0 0 14px 14px; padding: 20px; font-size: 15px; line-height: 1.7; color: #222; }
+.qa-shell .qa-mail-preview-body p { margin: 0 0 14px; color: #222; white-space: pre-wrap; overflow-wrap: anywhere; }
+.qa-mail-preview-body img { display: block; max-width: 100%; height: auto; margin: 0 0 20px; border-radius: 8px; }
+.qa-mail-preview-body hr { border: none; border-top: 1px solid #e5e1d8; margin: 24px 0 12px; }
+.qa-mail-preview-body small { display: block; white-space: pre-wrap; color: #888; font-size: 12px; line-height: 1.6; }

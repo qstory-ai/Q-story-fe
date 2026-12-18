@@ -8,7 +8,7 @@ import { useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { reporterQaState } from '../model/qa';
 import { readingPlayerPath, useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
-import { activityGuideVoice, generateReporterHints, getReporterTopics, summarizeReporterText, type ReporterTopic } from '@/entities/story-activity';
+import { activityGuideVoice, generateReporterHints, getReporterTopics, recapReporterThought, summarizeReporterText, type ReporterTopic } from '@/entities/story-activity';
 import { useActivityParticipant } from '@/features/activity-participant';
 import { downloadActivityWork, SavedActivities, useActivityWork } from '@/features/activity-work';
 import { useGuideVoice, useLoadingGuideVoice } from '@/features/narrate-story';
@@ -136,10 +136,11 @@ function ReporterActivity() {
     if (!recapSource || !storyId || !state.guest) return;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), SUMMARY_TIMEOUT_MS);
-    const settle = (text: string | null) => setRecap(current => current?.source !== recapSource || current.status !== 'loading' ? current
-      : { ...current, status: text ? 'ready' : 'manual', text: text ?? '' });
-    summarizeReporterText(storyId, { selection: state.guest, kind: 'THOUGHT', text: recapSource, sessionId }, controller.signal)
-      .then(settle, () => settle(null))
+    const settle = ({ text, offTopic }: { text: string | null; offTopic: boolean }) => setRecap(current =>
+      current?.source !== recapSource || current.status !== 'loading' ? current
+        : { ...current, status: offTopic ? 'offTopic' : text ? 'ready' : 'manual', text: text ?? '' });
+    recapReporterThought(storyId, { selection: state.guest, text: recapSource, sessionId }, controller.signal)
+      .then(settle, () => settle({ text: null, offTopic: false }))
       .finally(() => clearTimeout(timer));
     return () => { clearTimeout(timer); controller.abort(); };
   }, [recapSource, storyId, state.guest, sessionId]);

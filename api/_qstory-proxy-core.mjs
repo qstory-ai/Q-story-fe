@@ -60,6 +60,11 @@ const ALLOWED_ROUTES = new Map([
   // 가입 안내 메일 미리보기(그림이 data URL로 든 HTML, 300KB 안팎)와 시험 메일.
   ['POST v1/admin/mail/templates/welcome/preview', true],
   ['POST v1/admin/mail/templates/welcome/test', true],
+  // 관리자 앱 알림(BE 173) - 받는 사람 수, 나에게 시험, 보내기와 기록. 제목·본문은 짧은 글자뿐이다.
+  ['GET v1/admin/notices/audience', true],
+  ['POST v1/admin/notices/test', true],
+  ['GET v1/admin/notices/campaigns', true],
+  ['POST v1/admin/notices/campaigns', true],
   // 관리자 이용권 관리(BE 168) - 목록·검색, 변경 기록. 바꾸기는 아래 DYNAMIC_ROUTES.
   ['GET v1/admin/subscriptions', true],
   ['GET v1/admin/subscriptions/logs', true],

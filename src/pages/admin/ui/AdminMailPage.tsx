@@ -12,6 +12,7 @@ import {
   WELCOME_MAX_BODY, WELCOME_MAX_LINE, WELCOME_SECTIONS, sameWelcome, welcomeFieldProblem, welcomeProblems,
   type WelcomeField as WelcomeFieldDef, type WelcomeTextKey,
 } from '../model/welcome-mail-fields';
+import { AppNoticePanel } from './AppNoticePanel';
 
 /**
  * 관리자 회원 메일. 가입 안내 메일 문구를 저장해 두면 보호자가 가입할 때마다 자동으로 나가고, 홍보·안내 메일은 여기서 써서 한 번에 보낸다.
@@ -320,7 +321,7 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
 }
 
 function MailWorkspace({ token }: { token: string }) {
-  const [tab, setTab] = useState<'campaign' | 'welcome'>('campaign');
+  const [tab, setTab] = useState<'campaign' | 'welcome' | 'notice'>('campaign');
   const [counts, setCounts] = useState<MailAudienceCounts | null>(null);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
@@ -336,11 +337,14 @@ function MailWorkspace({ token }: { token: string }) {
     <div className="qa-mail-tabs" role="group" aria-label="메일 종류">
       <button aria-pressed={tab === 'campaign'} onClick={() => setTab('campaign')}>홍보·안내 메일</button>
       <button aria-pressed={tab === 'welcome'} onClick={() => setTab('welcome')}>가입 안내 메일</button>
+      <button aria-pressed={tab === 'notice'} onClick={() => setTab('notice')}>앱 알림</button>
     </div>
+    {tab === 'notice' ? <AppNoticePanel token={token} /> : <>
     {error && <p role="alert">{error}</p>}
     {counts && !counts.mailEnabled && <p role="alert">이 서버는 메일 설정이 없어 보낼 수 없어요.</p>}
     {tab === 'welcome' ? <WelcomeEditor token={token} teamAddress={counts?.teamAddress ?? null} />
       : counts && <><CampaignComposer token={token} counts={counts} onSent={refresh} /><CampaignHistory token={token} version={version} /></>}
+    </>}
   </>;
 }
 

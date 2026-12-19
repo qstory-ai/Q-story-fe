@@ -20,6 +20,8 @@ interface ImportMetaEnv {
   /** 토스페이먼츠 위젯 클라이언트 키 - 공개값(비밀 키는 백엔드에만 있다). */
   readonly VITE_TOSS_CLIENT_KEY?: string;
   readonly VITE_GA_MEASUREMENT_ID?: string;
+  /** 웹 푸시용 Firebase 웹 앱 설정 JSON(apiKey, projectId, messagingSenderId, appId, vapidKey). 모두 공개값이다. */
+  readonly VITE_FIREBASE_WEB_CONFIG?: string;
 }
 
 interface ImportMeta {

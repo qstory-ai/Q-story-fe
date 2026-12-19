@@ -17,7 +17,8 @@ type EnvKey =
   | 'VITE_GA_MEASUREMENT_ID'
   | 'VITE_QSTORY_STT_STREAMING'
   | 'VITE_QSTORY_DIALOGUE_THINKING_FILLER'
-  | 'VITE_QSTORY_GUEST_REPORT_LOCK';
+  | 'VITE_QSTORY_GUEST_REPORT_LOCK'
+  | 'VITE_FIREBASE_WEB_CONFIG';
 
 const readers: Record<EnvKey, () => string | undefined> = {
   VITE_QSTORY_BUILD_TIME: () => import.meta.env.VITE_QSTORY_BUILD_TIME,
@@ -35,6 +36,7 @@ const readers: Record<EnvKey, () => string | undefined> = {
   VITE_QSTORY_STT_STREAMING: () => import.meta.env.VITE_QSTORY_STT_STREAMING,
   VITE_QSTORY_DIALOGUE_THINKING_FILLER: () => import.meta.env.VITE_QSTORY_DIALOGUE_THINKING_FILLER,
   VITE_QSTORY_GUEST_REPORT_LOCK: () => import.meta.env.VITE_QSTORY_GUEST_REPORT_LOCK,
+  VITE_FIREBASE_WEB_CONFIG: () => import.meta.env.VITE_FIREBASE_WEB_CONFIG,
 };
 
 export function readEnv(key: EnvKey): string {

@@ -112,11 +112,13 @@ export function notesToSummarize(notes: PaperInterview[], requested: ReadonlySet
  * 기자의 생각 되짚기(2차 수정안 32). 아이가 말로 생각을 들려주면 큐돌이가 "아까 ~했지?"로 되짚는다.
  * loading은 서버를 기다리는 중, ready는 되짚을 말이 왔을 때, manual은 실패했거나 아이가 고쳐 쓰기를 고른 때다.
  */
-export type ThoughtRecap = { source: string; status: 'loading' | 'ready' | 'manual'; text: string };
-/** 생각 카드에 무엇을 보일지. input이면 예전처럼 고쳐 쓰는 칸이다. */
-export function thoughtCardMode(editing: boolean, recap: ThoughtRecap | null): 'none' | 'loading' | 'recap' | 'input' {
+/** offTopic: 들은 말이 기자의 생각이 아니다(옆 어른에게 한 부탁 등, 파일럿 12-16). 신문에 넣지 않고 다시 묻는다. */
+export type ThoughtRecap = { source: string; status: 'loading' | 'ready' | 'manual' | 'offTopic'; text: string };
+/** 생각 카드에 무엇을 보일지. input이면 예전처럼 고쳐 쓰는 칸이다. offTopic이면 넣기 버튼 없이 다시 말하게 한다. */
+export function thoughtCardMode(editing: boolean, recap: ThoughtRecap | null): 'none' | 'loading' | 'recap' | 'offTopic' | 'input' {
   if (!editing) return 'none';
   if (recap?.status === 'loading') return 'loading';
+  if (recap?.status === 'offTopic') return 'offTopic';
   if (recap?.status === 'ready' && recap.text) return 'recap';
   return 'input';
 }

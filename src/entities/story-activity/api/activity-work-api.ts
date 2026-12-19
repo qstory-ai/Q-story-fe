@@ -274,6 +274,22 @@ export function parseReporterSummary(result: { summary?: unknown; summarized?: u
   return result.summary.trim() || null;
 }
 
+/**
+ * 기자의 생각 되짚기(THOUGHT). offTopic이면 아이 말이 생각이 아니라 옆 어른이나 기계에게 한 부탁 같은 말뿐이다(파일럿 12-16).
+ * text가 null이면 되짚지 못한 것이다. 화면은 고쳐 쓰는 칸을 보인다.
+ */
+export type ReporterThoughtRecap = { text: string | null; offTopic: boolean };
+export async function recapReporterThought(storyId: string, input: { selection: string; text: string; sessionId?: string },
+  signal: AbortSignal): Promise<ReporterThoughtRecap> {
+  const result = await activityRequest<{ summary?: unknown; summarized?: unknown; offTopic?: unknown; version?: string }>(
+    `/v1/stories/${encodeURIComponent(storyId)}/activity-summaries`, signal, { activity: 'REPORTER', kind: 'THOUGHT', ...input });
+  return parseReporterThoughtRecap(result);
+}
+export function parseReporterThoughtRecap(result: { summary?: unknown; summarized?: unknown; offTopic?: unknown; version?: string }): ReporterThoughtRecap {
+  const offTopic = result.version === 'REPORTER_SUMMARY_V1' && result.summarized === true && result.offTopic === true;
+  return { text: offTopic ? null : parseReporterSummary(result), offTopic };
+}
+
 /** 활동 세션 원장 한 줄(GET /v1/activity-sessions). 부모 계정이면 연결된 학생이 선생님과 한 세션도 들어 있다. */
 export type ActivitySessionSummary = {
   readingSessionRef?: string | null;

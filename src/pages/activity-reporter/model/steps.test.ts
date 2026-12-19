@@ -1,7 +1,7 @@
 // @ts-nocheck -- Node test runner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fitsStoryActivityPayload, parseReporterSummary } from '@/entities/story-activity';
+import { fitsStoryActivityPayload, parseReporterSummary, parseReporterThoughtRecap } from '@/entities/story-activity';
 import { readFileSync } from 'node:fs';
 import {
   asInterviewQuestion, asThoughtSentence, initialReporterState, interviewNotes, notesToSummarize, noteKey, paperThoughtQuote, reporterNotes, reporterPayload, reporterReducer, restoredReporterState, savedPaper, summarizedNotes, thoughtCardMode,
@@ -160,6 +160,12 @@ test('summary response is used only when the server really summarized it', () =>
   assert.equal(parseReporterSummary({ summary: '노란 양말이야', summarized: false, version: 'REPORTER_SUMMARY_V1' }), null);
   assert.equal(parseReporterSummary({ summary: '요약', summarized: true, version: 'OTHER' }), null);
   assert.equal(parseReporterSummary({ summary: '', summarized: true, version: 'REPORTER_SUMMARY_V1' }), null);
+  assert.deepEqual(parseReporterThoughtRecap({ summary: '', summarized: true, offTopic: true, version: 'REPORTER_SUMMARY_V1' }), { text: null, offTopic: true });
+  assert.deepEqual(parseReporterThoughtRecap({ summary: '아까 장갑 이야기 했지?', summarized: true, offTopic: false, version: 'REPORTER_SUMMARY_V1' }),
+    { text: '아까 장갑 이야기 했지?', offTopic: false });
+  // offTopic을 모르는 예전 서버는 빈 summary를 주므로 고쳐 쓰는 칸으로 간다.
+  assert.deepEqual(parseReporterThoughtRecap({ summary: '', summarized: true, version: 'REPORTER_SUMMARY_V1' }), { text: null, offTopic: false });
+  assert.deepEqual(parseReporterThoughtRecap({ summary: '', summarized: false, offTopic: true, version: 'REPORTER_SUMMARY_V1' }), { text: null, offTopic: false });
 });
 
 test('thought card shows the Q-dol recap, waits for it, or falls back to the editable field', () => {
@@ -168,6 +174,9 @@ test('thought card shows the Q-dol recap, waits for it, or falls back to the edi
   assert.equal(thoughtCardMode(true, { source: '장갑', status: 'loading', text: '' }), 'loading');
   assert.equal(thoughtCardMode(true, { source: '장갑', status: 'ready', text: '아까 장갑 이야기 했지?' }), 'recap');
   assert.equal(thoughtCardMode(true, { source: '장갑', status: 'manual', text: '아까 장갑 이야기 했지?' }), 'input');
+  // 파일럿 12-16: 옆 선생님에게 한 부탁("로봇이 되는 방법 알려주라고")은 넣기 없이 다시 묻는다.
+  assert.equal(thoughtCardMode(true, { source: '로봇 틀어줘', status: 'offTopic', text: '' }), 'offTopic');
+  assert.equal(thoughtCardMode(false, { source: '로봇 틀어줘', status: 'offTopic', text: '' }), 'none');
 });
 
 test('받아 적은 인터뷰 말은 마침표를 빼고, 묻는 말일 때만 물음표로 끝낸다', () => {

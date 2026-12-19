@@ -139,6 +139,8 @@ const thoughtBase = {
   /** 2차 수정안 32. 큐돌이가 되짚은 말 아래에 붙는 물음. */
   recapAsk: '그 생각도 기사에 넣을까?',
   recapping: '네 생각을 정리하고 있어…',
+  /** 들은 말이 생각이 아니라 옆 어른에게 한 부탁 같은 말일 때(파일럿 12-16). */
+  offTopic: (guest: string) => `음, 그건 기사에 넣을 생각이 아닌 것 같아.\n${withJosa(guest, '을', '를')} 만나 보니 어땠어?`,
   listening: '응응, 듣고 있어…',
   transcribing: '받아 적는 중이야…',
   placeholder: '내 생각을 적어 줘',

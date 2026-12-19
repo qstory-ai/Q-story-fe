@@ -66,6 +66,9 @@ const ALLOWED_ROUTES = new Map([
   // 메일 이벤트(BE 174) - 목록과 만들기. 고치기와 켜고 끄기는 아래 UUID 경로.
   ['GET v1/admin/mail/events', true],
   ['POST v1/admin/mail/events', true],
+  // 메일 본문에 넣을 사진 목록과 올리기(entities/admin-mail). 파일은 아래 DYNAMIC_ROUTES의 photos/{key}.
+  ['GET v1/admin/mail/photos', true],
+  ['POST v1/admin/mail/photos', true],
   // 관리자 앱 알림(BE 173) - 받는 사람 수, 나에게 시험, 보내기와 기록. 제목·본문은 짧은 글자뿐이다.
   ['GET v1/admin/notices/audience', true],
   ['POST v1/admin/notices/test', true],
@@ -159,6 +162,7 @@ const DYNAMIC_ROUTES = [
   { method: 'DELETE', pattern: new RegExp(`^v1/admin/mail/saved-templates/${UUID_SEGMENT}$`) },
   { method: 'PUT', pattern: new RegExp(`^v1/admin/mail/events/${UUID_SEGMENT}$`) },
   { method: 'PUT', pattern: new RegExp(`^v1/admin/mail/events/${UUID_SEGMENT}/enabled$`) },
+  { method: 'GET', pattern: /^v1\/admin\/mail\/photos\/[a-z0-9]{8}$/ },
   { method: 'POST', pattern: new RegExp(`^v1/admin/subscriptions/(?:PERSONAL|ORGANIZATION)/${UUID_SEGMENT}/changes$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },

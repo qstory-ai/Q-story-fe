@@ -454,6 +454,38 @@
 .qa-mail-preview-body img { display: block; max-width: 100%; height: auto; margin: 0 0 20px; border-radius: 8px; }
 .qa-mail-preview-body hr { border: none; border-top: 1px solid #e5e1d8; margin: 24px 0 12px; }
 .qa-mail-preview-body small { display: block; white-space: pre-wrap; color: #888; font-size: 12px; line-height: 1.6; }
+/* 메일 사진 보관함 */
+.qa-photo-shelf { border: 1px solid #e3e6ef; border-radius: 10px; padding: 10px 14px; margin: 8px 0; background: #fafbfd; }
+.qa-photo-shelf > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: #3d4256; }
+.qa-photo-shelf[open] > summary { margin-bottom: 6px; }
+.qa-photo-upload { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.qa-shell .qa-photo-upload input { flex: 1; min-width: 0; }
+.qa-photo-file { position: relative; flex: none; padding: 8px 14px; border: 1px solid #d3d7e3; border-radius: 10px; background: white; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.qa-photo-file:focus-within { outline: 2px solid #6a4ee0; outline-offset: 2px; }
+.qa-shell .qa-photo-file input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.qa-photo-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow-y: auto; }
+.qa-photo-list li { display: flex; gap: 10px; align-items: center; padding: 6px; border: 1px solid #eceef4; border-radius: 9px; background: white; }
+.qa-shell .qa-photo-list button { flex: none; margin-left: auto; white-space: nowrap; }
+.qa-photo-meta { display: grid; min-width: 0; font-size: 13px; }
+.qa-photo-meta strong, .qa-photo-meta small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qa-photo-meta small { color: #959bac; }
+.qa-photo-thumb { flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 6px; background: #eef0f5; display: block; }
+.qa-photo-slot { display: grid; gap: 4px; }
+.qa-photo-slot-row { display: flex; gap: 8px; align-items: center; }
+.qa-shell .qa-photo-slot-row select { flex: 1; min-width: 0; }
+.qa-mail-photo { margin: 4px 0 16px; text-align: center; }
+.qa-mail-preview-body .qa-mail-photo img { display: inline-block; margin: 0; width: auto; max-width: 100%; vertical-align: bottom; border-radius: 10px; }
+/* 사진 옮기기·정렬·크기 */
+.qa-photo-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 13px; text-align: left; }
+.qa-shell .qa-photo-controls button { padding: 4px 10px; font-size: 13px; }
+.qa-shell .qa-photo-controls select { padding: 4px 8px; font-size: 13px; width: auto; }
+.qa-photo-marks { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.qa-photo-marks li { display: flex; gap: 10px; align-items: flex-start; padding: 6px; border: 1px solid #eceef4; border-radius: 9px; background: white; }
+.qa-photo-marks .qa-photo-meta { flex: 1; }
+.qa-photo-layout { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 6px 0; font-size: 13px; }
+.qa-photo-layout label { display: flex; gap: 6px; align-items: center; }
+.qa-shell .qa-photo-layout select { width: auto; }
+.qa-shell .qa-mail-photo-missing { color: #b3261e; font-weight: 600; }
 
 /* 관리자 이용권 관리 */
 .qa-shell .qa-nav-label-gap { margin-top: 20px; }

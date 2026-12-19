@@ -19,7 +19,7 @@ export type MailAudienceCounts = { marketing: number; all: number; mailEnabled: 
 /** 시험 메일 받는 곳. ME는 내 계정 주소, TEAM은 서버에 정해 둔 팀 메일 주소. 화면에서 주소를 직접 받지 않는다. */
 export type TestTarget = 'ME' | 'TEAM';
 /**
- * 가입 안내 메일에서 운영자가 고칠 수 있는 문구(BE WelcomeContent). 디자인과 이미지는 서버에 고정돼 있다.
+ * 가입 안내 메일에서 운영자가 고칠 수 있는 문구(BE WelcomeContent). 디자인은 서버에 고정돼 있고, 그림 다섯 자리는 올린 사진으로 바꾸거나 숨길 수 있다.
  * 본문 칸은 빈 줄로 문단을 나누고 **굵게**는 보라색 굵은 글씨가 된다. {이름}은 받는 사람 이름이 된다.
  */
 export type WelcomeContent = {
@@ -29,8 +29,12 @@ export type WelcomeContent = {
   worksTitle: string; worksBody: string; workLabel1: string; workLabel2: string; workLabel3: string; worksCaption: string;
   closingTitle: string; closingBody: string; signOff: string; signature: string;
   replyTo: string; unsubscribeUrl: string; businessInfo: string;
+  /** 그림 자리. 빈 값은 시안 그림, 'none'은 숨김, 그 밖은 올린 사진 키. */
+  heroImage: string; reportImage: string; workImage1: string; workImage2: string; workImage3: string;
+  /** 섹션 사이 추가 칸. 비우면 안 나온다. 본문 칸과 같은 규칙. */
+  blockTop: string; blockAfterGreeting: string; blockAfterLibrary: string; blockAfterReport: string; blockAfterWorks: string; blockAfterClosing: string;
 };
-/** 이벤트 안내 블록(BE MailEvent.Block). schedule은 "월 / 새 그림책을 읽어요"처럼 짧은 이름과 글 목록. icon은 '' 또는 'snow'. */
+/** 이벤트 안내 블록(BE MailEvent.Block). schedule은 "월 / 새 그림책을 읽어요"처럼 짧은 이름과 글 목록. icon은 '', 'snow', 올린 사진 키. */
 export type MailEventScheduleItem = { label: string; text: string };
 export type MailEventBlock = { eyebrow: string; title: string; intro: string; schedule: MailEventScheduleItem[]; outro: string; icon: string };
 /** 단계 하나. endsAt이 없으면 다음 단계 시작(마지막 단계면 이벤트 끝)까지. 버튼 글자와 링크가 둘 다 비면 버튼 없이 나간다. */
@@ -64,6 +68,11 @@ export type MailCampaign = {
 };
 /** 이름 붙여 저장해 둔 홍보·안내 메일 틀(BE 172-mail-saved-template). 이미지는 저장하지 않는다. */
 export type MailSavedTemplate = { id: string; name: string; audience: MailAudience; subject: string; body: string; updatedAt: string };
+
+/** 메일 본문에 넣으려고 올린 사진(BE 175-mail-image). 파일은 fetchMailPhoto로 따로 받는다. */
+export type MailPhoto = {
+  key: string; name: string; contentType: string; sizeBytes: number; width: number | null; height: number | null; createdAt: string;
+};
 
 const options = (token: string) => ({ baseUrl: apiBaseUrl, token });
 
@@ -160,4 +169,25 @@ export function setMailEventEnabled(token: string, id: string, enabled: boolean)
   return requestJson<MailEvent, AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/events/${encodeURIComponent(id)}/enabled`, {
     method: 'PUT', body: JSON.stringify({ enabled }),
   }, options(token));
+}
+
+export function listMailPhotos(token: string, signal?: AbortSignal) {
+  return requestJson<MailPhoto[], AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/photos', { method: 'GET', signal, cache: 'no-store' }, options(token));
+}
+
+/** PNG·JPG·GIF 2MB까지. 돌려준 key를 본문에 [사진:key]로 쓴다. */
+export function uploadMailPhoto(token: string, file: File, name?: string) {
+  const body = new FormData();
+  body.append('file', file);
+  if (name?.trim()) body.append('name', name.trim());
+  return requestJson<MailPhoto, AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/photos', { method: 'POST', body }, options(token));
+}
+
+/** 사진 파일. 주소도 로그인 토큰이 있어야 열려서 fetch로 받아 blob으로 돌려준다. */
+export async function fetchMailPhoto(token: string, key: string, signal?: AbortSignal) {
+  const response = await fetch(`${apiBaseUrl}/v1/admin/mail/photos/${encodeURIComponent(key)}`, {
+    headers: { Authorization: `Bearer ${token}` }, signal,
+  });
+  if (!response.ok) throw new AdminMailApiError('사진을 불러오지 못했어요.', undefined, response.status);
+  return response.blob();
 }

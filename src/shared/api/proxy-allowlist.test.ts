@@ -109,6 +109,16 @@ test('관리자 회원 메일 프록시는 화면이 쓰는 경로만 연다', a
   assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/saved-templates/not-a-uuid'), false);
 });
 
+test('관리자 앱 알림 프록시는 화면이 쓰는 경로만 연다', async () => {
+  const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
+  for (const route of ['GET v1/admin/notices/audience', 'POST v1/admin/notices/test', 'GET v1/admin/notices/campaigns', 'POST v1/admin/notices/campaigns']) {
+    const [method, path] = route.split(' ');
+    assert.equal(isAllowedRoute(method, path), true, route);
+  }
+  assert.equal(isAllowedRoute('POST', 'v1/admin/notices/audience'), false);
+  assert.equal(isAllowedRoute('DELETE', 'v1/admin/notices/campaigns'), false);
+});
+
 test('관리자 이용권 프록시는 목록, 기록, 바꾸기만 연다', async () => {
   const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
   assert.equal(isAllowedRoute('GET', 'v1/admin/subscriptions'), true);

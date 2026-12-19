@@ -9,6 +9,7 @@ import { MT, MyCard, MyCardHeading, MyChip, MyPageFrame } from '@/widgets/mypage
 
 import { RecordingConsentSection } from './RecordingConsentSection';
 import { VoiceResearchConsentSection } from './VoiceResearchConsentSection';
+import { WebPushSwitch } from './WebPushSwitch';
 import { getNotificationSettings, updateNotificationSettings, type NotificationSettings, } from '../api/notification-settings-api';
 
 /**
@@ -116,6 +117,7 @@ function NotificationSection({ token, user }: { token: string; user: UserSummary
   return (
     <>
       <View style={styles.switchCard}>
+        <WebPushSwitch token={token} userId={user.id} />
         <SwitchField
           label="새 동화·이벤트 소식 받기"
           description="새 동화와 이벤트 소식을 이메일과 앱 알림으로 알려드려요. 광고성 정보예요."

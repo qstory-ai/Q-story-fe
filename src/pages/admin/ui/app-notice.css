@@ -1,0 +1,8 @@
+/* 관리자 앱 알림 미리보기. 휴대폰 알림 한 장처럼 보이게 그린다. */
+.qa-notice-preview { display: flex; gap: 12px; align-items: flex-start; background: #f6f4ef; border: 1px solid #e0e3ed; border-radius: 16px; padding: 14px 16px; }
+.qa-notice-preview img { flex: none; border-radius: 9px; }
+.qa-notice-preview div { min-width: 0; }
+.qa-notice-preview strong { display: block; font-size: 15px; color: #222; overflow-wrap: anywhere; }
+.qa-shell .qa-notice-preview p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: #444; white-space: pre-wrap; overflow-wrap: anywhere; }
+.qa-shell .qa-mail-audience label small { color: #888; font-size: 12px; }
+.qa-shell .qa-mail-form select { font: inherit; padding: 8px 10px; border: 1px solid #d5d9e5; border-radius: 9px; background: white; }

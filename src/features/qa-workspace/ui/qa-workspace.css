@@ -464,3 +464,12 @@
 .qa-shell .qa-subs-days input { width: 96px; }
 .qa-subs-active, .qa-subs-trialing { background: #e5f5ed; color: #245c41; }
 .qa-subs-expired { background: #fae8eb; color: #923045; }
+.qa-welcome-section { border: 1px solid #e0e3ed; border-radius: 12px; margin: 8px 0 0; padding: 4px 16px 16px; display: grid; gap: 6px; }
+.qa-welcome-section legend { font-weight: 700; padding: 0 6px; }
+.qa-shell .qa-welcome-problem { color: #b42318; font-size: 13px; }
+.qa-welcome-preview-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.qa-welcome-preview-bar .qa-mail-tabs { margin: 0; }
+.qa-welcome-frame { display: block; width: 100%; height: min(78vh, 1100px); border: 1px solid #e0e3ed; border-radius: 0 0 14px 14px; background: #f6f4fb; }
+.qa-welcome-frame-narrow { width: 390px; max-width: 100%; margin: 0 auto; }
+.qa-welcome-actions { justify-content: space-between; }
+.qa-welcome-test { flex-wrap: wrap; }

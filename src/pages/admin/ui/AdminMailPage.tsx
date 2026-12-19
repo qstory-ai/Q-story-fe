@@ -4,13 +4,14 @@ import {
   AdminMailApiError, deleteMailTemplate, fetchMailAudience, fetchWelcomeTemplate, listMailCampaigns, listMailTemplates, previewWelcomeMail,
   saveMailTemplate, saveWelcomeTemplate, sendTestMail, sendWelcomeTestMail, startMailCampaign,
   type MailAudience, type MailAudienceCounts, type MailCampaign, type MailSavedTemplate, type TestTarget, type WelcomeContent,
-  type WelcomePreview, type WelcomeTemplate,
+  type WelcomePreview, type WelcomeTemplate, type WelcomeVariant,
 } from '@/entities/admin-mail';
 import { useAuth } from '@/entities/auth';
 import { AdminSidebar, useQaAccess } from '@/features/qa-workspace';
 import { QA_SERVERS, qaServerForHost } from '@/shared/qa';
 import {
-  WELCOME_MAX_BODY, WELCOME_MAX_LINE, WELCOME_SECTIONS, sameWelcome, welcomeFieldProblem, welcomeProblems,
+  WELCOME_MAX_BODY, WELCOME_MAX_LINE, WELCOME_SECTIONS, WELCOME_VARIANTS, sameWelcome, welcomeFieldProblem, welcomeProblems,
+  welcomeVariantLabel,
   type WelcomeField as WelcomeFieldDef, type WelcomeTextKey,
 } from '../model/welcome-mail-fields';
 import { MAIL_TEMPLATE_LIMIT, MAIL_TEMPLATE_MAX_NAME, emptyLetter, templateNameProblem, templateNamed, wouldDiscard, type MailLetter } from '../model/mail-library';
@@ -277,7 +278,7 @@ function WelcomeField({ field, content, onChange, showProblem }: {
 }) {
   const id = `qa-welcome-${field.key}`;
   const problem = showProblem ? welcomeFieldProblem(field, content) : '';
-  const optional = field.promo ? !content.promoEnabled || !field.required : !field.required;
+  const optional = field.winter ? !content.winterEnabled || !field.required : !field.required;
   const common = {
     id, value: content[field.key], 'aria-invalid': problem ? true : undefined,
     'aria-describedby': problem || field.hint ? `${id}-note` : undefined,
@@ -292,8 +293,10 @@ function WelcomeField({ field, content, onChange, showProblem }: {
   </>;
 }
 
-function WelcomePreviewFrame({ token, content, ready }: { token: string; content: WelcomeContent; ready: boolean }) {
-  const [marketing, setMarketing] = useState(true);
+function WelcomePreviewFrame({ token, content, ready, initial }: {
+  token: string; content: WelcomeContent; ready: boolean; initial: WelcomeVariant;
+}) {
+  const [variant, setVariant] = useState<WelcomeVariant>(initial);
   const [narrow, setNarrow] = useState(false);
   const [preview, setPreview] = useState<WelcomePreview | null>(null);
   const [error, setError] = useState('');
@@ -302,17 +305,17 @@ function WelcomePreviewFrame({ token, content, ready }: { token: string; content
     const controller = new AbortController();
     // 칸을 고칠 때마다 부르지 않도록 입력이 잠깐 멈추면 서버 렌더러로 다시 그린다.
     const timer = window.setTimeout(() => {
-      previewWelcomeMail(token, { content, marketing }, controller.signal).then(value => { setPreview(value); setError(''); })
+      previewWelcomeMail(token, { content, variant }, controller.signal).then(value => { setPreview(value); setError(''); })
         .catch(cause => { if (!controller.signal.aborted) setError(message(cause, '미리보기를 만들지 못했어요.')); });
     }, 500);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [token, content, marketing, ready]);
+  }, [token, content, variant, ready]);
 
   return <section className="qa-mail-preview" aria-label="받는 사람이 보는 모양">
     <div className="qa-welcome-preview-bar">
       <div className="qa-mail-tabs" role="group" aria-label="미리볼 메일">
-        <button type="button" aria-pressed={marketing} onClick={() => setMarketing(true)}>마케팅 동의 보호자</button>
-        <button type="button" aria-pressed={!marketing} onClick={() => setMarketing(false)}>동의 안 한 보호자</button>
+        {WELCOME_VARIANTS.map(item => <button key={item.value} type="button" aria-pressed={variant === item.value}
+          title={item.who} onClick={() => setVariant(item.value)}>{item.label}</button>)}
       </div>
       <label className="qa-mail-toggle"><input type="checkbox" checked={narrow} onChange={event => setNarrow(event.target.checked)} />휴대폰 너비</label>
     </div>
@@ -324,6 +327,13 @@ function WelcomePreviewFrame({ token, content, ready }: { token: string; content
       <iframe className={narrow ? 'qa-welcome-frame qa-welcome-frame-narrow' : 'qa-welcome-frame'} title="가입 안내 메일 미리보기" sandbox="" srcDoc={preview.html} />
     </> : !error && <p role="status">미리보기를 만들고 있어요…</p>}
   </section>;
+}
+
+/** 어떤 보호자가 어떤 판을 받는지 한 줄로. 서버가 기준 시각을 주지 않으면(예전 서버) 시각 없이 쓴다. */
+function variantRule(template: WelcomeTemplate) {
+  const opens = template.presaleOpensAt ? `${date(template.presaleOpensAt)} 전 가입은 (1), 그 뒤는 (2)` : '사전 신청 전은 (1), 오픈 후는 (2)';
+  const now = template.marketingVariantNow ? ` 지금은 ${welcomeVariantLabel(template.marketingVariantNow)} 판이 나가요.` : '';
+  return `마케팅 수신 동의 보호자는 ${opens} 판을 받아요.${now} 동의 안 한 보호자는 늘 (3) 기본 판이에요.`;
 }
 
 function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: string | null }) {
@@ -367,13 +377,13 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
       setNotice(value.enabled ? '저장했어요. 지금부터 가입하는 보호자께 이 메일이 자동으로 나가요.' : '저장했어요. 자동 보내기는 꺼져 있어요.');
     } catch (cause) { setError(message(cause, '저장하지 못했어요.')); } finally { setBusy(false); }
   };
-  const test = async (marketing: boolean) => {
+  const test = async (variant: WelcomeVariant) => {
     setError(''); setNotice('');
     if (blocked()) return;
     setBusy(true);
     try {
-      const result = await sendWelcomeTestMail(token, { content, marketing, target });
-      setNotice(`${result.sentTo}로 ${marketing ? '마케팅 동의' : '동의 안 한'} 보호자용 시험 메일을 보냈어요. 저장하지 않은 문구로 보냈어요.`);
+      const result = await sendWelcomeTestMail(token, { content, variant, target });
+      setNotice(`${result.sentTo}로 ${welcomeVariantLabel(variant)} 판 시험 메일을 보냈어요. 저장하지 않은 문구로 보냈어요.`);
     } catch (cause) { setError(message(cause, '시험 메일을 보내지 못했어요.')); } finally { setBusy(false); }
   };
   const reset = () => {
@@ -385,22 +395,23 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
     <form className="qa-mail-form" noValidate onSubmit={event => { event.preventDefault(); void save(); }}>
       <p className="qa-mail-help">새로 가입한 보호자께 가입 직후 한 번 자동으로 나가요. 선생님·기관 관리자 계정에는 나가지 않아요.</p>
       <p className="qa-mail-help">디자인과 그림은 고정이고 문구만 고칠 수 있어요. 본문은 빈 줄로 문단을 나누고, **굵게**로 감싸면 보라색 굵은 글씨가 돼요. {NAME_TOKEN}은 받는 분 이름으로 바뀌어요.</p>
+      <p className="qa-mail-help">{variantRule(template)}</p>
       <label className="qa-mail-toggle"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />가입하면 자동으로 보내기</label>
       {WELCOME_SECTIONS.map(section => <fieldset key={section.title} className="qa-welcome-section">
         <legend>{section.title}</legend>
         {section.help && <p className="qa-mail-help">{section.help}</p>}
-        {section.fields.some(field => field.promo) && <label className="qa-mail-toggle">
-          <input type="checkbox" checked={content.promoEnabled} onChange={event => setContent({ ...content, promoEnabled: event.target.checked })} />할인 안내 넣기
+        {section.fields.some(field => field.winter) && <label className="qa-mail-toggle">
+          <input type="checkbox" checked={content.winterEnabled} onChange={event => setContent({ ...content, winterEnabled: event.target.checked })} />Winter 안내 넣기
         </label>}
-        {section.fields.map(field => (!field.promo || content.promoEnabled)
+        {section.fields.map(field => (!field.winter || content.winterEnabled)
           && <WelcomeField key={field.key} field={field} content={content} onChange={change} showProblem={tried || welcomeFieldProblem(field, content) !== '채워 주세요.'} />)}
       </fieldset>)}
       {error && <p role="alert">{error}</p>}
       <p role="status">{notice}</p>
       <TestTargetPicker name="welcome-test-target" target={target} teamAddress={teamAddress} onChange={setTarget} />
       <div className="qa-mail-actions qa-welcome-test" role="group" aria-label="시험 메일 보내기">
-        <button type="button" disabled={busy} onClick={() => void test(true)}>시험 메일: 동의 판</button>
-        <button type="button" disabled={busy} onClick={() => void test(false)}>시험 메일: 서비스 판</button>
+        {WELCOME_VARIANTS.map(item => <button key={item.value} type="button" disabled={busy}
+          onClick={() => void test(item.value)}>시험 메일: {item.label}</button>)}
       </div>
       <div className="qa-mail-actions qa-welcome-actions">
         <button type="button" disabled={busy || isDefault} onClick={reset}>시안 문구로 되돌리기</button>
@@ -408,7 +419,8 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
       </div>
       <small className="qa-mail-muted">{dirty ? '저장하지 않은 수정이 있어요.' : template.updatedAt ? `마지막 저장 ${date(template.updatedAt)}` : '아직 저장한 적이 없어요. 지금은 시안 문구로 나가요.'}</small>
     </form>
-    <WelcomePreviewFrame token={token} content={content} ready={!problems.length} />
+    <WelcomePreviewFrame token={token} content={content} ready={!problems.length}
+      initial={content.winterEnabled ? template.marketingVariantNow ?? 'BEFORE_PRESALE' : 'BASIC'} />
   </div>;
 }
 

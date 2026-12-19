@@ -27,12 +27,23 @@ export type WelcomeContent = {
   libraryTitle: string; libraryBody: string; buttonLabel: string; buttonUrl: string;
   reportTitle: string; reportBody: string; reportTip: string; reportCaption: string;
   worksTitle: string; worksBody: string; workLabel1: string; workLabel2: string; workLabel3: string; worksCaption: string;
-  promoEnabled: boolean; promoEyebrow: string; promoTitle: string; promoBody: string;
+  winterEnabled: boolean; winterEyebrow: string; winterTitle: string; winterBody: string;
+  winterBeforeOpen: string; winterAfterOpen: string; winterButtonLabel: string; winterButtonUrl: string;
   closingTitle: string; closingBody: string; signOff: string; signature: string;
   replyTo: string; unsubscribeUrl: string; businessInfo: string;
 };
-export type WelcomeTemplate = { content: WelcomeContent; enabled: boolean; updatedAt: string | null; defaults: WelcomeContent };
-export type WelcomePreview = { subject: string; html: string };
+/**
+ * 가입 안내 메일의 세 판(BE WelcomeVariant). 노션 「Sprint 3 총정리」 [4].
+ * BEFORE_PRESALE (1) 사전 신청 전, PRESALE_OPEN (2) 사전 신청 오픈 후: 마케팅 동의 보호자에게 가는 광고 메일.
+ * BASIC (3) 기본: 동의 안 한 보호자에게 가는 서비스 안내 메일. Winter 안내와 광고 표시가 없다.
+ */
+export type WelcomeVariant = 'BEFORE_PRESALE' | 'PRESALE_OPEN' | 'BASIC';
+/** presaleOpensAt: 동의자 판이 (1)에서 (2)로 바뀌는 시각. marketingVariantNow: 지금 동의 보호자가 가입하면 받을 판. */
+export type WelcomeTemplate = {
+  content: WelcomeContent; enabled: boolean; updatedAt: string | null; defaults: WelcomeContent;
+  presaleOpensAt?: string; marketingVariantNow?: WelcomeVariant;
+};
+export type WelcomePreview = { subject: string; html: string; variant?: WelcomeVariant };
 /** body는 보낸 그대로의 본문. 이미지는 서버에 남지 않아 hasImage만 있다. */
 export type MailCampaign = {
   id: string; audience: MailAudience; subject: string; body: string; hasImage: boolean; recipientCount: number;
@@ -97,15 +108,17 @@ export function saveWelcomeTemplate(token: string, input: { content: WelcomeCont
   }, options(token));
 }
 
-/** marketing이 true면 마케팅 동의자에게 가는 판((광고)·할인 안내·수신 거부), false면 서비스 안내 판. 이미지는 data URL로 들어 있다. */
-export function previewWelcomeMail(token: string, input: { content: WelcomeContent; marketing: boolean }, signal?: AbortSignal) {
+/** variant 판으로 그린 메일. 이미지는 data URL로 들어 있다. marketing은 variant를 모르는 예전 서버용으로 같이 보낸다. */
+export function previewWelcomeMail(token: string, input: { content: WelcomeContent; variant: WelcomeVariant }, signal?: AbortSignal) {
   return requestJson<WelcomePreview, AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/templates/welcome/preview', {
-    method: 'POST', signal, body: JSON.stringify({ content: input.content, marketing: input.marketing }),
+    method: 'POST', signal,
+    body: JSON.stringify({ content: input.content, variant: input.variant, marketing: input.variant !== 'BASIC' }),
   }, options(token));
 }
 
-export function sendWelcomeTestMail(token: string, input: { content: WelcomeContent; marketing: boolean; target: TestTarget }) {
+export function sendWelcomeTestMail(token: string, input: { content: WelcomeContent; variant: WelcomeVariant; target: TestTarget }) {
   return requestJson<{ sentTo: string }, AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/templates/welcome/test', {
-    method: 'POST', body: JSON.stringify({ content: input.content, marketing: input.marketing, target: input.target }),
+    method: 'POST',
+    body: JSON.stringify({ content: input.content, variant: input.variant, marketing: input.variant !== 'BASIC', target: input.target }),
   }, options(token));
 }

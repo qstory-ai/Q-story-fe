@@ -99,7 +99,9 @@ test('관리자 회원 메일 프록시는 화면이 쓰는 경로만 연다', a
     'GET v1/admin/mail/templates/welcome', 'PUT v1/admin/mail/templates/welcome',
     'POST v1/admin/mail/templates/welcome/preview', 'POST v1/admin/mail/templates/welcome/test',
     'GET v1/admin/mail/saved-templates', 'POST v1/admin/mail/saved-templates',
-    'DELETE v1/admin/mail/saved-templates/0f8fad5b-d9cb-469f-a165-70867728950e']) {
+    'DELETE v1/admin/mail/saved-templates/0f8fad5b-d9cb-469f-a165-70867728950e',
+    'GET v1/admin/mail/events', 'POST v1/admin/mail/events', 'PUT v1/admin/mail/events/0f8fad5b-d9cb-469f-a165-70867728950e',
+    'PUT v1/admin/mail/events/0f8fad5b-d9cb-469f-a165-70867728950e/enabled']) {
     const [method, path] = route.split(' ');
     assert.equal(isAllowedRoute(method, path), true, route);
   }
@@ -107,6 +109,8 @@ test('관리자 회원 메일 프록시는 화면이 쓰는 경로만 연다', a
   assert.equal(isAllowedRoute('POST', 'v1/admin/mail/templates/welcome'), false);
   assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/saved-templates'), false);
   assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/saved-templates/not-a-uuid'), false);
+  assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/events/0f8fad5b-d9cb-469f-a165-70867728950e'), false);
+  assert.equal(isAllowedRoute('PUT', 'v1/admin/mail/events/winter-2027-1'), false);
 });
 
 test('관리자 앱 알림 프록시는 화면이 쓰는 경로만 연다', async () => {

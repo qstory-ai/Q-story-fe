@@ -4,8 +4,8 @@ import type { WelcomeContent } from '@/entities/admin-mail';
  * 가입 안내 메일 편집 칸. 메일에 나오는 순서대로 섹션을 나눴다.
  * 길이·필수 규칙은 서버 WelcomeContent.validate()와 같다. 서버가 최종으로 다시 검사한다.
  */
-export type WelcomeTextKey = Exclude<keyof WelcomeContent, 'promoEnabled'>;
-export type WelcomeField = { key: WelcomeTextKey; label: string; kind: 'line' | 'body' | 'url' | 'email'; required: boolean; promo?: boolean; hint?: string };
+export type WelcomeTextKey = keyof WelcomeContent;
+export type WelcomeField = { key: WelcomeTextKey; label: string; kind: 'line' | 'body' | 'url' | 'email'; required: boolean; hint?: string };
 export type WelcomeSection = { title: string; help?: string; fields: WelcomeField[] };
 
 export const WELCOME_MAX_LINE = 120;
@@ -16,7 +16,7 @@ const body = (key: WelcomeTextKey, label: string, required = true, hint?: string
 
 export const WELCOME_SECTIONS: WelcomeSection[] = [
   { title: '제목과 인사', help: '배너 그림 안 글자는 그림이라 여기서 고칠 수 없어요.', fields: [
-    line('subject', '메일 제목', true, '마케팅 동의자에게 가는 메일은 앞에 (광고)가 자동으로 붙어요.'),
+    line('subject', '메일 제목', true, '이벤트 광고판은 앞에 (광고)가 자동으로 붙어요.'),
     line('greetingTitle', '인사 제목'),
     body('intro', '인사 본문'),
   ] },
@@ -41,11 +41,6 @@ export const WELCOME_SECTIONS: WelcomeSection[] = [
     line('workLabel3', '셋째 그림 이름', false),
     line('worksCaption', '예시 캡션', false),
   ] },
-  { title: '할인 안내 (광고)', help: '마케팅 수신 동의한 보호자에게 가는 메일에만 들어가요.', fields: [
-    { ...line('promoEyebrow', '머리글'), promo: true },
-    { ...line('promoTitle', '제목'), promo: true },
-    { ...body('promoBody', '본문'), promo: true },
-  ] },
   { title: '마무리', fields: [
     line('closingTitle', '마무리 제목'),
     body('closingBody', '마무리 본문'),
@@ -62,8 +57,7 @@ export const WELCOME_SECTIONS: WelcomeSection[] = [
 /** 저장·미리보기 전에 화면에서 먼저 막을 문제. 없으면 빈 문자열. */
 export function welcomeFieldProblem(field: WelcomeField, content: WelcomeContent): string {
   const value = content[field.key];
-  const required = field.promo ? content.promoEnabled && field.required : field.required;
-  if (required && !value.trim()) return '채워 주세요.';
+  if (field.required && !value.trim()) return '채워 주세요.';
   const max = field.kind === 'body' ? WELCOME_MAX_BODY : WELCOME_MAX_LINE;
   if (field.kind !== 'url' && value.length > max) return `${max}자까지 쓸 수 있어요.`;
   if (field.key === 'subject' && /[\r\n]/.test(value)) return '한 줄로 써 주세요.';

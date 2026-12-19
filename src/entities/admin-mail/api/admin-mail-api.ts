@@ -27,12 +27,36 @@ export type WelcomeContent = {
   libraryTitle: string; libraryBody: string; buttonLabel: string; buttonUrl: string;
   reportTitle: string; reportBody: string; reportTip: string; reportCaption: string;
   worksTitle: string; worksBody: string; workLabel1: string; workLabel2: string; workLabel3: string; worksCaption: string;
-  promoEnabled: boolean; promoEyebrow: string; promoTitle: string; promoBody: string;
   closingTitle: string; closingBody: string; signOff: string; signature: string;
   replyTo: string; unsubscribeUrl: string; businessInfo: string;
 };
-export type WelcomeTemplate = { content: WelcomeContent; enabled: boolean; updatedAt: string | null; defaults: WelcomeContent };
-export type WelcomePreview = { subject: string; html: string };
+/** 이벤트 안내 블록(BE MailEvent.Block). schedule은 "월 / 새 그림책을 읽어요"처럼 짧은 이름과 글 목록. icon은 '' 또는 'snow'. */
+export type MailEventScheduleItem = { label: string; text: string };
+export type MailEventBlock = { eyebrow: string; title: string; intro: string; schedule: MailEventScheduleItem[]; outro: string; icon: string };
+/** 단계 하나. endsAt이 없으면 다음 단계 시작(마지막 단계면 이벤트 끝)까지. 버튼 글자와 링크가 둘 다 비면 버튼 없이 나간다. */
+export type MailEventPhase = { name: string; startsAt: string; endsAt: string | null; notice: string; buttonLabel: string; buttonUrl: string };
+/**
+ * 메일 이벤트(BE 174-mail-event). 마케팅 동의 보호자가 진행 중인 이벤트 기간에 가입하면 가입 안내 메일에 이 블록과 지금 단계 안내가 붙는다.
+ * 진행 중: 켜져 있고, 기간 안이고, 지금 시각에 맞는 단계가 있을 때. 여럿이면 시작이 가장 늦은 이벤트를 쓴다.
+ */
+export type MailEvent = {
+  id: string; code: string; name: string; enabled: boolean; startsAt: string; endsAt: string;
+  block: MailEventBlock; phases: MailEventPhase[]; createdAt: string; updatedAt: string;
+};
+export type MailEventInput = Omit<MailEvent, 'id' | 'createdAt' | 'updatedAt'>;
+/** 메일에 쓰인(또는 쓰일) 이벤트와 단계. phase는 0부터. */
+export type WelcomeEventRef = { eventId: string; code: string; name: string; phase: number; phaseName: string };
+/** activeEventNow: 지금 마케팅 동의 보호자가 가입하면 붙는 이벤트와 단계. 없으면 동의자도 기본판을 받는다. */
+export type WelcomeTemplate = {
+  content: WelcomeContent; enabled: boolean; updatedAt: string | null; defaults: WelcomeContent; activeEventNow?: WelcomeEventRef | null;
+};
+/** event: 미리보기에 그린 이벤트와 단계. 기본판이면 null. */
+export type WelcomePreview = { subject: string; html: string; event?: WelcomeEventRef | null };
+/**
+ * 미리보기와 시험 메일에서 고르는 판. BASIC은 광고 없는 기본판, EVENT는 그 이벤트의 phase 단계 광고판.
+ * 꺼진 이벤트도 고를 수 있다. 켜기 전에 확인하려는 것이다.
+ */
+export type WelcomeEdition = { kind: 'BASIC' } | { kind: 'EVENT'; eventId: string; phase: number };
 /** body는 보낸 그대로의 본문. 이미지는 서버에 남지 않아 hasImage만 있다. */
 export type MailCampaign = {
   id: string; audience: MailAudience; subject: string; body: string; hasImage: boolean; recipientCount: number;
@@ -97,15 +121,43 @@ export function saveWelcomeTemplate(token: string, input: { content: WelcomeCont
   }, options(token));
 }
 
-/** marketing이 true면 마케팅 동의자에게 가는 판((광고)·할인 안내·수신 거부), false면 서비스 안내 판. 이미지는 data URL로 들어 있다. */
-export function previewWelcomeMail(token: string, input: { content: WelcomeContent; marketing: boolean }, signal?: AbortSignal) {
+function editionFields(edition: WelcomeEdition) {
+  // marketing은 이벤트를 고르지 않았을 때 서버가 쓰는 예전 칸이다. 기본판이면 false라 광고 없이 그린다.
+  return edition.kind === 'EVENT' ? { eventId: edition.eventId, phase: edition.phase, marketing: true } : { marketing: false };
+}
+
+/** 고른 판으로 그린 메일. 이미지는 data URL로 들어 있다. 이벤트 내용은 저장된 것으로 그린다. */
+export function previewWelcomeMail(token: string, input: { content: WelcomeContent; edition: WelcomeEdition }, signal?: AbortSignal) {
   return requestJson<WelcomePreview, AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/templates/welcome/preview', {
-    method: 'POST', signal, body: JSON.stringify({ content: input.content, marketing: input.marketing }),
+    method: 'POST', signal, body: JSON.stringify({ content: input.content, ...editionFields(input.edition) }),
   }, options(token));
 }
 
-export function sendWelcomeTestMail(token: string, input: { content: WelcomeContent; marketing: boolean; target: TestTarget }) {
+export function sendWelcomeTestMail(token: string, input: { content: WelcomeContent; edition: WelcomeEdition; target: TestTarget }) {
   return requestJson<{ sentTo: string }, AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/templates/welcome/test', {
-    method: 'POST', body: JSON.stringify({ content: input.content, marketing: input.marketing, target: input.target }),
+    method: 'POST', body: JSON.stringify({ content: input.content, ...editionFields(input.edition), target: input.target }),
+  }, options(token));
+}
+
+export function listMailEvents(token: string, signal?: AbortSignal) {
+  return requestJson<MailEvent[], AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/events', { method: 'GET', signal, cache: 'no-store' }, options(token));
+}
+
+/** 같은 코드가 있으면 409. 시각은 ISO-8601(예: 2026-12-27T15:00:00.000Z)로 보낸다. */
+export function createMailEvent(token: string, input: MailEventInput) {
+  return requestJson<MailEvent, AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/events', {
+    method: 'POST', body: JSON.stringify(input),
+  }, options(token));
+}
+
+export function updateMailEvent(token: string, id: string, input: MailEventInput) {
+  return requestJson<MailEvent, AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/events/${encodeURIComponent(id)}`, {
+    method: 'PUT', body: JSON.stringify(input),
+  }, options(token));
+}
+
+export function setMailEventEnabled(token: string, id: string, enabled: boolean) {
+  return requestJson<MailEvent, AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/events/${encodeURIComponent(id)}/enabled`, {
+    method: 'PUT', body: JSON.stringify({ enabled }),
   }, options(token));
 }

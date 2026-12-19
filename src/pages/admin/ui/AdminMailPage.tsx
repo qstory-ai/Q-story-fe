@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AdminMailApiError, fetchMailAudience, fetchWelcomeTemplate, listMailCampaigns, saveWelcomeTemplate, sendTestMail, startMailCampaign,
-  type MailAudience, type MailAudienceCounts, type MailCampaign,
+  AdminMailApiError, fetchMailAudience, fetchWelcomeTemplate, listMailCampaigns, previewWelcomeMail, saveWelcomeTemplate, sendTestMail,
+  sendWelcomeTestMail, startMailCampaign,
+  type MailAudience, type MailAudienceCounts, type MailCampaign, type TestTarget, type WelcomeContent, type WelcomePreview, type WelcomeTemplate,
 } from '@/entities/admin-mail';
 import { useAuth } from '@/entities/auth';
 import { AdminSidebar, useQaAccess } from '@/features/qa-workspace';
 import { QA_SERVERS, qaServerForHost } from '@/shared/qa';
+import {
+  WELCOME_MAX_BODY, WELCOME_MAX_LINE, WELCOME_SECTIONS, sameWelcome, welcomeFieldProblem, welcomeProblems,
+  type WelcomeField as WelcomeFieldDef, type WelcomeTextKey,
+} from '../model/welcome-mail-fields';
 
 /**
- * 관리자 회원 메일. 가입 안내 메일 틀을 저장해 두면 가입할 때마다 자동으로 나가고, 홍보·안내 메일은 여기서 써서 한 번에 보낸다.
- * 미리보기는 서버(AdminMailRenderer)가 만드는 모양과 맞춘다. 마케팅 메일은 (광고)와 수신 거부 안내가 서버에서 붙는다.
+ * 관리자 회원 메일. 가입 안내 메일 문구를 저장해 두면 보호자가 가입할 때마다 자동으로 나가고, 홍보·안내 메일은 여기서 써서 한 번에 보낸다.
+ * 홍보 메일 미리보기는 서버(AdminMailRenderer) 모양을 화면에서 흉내 내고, 가입 안내 메일은 서버 렌더러가 만든 HTML을 그대로 보여 준다. 마케팅 메일은 (광고)와 수신 거부 안내가 서버에서 붙는다.
  */
 const NAME_TOKEN = '{이름}';
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -51,7 +56,7 @@ function MailPreview({ audience, subject, body, imageUrl, name }: { audience: Ma
   </section>;
 }
 
-function ImagePicker({ file, existingUrl, onFile, onRemove }: { file: File | null; existingUrl?: string | null; onFile: (file: File | null) => void; onRemove?: () => void }) {
+function ImagePicker({ file, onFile }: { file: File | null; onFile: (file: File | null) => void }) {
   const [problem, setProblem] = useState('');
   return <div className="qa-mail-image">
     <label className="qa-field-label" htmlFor="qa-mail-image">본문 위 이미지 (선택, 2MB까지)</label>
@@ -63,8 +68,18 @@ function ImagePicker({ file, existingUrl, onFile, onRemove }: { file: File | nul
       if (issue) event.target.value = '';
     }} />
     {problem && <p role="alert">{problem}</p>}
-    {(file || existingUrl) && <button type="button" onClick={() => { onFile(null); onRemove?.(); }}>이미지 빼기</button>}
+    {file && <button type="button" onClick={() => onFile(null)}>이미지 빼기</button>}
   </div>;
+}
+
+/** 시험 메일 받는 곳. 팀 주소는 서버 설정에서 오고, 설정이 없으면 고르는 칸 없이 내 주소로만 보낸다. */
+function TestTargetPicker({ name, target, teamAddress, onChange }: { name: string; target: TestTarget; teamAddress: string | null; onChange: (target: TestTarget) => void }) {
+  if (!teamAddress) return null;
+  return <fieldset className="qa-mail-audience qa-mail-target">
+    <legend className="qa-field-label">시험 메일 받는 곳</legend>
+    <label><input type="radio" name={name} checked={target === 'ME'} onChange={() => onChange('ME')} />내 계정 주소</label>
+    <label><input type="radio" name={name} checked={target === 'TEAM'} onChange={() => onChange('TEAM')} />팀 메일 <strong>{teamAddress}</strong></label>
+  </fieldset>;
 }
 
 function CampaignComposer({ token, counts, onSent }: { token: string; counts: MailAudienceCounts; onSent: () => void }) {
@@ -74,6 +89,7 @@ function CampaignComposer({ token, counts, onSent }: { token: string; counts: Ma
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [image, setImage] = useState<File | null>(null);
+  const [target, setTarget] = useState<TestTarget>('ME');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -84,7 +100,7 @@ function CampaignComposer({ token, counts, onSent }: { token: string; counts: Ma
   const test = async () => {
     setBusy(true); setError(''); setNotice('');
     try {
-      const result = await sendTestMail(token, { subject, body, audience, image });
+      const result = await sendTestMail(token, { subject, body, audience, target, image });
       setNotice(`${result.sentTo}로 시험 메일을 보냈어요. 메일함에서 모양을 확인해 주세요.`);
     } catch (cause) { setError(message(cause, '시험 메일을 보내지 못했어요.')); } finally { setBusy(false); }
   };
@@ -119,8 +135,9 @@ function CampaignComposer({ token, counts, onSent }: { token: string; counts: Ma
       <ImagePicker file={image} onFile={setImage} />
       {error && <p role="alert">{error}</p>}
       <p role="status">{notice}</p>
+      <TestTargetPicker name="campaign-test-target" target={target} teamAddress={counts.teamAddress} onChange={setTarget} />
       <div className="qa-mail-actions">
-        <button type="button" disabled={busy || !ready} onClick={() => void test()}>내 메일로 시험 보내기</button>
+        <button type="button" disabled={busy || !ready} onClick={() => void test()}>{target === 'TEAM' ? '팀 메일로 시험 보내기' : '내 메일로 시험 보내기'}</button>
         <button type="submit" className="qa-primary" disabled={busy || !ready || count === 0}>{count}명에게 보내기</button>
       </div>
     </form>
@@ -162,68 +179,143 @@ function CampaignHistory({ token, version }: { token: string; version: number })
   </section>;
 }
 
-function WelcomeEditor({ token }: { token: string }) {
-  const { state } = useAuth();
-  const myName = state.status === 'authenticated' ? state.user.displayName ?? '' : '';
-  const [loaded, setLoaded] = useState(false);
-  const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('');
+function WelcomeField({ field, content, onChange, showProblem }: {
+  field: WelcomeFieldDef; content: WelcomeContent; onChange: (key: WelcomeTextKey, value: string) => void; showProblem: boolean;
+}) {
+  const id = `qa-welcome-${field.key}`;
+  const problem = showProblem ? welcomeFieldProblem(field, content) : '';
+  const optional = field.promo ? !content.promoEnabled || !field.required : !field.required;
+  const common = {
+    id, value: content[field.key], 'aria-invalid': problem ? true : undefined,
+    'aria-describedby': problem || field.hint ? `${id}-note` : undefined,
+    onChange: (event: { target: { value: string } }) => onChange(field.key, event.target.value),
+  };
+  return <>
+    <label className="qa-field-label" htmlFor={id}>{field.label}{optional ? ' (선택)' : ''}</label>
+    {field.kind === 'body'
+      ? <textarea {...common} rows={Math.min(8, Math.max(3, content[field.key].split('\n').length + 1))} maxLength={WELCOME_MAX_BODY} />
+      : <input {...common} type={field.kind === 'url' ? 'url' : field.kind === 'email' ? 'email' : 'text'} maxLength={field.kind === 'url' ? undefined : WELCOME_MAX_LINE} />}
+    {(problem || field.hint) && <small id={`${id}-note`} className={problem ? 'qa-welcome-problem' : 'qa-mail-muted'}>{problem || field.hint}</small>}
+  </>;
+}
+
+function WelcomePreviewFrame({ token, content, ready }: { token: string; content: WelcomeContent; ready: boolean }) {
+  const [marketing, setMarketing] = useState(true);
+  const [narrow, setNarrow] = useState(false);
+  const [preview, setPreview] = useState<WelcomePreview | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!ready) return;
+    const controller = new AbortController();
+    // 칸을 고칠 때마다 부르지 않도록 입력이 잠깐 멈추면 서버 렌더러로 다시 그린다.
+    const timer = window.setTimeout(() => {
+      previewWelcomeMail(token, { content, marketing }, controller.signal).then(value => { setPreview(value); setError(''); })
+        .catch(cause => { if (!controller.signal.aborted) setError(message(cause, '미리보기를 만들지 못했어요.')); });
+    }, 500);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [token, content, marketing, ready]);
+
+  return <section className="qa-mail-preview" aria-label="받는 사람이 보는 모양">
+    <div className="qa-welcome-preview-bar">
+      <div className="qa-mail-tabs" role="group" aria-label="미리볼 메일">
+        <button type="button" aria-pressed={marketing} onClick={() => setMarketing(true)}>마케팅 동의 보호자</button>
+        <button type="button" aria-pressed={!marketing} onClick={() => setMarketing(false)}>동의 안 한 보호자</button>
+      </div>
+      <label className="qa-mail-toggle"><input type="checkbox" checked={narrow} onChange={event => setNarrow(event.target.checked)} />휴대폰 너비</label>
+    </div>
+    {!ready && <p className="qa-mail-help">빨간 안내가 있는 칸을 고치면 미리보기가 다시 나와요.</p>}
+    {error && <p role="alert">{error}</p>}
+    {preview ? <>
+      <div className="qa-mail-preview-subject">{preview.subject}</div>
+      {/* sandbox: 미리보기 HTML 안에서 스크립트와 링크 이동을 막는다. 이미지는 data URL이라 그대로 보인다. */}
+      <iframe className={narrow ? 'qa-welcome-frame qa-welcome-frame-narrow' : 'qa-welcome-frame'} title="가입 안내 메일 미리보기" sandbox="" srcDoc={preview.html} />
+    </> : !error && <p role="status">미리보기를 만들고 있어요…</p>}
+  </section>;
+}
+
+function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: string | null }) {
+  const [template, setTemplate] = useState<WelcomeTemplate | null>(null);
+  const [content, setContent] = useState<WelcomeContent | null>(null);
   const [enabled, setEnabled] = useState(false);
-  const [savedImage, setSavedImage] = useState<string | null>(null);
-  const [removeImage, setRemoveImage] = useState(false);
-  const [image, setImage] = useState<File | null>(null);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [target, setTarget] = useState<TestTarget>('ME');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const newImageUrl = useObjectUrl(image);
-  const shownImage = newImageUrl ?? (removeImage ? null : savedImage);
+  const [tried, setTried] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchWelcomeTemplate(token, controller.signal).then(value => {
-      setSubject(value.subject); setBody(value.body); setEnabled(value.enabled); setSavedImage(value.imageDataUrl); setUpdatedAt(value.updatedAt); setLoaded(true);
+      setTemplate(value); setContent(value.content); setEnabled(value.enabled);
     }).catch(cause => { if (!controller.signal.aborted) setError(message(cause, '가입 안내 메일을 불러오지 못했어요.')); });
     return () => controller.abort();
   }, [token]);
 
-  const ready = subject.trim() && body.trim();
+  const problems = useMemo(() => content ? welcomeProblems(content) : [], [content]);
+  if (!template || !content) return error ? <p role="alert">{error}</p> : <p role="status">불러오고 있어요…</p>;
+
+  const dirty = !sameWelcome(content, template.content) || enabled !== template.enabled;
+  const isDefault = sameWelcome(content, template.defaults);
+  const change = (key: WelcomeTextKey, value: string) => setContent(current => current && { ...current, [key]: value });
+  const blocked = () => {
+    if (!problems.length) return false;
+    setTried(true);
+    setError(`고칠 칸이 ${problems.length}개 있어요. 첫 번째: ${problems[0].label} (${problems[0].problem})`);
+    document.getElementById(`qa-welcome-${problems[0].key}`)?.focus();
+    return true;
+  };
   const save = async () => {
-    setBusy(true); setError(''); setNotice('');
+    setError(''); setNotice('');
+    if (blocked()) return;
+    setBusy(true);
     try {
-      const value = await saveWelcomeTemplate(token, { subject, body, enabled, image, removeImage: removeImage && !image });
-      setSavedImage(value.imageDataUrl); setUpdatedAt(value.updatedAt); setImage(null); setRemoveImage(false);
-      setNotice(value.enabled ? '저장했어요. 지금부터 가입하는 분께 이 메일이 자동으로 나가요.' : '저장했어요. 자동 보내기는 꺼져 있어요.');
+      const value = await saveWelcomeTemplate(token, { content, enabled });
+      setTemplate(value); setContent(value.content); setEnabled(value.enabled);
+      setNotice(value.enabled ? '저장했어요. 지금부터 가입하는 보호자께 이 메일이 자동으로 나가요.' : '저장했어요. 자동 보내기는 꺼져 있어요.');
     } catch (cause) { setError(message(cause, '저장하지 못했어요.')); } finally { setBusy(false); }
   };
-  const test = async () => {
-    setBusy(true); setError(''); setNotice('');
+  const test = async (marketing: boolean) => {
+    setError(''); setNotice('');
+    if (blocked()) return;
+    setBusy(true);
     try {
-      const result = await sendTestMail(token, { subject, body, audience: 'ALL', image, useWelcomeImage: !image && !removeImage });
-      setNotice(`${result.sentTo}로 시험 메일을 보냈어요.`);
+      const result = await sendWelcomeTestMail(token, { content, marketing, target });
+      setNotice(`${result.sentTo}로 ${marketing ? '마케팅 동의' : '동의 안 한'} 보호자용 시험 메일을 보냈어요. 저장하지 않은 문구로 보냈어요.`);
     } catch (cause) { setError(message(cause, '시험 메일을 보내지 못했어요.')); } finally { setBusy(false); }
   };
+  const reset = () => {
+    if (!window.confirm('모든 칸을 시안 문구로 되돌릴까요? 저장을 눌러야 실제로 바뀌어요.')) return;
+    setContent(template.defaults); setTried(false); setError(''); setNotice('시안 문구로 되돌렸어요. 저장을 눌러야 적용돼요.');
+  };
 
-  if (!loaded) return error ? <p role="alert">{error}</p> : <p role="status">불러오고 있어요…</p>;
   return <div className="qa-mail-grid">
-    <form className="qa-mail-form" onSubmit={event => { event.preventDefault(); void save(); }}>
-      <p className="qa-mail-help">새로 가입한 보호자·선생님·기관 관리자께 가입 직후 한 번 자동으로 나가요. 서비스 안내 메일이라 홍보 내용은 넣지 말아 주세요.</p>
+    <form className="qa-mail-form" noValidate onSubmit={event => { event.preventDefault(); void save(); }}>
+      <p className="qa-mail-help">새로 가입한 보호자께 가입 직후 한 번 자동으로 나가요. 선생님·기관 관리자 계정에는 나가지 않아요.</p>
+      <p className="qa-mail-help">디자인과 그림은 고정이고 문구만 고칠 수 있어요. 본문은 빈 줄로 문단을 나누고, **굵게**로 감싸면 보라색 굵은 글씨가 돼요. {NAME_TOKEN}은 받는 분 이름으로 바뀌어요.</p>
       <label className="qa-mail-toggle"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />가입하면 자동으로 보내기</label>
-      <label className="qa-field-label" htmlFor="qa-welcome-subject">제목</label>
-      <input id="qa-welcome-subject" maxLength={120} value={subject} onChange={event => setSubject(event.target.value)} placeholder="예: {이름}님, 큐스토리에 오신 걸 환영해요" />
-      <label className="qa-field-label" htmlFor="qa-welcome-body">본문</label>
-      <textarea id="qa-welcome-body" rows={14} maxLength={10000} value={body} onChange={event => setBody(event.target.value)}
-        placeholder={'빈 줄로 문단을 나눠요. {이름}을 쓰면 가입한 분 이름으로 바뀌어요.'} />
-      <ImagePicker file={image} existingUrl={removeImage ? null : savedImage} onFile={file => { setImage(file); if (file) setRemoveImage(false); }} onRemove={() => setRemoveImage(true)} />
+      {WELCOME_SECTIONS.map(section => <fieldset key={section.title} className="qa-welcome-section">
+        <legend>{section.title}</legend>
+        {section.help && <p className="qa-mail-help">{section.help}</p>}
+        {section.fields.some(field => field.promo) && <label className="qa-mail-toggle">
+          <input type="checkbox" checked={content.promoEnabled} onChange={event => setContent({ ...content, promoEnabled: event.target.checked })} />할인 안내 넣기
+        </label>}
+        {section.fields.map(field => (!field.promo || content.promoEnabled)
+          && <WelcomeField key={field.key} field={field} content={content} onChange={change} showProblem={tried || welcomeFieldProblem(field, content) !== '채워 주세요.'} />)}
+      </fieldset>)}
       {error && <p role="alert">{error}</p>}
       <p role="status">{notice}</p>
-      <div className="qa-mail-actions">
-        <button type="button" disabled={busy || !ready} onClick={() => void test()}>내 메일로 시험 보내기</button>
-        <button type="submit" className="qa-primary" disabled={busy || !ready}>저장</button>
+      <TestTargetPicker name="welcome-test-target" target={target} teamAddress={teamAddress} onChange={setTarget} />
+      <div className="qa-mail-actions qa-welcome-test" role="group" aria-label="시험 메일 보내기">
+        <button type="button" disabled={busy} onClick={() => void test(true)}>시험 메일: 동의 판</button>
+        <button type="button" disabled={busy} onClick={() => void test(false)}>시험 메일: 서비스 판</button>
       </div>
-      {updatedAt && <small className="qa-mail-muted">마지막 저장 {date(updatedAt)}</small>}
+      <div className="qa-mail-actions qa-welcome-actions">
+        <button type="button" disabled={busy || isDefault} onClick={reset}>시안 문구로 되돌리기</button>
+        <button type="submit" className="qa-primary" disabled={busy || !dirty}>저장</button>
+      </div>
+      <small className="qa-mail-muted">{dirty ? '저장하지 않은 수정이 있어요.' : template.updatedAt ? `마지막 저장 ${date(template.updatedAt)}` : '아직 저장한 적이 없어요. 지금은 시안 문구로 나가요.'}</small>
     </form>
-    <MailPreview audience="ALL" subject={subject} body={body} imageUrl={shownImage} name={myName} />
+    <WelcomePreviewFrame token={token} content={content} ready={!problems.length} />
   </div>;
 }
 
@@ -247,7 +339,7 @@ function MailWorkspace({ token }: { token: string }) {
     </div>
     {error && <p role="alert">{error}</p>}
     {counts && !counts.mailEnabled && <p role="alert">이 서버는 메일 설정이 없어 보낼 수 없어요.</p>}
-    {tab === 'welcome' ? <WelcomeEditor token={token} />
+    {tab === 'welcome' ? <WelcomeEditor token={token} teamAddress={counts?.teamAddress ?? null} />
       : counts && <><CampaignComposer token={token} counts={counts} onSent={refresh} /><CampaignHistory token={token} version={version} /></>}
   </>;
 }

@@ -57,6 +57,7 @@ const MyPageChildrenPage = page(() => import('@/pages/mypage-children'), 'MyPage
 const MyPageClassesPage = page(() => import('@/pages/mypage-classes'), 'MyPageClassesPage');
 const MyPageSettingsPage = page(() => import('@/pages/mypage-settings'), 'MyPageSettingsPage');
 const MyPageSupportPage = page(() => import('@/pages/mypage-support'), 'MyPageSupportPage');
+const LegalPage = page(() => import('@/pages/legal'), 'LegalPage');
 const NotFoundPage = page(() => import('@/pages/not-found'), 'NotFoundPage');
 const ResetPasswordPage = page(() => import('@/pages/reset-password'), 'ResetPasswordPage');
 const ReportHistoryPage = page(() => import('@/pages/report-history'), 'ReportHistoryPage');
@@ -205,6 +206,9 @@ export function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/join" element={<JoinClassPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/terms" element={<LegalPage />} />
+            <Route path="/privacy" element={<LegalPage />} />
+            <Route path="/marketing" element={<LegalPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/organization" element={<OrganizationSignupPage />} />
             <Route path="/parent" element={<ParentHomePage />} />

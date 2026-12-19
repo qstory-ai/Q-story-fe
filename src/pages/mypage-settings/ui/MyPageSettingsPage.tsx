@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
 import { ErrorState, Icon, LoadingState, openSupportMail, StatusBanner, SwitchField, webColors as C, type IconName } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
+import { LEGAL_DOCS } from '@/entities/legal';
 import { useAuth, type UserSummary } from '@/entities/auth';
 import { MT, MyCard, MyCardHeading, MyChip, MyPageFrame } from '@/widgets/mypage-layout';
 
@@ -47,7 +48,7 @@ export function MyPageSettingsPage() {
 
       <MyCard>
         <MyCardHeading icon="shield" title="개인정보와 데이터" />
-        <PrivacySections onDeleteAccount={() => navigate('/mypage/delete-account')} />
+        <PrivacySections onDeleteAccount={() => navigate('/mypage/delete-account')} onOpenDoc={(path) => navigate(path)} />
       </MyCard>
       {state.user.role === 'PARENT' ? <VoiceResearchConsentSection token={state.token} userId={state.user.id} /> : null}
       <RecordingConsentSection token={state.token} />
@@ -164,43 +165,33 @@ type Section = {
   pendingLabel?: string;
 };
 
-// 실제 약관/정책 문서 URL은 서비스 오픈 시점에 확정된다 - 정식 URL이 확정되면 여기를 채우면
-// docSection이 "곧 공개" pill 대신 클릭 가능한 링크를 붙여 준다.
-const TERMS_URL = '';
-const PRIVACY_URL = '';
-
-async function openDoc(url: string) {
-  try {
-    await Linking.openURL(url);
-  } catch {
-    if (typeof window !== 'undefined') window.alert?.('링크를 열지 못했어요.');
-  }
-}
-
-/** URL이 있으면 클릭 가능한 action, 없으면 "곧 공개" pill로 자리 지키는 pendingLabel을 만든다. */
-function docSection(icon: IconName, title: string, body: string, url: string, label: string): Section {
-  if (url) {
-    return { icon, title, body, action: { label, onPress: () => openDoc(url) } };
-  }
-  return { icon, title, body, pendingLabel: '곧 공개' };
-}
-
-function PrivacySections({ onDeleteAccount }: { onDeleteAccount: () => void }) {
+function PrivacySections({
+  onDeleteAccount,
+  onOpenDoc,
+}: {
+  onDeleteAccount: () => void;
+  /** 약관 문서는 앱 안 페이지(/terms·/privacy·/marketing)로 연다. */
+  onOpenDoc: (path: string) => void;
+}) {
   const sections: Section[] = [
-    docSection(
-      'book',
-      '서비스 이용약관',
-      '서비스를 이용하며 지켜야 할 약속과 회사의 책임 범위를 확인해요.',
-      TERMS_URL,
-      '약관 보기',
-    ),
-    docSection(
-      'shield',
-      '개인정보 처리방침',
-      '수집되는 정보와 사용 목적, 보관 기간, 파기 절차를 안내해요.',
-      PRIVACY_URL,
-      '방침 보기',
-    ),
+    {
+      icon: 'book',
+      title: LEGAL_DOCS.service.title,
+      body: '서비스를 이용하며 지켜야 할 약속과 팀의 책임 범위를 확인해요.',
+      action: { label: '약관 보기', onPress: () => onOpenDoc(LEGAL_DOCS.service.path) },
+    },
+    {
+      icon: 'shield',
+      title: LEGAL_DOCS.privacy.title,
+      body: '수집되는 정보와 사용 목적, 보관 기간, 파기 절차를 안내해요.',
+      action: { label: '방침 보기', onPress: () => onOpenDoc(LEGAL_DOCS.privacy.path) },
+    },
+    {
+      icon: 'book',
+      title: LEGAL_DOCS.marketing.title,
+      body: '새 동화·이벤트 소식을 어떤 정보로 어떻게 보내는지, 끄는 방법을 안내해요.',
+      action: { label: '안내 보기', onPress: () => onOpenDoc(LEGAL_DOCS.marketing.path) },
+    },
     {
       icon: 'report',
       title: '내 데이터 열람·내보내기',

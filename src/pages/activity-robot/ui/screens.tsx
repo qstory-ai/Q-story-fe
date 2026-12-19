@@ -1,16 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { CredentialContent } from '@/entities/credential';
 import { useActivityExit } from '@/features/reading-flow';
-import { KID_BUDDY_NAME, KidChoiceButton, KidCtaButton, KidIcon, KidPillButton, kidColor, kidModalSurface, useKidScale, useKidViewport } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidCtaButton, KidIcon, kidColor, kidModalSurface, useKidScale, useKidViewport } from '@/shared/ui';
 import { CredentialCard } from '@/widgets/credential';
 
 import type { PickCopy } from '@/entities/story-activity';
 
 import type { GeneratingRow } from '../model/flow';
 import { COPY, pickActivities, robotArt, type ActivityId } from '../model/script';
-import { sheetFit } from '../model/sheet-fit';
 import { CenteredPattern, CoverBackground, LabTag, PillButton } from './parts';
 import { useRobotCopy } from './robot-copy';
 
@@ -185,41 +184,78 @@ const today = () => {
   return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
 };
 
-/** 종이 위에 붙인 노란 마스킹 테이프 */
-function Tape({ left, top, rotate }: { left: number; top: number; rotate: number }) {
-  const { k } = useKidScale();
-  return <View pointerEvents="none" style={{ position: 'absolute', left: k(left), top: k(top), width: k(117), height: k(34.2), backgroundColor: robotColor.tape, transform: [{ rotate: `${rotate}deg` }] }} />;
-}
-
-/** 설계도 번호 줄(생김새 · 하는 일). 웹 시안 TR-03C: 번호 37.8, 질문 17/26, 답 26/36. */
-function BlueprintItem({ index, label, answer }: { index: number; label: string; answer: string }) {
+/** 설계도 번호 항목(피그마 「수정화면2」 방법1 2394:2890). 번호 44, 질문 24 Bold, 답 32 ExtraBold. */
+function BlueprintItem({ index, label, answer, width }: { index: number; label: string; answer: string; width?: number }) {
   const { k } = useKidScale();
   return (
-    <View style={[styles.row, { gap: k(8), alignItems: 'flex-start' }]}>
-      <View style={[styles.rowCenter, { width: k(37.8), height: k(37.8), borderRadius: k(18.9), backgroundColor: robotColor.skyblue400 }]}>
-        <Text style={[styles.bold, styles.white, { fontSize: k(20), lineHeight: k(30) }]}>{index}</Text>
+    <View style={[styles.row, { gap: k(18), alignItems: 'flex-start' }]}>
+      <View style={[styles.rowCenter, { width: k(44), height: k(44), borderRadius: k(22), backgroundColor: robotColor.skyblue700 }]}>
+        <Text style={[styles.extra, styles.white, { fontSize: k(22), lineHeight: k(22) }]}>{index}</Text>
       </View>
-      <View style={[styles.shrink, { gap: k(4) }]}>
-        <Text style={[styles.bold, { fontSize: k(17), lineHeight: k(26), color: kidColor.neutral500 }]}>{label}</Text>
-        <Text style={[styles.extra, { fontSize: k(26), lineHeight: k(36) }]}>{answer || ' '}</Text>
+      <View style={[styles.shrink, { gap: k(8), width }]}>
+        <Text style={[styles.bold, { fontSize: k(24), lineHeight: k(36), color: kidColor.neutral700 }]}>{label}</Text>
+        <Text style={[styles.extra, { fontSize: k(32), lineHeight: k(48) }]}>{answer || ' '}</Text>
       </View>
     </View>
   );
 }
 
-/** 표제란 한 줄(만든 이유 · 설계자 · 날짜). 항목 칸 135, 선 2.7. */
-function BlueprintRow({ label, value, size, last }: { label: string; value: string; size: number; last?: boolean }) {
+/** 설계자·날짜 한 칸. 이름표 22 하늘 700, 값 28. */
+function BlueprintField({ label, value }: { label: string; value: string }) {
   const { k } = useKidScale();
-  const line = Math.max(1, k(2.7));
   return (
-    <View style={[styles.row, last ? null : { borderBottomWidth: line, borderColor: robotColor.skyblue600 }]}>
-      <View style={{ width: k(135), justifyContent: 'center', paddingLeft: k(16), paddingVertical: k(8), backgroundColor: robotColor.skyblue100, borderRightWidth: line, borderColor: robotColor.skyblue600 }}>
-        <Text style={[styles.bold, { fontSize: k(17), lineHeight: k(26), color: robotColor.skyblue600 }]}>{label}</Text>
-      </View>
-      <View style={{ flex: 1, minWidth: 0, justifyContent: 'center', paddingHorizontal: k(16), paddingVertical: k(8) }}>
-        <Text style={[styles.bold, { fontSize: k(size), lineHeight: k(size + 10) }]}>{value}</Text>
-      </View>
+    <View style={{ gap: k(2) }}>
+      <Text style={[styles.extra, { fontSize: k(22), lineHeight: k(33), color: robotColor.skyblue700 }]}>{label}</Text>
+      <Text style={[styles.extra, { fontSize: k(28), lineHeight: k(42) }]}>{value}</Text>
     </View>
+  );
+}
+
+/** 아래 페이드. 시안은 아이보리 띠 12줄(6씩)을 8%에서 100%까지 겹쳐 그라데이션을 만든다. 웹·앱 모두 같은 모양이 나온다. */
+function BottomFade({ width }: { width: number }) {
+  const { k } = useKidScale();
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, width, height: k(72) }}>
+      {FADE_STEPS.map((opacity, index) => (
+        <View key={index} style={{ position: 'absolute', left: 0, right: 0, top: k(index * 6), height: k(6), backgroundColor: kidColor.ivory, opacity }} />
+      ))}
+    </View>
+  );
+}
+const FADE_STEPS = [0.08, 0.17, 0.25, 0.33, 0.42, 0.5, 0.58, 0.67, 0.75, 0.83, 0.92, 1];
+
+type SheetButtonTone = 'outline' | 'orange' | 'purple';
+const SHEET_BUTTON: Record<SheetButtonTone, { bg: string; border: string; text: string }> = {
+  outline: { bg: kidColor.white, border: kidColor.purple500, text: kidColor.purple500 },
+  orange: { bg: kidColor.orange500, border: kidColor.orange500, text: kidColor.white },
+  purple: { bg: kidColor.purple500, border: kidColor.purple500, text: kidColor.white },
+};
+
+/** 설계도 화면 아래 알약 버튼(높이 88, 좌우 43, 테두리 3, 글자 34 Bold, 아이콘 34·간격 14). */
+function SheetButton({ label, tone, icon, iconAfter = false, disabled = false, onPress }: {
+  label: string; tone: SheetButtonTone; icon?: string; iconAfter?: boolean; disabled?: boolean; onPress: () => void;
+}) {
+  const { k, border } = useKidScale();
+  const color = SHEET_BUTTON[tone];
+  const glyph = icon ? <Image source={{ uri: robotAsset(icon) }} style={{ width: k(34), height: k(34) }} resizeMode="contain" /> : null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.rowCenter,
+        { minHeight: Math.max(44, k(88)), paddingHorizontal: k(43), gap: k(14), borderRadius: 999, borderWidth: border(3), borderColor: color.border, backgroundColor: color.bg },
+        disabled && { opacity: 0.5 },
+        pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
+      ]}
+    >
+      {iconAfter ? null : glyph}
+      <Text style={[styles.bold, { color: color.text, fontSize: Math.max(16, k(34)), lineHeight: Math.max(24, k(51)) }]}>{label}</Text>
+      {iconAfter ? glyph : null}
+    </Pressable>
   );
 }
 
@@ -267,8 +303,11 @@ export function GeneratingScreen({ rows }: { rows: GeneratingRow[] }) {
 
 
 /**
- * 10 로봇 만듦(웹 시안 TR-03C). 책상 위에 로봇 그림 종이와 설계도 종이를 붙여 둔다. 그림과 이름은 서버가 만든 작품이다.
- * 제목은 상단 바와 같은 줄(y86.4), 버튼은 아래에서 69.2 떨어진 알약 버튼이다.
+ * 10 로봇 만듦(피그마 「수정화면2: 설계도 리포트」 방법1 스크롤, 2394:2871).
+ * 넓은 설계도 종이 한 장(1740×664)에 왼쪽은 로봇 그림·설계자·날짜·도장, 오른쪽은 이름과 설계 내용 세 항목을 둔다.
+ * 설계 내용은 종이 안에서만 스크롤한다. 기본 스크롤 막대는 숨기고 시안의 보라 막대와 [아래로] 버튼을 그린다.
+ * 글이 넘치지 않으면 막대·버튼·아래 페이드를 그리지 않는다. 끝까지 내리면 [아래로] 버튼과 페이드가 사라진다.
+ * 좁은 화면(900 미만)은 종이 안 칸을 세로로 쌓고 화면 전체를 스크롤한다.
  */
 export function SheetScreen({ onDone, answers, title, imageUrl, imageMessage, onGenerate, generating, onCheckImage, onDownload, error }: {
   onDone: () => void; answers: string[]; title?: string;
@@ -278,77 +317,124 @@ export function SheetScreen({ onDone, answers, title, imageUrl, imageMessage, on
   const copy = useRobotCopy();
   const { width } = useKidViewport();
   const compact = width < 900;
-  const [natural, setNatural] = useState(0);
-  const [available, setAvailable] = useState(0);
-  const fit = sheetFit(natural, available, compact);
   const name = title?.trim() || copy.robotName;
-  const paperShadow = { shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 0, shadowOffset: { width: 0, height: k(7.92) } };
-  // 위 줄은 PDF로 저장 / 인쇄(와 그림 다시 확인), 아래 줄은 다시 만들기 · 다 만들었어(QA 12-12).
-  // 활동지 읽어줘는 뺐다. 결과 화면 버튼이 많고 낭독은 만드는 중 화면에서 이미 들려준다.
-  const aux = [
-    onDownload ? <KidChoiceButton key="download" label="PDF로 저장 / 인쇄" icon={robotIcon('icon-bg-download')} tone="white" onPress={onDownload} /> : null,
-    onCheckImage ? <KidChoiceButton key="check" label="그림 다시 확인하기" icon={robotIcon('icon-bg-look')} tone="white" onPress={onCheckImage} /> : null,
-  ].filter(Boolean);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [view, setView] = useState(0);
+  const [content, setContent] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const overflow = content - view;
+  const scrollable = !compact && view > 0 && overflow > 1;
+  const atEnd = offset >= overflow - 1;
+  const track = Math.max(0, view - k(84));
+  const thumb = scrollable ? Math.max(k(48), (track * view) / content) : 0;
+  const thumbTop = scrollable ? ((track - thumb) * Math.min(1, offset / overflow)) : 0;
+  const items = [0, 1, 2].map(index => (
+    <BlueprintItem
+      key={index}
+      index={index + 1}
+      label={index < 2 ? `${copy.questions[index].stepLabel} · ${copy.questions[index].noteQuestion}` : copy.reasonRow}
+      answer={answers[index]}
+      width={compact ? undefined : k(798)}
+    />
+  ));
+  const picture = (
+    <View style={[styles.sheetImage, { width: compact ? '100%' : k(620), aspectRatio: 16 / 9, borderRadius: k(12) }]}>
+      {imageUrl ? (
+        <Image accessibilityLabel={copy.imageLabel} source={{ uri: imageUrl }} style={styles.full} resizeMode="cover" />
+      ) : (
+        <Text style={[styles.bold, styles.textCenter, { fontSize: k(22), lineHeight: k(32), color: kidColor.neutral500, paddingHorizontal: k(24) }]}>{imageMessage || copy.imageSlot}</Text>
+      )}
+    </View>
+  );
+  const stamp = (
+    <View pointerEvents="none" style={[styles.rowCenter, { width: k(106), height: k(106), borderRadius: k(53), borderWidth: border(4), borderColor: robotColor.pink500, transform: [{ rotate: '12deg' }] }]}>
+      <Text style={[styles.extra, styles.textCenter, { fontSize: k(21.12), lineHeight: k(24.29), color: robotColor.pink500 }]}>{copy.stamp}</Text>
+    </View>
+  );
+  const fields = (
+    <View style={[styles.row, { gap: k(40) }]}>
+      <BlueprintField label={COPY.designerRow} value={copy.designer} />
+      <BlueprintField label={COPY.dateRow} value={today()} />
+    </View>
+  );
+  const heading = (
+    <View>
+      <Text style={[styles.extra, { fontSize: k(22), lineHeight: k(33), color: robotColor.skyblue700 }]}>{copy.blueprintBrand}</Text>
+      <Text accessibilityRole="header" style={[styles.extra, { fontSize: k(40), lineHeight: k(60) }]}>{name}</Text>
+    </View>
+  );
+  const scrollBy = () => scroller.current?.scrollTo({ y: Math.min(overflow, offset + view * 0.8), animated: true });
+
+  const paper = compact ? (
+    <View style={[styles.paper, { width: '100%', padding: 12, borderRadius: 16, boxShadow: '0px 8px 0px #17456338' } as never]}>
+      <View style={{ padding: 20, gap: 24, borderRadius: 12, borderWidth: 2, borderColor: robotColor.skyblue700 }}>
+        {picture}
+        <View style={[styles.between, { alignItems: 'flex-start' }]}>
+          {fields}
+          {stamp}
+        </View>
+        {heading}
+        <View style={{ gap: 24 }}>{items}</View>
+      </View>
+    </View>
+  ) : (
+    <View style={[styles.paper, { width: k(1740), height: k(664), borderRadius: k(24), boxShadow: `0px ${k(8)}px 0px #17456338` } as never]}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: k(16), top: k(16), right: k(16), bottom: k(16), borderRadius: k(12), borderWidth: border(3), borderColor: robotColor.skyblue700 }} />
+      <View style={{ position: 'absolute', left: k(56), top: k(56) }}>{picture}</View>
+      <View style={{ position: 'absolute', left: k(56), top: k(450) }}>{fields}</View>
+      <View style={{ position: 'absolute', left: k(548.86), top: k(461.82) }}>{stamp}</View>
+      <View style={{ position: 'absolute', left: k(732), top: k(48), bottom: k(56), width: k(936) }}>
+        {heading}
+        <View style={[styles.row, { flex: 1, minHeight: 0, marginTop: k(24), gap: k(12) }]}>
+          <View style={{ width: k(860), height: '100%' }}>
+            <ScrollView
+              ref={scroller}
+              showsVerticalScrollIndicator={false}
+              scrollEventThrottle={16}
+              onLayout={event => setView(event.nativeEvent.layout.height)}
+              onContentSizeChange={(_, height) => setContent(height)}
+              onScroll={event => setOffset(event.nativeEvent.contentOffset.y)}
+              contentContainerStyle={{ gap: k(36), paddingBottom: k(72) }}
+            >
+              {items}
+            </ScrollView>
+            {scrollable && !atEnd ? <BottomFade width={k(860)} /> : null}
+          </View>
+          {scrollable ? (
+            <View style={{ width: k(64), height: '100%', alignItems: 'center' }}>
+              <View style={{ width: k(14), height: track, borderRadius: 999, backgroundColor: kidColor.purple100 }}>
+                <View style={{ position: 'absolute', left: 0, right: 0, top: thumbTop, height: thumb, borderRadius: 999, backgroundColor: kidColor.purple500 }} />
+              </View>
+              {atEnd ? null : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="설계 내용 아래로 내리기"
+                  onPress={scrollBy}
+                  style={({ pressed }) => [styles.rowCenter, { position: 'absolute', bottom: 0, width: k(64), height: k(64), borderRadius: 999, backgroundColor: kidColor.purple500 }, pressed && { opacity: 0.9 }]}
+                >
+                  <Image source={{ uri: robotAsset('sheet-scroll-down.svg') }} style={{ width: k(32), height: k(32) }} resizeMode="contain" />
+                </Pressable>
+              )}
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+
   return (
-    <View style={[styles.fill, { backgroundColor: robotColor.skyblue100, paddingTop: compact ? 84 : k(86.4) }]}>
-      <CoverBackground image="bg-desk.png" />
-      <Text accessibilityRole="header" style={[styles.webTitle, { fontSize: Math.max(24, k(52)), lineHeight: Math.max(32, k(64)), paddingHorizontal: compact ? 20 : k(200) }]}>{copy.madeTitle}</Text>
-      <ScrollView onLayout={event => setAvailable(event.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0 }}
-        contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
-        {/* 실제 남은 높이에 종이만 맞춘다. 버튼은 축소하지 않고 스크롤 밖에 둔다. 긴 글과 세로 화면은 스크롤로 끝까지 읽는다. */}
-        <View style={fit < 1 ? { height: natural * fit, width: '100%', overflow: 'hidden' } : { width: '100%' }}>
-        <View onLayout={event => { if (!compact) setNatural(event.nativeEvent.layout.height); }}
-          style={[{ alignItems: 'center', paddingTop: k(40), paddingBottom: 16 }, fit < 1 ? { flexShrink: 0, transform: [{ translateY: -natural * (1 - fit) / 2 }, { scale: fit }] } : null]}>
-        <View style={[styles.sheetBody, { gap: compact ? 32 : k(190), flexDirection: compact ? 'column' : 'row', alignItems: 'center' }]}>
-          {/* 로봇 그림 종이 */}
-          <View style={{ transform: [{ rotate: '2deg' }] }}>
-            <View style={[styles.paper, paperShadow, { width: k(552), maxWidth: '100%', alignItems: 'center', gap: k(16), paddingTop: k(24), paddingHorizontal: k(24), paddingBottom: k(20), borderRadius: k(16) }]}>
-              <View style={[styles.sheetImage, { width: '100%', height: k(450), borderRadius: k(32), borderWidth: border(3), borderColor: robotColor.skyblue300 }]}>
-                {imageUrl ? (
-                  <Image accessibilityLabel={copy.imageLabel} source={{ uri: imageUrl }} style={styles.full} resizeMode="contain" />
-                ) : (
-                  <Text style={[styles.bold, styles.textCenter, { fontSize: k(22), lineHeight: k(32), color: kidColor.neutral500, paddingHorizontal: k(24) }]}>{imageMessage || copy.imageSlot}</Text>
-                )}
-              </View>
-              <Text style={[styles.extra, styles.textCenter, { fontSize: k(26), lineHeight: k(36) }]}>{name}</Text>
-            </View>
-            <Tape left={67} top={-27} rotate={8} />
-            <Tape left={349} top={-29} rotate={-6} />
-          </View>
-          {/* 설계도 종이 */}
-          <View style={{ marginTop: compact ? 0 : k(-40) }}>
-            <View style={[styles.paper, paperShadow, { width: k(579.6), maxWidth: '100%', padding: k(18.9), borderRadius: k(16) }]}>
-              <View style={{ minHeight: k(560.7), paddingTop: k(25.8), paddingHorizontal: k(34.8), paddingBottom: k(36), borderRadius: k(4), borderWidth: border(3), borderColor: robotColor.skyblue700 }}>
-                <View style={{ gap: k(4) }}>
-                  <Text style={[styles.bold, { fontSize: k(17), lineHeight: k(26), color: robotColor.skyblue700 }]}>{copy.blueprintBrand}</Text>
-                  <Text accessibilityRole="header" style={[styles.bold, { fontSize: k(44), lineHeight: k(56), color: kidColor.neutral900 }]}>{name}</Text>
-                </View>
-                <View style={{ gap: k(28), marginTop: k(24) }}>
-                  <BlueprintItem index={1} label={`${copy.questions[0].stepLabel} · ${copy.questions[0].noteQuestion}`} answer={answers[0]} />
-                  <BlueprintItem index={2} label={`${copy.questions[1].stepLabel} · ${copy.questions[1].noteQuestion}`} answer={answers[1]} />
-                </View>
-                <View style={{ marginTop: k(28), overflow: 'hidden', backgroundColor: robotColor.neutral50, borderRadius: k(16), borderWidth: border(3), borderColor: robotColor.skyblue600 }}>
-                  <BlueprintRow label={copy.reasonRow} value={answers[2]} size={22} />
-                  <BlueprintRow label={COPY.designerRow} value={copy.designer} size={20} />
-                  <BlueprintRow label={COPY.dateRow} value={today()} size={20} last />
-                </View>
-              </View>
-              <View pointerEvents="none" style={[styles.rowCenter, { position: 'absolute', right: k(27), bottom: k(27), width: k(95.4), height: k(95.4), borderRadius: k(47.7), borderWidth: border(4), borderColor: robotColor.pink600, transform: [{ rotate: '12deg' }] }]}>
-                <Text style={[styles.bold, styles.textCenter, { fontSize: k(20), lineHeight: k(30), color: robotColor.pink600 }]}>{copy.stamp}</Text>
-              </View>
-            </View>
-            <Tape left={253} top={-28} rotate={-3} />
-          </View>
-        </View>
-        </View>
-        </View>
+    <View style={[styles.fill, { backgroundColor: robotColor.skyblue100 }]}>
+      <ScrollView style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: compact ? 84 : k(92), paddingHorizontal: 16, paddingBottom: compact ? 16 : k(36) }}>
+        <Text accessibilityRole="header" style={[styles.title, kidType(k, 56), { fontSize: Math.max(24, k(56)), lineHeight: Math.max(32, k(84)), marginBottom: compact ? 16 : k(26), paddingHorizontal: compact ? 20 : k(200) }]}>{copy.madeTitle}</Text>
+        {paper}
       </ScrollView>
-      <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: compact ? 16 : Math.max(16, k(69.2)) }}>
+      <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: compact ? 16 : Math.max(16, k(90)) }}>
         {error ? <Text accessibilityLiveRegion="assertive" style={{ fontSize: 16, lineHeight: 24, textAlign: 'center', color: kidColor.neutral900 }}>{error}</Text> : null}
-        {aux.length ? <View style={[styles.rowCenter, styles.wrap, { gap: 12 }]}>{aux}</View> : null}
-        <View style={[styles.rowCenter, styles.wrap, { gap: compact ? 12 : k(16) }]}>
-          {onGenerate ? <KidPillButton label={imageUrl ? '다시 만들기' : '그림 만들기'} tone="orange" disabled={generating} onPress={onGenerate} /> : null}
-          <KidPillButton label={copy.sheetDone} tone="purple" arrow disabled={generating} onPress={onDone} />
+        <View style={[styles.rowCenter, styles.wrap, { gap: compact ? 12 : k(24) }]}>
+          {onDownload ? <SheetButton label="PDF로 저장" tone="outline" icon="sheet-download.svg" onPress={onDownload} /> : null}
+          {onCheckImage ? <SheetButton label="그림 다시 확인하기" tone="outline" onPress={onCheckImage} /> : null}
+          {onGenerate ? <SheetButton label={imageUrl ? '다시 만들기' : '그림 만들기'} tone="orange" disabled={generating} onPress={onGenerate} /> : null}
+          <SheetButton label={copy.sheetDone} tone="purple" icon="sheet-done-arrow.svg" iconAfter disabled={generating} onPress={onDone} />
         </View>
       </View>
     </View>

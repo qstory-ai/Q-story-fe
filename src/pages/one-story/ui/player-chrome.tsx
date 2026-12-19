@@ -10,6 +10,7 @@ import {
   ModalBody,
   kidAsset,
   kidColor,
+  focusBackdropStyle,
   modalBackdropStyle,
   useKidScale,
 } from '@/shared/ui';
@@ -280,8 +281,8 @@ function splitByProgress(text: string, cueProgress: number) {
 /**
  * 아래 자막 바(1480×144, 아이보리 85%)와 큐돌이 버튼(168).
  * 자막 바를 누르면 지금 문장을 다시 듣는다(시안에 다시 듣기 버튼이 따로 없어 카드 전체가 그 일을 맡는다).
- * 등장인물이 말할 때는 B안(피그마 2367:2665)대로 바를 바꾼다.
- * - 바 테두리를 그 인물 색으로 칠하고, 바 위 왼쪽에 이름 탭(108×52)을 띄운다.
+ * 등장인물이 말할 때는 「스토리 낭독자 구분」 시안(피그마 2365:6578)대로 바를 바꾼다.
+ * - 바 테두리를 그 인물 색으로 칠하고, 바 위 왼쪽에 이름표(높이 52, 좌우 26)를 띄운다.
  * - 얼굴 그림이 있는 인물은 바 왼쪽 196 칸에 얼굴을 넣는다.
  * - 해설·큐돌이가 말할 때는 흰 바 그대로다. 큐돌이 버튼 그림은 화자와 상관없이 늘 큐돌이다.
  */
@@ -299,12 +300,16 @@ export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime;
 
   const { read, current, rest } = splitByProgress(subtitleWindow.text, subtitleWindow.cueProgress);
   const lineStyle = { fontSize: k(45), lineHeight: k(58) };
+  // 큐돌이 버튼 빛(피그마 「수정화면 3」 2413:2691, 「3-1」 2580:2839).
+  // 질문 초대 직전은 빛 강함 고정, 대사를 읽는 동안은 빛 약함 고정, 읽기가 멈추거나 끝나면 바깥 빛이 숨 쉰다.
+  const { narrationState } = runtime;
+  const buddyGlow = inviteBeckonActive ? 'strong' : narrationState.isSpeaking && !narrationState.isPaused ? 'soft' : 'breathe';
   const buddy = (
     <KidBuddyButton
       label={`${KID_BUDDY_NAME}에게 말하기`}
       // 질문 초대 직전에 반짝일 때 누르면 질문으로 넘어간다(QA 12-02). 그 밖에는 큐돌이와 대화를 연다.
       onPress={inviteBeckonActive ? runtime.advanceFromInviteBeckon : () => void dialogue.openChat()}
-      beckon={inviteBeckonActive}
+      glow={buddyGlow}
     />
   );
 
@@ -335,14 +340,14 @@ export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime;
                     opacity: 1,
                     flexDirection: 'row',
                     alignItems: 'stretch',
-                    paddingLeft: speaker.faceImageUri ? 0 : k(61),
+                    paddingLeft: speaker.face ? 0 : k(61),
                     paddingRight: k(60),
                     paddingVertical: 0,
                   }
                 : null,
             ]}
           >
-            {speaker?.faceImageUri ? (
+            {speaker?.face ? (
               // 얼굴 칸(196)은 인물 바탕색만 깐다. 얼굴 그림은 아래 따로 올린다.
               <View
                 style={[
@@ -363,50 +368,59 @@ export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime;
                 chrome.captionLine,
                 lineStyle,
                 scaledText(lineStyle, textScale),
-                speaker ? { flex: 1, alignSelf: 'center', paddingLeft: speaker.faceImageUri ? k(40) : 0, paddingVertical: k(20) } : null,
+                speaker ? { flex: 1, alignSelf: 'center', paddingLeft: speaker.face ? k(40) : 0, paddingVertical: k(20) } : null,
               ]}
             >
               {read}
               {current ? <Text style={chrome.captionCurrent}>{current}</Text> : null}
               {rest ? <Text style={chrome.captionRest}>{rest}</Text> : null}
             </Text>
-            {speaker?.faceImageUri ? (
-              // 얼굴(시안 '화자 얼굴' 196×255). 바 윗변보다 111 위에서 시작해 바 아랫변까지 내려오고 왼쪽 아래만 바처럼 둥글게 자른다.
-              // 얼굴 그림은 바탕이 투명해서 바 위로 나온 부분도 삽화 위에 얼굴만 보인다. 크기는 faceBox(없으면 206 정사각형), 가로 가운데.
+            {speaker?.face ? (
+              // 얼굴. 칸(frame)은 바 바깥 왼쪽 아래 모서리에서 재서 바 위로 튀어나오고, 왼쪽 아래만 바처럼 둥글게 자른다.
+              // 얼굴 그림은 바탕이 투명해서 바 위로 나온 부분도 삽화 위에 얼굴만 보인다.
               <View
                 pointerEvents="none"
                 style={[
                   chrome.speakerFaceFrame,
-                  { left: -border(6), top: -k(111) - border(6), width: k(196), height: k(255), borderBottomLeftRadius: k(48) },
+                  {
+                    left: k(speaker.face.frame.left) - border(6),
+                    bottom: k(speaker.face.frame.bottom) - border(6),
+                    width: k(speaker.face.frame.width),
+                    height: k(speaker.face.frame.height),
+                    borderBottomLeftRadius: k(speaker.face.frame.bottomLeftRadius),
+                  },
                 ]}
               >
                 <Image
-                  source={{ uri: speaker.faceImageUri }}
+                  source={{ uri: speaker.face.uri }}
                   accessibilityIgnoresInvertColors
                   style={[
                     chrome.speakerFace,
-                    {
-                      left: (k(196) - k(speaker.faceBox?.width ?? 206)) / 2,
-                      bottom: k(speaker.faceBox?.bottom ?? 0),
-                      width: k(speaker.faceBox?.width ?? 206),
-                      height: k(speaker.faceBox?.height ?? 206),
-                    },
+                    speaker.face.image
+                      ? {
+                          left: k(speaker.face.image.left),
+                          bottom: k(speaker.face.image.bottom),
+                          width: k(speaker.face.image.width),
+                          height: k(speaker.face.image.height),
+                          transform: speaker.face.image.flip ? [{ scaleX: -1 }] : undefined,
+                        }
+                      : { left: 0, bottom: 0, width: k(speaker.face.frame.width), height: k(speaker.face.frame.height) },
                   ]}
                 />
               </View>
             ) : null}
             {speaker ? (
-              // 이름 탭. 시안 위치는 바 왼쪽에서 196+32이고, 탭 윗변이 바 윗변보다 26 위라 바 테두리에 반쯤 걸친다. 얼굴이 없으면 바 왼쪽에서 32.
+              // 이름표. 시안 위치는 바 왼쪽에서 196+32이고, 윗변이 바 윗변보다 26 위라 바 테두리에 반쯤 걸친다. 얼굴이 없으면 바 왼쪽에서 32.
               <View
                 pointerEvents="none"
                 style={[
                   chrome.speakerTab,
                   {
-                    left: (speaker.faceImageUri ? k(196) : 0) + k(32) - border(6),
+                    left: (speaker.face ? k(196) : 0) + k(32) - border(6),
                     top: -k(26) - border(6),
                     height: k(52),
                     minWidth: k(108),
-                    paddingHorizontal: k(24),
+                    paddingHorizontal: k(26),
                     borderRadius: k(999),
                     backgroundColor: speaker.color,
                   },
@@ -422,10 +436,10 @@ export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime;
         {inviteBeckonActive ? <View style={{ width: k(168), height: k(168) }} /> : buddy}
       </KidScope>
       {inviteBeckonActive ? (
-        // 질문 초대 직전(큐돌이 14, 1333:3693) - 앞 대사가 끝나면 상단 바·자막까지 어둡게 덮고 큐돌이 버튼만 그 위에 밝게 둔다.
+        // 질문 초대 직전(큐돌이 14, 1333:3693) - 앞 대사가 끝나면 상단 바·자막까지 50%로 어둡게 덮고(2580:2839 개입 02) 빛 강한 큐돌이 버튼만 그 위에 밝게 둔다.
         // 어두운 바탕은 터치를 막지 않아 일시정지·다시 듣기는 그대로 눌린다.
         <KidScope style={chrome.beckonLayer} pointerEvents="box-none">
-          <View style={[chrome.dim, chrome.beckonDim]} pointerEvents="none" />
+          <View style={[chrome.focusDim, chrome.beckonDim]} pointerEvents="none" />
           <View style={[chrome.beckonBuddy, { right: k(90), bottom: k(113) }]}>{buddy}</View>
         </KidScope>
       ) : null}
@@ -444,6 +458,7 @@ const chrome = StyleSheet.create({
   sizeGlyph: { fontWeight: '800', color: kidColor.white },
   backdrop: { ...fill, zIndex: 1 },
   dim: modalBackdropStyle,
+  focusDim: focusBackdropStyle,
   centerLayer: { ...fill, zIndex: 2, alignItems: 'center', justifyContent: 'center' },
   bigPlay: {
     alignItems: 'center',

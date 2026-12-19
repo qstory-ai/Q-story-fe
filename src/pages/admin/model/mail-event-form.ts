@@ -1,4 +1,5 @@
 import type { MailEvent, MailEventInput, MailEventScheduleItem, WelcomeEdition } from '@/entities/admin-mail';
+import { photoMarkProblem } from './mail-photo';
 
 /**
  * 메일 이벤트 편집 화면 모델. 시각은 화면에서 늘 서울 시각으로 쓰고 읽는다(브라우저 시간대와 상관없음).
@@ -8,7 +9,8 @@ export const EVENT_MAX_PHASES = 10;
 export const EVENT_MAX_SCHEDULE = 7;
 export const EVENT_MAX_LINE = 120;
 export const EVENT_MAX_BODY = 2000;
-export const EVENT_ICONS = [{ value: '', label: '없음' }, { value: 'snow', label: '눈송이' }] as const;
+/** 기본 그림. 이 밖에 올린 사진 키(8자)도 쓸 수 있다. */
+export const EVENT_ICONS = [{ value: 'snow', label: '눈송이' }] as const;
 
 const SEOUL_MS = 9 * 60 * 60 * 1000;
 const URL_RE = /^https:\/\/[^\s<>"']+$/;
@@ -90,6 +92,7 @@ export function eventDraftProblems(draft: EventDraft): string[] {
   };
   const body = (label: string, value: string) => {
     if (value.length > EVENT_MAX_BODY) out.push(`${label}은(는) ${EVENT_MAX_BODY}자까지 쓸 수 있어요.`);
+    else if (photoMarkProblem(value)) out.push(`${label}: ${photoMarkProblem(value)}`);
   };
   if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(draft.code.trim())) out.push('이벤트 코드는 영문 소문자, 숫자, -로 2~60자 써 주세요. 예: winter-2027-1');
   line('이벤트 이름', draft.name, true);
@@ -100,6 +103,7 @@ export function eventDraftProblems(draft: EventDraft): string[] {
   line('머리 라벨', draft.eyebrow, false);
   if (!draft.title.trim()) out.push('블록 제목을 채워 주세요.');
   else if (draft.title.length > EVENT_MAX_LINE * 2) out.push(`블록 제목은 ${EVENT_MAX_LINE * 2}자까지 쓸 수 있어요.`);
+  else if (photoMarkProblem(draft.title)) out.push(`블록 제목: ${photoMarkProblem(draft.title)}`);
   body('블록 본문', draft.intro);
   body('블록 맺음 본문', draft.outro);
   if (draft.schedule.length > EVENT_MAX_SCHEDULE) out.push(`목록은 ${EVENT_MAX_SCHEDULE}줄까지 쓸 수 있어요.`);

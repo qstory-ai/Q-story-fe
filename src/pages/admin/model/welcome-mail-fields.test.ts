@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { WelcomeContent } from '@/entities/admin-mail';
+import { WELCOME_MAX_BODY, WELCOME_SECTIONS, sameWelcome, welcomeProblems } from './welcome-mail-fields';
+
+const valid: WelcomeContent = {
+  subject: '환영해요', greetingTitle: '반가워요', intro: '본문', benefitsTitle: '혜택',
+  libraryTitle: '동화', libraryBody: '본문', buttonLabel: '서재로', buttonUrl: 'https://demo.qstory.ai.kr/login?next=/library',
+  reportTitle: '리포트', reportBody: '본문', reportTip: '', reportCaption: '',
+  worksTitle: '작품', worksBody: '본문', workLabel1: '', workLabel2: '', workLabel3: '', worksCaption: '',
+  closingTitle: '마무리', closingBody: '본문', signOff: '', signature: '대표 드림',
+  replyTo: 'qstoryai@gmail.com', unsubscribeUrl: 'https://demo.qstory.ai.kr/login?next=/mypage', businessInfo: '큐스토리',
+};
+
+test('every editable text field appears once in the welcome editor', () => {
+  const keys = WELCOME_SECTIONS.flatMap(section => section.fields.map(field => field.key));
+  const expected = Object.keys(valid);
+  assert.deepEqual([...keys].sort(), [...expected].sort());
+  assert.equal(new Set(keys).size, keys.length);
+});
+
+test('valid welcome content has no problems', () => {
+  assert.deepEqual(welcomeProblems(valid), []);
+});
+
+test('event copy lives in mail events, not in the welcome text', () => {
+  const keys: string[] = WELCOME_SECTIONS.flatMap(section => section.fields.map(field => field.key));
+  assert.equal(keys.some(key => key.startsWith('winter') || key.startsWith('promo')), false);
+});
+
+test('links, reply address, subject line and length are checked like the server', () => {
+  const problems = welcomeProblems({
+    ...valid, buttonUrl: 'http://example.com', replyTo: 'not-mail', subject: '두\n줄', intro: 'a'.repeat(WELCOME_MAX_BODY + 1),
+  });
+  assert.deepEqual(problems.map(item => item.key).sort(), ['buttonUrl', 'intro', 'replyTo', 'subject']);
+  assert.deepEqual(welcomeProblems({ ...valid, replyTo: '' }), []);
+});
+
+test('sameWelcome compares every field', () => {
+  assert.equal(sameWelcome(valid, { ...valid }), true);
+  assert.equal(sameWelcome(valid, { ...valid, subject: '다른 제목' }), false);
+  assert.equal(sameWelcome(valid, { ...valid, workLabel2: 'x' }), false);
+});

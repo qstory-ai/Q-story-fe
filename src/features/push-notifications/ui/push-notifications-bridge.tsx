@@ -5,9 +5,11 @@ import { hrefWithFrom } from '@/entities/analytics';
 import { onBeforeLogout, useAuth } from '@/entities/auth';
 
 import { beginPushSession, endPushSession, isPushSupported, startPush } from '../model/native-push';
+import { endWebPush, refreshWebPush } from '../model/web-push';
 
 /**
- * 태블릿 앱(안드로이드·아이패드)의 푸시 알림을 로그인 상태와 라우터에 잇는다(라우터 안에 한 번). 아무것도 그리지 않는다.
+ * 태블릿 앱(안드로이드·아이패드)과 웹(브라우저, PWA)의 푸시 알림을 로그인 상태와 라우터에 잇는다(라우터 안에 한 번). 아무것도 그리지 않는다.
+ * 웹 알림을 누르면 서비스 워커(public/sw.js)가 그 경로로 창을 연다.
  * 알림을 누르면 data.href(앱 안 경로)로 이동한다.
  */
 export function PushNotificationsBridge() {
@@ -38,6 +40,17 @@ export function PushNotificationsBridge() {
       offLogout();
     };
   }, []);
+
+  // 웹(브라우저, PWA). 이 계정으로 켜 둔 기기면 로그인할 때 토큰을 다시 올리고, 로그아웃 직전에 서버에서 푼다.
+  useEffect(() => {
+    if (isPushSupported()) return;
+    return onBeforeLogout((token) => endWebPush(token));
+  }, []);
+
+  useEffect(() => {
+    if (isPushSupported() || !authToken || !userId) return;
+    void refreshWebPush(authToken, userId);
+  }, [authToken, userId]);
 
   useEffect(() => {
     if (!isPushSupported() || authLoading) return;

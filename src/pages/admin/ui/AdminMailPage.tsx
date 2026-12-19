@@ -1,16 +1,30 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AdminMailApiError, fetchMailAudience, fetchWelcomeTemplate, listMailCampaigns, saveWelcomeTemplate, sendTestMail, startMailCampaign,
-  type MailAudience, type MailAudienceCounts, type MailCampaign,
+  AdminMailApiError, createMailEvent, deleteMailTemplate, fetchMailAudience, fetchWelcomeTemplate, listMailCampaigns, listMailEvents,
+  listMailTemplates, previewWelcomeMail, saveMailTemplate, saveWelcomeTemplate, sendTestMail, sendWelcomeTestMail, setMailEventEnabled,
+  startMailCampaign, updateMailEvent,
+  type MailAudience, type MailAudienceCounts, type MailCampaign, type MailEvent, type MailEventScheduleItem, type MailSavedTemplate,
+  type TestTarget, type WelcomeContent, type WelcomeEdition, type WelcomePreview, type WelcomeTemplate,
 } from '@/entities/admin-mail';
 import { useAuth } from '@/entities/auth';
 import { AdminSidebar, useQaAccess } from '@/features/qa-workspace';
 import { QA_SERVERS, qaServerForHost } from '@/shared/qa';
+import {
+  WELCOME_MAX_BODY, WELCOME_MAX_LINE, WELCOME_SECTIONS, sameWelcome, welcomeFieldProblem, welcomeProblems,
+  type WelcomeField as WelcomeFieldDef, type WelcomeTextKey,
+} from '../model/welcome-mail-fields';
+import {
+  EVENT_ICONS, EVENT_MAX_BODY, EVENT_MAX_LINE, EVENT_MAX_PHASES, EVENT_MAX_SCHEDULE, activeEvent, copyDraft, draftFromEvent, draftToInput,
+  editionOptions, editionValue, emptyDraft, emptyPhase, eventDraftProblems, eventStatus, formatSeoul, parseEdition,
+  type EventDraft, type PhaseDraft,
+} from '../model/mail-event-form';
+import { MAIL_TEMPLATE_LIMIT, MAIL_TEMPLATE_MAX_NAME, emptyLetter, templateNameProblem, templateNamed, wouldDiscard, type MailLetter } from '../model/mail-library';
+import { AppNoticePanel } from './AppNoticePanel';
 
 /**
- * 관리자 회원 메일. 가입 안내 메일 틀을 저장해 두면 가입할 때마다 자동으로 나가고, 홍보·안내 메일은 여기서 써서 한 번에 보낸다.
- * 미리보기는 서버(AdminMailRenderer)가 만드는 모양과 맞춘다. 마케팅 메일은 (광고)와 수신 거부 안내가 서버에서 붙는다.
+ * 관리자 회원 메일. 가입 안내 메일 문구를 저장해 두면 보호자가 가입할 때마다 자동으로 나가고, 홍보·안내 메일은 여기서 써서 한 번에 보낸다.
+ * 홍보 메일 미리보기는 서버(AdminMailRenderer) 모양을 화면에서 흉내 내고, 가입 안내 메일은 서버 렌더러가 만든 HTML을 그대로 보여 준다. 마케팅 메일은 (광고)와 수신 거부 안내가 서버에서 붙는다.
  */
 const NAME_TOKEN = '{이름}';
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -51,7 +65,7 @@ function MailPreview({ audience, subject, body, imageUrl, name }: { audience: Ma
   </section>;
 }
 
-function ImagePicker({ file, existingUrl, onFile, onRemove }: { file: File | null; existingUrl?: string | null; onFile: (file: File | null) => void; onRemove?: () => void }) {
+function ImagePicker({ file, onFile }: { file: File | null; onFile: (file: File | null) => void }) {
   const [problem, setProblem] = useState('');
   return <div className="qa-mail-image">
     <label className="qa-field-label" htmlFor="qa-mail-image">본문 위 이미지 (선택, 2MB까지)</label>
@@ -63,17 +77,95 @@ function ImagePicker({ file, existingUrl, onFile, onRemove }: { file: File | nul
       if (issue) event.target.value = '';
     }} />
     {problem && <p role="alert">{problem}</p>}
-    {(file || existingUrl) && <button type="button" onClick={() => { onFile(null); onRemove?.(); }}>이미지 빼기</button>}
+    {file && <button type="button" onClick={() => onFile(null)}>이미지 빼기</button>}
   </div>;
 }
 
-function CampaignComposer({ token, counts, onSent }: { token: string; counts: MailAudienceCounts; onSent: () => void }) {
+/** 시험 메일 받는 곳. 팀 주소는 서버 설정에서 오고, 설정이 없으면 고르는 칸 없이 내 주소로만 보낸다. */
+function TestTargetPicker({ name, target, teamAddress, onChange }: { name: string; target: TestTarget; teamAddress: string | null; onChange: (target: TestTarget) => void }) {
+  if (!teamAddress) return null;
+  return <fieldset className="qa-mail-audience qa-mail-target">
+    <legend className="qa-field-label">시험 메일 받는 곳</legend>
+    <label><input type="radio" name={name} checked={target === 'ME'} onChange={() => onChange('ME')} />내 계정 주소</label>
+    <label><input type="radio" name={name} checked={target === 'TEAM'} onChange={() => onChange('TEAM')} />팀 메일 <strong>{teamAddress}</strong></label>
+  </fieldset>;
+}
+
+/**
+ * 저장한 템플릿. 지금 쓰는 받는 사람·제목·본문을 이름 붙여 저장하고, 골라서 작성 칸에 불러온다. 이미지는 저장하지 않는다.
+ * 같은 이름으로 저장하면 서버가 덮어쓰므로 그 전에 묻는다.
+ */
+function TemplateShelf({ token, letter, onLoad }: { token: string; letter: MailLetter; onLoad: (letter: MailLetter, note: string) => void }) {
+  const [items, setItems] = useState<MailSavedTemplate[] | null>(null);
+  const [selected, setSelected] = useState('');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    listMailTemplates(token, controller.signal).then(value => { setItems(value); setError(''); })
+      .catch(cause => { if (!controller.signal.aborted) setError(message(cause, '템플릿을 불러오지 못했어요.')); });
+    return () => controller.abort();
+  }, [token]);
+  const chosen = items?.find(item => item.id === selected) ?? null;
+  const ready = letter.subject.trim() && letter.body.trim();
+
+  const save = async () => {
+    const problem = templateNameProblem(name);
+    if (problem) { setError(problem); return; }
+    if (items && templateNamed(items, name) && !window.confirm(`'${name.trim()}' 템플릿이 이미 있어요. 지금 내용으로 바꿀까요?`)) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const list = await saveMailTemplate(token, { name: name.trim(), ...letter });
+      setItems(list);
+      setSelected(templateNamed(list, name)?.id ?? '');
+      setNotice(`'${name.trim()}' 템플릿으로 저장했어요.`);
+      setName('');
+    } catch (cause) { setError(message(cause, '템플릿을 저장하지 못했어요.')); } finally { setBusy(false); }
+  };
+  const remove = async () => {
+    if (!chosen || !window.confirm(`'${chosen.name}' 템플릿을 지울까요?`)) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      setItems(await deleteMailTemplate(token, chosen.id));
+      setSelected('');
+      setNotice(`'${chosen.name}' 템플릿을 지웠어요.`);
+    } catch (cause) { setError(message(cause, '템플릿을 지우지 못했어요.')); } finally { setBusy(false); }
+  };
+
+  return <fieldset className="qa-mail-library">
+    <legend className="qa-field-label">저장한 템플릿</legend>
+    <div className="qa-mail-library-row">
+      <select aria-label="불러올 템플릿" value={selected} onChange={event => setSelected(event.target.value)} disabled={!items?.length}>
+        <option value="">{items === null ? '불러오고 있어요…' : items.length ? '템플릿 고르기' : '저장한 템플릿이 없어요'}</option>
+        {items?.map(item => <option key={item.id} value={item.id}>{item.name} · {audienceLabels[item.audience]}</option>)}
+      </select>
+      <button type="button" disabled={busy || !chosen} onClick={() => chosen && onLoad(
+        { audience: chosen.audience, subject: chosen.subject, body: chosen.body }, `'${chosen.name}' 템플릿을 불러왔어요.`)}>불러오기</button>
+      <button type="button" disabled={busy || !chosen} onClick={() => void remove()}>지우기</button>
+    </div>
+    <div className="qa-mail-library-row">
+      <input aria-label="템플릿 이름" maxLength={MAIL_TEMPLATE_MAX_NAME} value={name} onChange={event => setName(event.target.value)} placeholder="예: 12월 새 동화 소식" />
+      <button type="button" disabled={busy || !ready || !name.trim()} onClick={() => void save()}>지금 내용 저장</button>
+    </div>
+    <p className="qa-mail-help">받는 사람, 제목, 본문을 저장해요. 이미지는 저장되지 않아요. {MAIL_TEMPLATE_LIMIT}개까지 둘 수 있어요.</p>
+    {error && <p role="alert">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+  </fieldset>;
+}
+
+function CampaignComposer({ token, counts, letter, onLetter, onSent }: {
+  token: string; counts: MailAudienceCounts; letter: MailLetter; onLetter: (letter: MailLetter, loaded?: boolean) => void; onSent: () => void;
+}) {
   const { state } = useAuth();
   const myName = state.status === 'authenticated' ? state.user.displayName ?? '' : '';
-  const [audience, setAudience] = useState<MailAudience>('MARKETING');
-  const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('');
+  const { audience, subject, body } = letter;
+  const setAudience = (value: MailAudience) => onLetter({ ...letter, audience: value });
+  const setSubject = (value: string) => onLetter({ ...letter, subject: value });
+  const setBody = (value: string) => onLetter({ ...letter, body: value });
   const [image, setImage] = useState<File | null>(null);
+  const [target, setTarget] = useState<TestTarget>('ME');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -84,7 +176,7 @@ function CampaignComposer({ token, counts, onSent }: { token: string; counts: Ma
   const test = async () => {
     setBusy(true); setError(''); setNotice('');
     try {
-      const result = await sendTestMail(token, { subject, body, audience, image });
+      const result = await sendTestMail(token, { subject, body, audience, target, image });
       setNotice(`${result.sentTo}로 시험 메일을 보냈어요. 메일함에서 모양을 확인해 주세요.`);
     } catch (cause) { setError(message(cause, '시험 메일을 보내지 못했어요.')); } finally { setBusy(false); }
   };
@@ -94,13 +186,19 @@ function CampaignComposer({ token, counts, onSent }: { token: string; counts: Ma
     try {
       const result = await startMailCampaign(token, { subject, body, audience, image, confirmCount: count });
       setNotice(`${result.recipientCount}명에게 보내기 시작했어요. 아래 보낸 기록에서 진행 상황을 볼 수 있어요.`);
-      setSubject(''); setBody(''); setImage(null);
+      onLetter({ ...letter, subject: '', body: '' }); setImage(null);
       onSent();
     } catch (cause) { setError(message(cause, '메일을 보내지 못했어요.')); onSent(); } finally { setBusy(false); }
   };
 
+  const load = (next: MailLetter, note: string) => {
+    if (wouldDiscard(letter, next) && !window.confirm('지금 쓰던 제목과 본문이 바뀌어요. 불러올까요?')) return;
+    onLetter(next, true); setError(''); setNotice(`${note} 이미지는 저장되지 않아 필요하면 다시 골라 주세요.`);
+  };
+
   return <div className="qa-mail-grid">
     <form className="qa-mail-form" onSubmit={event => { event.preventDefault(); void send(); }}>
+      <TemplateShelf token={token} letter={letter} onLoad={load} />
       <fieldset className="qa-mail-audience">
         <legend className="qa-field-label">받는 사람</legend>
         {(['MARKETING', 'ALL'] as const).map(value => <label key={value}>
@@ -119,8 +217,9 @@ function CampaignComposer({ token, counts, onSent }: { token: string; counts: Ma
       <ImagePicker file={image} onFile={setImage} />
       {error && <p role="alert">{error}</p>}
       <p role="status">{notice}</p>
+      <TestTargetPicker name="campaign-test-target" target={target} teamAddress={counts.teamAddress} onChange={setTarget} />
       <div className="qa-mail-actions">
-        <button type="button" disabled={busy || !ready} onClick={() => void test()}>내 메일로 시험 보내기</button>
+        <button type="button" disabled={busy || !ready} onClick={() => void test()}>{target === 'TEAM' ? '팀 메일로 시험 보내기' : '내 메일로 시험 보내기'}</button>
         <button type="submit" className="qa-primary" disabled={busy || !ready || count === 0}>{count}명에게 보내기</button>
       </div>
     </form>
@@ -128,8 +227,30 @@ function CampaignComposer({ token, counts, onSent }: { token: string; counts: Ma
   </div>;
 }
 
-function CampaignHistory({ token, version }: { token: string; version: number }) {
+/** 보낸 기록 한 줄. '내용 보기'를 누르면 아래에 보낸 본문이 펼쳐지고 그대로 작성 칸에 다시 불러올 수 있다. */
+function CampaignRow({ item, open, onToggle, onReuse }: { item: MailCampaign; open: boolean; onToggle: () => void; onReuse: () => void }) {
+  const detailId = `qa-mail-sent-${item.id}`;
+  return <>
+    <tr>
+      <td>{date(item.createdAt)}</td>
+      <td>{audienceLabels[item.audience]}</td>
+      <td>{item.subject}{item.hasImage && <small>이미지 포함</small>}</td>
+      <td>{item.status === 'SENDING' ? `보내는 중 ${item.sentCount + item.failedCount}/${item.recipientCount}` : `${item.sentCount}명 보냄`}
+        {item.failedCount > 0 && <small>실패 {item.failedCount}명</small>}</td>
+      <td><button type="button" aria-expanded={open} aria-controls={detailId} onClick={onToggle}>{open ? '접기' : '내용 보기'}</button></td>
+    </tr>
+    {open && <tr id={detailId} className="qa-mail-sent-detail"><td colSpan={5}>
+      <p className="qa-mail-sent-subject">{item.subject}</p>
+      <p className="qa-mail-sent-body">{item.body}</p>
+      {item.hasImage && <p className="qa-mail-help">이 메일에는 이미지가 있었어요. 이미지는 저장되지 않아 다시 쓸 때 새로 골라야 해요.</p>}
+      <button type="button" className="qa-primary" onClick={onReuse}>이 내용으로 다시 쓰기</button>
+    </td></tr>}
+  </>;
+}
+
+function CampaignHistory({ token, version, onReuse }: { token: string; version: number; onReuse: (item: MailCampaign) => void }) {
   const [items, setItems] = useState<MailCampaign[] | null>(null);
+  const [open, setOpen] = useState('');
   const [error, setError] = useState('');
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -150,89 +271,346 @@ function CampaignHistory({ token, version }: { token: string; version: number })
     {error && <p role="alert">{error}</p>}
     {!items && !error && <p role="status">불러오고 있어요…</p>}
     {items && (!items.length ? <p>아직 보낸 메일이 없어요.</p> : <div className="qa-table-wrap"><table className="qa-accounts-table">
-      <thead><tr><th scope="col">보낸 때</th><th scope="col">받는 사람</th><th scope="col">제목</th><th scope="col">결과</th></tr></thead>
-      <tbody>{items.map(item => <tr key={item.id}>
-        <td>{date(item.createdAt)}</td>
-        <td>{audienceLabels[item.audience]}</td>
-        <td>{item.subject}{item.hasImage && <small>이미지 포함</small>}</td>
-        <td>{item.status === 'SENDING' ? `보내는 중 ${item.sentCount + item.failedCount}/${item.recipientCount}` : `${item.sentCount}명 보냄`}
-          {item.failedCount > 0 && <small>실패 {item.failedCount}명</small>}</td>
-      </tr>)}</tbody>
+      <thead><tr><th scope="col">보낸 때</th><th scope="col">받는 사람</th><th scope="col">제목</th><th scope="col">결과</th><th scope="col">내용</th></tr></thead>
+      <tbody>{items.map(item => <CampaignRow key={item.id} item={item} open={open === item.id}
+        onToggle={() => setOpen(value => value === item.id ? '' : item.id)} onReuse={() => onReuse(item)} />)}</tbody>
     </table></div>)}
   </section>;
 }
 
-function WelcomeEditor({ token }: { token: string }) {
-  const { state } = useAuth();
-  const myName = state.status === 'authenticated' ? state.user.displayName ?? '' : '';
-  const [loaded, setLoaded] = useState(false);
-  const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('');
-  const [enabled, setEnabled] = useState(false);
-  const [savedImage, setSavedImage] = useState<string | null>(null);
-  const [removeImage, setRemoveImage] = useState(false);
-  const [image, setImage] = useState<File | null>(null);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+function WelcomeField({ field, content, onChange, showProblem }: {
+  field: WelcomeFieldDef; content: WelcomeContent; onChange: (key: WelcomeTextKey, value: string) => void; showProblem: boolean;
+}) {
+  const id = `qa-welcome-${field.key}`;
+  const problem = showProblem ? welcomeFieldProblem(field, content) : '';
+  const common = {
+    id, value: content[field.key], 'aria-invalid': problem ? true : undefined,
+    'aria-describedby': problem || field.hint ? `${id}-note` : undefined,
+    onChange: (event: { target: { value: string } }) => onChange(field.key, event.target.value),
+  };
+  return <>
+    <label className="qa-field-label" htmlFor={id}>{field.label}{field.required ? '' : ' (선택)'}</label>
+    {field.kind === 'body'
+      ? <textarea {...common} rows={Math.min(8, Math.max(3, content[field.key].split('\n').length + 1))} maxLength={WELCOME_MAX_BODY} />
+      : <input {...common} type={field.kind === 'url' ? 'url' : field.kind === 'email' ? 'email' : 'text'} maxLength={field.kind === 'url' ? undefined : WELCOME_MAX_LINE} />}
+    {(problem || field.hint) && <small id={`${id}-note`} className={problem ? 'qa-welcome-problem' : 'qa-mail-muted'}>{problem || field.hint}</small>}
+  </>;
+}
+
+/** 서버 렌더러가 그린 가입 안내 메일. 판(기본판 또는 이벤트 단계)은 위 고르기 칸으로 바꾼다. 이벤트 내용은 저장된 것으로 그린다. */
+function WelcomePreviewFrame({ token, content, ready, events, edition, onEdition }: {
+  token: string; content: WelcomeContent; ready: boolean; events: MailEvent[]; edition: WelcomeEdition; onEdition: (edition: WelcomeEdition) => void;
+}) {
+  const [narrow, setNarrow] = useState(false);
+  const [preview, setPreview] = useState<WelcomePreview | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!ready) return;
+    const controller = new AbortController();
+    // 칸을 고칠 때마다 부르지 않도록 입력이 잠깐 멈추면 서버 렌더러로 다시 그린다.
+    const timer = window.setTimeout(() => {
+      previewWelcomeMail(token, { content, edition }, controller.signal).then(value => { setPreview(value); setError(''); })
+        .catch(cause => { if (!controller.signal.aborted) setError(message(cause, '미리보기를 만들지 못했어요.')); });
+    }, 500);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [token, content, edition, ready, events]);
+
+  return <section className="qa-mail-preview" aria-label="받는 사람이 보는 모양">
+    <div className="qa-welcome-preview-bar">
+      <select aria-label="미리볼 판" value={editionValue(edition)} onChange={event => onEdition(parseEdition(event.target.value))}>
+        {editionOptions(events).map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+      </select>
+      <label className="qa-mail-toggle"><input type="checkbox" checked={narrow} onChange={event => setNarrow(event.target.checked)} />휴대폰 너비</label>
+    </div>
+    {!ready && <p className="qa-mail-help">빨간 안내가 있는 칸을 고치면 미리보기가 다시 나와요.</p>}
+    {error && <p role="alert">{error}</p>}
+    {preview ? <>
+      <div className="qa-mail-preview-subject">{preview.subject}</div>
+      {/* sandbox: 미리보기 HTML 안에서 스크립트와 링크 이동을 막는다. 이미지는 data URL이라 그대로 보인다. */}
+      <iframe className={narrow ? 'qa-welcome-frame qa-welcome-frame-narrow' : 'qa-welcome-frame'} title="가입 안내 메일 미리보기" sandbox="" srcDoc={preview.html} />
+    </> : !error && <p role="status">미리보기를 만들고 있어요…</p>}
+  </section>;
+}
+
+/** 지금 누가 어떤 판을 받는지 한 줄로. 이벤트 목록으로 화면에서 바로 계산한다(서버 MailEvent.active와 같은 규칙). */
+function editionRule(events: MailEvent[], now: number) {
+  const active = activeEvent(events, now);
+  const current = active
+    ? `지금은 '${active.event.name}' ${active.phase + 1}단계(${active.event.phases[active.phase].name}) 안내가 붙어요.`
+    : '지금은 진행 중인 이벤트가 없어 동의한 보호자도 기본판을 받아요.';
+  return `마케팅 수신 동의 보호자는 진행 중인 이벤트가 있으면 그 안내가 붙은 광고판을 받아요. ${current} 동의 안 한 보호자는 늘 광고 없는 기본판이에요.`;
+}
+
+function EventTextField({ id, label, value, onChange, body = false, optional = false, hint, max }: {
+  id: string; label: string; value: string; onChange: (value: string) => void; body?: boolean; optional?: boolean; hint?: string; max?: number;
+}) {
+  return <>
+    <label className="qa-field-label" htmlFor={id}>{label}{optional ? ' (선택)' : ''}</label>
+    {body
+      ? <textarea id={id} rows={Math.min(8, Math.max(3, value.split('\n').length + 1))} maxLength={max ?? EVENT_MAX_BODY} value={value} onChange={event => onChange(event.target.value)} />
+      : <input id={id} maxLength={max ?? EVENT_MAX_LINE} value={value} onChange={event => onChange(event.target.value)} />}
+    {hint && <small className="qa-mail-muted">{hint}</small>}
+  </>;
+}
+
+/** 이벤트 하나 만들기·고치기. 시각은 모두 서울 시각으로 쓴다. */
+function MailEventForm({ token, id, initial, onDone, onCancel }: {
+  token: string; id: string | null; initial: EventDraft; onDone: (saved: MailEvent) => void; onCancel: () => void;
+}) {
+  const [draft, setDraft] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const set = (patch: Partial<EventDraft>) => setDraft(current => ({ ...current, ...patch }));
+  const setPhase = (index: number, patch: Partial<PhaseDraft>) =>
+    setDraft(current => ({ ...current, phases: current.phases.map((phase, i) => i === index ? { ...phase, ...patch } : phase) }));
+  const setItem = (index: number, patch: Partial<MailEventScheduleItem>) =>
+    setDraft(current => ({ ...current, schedule: current.schedule.map((item, i) => i === index ? { ...item, ...patch } : item) }));
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+
+  const save = async () => {
+    const problems = eventDraftProblems(draft);
+    if (problems.length) { setError(problems.length > 1 ? `${problems[0]} 외 ${problems.length - 1}개` : problems[0]); return; }
+    if (draft.enabled && !window.confirm('켜진 이벤트예요. 저장하면 기간 안에 가입하는 마케팅 동의 보호자 메일에 바로 반영돼요. 저장할까요?')) return;
+    setBusy(true); setError('');
+    try {
+      const input = draftToInput(draft);
+      onDone(id ? await updateMailEvent(token, id, input) : await createMailEvent(token, input));
+    } catch (cause) { setError(message(cause, '이벤트를 저장하지 못했어요.')); } finally { setBusy(false); }
+  };
+
+  return <form className="qa-mail-form qa-event-form" noValidate onSubmit={event => { event.preventDefault(); void save(); }}>
+    <h3>{id ? `이벤트 고치기 · ${initial.name}` : '새 이벤트'}</h3>
+    <fieldset className="qa-welcome-section">
+      <legend>기본 정보</legend>
+      <EventTextField id="qa-event-name" label="이름" value={draft.name} onChange={name => set({ name })} hint="관리자 화면에서만 보여요." />
+      <EventTextField id="qa-event-code" label="코드" value={draft.code} onChange={code => set({ code })} max={60}
+        hint="영문 소문자, 숫자, -로 써요. 다른 이벤트와 겹치면 안 돼요. 예: winter-2027-1" />
+      <div className="qa-event-period">
+        <label>시작 (서울 시각)<input type="datetime-local" value={draft.startsAt} onChange={event => set({ startsAt: event.target.value })} /></label>
+        <label>끝 (서울 시각, 이 시각부터 끝)<input type="datetime-local" value={draft.endsAt} onChange={event => set({ endsAt: event.target.value })} /></label>
+      </div>
+      <label className="qa-mail-toggle"><input type="checkbox" checked={draft.enabled} onChange={event => set({ enabled: event.target.checked })} />켜기 (기간 안이면 가입 안내 메일에 붙어요)</label>
+    </fieldset>
+    <fieldset className="qa-welcome-section">
+      <legend>안내 블록 (광고)</legend>
+      <p className="qa-mail-help">메일 가운데 파란 상자예요. 본문은 빈 줄로 문단을 나누고 **굵게**를 쓸 수 있어요.</p>
+      <EventTextField id="qa-event-eyebrow" label="머리 라벨" value={draft.eyebrow} onChange={eyebrow => set({ eyebrow })} optional />
+      <EventTextField id="qa-event-title" label="제목" value={draft.title} onChange={title => set({ title })} body max={EVENT_MAX_LINE * 2} hint="줄을 바꾸면 메일에서도 줄이 바뀌어요." />
+      <EventTextField id="qa-event-intro" label="본문" value={draft.intro} onChange={intro => set({ intro })} body optional />
+      <p className="qa-field-label">목록 (선택, {EVENT_MAX_SCHEDULE}줄까지)</p>
+      {draft.schedule.map((item, index) => <div key={index} className="qa-event-row">
+        <input aria-label={`목록 ${index + 1} 이름`} className="qa-event-label" maxLength={10} value={item.label} placeholder="월" onChange={event => setItem(index, { label: event.target.value })} />
+        <input aria-label={`목록 ${index + 1} 내용`} maxLength={EVENT_MAX_LINE} value={item.text} onChange={event => setItem(index, { text: event.target.value })} />
+        <button type="button" onClick={() => set({ schedule: draft.schedule.filter((_, i) => i !== index) })}>빼기</button>
+      </div>)}
+      {draft.schedule.length < EVENT_MAX_SCHEDULE && <button type="button" className="qa-event-add" onClick={() => set({ schedule: [...draft.schedule, { label: '', text: '' }] })}>목록 줄 더하기</button>}
+      <EventTextField id="qa-event-outro" label="맺음 본문" value={draft.outro} onChange={outro => set({ outro })} body optional />
+      <label className="qa-field-label" htmlFor="qa-event-icon">제목 옆 그림</label>
+      <select id="qa-event-icon" value={draft.icon} onChange={event => set({ icon: event.target.value })}>
+        {EVENT_ICONS.map(icon => <option key={icon.value} value={icon.value}>{icon.label}</option>)}
+      </select>
+    </fieldset>
+    <fieldset className="qa-welcome-section">
+      <legend>단계</legend>
+      <p className="qa-mail-help">시작 시각 순서로 써요. 끝을 비우면 다음 단계 시작(마지막 단계면 이벤트 끝)까지예요. 버튼 글자와 링크를 비우면 버튼 없이 나가요.</p>
+      <div className="qa-table-wrap"><table className="qa-accounts-table qa-event-phases">
+        <thead><tr><th scope="col">#</th><th scope="col">이름</th><th scope="col">시작 / 끝 (서울)</th><th scope="col">안내 문구</th><th scope="col">버튼 글자 / 링크</th><th scope="col"><span className="qa-sr-only">빼기</span></th></tr></thead>
+        <tbody>{draft.phases.map((phase, index) => <tr key={index}>
+          <td>{index + 1}</td>
+          <td><input aria-label={`${index + 1}단계 이름`} maxLength={EVENT_MAX_LINE} value={phase.name} onChange={event => setPhase(index, { name: event.target.value })} /></td>
+          <td>
+            <input type="datetime-local" aria-label={`${index + 1}단계 시작`} value={phase.startsAt} onChange={event => setPhase(index, { startsAt: event.target.value })} />
+            <input type="datetime-local" aria-label={`${index + 1}단계 끝 (선택)`} value={phase.endsAt} onChange={event => setPhase(index, { endsAt: event.target.value })} />
+          </td>
+          <td><textarea aria-label={`${index + 1}단계 안내 문구`} rows={4} maxLength={EVENT_MAX_BODY} value={phase.notice} onChange={event => setPhase(index, { notice: event.target.value })} /></td>
+          <td>
+            <input aria-label={`${index + 1}단계 버튼 글자`} maxLength={EVENT_MAX_LINE} placeholder="버튼 없음" value={phase.buttonLabel} onChange={event => setPhase(index, { buttonLabel: event.target.value })} />
+            <input type="url" aria-label={`${index + 1}단계 버튼 링크`} placeholder="https://" value={phase.buttonUrl} onChange={event => setPhase(index, { buttonUrl: event.target.value })} />
+          </td>
+          <td><button type="button" disabled={draft.phases.length === 1} onClick={() => set({ phases: draft.phases.filter((_, i) => i !== index) })}>빼기</button></td>
+        </tr>)}</tbody>
+      </table></div>
+      {draft.phases.length < EVENT_MAX_PHASES && <button type="button" className="qa-event-add"
+        onClick={() => set({ phases: [...draft.phases, emptyPhase(draft.phases.at(-1)?.startsAt ?? draft.startsAt)] })}>단계 더하기</button>}
+    </fieldset>
+    {error && <p role="alert">{error}</p>}
+    <div className="qa-mail-actions">
+      <button type="button" disabled={busy} onClick={() => { if (!dirty || window.confirm('고친 내용을 버릴까요?')) onCancel(); }}>닫기</button>
+      <button type="submit" className="qa-primary" disabled={busy || (!!id && !dirty)}>{id ? '저장' : '만들기'}</button>
+    </div>
+  </form>;
+}
+
+/** 메일 이벤트 목록. 켜고 끄기는 바로 저장된다. 고치기와 복사는 아래 편집 칸을 연다. */
+function MailEventPanel({ token, events, now, onSaved }: {
+  token: string; events: MailEvent[]; now: number; onSaved: (event: MailEvent, note: string) => void;
+}) {
+  const [editing, setEditing] = useState<{ id: string | null; draft: EventDraft; key: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const newImageUrl = useObjectUrl(image);
-  const shownImage = newImageUrl ?? (removeImage ? null : savedImage);
+  const open = (id: string | null, draft: EventDraft) => {
+    if (editing && !window.confirm('편집 중인 이벤트를 닫고 새로 열까요? 저장하지 않은 내용은 사라져요.')) return;
+    setEditing({ id, draft, key: Date.now() }); setError(''); setNotice('');
+  };
+  const toggle = async (event: MailEvent) => {
+    const next = !event.enabled;
+    if (!window.confirm(next
+      ? `'${event.name}'을(를) 켤까요? 기간 안이면 지금부터 가입하는 마케팅 동의 보호자 메일에 붙어요.`
+      : `'${event.name}'을(를) 끌까요? 지금부터 가입 안내 메일에 붙지 않아요.`)) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const saved = await setMailEventEnabled(token, event.id, next);
+      onSaved(saved, `'${saved.name}'을(를) ${saved.enabled ? '켰어요' : '껐어요'}.`);
+    } catch (cause) { setError(message(cause, '이벤트를 바꾸지 못했어요.')); } finally { setBusy(false); }
+  };
+
+  return <section className="qa-event-panel">
+    <div className="qa-section-heading"><h2>메일 이벤트</h2><button type="button" onClick={() => open(null, emptyDraft())}>새 이벤트</button></div>
+    <p className="qa-mail-help">가입 안내 메일에 붙는 이벤트 안내예요. 다음 이벤트도 여기서 새로 만들거나 복사해서 쓰면 돼요. 진행 중인 이벤트가 여럿이면 시작이 가장 늦은 이벤트가 붙어요.</p>
+    {error && <p role="alert">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {!events.length ? <p>아직 이벤트가 없어요.</p> : <div className="qa-table-wrap"><table className="qa-accounts-table">
+      <thead><tr><th scope="col">이름</th><th scope="col">기간 (서울)</th><th scope="col">단계</th><th scope="col">지금</th><th scope="col">켜기</th><th scope="col">편집</th></tr></thead>
+      <tbody>{events.map(event => <tr key={event.id}>
+        <td>{event.name}<small>{event.code}</small></td>
+        <td>{formatSeoul(event.startsAt)}<br />~ {formatSeoul(event.endsAt)}</td>
+        <td>{event.phases.map((phase, index) => <small key={index}>{index + 1}. {phase.name} · {formatSeoul(phase.startsAt)}{phase.buttonUrl ? '' : ' · 버튼 없음'}</small>)}</td>
+        <td>{eventStatus(event, now)}</td>
+        <td><label className="qa-mail-toggle"><input type="checkbox" aria-label={`${event.name} 켜기`} checked={event.enabled} disabled={busy} onChange={() => void toggle(event)} /></label></td>
+        <td className="qa-event-actions">
+          <button type="button" onClick={() => open(event.id, draftFromEvent(event))}>고치기</button>
+          <button type="button" onClick={() => open(null, copyDraft(event))}>복사</button>
+        </td>
+      </tr>)}</tbody>
+    </table></div>}
+    {editing && <MailEventForm key={editing.key} token={token} id={editing.id} initial={editing.draft} onCancel={() => setEditing(null)}
+      onDone={saved => { setEditing(null); onSaved(saved, `'${saved.name}' 이벤트를 저장했어요. 위 미리보기에서 확인해 보세요.`); }} />}
+  </section>;
+}
+
+function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: string | null }) {
+  const [template, setTemplate] = useState<WelcomeTemplate | null>(null);
+  const [content, setContent] = useState<WelcomeContent | null>(null);
+  const [events, setEvents] = useState<MailEvent[]>([]);
+  const [edition, setEdition] = useState<WelcomeEdition>({ kind: 'BASIC' });
+  const [enabled, setEnabled] = useState(false);
+  const [target, setTarget] = useState<TestTarget>('ME');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [eventNote, setEventNote] = useState('');
+  const [tried, setTried] = useState(false);
+  // 상태 글자(진행 중, 끝남)를 계산하는 기준 시각. 불러올 때와 이벤트를 저장할 때 새로 잡는다.
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchWelcomeTemplate(token, controller.signal).then(value => {
-      setSubject(value.subject); setBody(value.body); setEnabled(value.enabled); setSavedImage(value.imageDataUrl); setUpdatedAt(value.updatedAt); setLoaded(true);
+    Promise.all([fetchWelcomeTemplate(token, controller.signal), listMailEvents(token, controller.signal)]).then(([value, list]) => {
+      setTemplate(value); setContent(value.content); setEnabled(value.enabled); setEvents(list);
+      // 처음에는 지금 동의 보호자가 받는 판을 보여 준다.
+      const at = Date.now();
+      setNow(at);
+      const active = activeEvent(list, at);
+      setEdition(active ? { kind: 'EVENT', eventId: active.event.id, phase: active.phase } : { kind: 'BASIC' });
     }).catch(cause => { if (!controller.signal.aborted) setError(message(cause, '가입 안내 메일을 불러오지 못했어요.')); });
     return () => controller.abort();
   }, [token]);
 
-  const ready = subject.trim() && body.trim();
+  const problems = useMemo(() => content ? welcomeProblems(content) : [], [content]);
+  if (!template || !content) return error ? <p role="alert">{error}</p> : <p role="status">불러오고 있어요…</p>;
+
+  const dirty = !sameWelcome(content, template.content) || enabled !== template.enabled;
+  const isDefault = sameWelcome(content, template.defaults);
+  const editionLabel = editionOptions(events).find(item => item.value === editionValue(edition))?.label ?? '기본판';
+  const change = (key: WelcomeTextKey, value: string) => setContent(current => current && { ...current, [key]: value });
+  const blocked = () => {
+    if (!problems.length) return false;
+    setTried(true);
+    setError(`고칠 칸이 ${problems.length}개 있어요. 첫 번째: ${problems[0].label} (${problems[0].problem})`);
+    document.getElementById(`qa-welcome-${problems[0].key}`)?.focus();
+    return true;
+  };
   const save = async () => {
-    setBusy(true); setError(''); setNotice('');
+    setError(''); setNotice('');
+    if (blocked()) return;
+    setBusy(true);
     try {
-      const value = await saveWelcomeTemplate(token, { subject, body, enabled, image, removeImage: removeImage && !image });
-      setSavedImage(value.imageDataUrl); setUpdatedAt(value.updatedAt); setImage(null); setRemoveImage(false);
-      setNotice(value.enabled ? '저장했어요. 지금부터 가입하는 분께 이 메일이 자동으로 나가요.' : '저장했어요. 자동 보내기는 꺼져 있어요.');
+      const value = await saveWelcomeTemplate(token, { content, enabled });
+      setTemplate(value); setContent(value.content); setEnabled(value.enabled);
+      setNotice(value.enabled ? '저장했어요. 지금부터 가입하는 보호자께 이 메일이 자동으로 나가요.' : '저장했어요. 자동 보내기는 꺼져 있어요.');
     } catch (cause) { setError(message(cause, '저장하지 못했어요.')); } finally { setBusy(false); }
   };
   const test = async () => {
-    setBusy(true); setError(''); setNotice('');
+    setError(''); setNotice('');
+    if (blocked()) return;
+    setBusy(true);
     try {
-      const result = await sendTestMail(token, { subject, body, audience: 'ALL', image, useWelcomeImage: !image && !removeImage });
-      setNotice(`${result.sentTo}로 시험 메일을 보냈어요.`);
+      const result = await sendWelcomeTestMail(token, { content, edition, target });
+      setNotice(`${result.sentTo}로 시험 메일(${editionLabel})을 보냈어요. 저장하지 않은 문구로 보냈어요.`);
     } catch (cause) { setError(message(cause, '시험 메일을 보내지 못했어요.')); } finally { setBusy(false); }
   };
+  const reset = () => {
+    if (!window.confirm('모든 칸을 시안 문구로 되돌릴까요? 저장을 눌러야 실제로 바뀌어요.')) return;
+    setContent(template.defaults); setTried(false); setError(''); setNotice('시안 문구로 되돌렸어요. 저장을 눌러야 적용돼요.');
+  };
+  const eventSaved = (saved: MailEvent, note: string) => {
+    setEvents(current => {
+      const rest = current.filter(item => item.id !== saved.id);
+      return [...rest, saved].sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt) || Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    });
+    setEventNote(note);
+    setNow(Date.now());
+  };
 
-  if (!loaded) return error ? <p role="alert">{error}</p> : <p role="status">불러오고 있어요…</p>;
-  return <div className="qa-mail-grid">
-    <form className="qa-mail-form" onSubmit={event => { event.preventDefault(); void save(); }}>
-      <p className="qa-mail-help">새로 가입한 보호자·선생님·기관 관리자께 가입 직후 한 번 자동으로 나가요. 서비스 안내 메일이라 홍보 내용은 넣지 말아 주세요.</p>
-      <label className="qa-mail-toggle"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />가입하면 자동으로 보내기</label>
-      <label className="qa-field-label" htmlFor="qa-welcome-subject">제목</label>
-      <input id="qa-welcome-subject" maxLength={120} value={subject} onChange={event => setSubject(event.target.value)} placeholder="예: {이름}님, 큐스토리에 오신 걸 환영해요" />
-      <label className="qa-field-label" htmlFor="qa-welcome-body">본문</label>
-      <textarea id="qa-welcome-body" rows={14} maxLength={10000} value={body} onChange={event => setBody(event.target.value)}
-        placeholder={'빈 줄로 문단을 나눠요. {이름}을 쓰면 가입한 분 이름으로 바뀌어요.'} />
-      <ImagePicker file={image} existingUrl={removeImage ? null : savedImage} onFile={file => { setImage(file); if (file) setRemoveImage(false); }} onRemove={() => setRemoveImage(true)} />
-      {error && <p role="alert">{error}</p>}
-      <p role="status">{notice}</p>
-      <div className="qa-mail-actions">
-        <button type="button" disabled={busy || !ready} onClick={() => void test()}>내 메일로 시험 보내기</button>
-        <button type="submit" className="qa-primary" disabled={busy || !ready}>저장</button>
-      </div>
-      {updatedAt && <small className="qa-mail-muted">마지막 저장 {date(updatedAt)}</small>}
-    </form>
-    <MailPreview audience="ALL" subject={subject} body={body} imageUrl={shownImage} name={myName} />
-  </div>;
+  return <>
+    <div className="qa-mail-grid">
+      <form className="qa-mail-form" noValidate onSubmit={event => { event.preventDefault(); void save(); }}>
+        <p className="qa-mail-help">새로 가입한 보호자께 가입 직후 한 번 자동으로 나가요. 선생님·기관 관리자 계정에는 나가지 않아요.</p>
+        <p className="qa-mail-help">디자인과 그림은 고정이고 문구만 고칠 수 있어요. 본문은 빈 줄로 문단을 나누고, **굵게**로 감싸면 보라색 굵은 글씨가 돼요. {NAME_TOKEN}은 받는 분 이름으로 바뀌어요.</p>
+        <p className="qa-mail-help">{editionRule(events, now)} 이벤트 안내는 아래 메일 이벤트에서 고쳐요.</p>
+        <label className="qa-mail-toggle"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />가입하면 자동으로 보내기</label>
+        {WELCOME_SECTIONS.map(section => <fieldset key={section.title} className="qa-welcome-section">
+          <legend>{section.title}</legend>
+          {section.help && <p className="qa-mail-help">{section.help}</p>}
+          {section.fields.map(field => <WelcomeField key={field.key} field={field} content={content} onChange={change}
+            showProblem={tried || welcomeFieldProblem(field, content) !== '채워 주세요.'} />)}
+        </fieldset>)}
+        {error && <p role="alert">{error}</p>}
+        <p role="status">{notice}</p>
+        <TestTargetPicker name="welcome-test-target" target={target} teamAddress={teamAddress} onChange={setTarget} />
+        <div className="qa-mail-actions qa-welcome-test">
+          <button type="button" disabled={busy} onClick={() => void test()}>시험 메일 보내기 ({editionLabel})</button>
+        </div>
+        <div className="qa-mail-actions qa-welcome-actions">
+          <button type="button" disabled={busy || isDefault} onClick={reset}>시안 문구로 되돌리기</button>
+          <button type="submit" className="qa-primary" disabled={busy || !dirty}>저장</button>
+        </div>
+        <small className="qa-mail-muted">{dirty ? '저장하지 않은 수정이 있어요.' : template.updatedAt ? `마지막 저장 ${date(template.updatedAt)}` : '아직 저장한 적이 없어요. 지금은 시안 문구로 나가요.'}</small>
+      </form>
+      <WelcomePreviewFrame token={token} content={content} ready={!problems.length} events={events} edition={edition} onEdition={setEdition} />
+    </div>
+    {eventNote && <p role="status" className="qa-mail-reuse-note">{eventNote}</p>}
+    <MailEventPanel token={token} events={events} now={now} onSaved={eventSaved} />
+  </>;
 }
 
 function MailWorkspace({ token }: { token: string }) {
-  const [tab, setTab] = useState<'campaign' | 'welcome'>('campaign');
+  const [tab, setTab] = useState<'campaign' | 'welcome' | 'notice'>('campaign');
   const [counts, setCounts] = useState<MailAudienceCounts | null>(null);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
+  const [letter, setLetter] = useState<MailLetter>(emptyLetter);
+  const [reuseNote, setReuseNote] = useState('');
+  const composerRef = useRef<HTMLDivElement>(null);
   const refresh = useCallback(() => setVersion(value => value + 1), []);
+  const reuse = (item: MailCampaign) => {
+    const next = { audience: item.audience, subject: item.subject, body: item.body };
+    if (wouldDiscard(letter, next) && !window.confirm('지금 쓰던 제목과 본문이 바뀌어요. 보낸 메일 내용으로 바꿀까요?')) return;
+    setLetter(next);
+    setReuseNote(`${date(item.createdAt)}에 보낸 메일을 불러왔어요. 고친 뒤 시험 메일로 먼저 확인해 주세요.${item.hasImage ? ' 이미지는 다시 골라 주세요.' : ''}`);
+    composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   useEffect(() => {
     const controller = new AbortController();
     fetchMailAudience(token, controller.signal).then(value => { setCounts(value); setError(''); })
@@ -244,11 +622,21 @@ function MailWorkspace({ token }: { token: string }) {
     <div className="qa-mail-tabs" role="group" aria-label="메일 종류">
       <button aria-pressed={tab === 'campaign'} onClick={() => setTab('campaign')}>홍보·안내 메일</button>
       <button aria-pressed={tab === 'welcome'} onClick={() => setTab('welcome')}>가입 안내 메일</button>
+      <button aria-pressed={tab === 'notice'} onClick={() => setTab('notice')}>앱 알림</button>
     </div>
+    {tab === 'notice' ? <AppNoticePanel token={token} /> : <>
     {error && <p role="alert">{error}</p>}
     {counts && !counts.mailEnabled && <p role="alert">이 서버는 메일 설정이 없어 보낼 수 없어요.</p>}
-    {tab === 'welcome' ? <WelcomeEditor token={token} />
-      : counts && <><CampaignComposer token={token} counts={counts} onSent={refresh} /><CampaignHistory token={token} version={version} /></>}
+    {tab === 'welcome' ? <WelcomeEditor token={token} teamAddress={counts?.teamAddress ?? null} />
+      : counts && <>
+        <div ref={composerRef}>
+          {reuseNote && <p role="status" className="qa-mail-reuse-note">{reuseNote}</p>}
+          <CampaignComposer token={token} counts={counts} letter={letter} onSent={refresh}
+            onLetter={(next, loaded) => { setLetter(next); if (loaded || (!next.subject && !next.body)) setReuseNote(''); }} />
+        </div>
+        <CampaignHistory token={token} version={version} onReuse={reuse} />
+      </>}
+    </>}
   </>;
 }
 

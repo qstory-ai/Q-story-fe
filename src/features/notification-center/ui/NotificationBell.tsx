@@ -59,6 +59,8 @@ const KIND_PRESENTATION: Record<string, Presentation> = {
   // 원장이 소속 신청을 수락/거절 → 선생님
   'org-join-accepted': { icon: 'graduationCap', tone: 'positive' },
   'org-join-rejected': { icon: 'graduationCap', tone: 'warning' },
+  // 운영팀이 관리자 화면에서 보낸 안내·소식(be 173 admin-notice) → 고객 전체 또는 마케팅 동의 고객
+  'admin-notice': { icon: 'sparkles', tone: 'brand' },
 };
 
 const DEFAULT_PRESENTATION: Presentation = { icon: 'bell', tone: 'info' };

@@ -55,8 +55,22 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/admin/mail/test', true],
   ['GET v1/admin/mail/campaigns', true],
   ['POST v1/admin/mail/campaigns', true],
+  // 회원 메일 저장한 템플릿 - 이름·받는 사람·제목·본문만 오간다. 지우기는 아래 UUID 경로.
+  ['GET v1/admin/mail/saved-templates', true],
+  ['POST v1/admin/mail/saved-templates', true],
   ['GET v1/admin/mail/templates/welcome', true],
   ['PUT v1/admin/mail/templates/welcome', true],
+  // 가입 안내 메일 미리보기(그림이 data URL로 든 HTML, 300KB 안팎)와 시험 메일.
+  ['POST v1/admin/mail/templates/welcome/preview', true],
+  ['POST v1/admin/mail/templates/welcome/test', true],
+  // 메일 이벤트(BE 174) - 목록과 만들기. 고치기와 켜고 끄기는 아래 UUID 경로.
+  ['GET v1/admin/mail/events', true],
+  ['POST v1/admin/mail/events', true],
+  // 관리자 앱 알림(BE 173) - 받는 사람 수, 나에게 시험, 보내기와 기록. 제목·본문은 짧은 글자뿐이다.
+  ['GET v1/admin/notices/audience', true],
+  ['POST v1/admin/notices/test', true],
+  ['GET v1/admin/notices/campaigns', true],
+  ['POST v1/admin/notices/campaigns', true],
   // 관리자 이용권 관리(BE 168) - 목록·검색, 변경 기록. 바꾸기는 아래 DYNAMIC_ROUTES.
   ['GET v1/admin/subscriptions', true],
   ['GET v1/admin/subscriptions/logs', true],
@@ -142,6 +156,9 @@ const DYNAMIC_ROUTES = [
   // QA 제보에 붙은 화면 캡처(JPEG). QA 계정만 받는다.
   { method: 'GET', pattern: new RegExp(`^v1/qa/issues/${UUID_SEGMENT}/screenshot$`) },
   { method: 'POST', pattern: new RegExp(`^v1/admin/qa/accounts/${UUID_SEGMENT}/review$`) },
+  { method: 'DELETE', pattern: new RegExp(`^v1/admin/mail/saved-templates/${UUID_SEGMENT}$`) },
+  { method: 'PUT', pattern: new RegExp(`^v1/admin/mail/events/${UUID_SEGMENT}$`) },
+  { method: 'PUT', pattern: new RegExp(`^v1/admin/mail/events/${UUID_SEGMENT}/enabled$`) },
   { method: 'POST', pattern: new RegExp(`^v1/admin/subscriptions/(?:PERSONAL|ORGANIZATION)/${UUID_SEGMENT}/changes$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },

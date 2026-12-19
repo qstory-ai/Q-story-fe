@@ -22,6 +22,8 @@ export const PHOTO_WIDTHS: { value: number | null; label: string }[] = [
 ];
 
 const PHOTO = /\[사진:([a-z0-9]{8})((?:[ \t]+[^\s\]]+)*)[ \t]*\]/g;
+/** 표시 하나가 통째로 맞는지 볼 때 쓴다. g 없이 따로 둬야 PHOTO의 lastIndex를 건드리지 않는다. */
+const PHOTO_WHOLE = new RegExp(`^${PHOTO.source}$`);
 const PHOTO_MARK = /\[사진:[^\]\n]*\]?/g;
 const LINK = /^https:\/\/[^\s<>"'\]]+$/;
 const WIDTH = /^([1-9][0-9]?|100)%$/;
@@ -67,9 +69,8 @@ export function photoFileProblem(file: File) {
 export function photoMarkProblem(text: string) {
   for (const match of text.matchAll(PHOTO_MARK)) {
     const mark = match[0];
-    PHOTO.lastIndex = 0;
-    const whole = PHOTO.exec(mark);
-    if (!whole || whole[0] !== mark || !parsePhotoOptions(whole[2])) {
+    const whole = PHOTO_WHOLE.exec(mark);
+    if (!whole || !parsePhotoOptions(whole[2])) {
       return `사진 표시 ${mark.trim()} 모양이 틀렸어요. [사진:키]에 왼쪽·가운데·오른쪽, 10~100%, https 주소 중 필요한 것만 띄어 써 주세요.`;
     }
   }

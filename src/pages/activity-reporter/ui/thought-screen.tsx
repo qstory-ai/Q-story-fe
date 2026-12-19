@@ -29,6 +29,7 @@ export function ThoughtScreen({ storyId, speakerId, guestName, workshop, partial
   const editing = stage === 'heard' || stage === 'error';
   const mode = thoughtCardMode(editing, recap);
   const text = mode === 'recap' ? `${recap?.text} ${thoughtScript.recapAsk}`
+    : mode === 'offTopic' ? thoughtScript.offTopic(guestName)
     : mode === 'loading' ? thoughtScript.recapping
     : editing ? thoughtScript.confirm
     : stage === 'transcribing' ? thoughtScript.transcribing
@@ -36,7 +37,14 @@ export function ThoughtScreen({ storyId, speakerId, guestName, workshop, partial
   useGuideVoice({ storyId, speakerId, text: text.replaceAll('\n', ' '), lineKey: `${stage}:${mode}:${text}`,
     active: !workshop.paused && !listening && !['transcribing', 'thinking'].includes(stage) && mode !== 'loading' });
 
-  const actions = editing ? (
+  // 생각이 아닌 말이면 넣기 버튼 없이 다시 말하기, 글로 쓰기, 넘어가기만 둔다.
+  const actions = mode === 'offTopic' ? (
+    <>
+      <ReporterChoiceButton label={thoughtScript.redo.label} icon={thoughtScript.redo.icon} tone={thoughtScript.redo.tone} onPress={onMic} />
+      <ReporterChoiceButton label={thoughtScript.type.label} icon={thoughtScript.type.icon} tone="white" onPress={onType} />
+      <ReporterChoiceButton label={thoughtScript.skip} icon={thoughtScript.skipIcon} tone="white" onPress={onSkip} />
+    </>
+  ) : editing ? (
     <>
       <ReporterChoiceButton label={thoughtScript.keep.label} icon={thoughtScript.keep.icon} tone={thoughtScript.keep.tone} disabled={!draft.trim()} onPress={onKeep} />
       <ReporterChoiceButton label={thoughtScript.redo.label} icon={thoughtScript.redo.icon} tone={thoughtScript.redo.tone} onPress={onMic} />
@@ -64,7 +72,7 @@ export function ThoughtScreen({ storyId, speakerId, guestName, workshop, partial
     >
       <BuddyCardLayer actions={actions}>
         <BuddyCard eyebrow={thoughtScript.eyebrow} text={text} textSize={40}>
-          {editing && mode !== 'input' && <View style={[styles.preview, { padding: k(20), borderRadius: k(20) }]}>
+          {editing && mode !== 'input' && mode !== 'offTopic' && <View style={[styles.preview, { padding: k(20), borderRadius: k(20) }]}>
             <Text style={kidText(k, 24, '700', kidColor.neutral700)}>신문에는 이렇게 들어가</Text>
             <Text style={kidText(k, 32, '800', kidColor.purple500)}>{draft.trim()}</Text>
           </View>}

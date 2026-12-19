@@ -55,6 +55,9 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/admin/mail/test', true],
   ['GET v1/admin/mail/campaigns', true],
   ['POST v1/admin/mail/campaigns', true],
+  // 회원 메일 저장한 템플릿 - 이름·받는 사람·제목·본문만 오간다. 지우기는 아래 UUID 경로.
+  ['GET v1/admin/mail/saved-templates', true],
+  ['POST v1/admin/mail/saved-templates', true],
   ['GET v1/admin/mail/templates/welcome', true],
   ['PUT v1/admin/mail/templates/welcome', true],
   // 가입 안내 메일 미리보기(그림이 data URL로 든 HTML, 300KB 안팎)와 시험 메일.
@@ -150,6 +153,7 @@ const DYNAMIC_ROUTES = [
   // QA 제보에 붙은 화면 캡처(JPEG). QA 계정만 받는다.
   { method: 'GET', pattern: new RegExp(`^v1/qa/issues/${UUID_SEGMENT}/screenshot$`) },
   { method: 'POST', pattern: new RegExp(`^v1/admin/qa/accounts/${UUID_SEGMENT}/review$`) },
+  { method: 'DELETE', pattern: new RegExp(`^v1/admin/mail/saved-templates/${UUID_SEGMENT}$`) },
   { method: 'POST', pattern: new RegExp(`^v1/admin/subscriptions/(?:PERSONAL|ORGANIZATION)/${UUID_SEGMENT}/changes$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },

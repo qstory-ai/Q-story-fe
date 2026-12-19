@@ -27,6 +27,14 @@ test('photoMarkProblem catches malformed marks only', () => {
   assert.match(photoMarkProblem('[사진:abcd2345'), /모양이 틀렸어요/);
 });
 
+test('checking marks does not make later lookups skip photos', () => {
+  const text = '첫 문단\n\n[사진:aaaa1111]\n\n둘째 문단\n\n[사진:bbbb2222 오른쪽 50%]';
+  assert.equal(photoMarkProblem(text), '');
+  assert.deepEqual(photoMarksIn(text).map(mark => mark.key), ['aaaa1111', 'bbbb2222']);
+  assert.equal(splitPhotos('[사진:aaaa1111]')[0].kind, 'photo');
+  assert.equal(movePhoto(text, 0, 1), '첫 문단\n\n둘째 문단\n[사진:aaaa1111]\n\n[사진:bbbb2222 오른쪽 50%]');
+});
+
 test('insertPhoto puts the mark on its own line', () => {
   assert.deepEqual(insertPhoto('가나다', 1, 1, '[사진:abcd2345]'), { text: '가\n[사진:abcd2345]\n나다', caret: 15 });
   assert.deepEqual(insertPhoto('', 0, 0, '[사진:abcd2345]'), { text: '[사진:abcd2345]', caret: 13 });

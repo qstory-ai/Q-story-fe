@@ -2,3 +2,4 @@ export { AdminPage } from './ui/AdminPage';
 export { QaAccountsPage } from './ui/QaAccountsPage';
 export { QaIssuesPage } from './ui/QaIssuesPage';
 export { AdminMailPage } from './ui/AdminMailPage';
+export { AdminSubscriptionsPage } from './ui/AdminSubscriptionsPage';

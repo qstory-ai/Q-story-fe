@@ -57,6 +57,9 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/admin/mail/campaigns', true],
   ['GET v1/admin/mail/templates/welcome', true],
   ['PUT v1/admin/mail/templates/welcome', true],
+  // 관리자 이용권 관리(BE 168) - 목록·검색, 변경 기록. 바꾸기는 아래 DYNAMIC_ROUTES.
+  ['GET v1/admin/subscriptions', true],
+  ['GET v1/admin/subscriptions/logs', true],
   ['POST v1/auth/login', true],
   ['POST v1/auth/refresh', true],
   ['POST v1/auth/oauth/google', true],
@@ -139,6 +142,7 @@ const DYNAMIC_ROUTES = [
   // QA 제보에 붙은 화면 캡처(JPEG). QA 계정만 받는다.
   { method: 'GET', pattern: new RegExp(`^v1/qa/issues/${UUID_SEGMENT}/screenshot$`) },
   { method: 'POST', pattern: new RegExp(`^v1/admin/qa/accounts/${UUID_SEGMENT}/review$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/admin/subscriptions/(?:PERSONAL|ORGANIZATION)/${UUID_SEGMENT}/changes$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-results$`) },

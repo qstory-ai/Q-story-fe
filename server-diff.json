@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-19T16:47:37.410Z",
+  "repos": [
+    {
+      "id": "fe",
+      "label": "웹 화면(FE)",
+      "github": "qstory-ai/Q-story-fe",
+      "dev": {
+        "branch": "develop",
+        "sha": "506bf88",
+        "date": "2026-12-20T01:18:49+09:00",
+        "subject": "Merge pull request #470 from qstory-ai/fix/mail-photo-regex-state"
+      },
+      "prod": {
+        "branch": "main",
+        "sha": "bc706b2",
+        "date": "2026-12-20T01:47:19+09:00",
+        "subject": "Merge pull request #471 from qstory-ai/release/mail-photos-1220"
+      },
+      "devOnly": [
+        {
+          "sha": "acd0224",
+          "date": "2026-12-19T17:06:10+09:00",
+          "pr": 466,
+          "title": "feat(legal): 이용약관·개인정보 처리방침·마케팅 안내 앱 안에 공개",
+          "lines": 902,
+          "files": [
+            "src/app/App.tsx",
+            "src/entities/analytics/model/google-analytics.ts",
+            "src/entities/legal/content/marketing.ts",
+            "src/entities/legal/content/privacy.ts",
+            "src/entities/legal/content/terms.ts",
+            "src/entities/legal/index.ts",
+            "src/entities/legal/model/legal-docs.ts",
+            "src/entities/legal/model/parse-legal-markdown.test.ts",
+            "src/entities/legal/model/parse-legal-markdown.ts",
+            "src/entities/legal/ui/LegalDocModal.tsx",
+            "src/entities/legal/ui/LegalDocumentBody.tsx",
+            "src/features/onboarding/ui/onboarding-flow.tsx",
+            "src/features/reconsent/ui/reconsent-gate.tsx",
+            "src/features/terms-consent/model/overseas-transfer.ts",
+            "src/pages/legal/index.ts",
+            "src/pages/legal/ui/LegalPage.tsx",
+            "src/pages/mypage-settings/ui/MyPageSettingsPage.tsx"
+          ]
+        },
+        {
+          "sha": "4df4ea0",
+          "date": "2026-12-02T21:44:11+09:00",
+          "pr": 253,
+          "title": "관리자 QA: 책·활동·중간 단계 바로가기",
+          "lines": 1,
+          "files": [
+            "vite.config.ts"
+          ]
+        }
+      ],
+      "prodOnly": [
+        {
+          "sha": "4ab7454",
+          "date": "2026-12-19T16:47:37+09:00",
+          "pr": 467,
+          "title": "release: #460 #461 #462 #464 #465",
+          "lines": 1,
+          "files": [
+            "src/features/reconsent/ui/reconsent-gate.tsx"
+          ]
+        },
+        {
+          "sha": "6e96949",
+          "date": "2026-12-19T00:48:54+09:00",
+          "pr": 450,
+          "title": "release: 소식 받기 항목 이름과 동화 완주 뒤 안내 (#448)",
+          "lines": 1,
+          "files": [
+            "src/features/onboarding/ui/onboarding-flow.tsx"
+          ]
+        },
+        {
+          "sha": "c425318",
+          "date": "2026-12-09T16:18:44+09:00",
+          "pr": 356,
+          "title": "release: 웹 새 스타일 화면과 가입 세 단계 운영 반영 (#345~#350)",
+          "lines": 1,
+          "files": [
+            "src/pages/mypage-settings/ui/MyPageSettingsPage.tsx"
+          ]
+        },
+        {
+          "sha": "c55d476",
+          "date": "2026-12-03T16:52:10+09:00",
+          "pr": 312,
+          "title": "release: QA 도구와 운영 QA 주소, QA 기록 통계 제외 운영 반영",
+          "lines": 1,
+          "files": [
+            "vite.config.ts"
+          ]
+        },
+        {
+          "sha": "153c9c9",
+          "date": "2026-10-24T11:37:43+09:00",
+          "pr": 122,
+          "title": "feat(ui): 마이페이지·이야기 상세·결제·리포트·입력 창도 보호자 화면 생김새로",
+          "lines": 5,
+          "files": [
+            "src/pages/mypage-settings/ui/MyPageSettingsPage.tsx"
+          ]
+        },
+        {
+          "sha": "97c0531",
+          "date": "2026-10-13T12:21:28+09:00",
+          "pr": 65,
+          "title": "feat(privacy): 법정대리인 확인·국외 이전 동의·다시 동의 화면, 가림 문구 바로잡기 (공개 전 확인사항 A2·A5·A9, Q-43)",
+          "lines": 12,
+          "files": [
+            "src/features/reconsent/ui/reconsent-gate.tsx",
+            "src/features/terms-consent/model/overseas-transfer.ts"
+          ]
+        },
+        {
+          "sha": "7796cf7",
+          "date": "2026-10-05T13:33:09+09:00",
+          "pr": 30,
+          "title": "feat(mypage): 마이페이지·결제 화면 병합과 결제 내역 (Q-37)",
+          "lines": 32,
+          "files": [
+            "src/pages/mypage-settings/ui/MyPageSettingsPage.tsx"
+          ]
+        },
+        {
+          "sha": "edc643e",
+          "date": "2026-09-03T00:55:54+09:00",
+          "pr": null,
+          "title": "feat(onboarding): absorb signup/login features into OnboardingFlow",
+          "lines": 8,
+          "files": [
+            "src/features/onboarding/ui/onboarding-flow.tsx"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "be",
+      "label": "서버(BE)",
+      "github": "qstory-ai/Q-story-be",
+      "dev": {
+        "branch": "develop",
+        "sha": "7868264",
+        "date": "2026-12-20T01:04:15+09:00",
+        "subject": "feat: 메일 사진 정렬·크기 옵션과 가입 안내 메일 추가 칸 (#328)"
+      },
+      "prod": {
+        "branch": "main",
+        "sha": "fe87180",
+        "date": "2026-12-20T01:47:14+09:00",
+        "subject": "release: 메일 사진 넣기와 정렬·크기·추가 칸 (#327 #328) (#329)"
+      },
+      "devOnly": [
+        {
+          "sha": "be2fa51",
+          "date": "2026-12-02T23:57:22+09:00",
+          "pr": 192,
+          "title": "feat: QA 버그 제보·체크리스트·개인 화면 저장 API",
+          "lines": 39,
+          "files": [
+            "src/main/resources/db/schema/131-qa-toolkit.sql"
+          ]
+        }
+      ],
+      "prodOnly": []
+    }
+  ]
+}

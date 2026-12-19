@@ -45,7 +45,13 @@ import { betaErrorCode, trackBetaEvent, trackGaEvent } from '@/entities/analytic
 import { recordingConsentStore } from '@/entities/session-recording';
 import {
   EMPTY_TERMS_CONSENT,
+  AGREE_ALL_SUBMIT_LABEL,
+  AGREE_ALL_SUBMIT_NOTE,
+  AGREE_ALL_SUBMIT_NOTE_WITH_RECORDING,
+  SUBMIT_LABEL,
   TermsConsentWeb,
+  agreeAllTerms,
+  consentUntouched,
   termsConsentIsValid,
   type TermsConsentState,
 } from '@/features/terms-consent';
@@ -376,9 +382,15 @@ function SignUpStep({
   const basicsDone =
     Boolean(displayName.trim()) && emailCheckable && !workPhoneInvalid && verification.verified;
   const loginDone = Boolean(loginId.trim()) && isPasswordLongEnough(password) && passwordConfirm === password;
-  const canSubmit = basicsDone && loginDone && termsValid && (useJoinFlow ? classCode.trim().length > 0 : true);
+  const formReady = basicsDone && loginDone && (useJoinFlow ? classCode.trim().length > 0 : true);
+  const canSubmit = formReady && termsValid;
+  // 아무 항목도 체크하지 않았으면 보라 버튼이 "전체 동의하고 가입하기"다(12-19). 하나라도 체크하면 "가입하기"로 바뀐다.
+  const agreeAllMode = consentUntouched(terms, allowRecording);
 
-  const onSubmit = useCallback(async () => {
+  // agreeAll: "전체 동의하고 가입하기"로 누른 경우. setState가 반영되기 전이라 동의 값을 직접 넘긴다.
+  const onSubmit = useCallback(async (agreeAll?: { terms: TermsConsentState; recording: boolean }) => {
+    const submitTerms = agreeAll?.terms ?? terms;
+    const submitRecording = agreeAll?.recording ?? allowRecording;
     setError(null);
     if (qaSample) {
       setError('QA 예시 화면이라 계정을 만들지 않아요. 실제로 가입해 보려면 무료 체험 흐름의 앞 단계에서 시작해 주세요.');
@@ -391,7 +403,7 @@ function SignUpStep({
         email: email.trim(),
         password,
         displayName: displayName.trim(),
-        consents: toConsentPayload(terms),
+        consents: toConsentPayload(submitTerms),
         emailVerificationToken: verificationToken,
       };
       if (role === 'DIRECTOR') {
@@ -422,7 +434,7 @@ function SignUpStep({
       trackSignupCompleted('password', Boolean(joinCode));
       // 화면 녹화 허용(선택) - 체크하지 않았어도 "허용 안 함"으로 남겨 이야기 시작 화면에서 다시 묻지 않는다.
       // 세션을 넘기기 전에 남긴다 - 로그인 직후 계정 설정을 불러올 때 이 결정이 보이게. 실패해도 가입은 그대로.
-      if (asksRecording) await recordingConsentStore().recordSignupDecision(response.token, allowRecording);
+      if (asksRecording) await recordingConsentStore().recordSignupDecision(response.token, submitRecording);
       // 마케팅 동의는 가입 요청의 consents로 서버가 가입 트랜잭션에서 저장한다.
       onAuthed(response.token, response.user, joinCode ? `/join?code=${encodeURIComponent(joinCode)}` : undefined);
     } catch (failure) {
@@ -732,8 +744,30 @@ function SignUpStep({
       {error ? <StatusBanner variant="warning" label={error} /> : null}
       <View style={[styles.stepNav, styles.stepNavBottom, { gap: px(14), paddingTop: px(16) }]}>
         <StepBackButton onPress={() => goStep(formStep - 1)} />
-        <AuthButton label="가입하기" arrow onPress={onSubmit} loading={submitting} disabled={!canSubmit} labelPx={22} heightPx={66} />
+        {agreeAllMode ? (
+          <AuthButton
+            label={AGREE_ALL_SUBMIT_LABEL}
+            arrow
+            onPress={() => {
+              // 체크 상태도 함께 바꿔 둔다. 가입이 실패해 화면에 남으면 무엇에 동의했는지 그대로 보인다.
+              // "전체 동의하기" 줄과 같은 범위다. 화면 녹화 허용을 묻는 가입이면 그것도 켠다.
+              const all = agreeAllTerms(role);
+              setTerms(all);
+              if (asksRecording) setAllowRecording(true);
+              void onSubmit({ terms: all, recording: asksRecording });
+            }}
+            loading={submitting}
+            disabled={!formReady}
+            labelPx={22}
+            heightPx={66}
+          />
+        ) : (
+          <AuthButton label={SUBMIT_LABEL} arrow onPress={() => void onSubmit()} loading={submitting} disabled={!canSubmit} labelPx={22} heightPx={66} />
+        )}
       </View>
+      {agreeAllMode ? (
+        <Text style={[styles.agreeAllNote, { fontSize: font(15, 12), lineHeight: font(22, 18) }]}>{asksRecording ? AGREE_ALL_SUBMIT_NOTE_WITH_RECORDING : AGREE_ALL_SUBMIT_NOTE}</Text>
+      ) : null}
       {/* 소셜 가입은 반 코드를 싣지 못해 아이가 반에 연결되지 않는다 - 그 경로에서는 숨긴다. */}
       {!initialClassCode && (
         <SocialLoginButtons
@@ -1006,6 +1040,7 @@ const styles = StyleSheet.create({
   infoNoteOrgText: { color: webColors.neutral700, fontWeight: '400' },
   extraBox: { backgroundColor: L.bg.secondary, borderWidth: 1.2, borderColor: L.bg.tertiary },
   tutorNoteText: { color: L.text.interactive.selected, fontWeight: '700' },
+  agreeAllNote: { color: webColors.neutral700, fontWeight: '400', textAlign: 'right' },
   alignStart: { alignItems: 'flex-start' },
   signIn: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, ...enterFadeUp },
   signInCard: { borderWidth: 2, borderColor: authColors.border, backgroundColor: authColors.surface },

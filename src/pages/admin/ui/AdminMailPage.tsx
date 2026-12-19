@@ -22,7 +22,7 @@ import {
 import { MAIL_TEMPLATE_LIMIT, MAIL_TEMPLATE_MAX_NAME, emptyLetter, templateNameProblem, templateNamed, wouldDiscard, type MailLetter } from '../model/mail-library';
 import { insertPhoto, photoMarkProblem, splitPhotos } from '../model/mail-photo';
 import { AppNoticePanel } from './AppNoticePanel';
-import { MailPhotoProvider, PhotoShelf, PhotoSlotSelect, PreviewPhoto } from './MailPhotos';
+import { MailPhotoProvider, PhotoControls, PhotoMarkList, PhotoShelf, PhotoSlotSelect, PreviewPhoto } from './MailPhotos';
 
 /**
  * 관리자 회원 메일. 가입 안내 메일 문구를 저장해 두면 보호자가 가입할 때마다 자동으로 나가고, 홍보·안내 메일은 여기서 써서 한 번에 보낸다.
@@ -50,8 +50,13 @@ function useObjectUrl(file: File | null) {
   return url;
 }
 
-function MailPreview({ audience, subject, body, imageUrl, name }: { audience: MailAudience; subject: string; body: string; imageUrl: string | null; name: string }) {
+/** 홍보·안내 메일 미리보기. onBody를 주면 사진마다 위로·아래로·정렬·크기·빼기 버튼이 붙어 미리보기에서 바로 고친다. */
+function MailPreview({ audience, subject, body, imageUrl, name, onBody }: {
+  audience: MailAudience; subject: string; body: string; imageUrl: string | null; name: string; onBody?: (next: string) => void;
+}) {
   const who = name.trim() || '회원';
+  // 사진 버튼은 원래 본문에서 몇 번째 사진인지로 표시를 고친다. 이름 바꾸기와 앞뒤 공백 정리는 사진 순서를 바꾸지 않는다.
+  let photoIndex = 0;
   let title = subject.trim().replaceAll(NAME_TOKEN, who);
   if (audience === 'MARKETING' && !title.startsWith('(광고)')) title = `(광고) ${title}`;
   const text = body.replaceAll(NAME_TOKEN, who).trim();
@@ -62,7 +67,9 @@ function MailPreview({ audience, subject, body, imageUrl, name }: { audience: Ma
       {imageUrl && <img src={imageUrl} alt="" />}
       {text ? text.split(/\n{2,}/).flatMap((block, index) => splitPhotos(block).map((piece, at) => piece.kind === 'text'
         ? <p key={`${index}-${at}`}>{piece.text}</p>
-        : <PreviewPhoto key={`${index}-${at}`} photoKey={piece.key} link={piece.link} />))
+        : (n => <PreviewPhoto key={`${index}-${at}`} mark={piece}>
+          {onBody && <PhotoControls text={body} index={n} mark={piece} onChange={onBody} label={`${n + 1}번 사진`} />}
+        </PreviewPhoto>)(photoIndex++)))
         : <p className="qa-mail-muted">본문을 써 주세요</p>}
       <hr />
       <small>{audience === 'MARKETING' ? MARKETING_FOOTER : SERVICE_FOOTER}{'\n'}{SENDER_LINE}</small>
@@ -230,6 +237,7 @@ function CampaignComposer({ token, counts, letter, onLetter, onSent }: {
         aria-invalid={markProblem ? true : undefined}
         placeholder={'빈 줄로 문단을 나눠요. {이름}을 쓰면 받는 분 이름으로 바뀌어요.\n링크(https://...)는 눌러서 열 수 있게 바뀌어요.\n[사진:키]를 쓰면 그 자리에 올린 사진이 들어가요.'} />
       {markProblem && <p role="alert">{markProblem}</p>}
+      <PhotoMarkList text={body} onChange={setBody} field="본문" />
       <PhotoShelf onInsert={putPhoto} title="본문 중간에 사진 넣기" />
       <ImagePicker file={image} onFile={setImage} />
       {error && <p role="alert">{error}</p>}
@@ -240,7 +248,7 @@ function CampaignComposer({ token, counts, letter, onLetter, onSent }: {
         <button type="submit" className="qa-primary" disabled={busy || !ready || count === 0}>{count}명에게 보내기</button>
       </div>
     </form>
-    <MailPreview audience={audience} subject={subject} body={body} imageUrl={imageUrl} name={myName} />
+    <MailPreview audience={audience} subject={subject} body={body} imageUrl={imageUrl} name={myName} onBody={setBody} />
   </div>;
 }
 
@@ -295,8 +303,9 @@ function CampaignHistory({ token, version, onReuse }: { token: string; version: 
   </section>;
 }
 
-function WelcomeField({ field, content, onChange, showProblem }: {
+function WelcomeField({ field, content, onChange, showProblem, onBodyFocus }: {
   field: WelcomeFieldDef; content: WelcomeContent; onChange: (key: WelcomeTextKey, value: string) => void; showProblem: boolean;
+  onBodyFocus: (field: WelcomeFieldDef, area: HTMLTextAreaElement) => void;
 }) {
   const id = `qa-welcome-${field.key}`;
   const problem = showProblem ? welcomeFieldProblem(field, content) : '';
@@ -312,9 +321,11 @@ function WelcomeField({ field, content, onChange, showProblem }: {
   return <>
     <label className="qa-field-label" htmlFor={id}>{field.label}{field.required ? '' : ' (선택)'}</label>
     {field.kind === 'body'
-      ? <textarea {...common} rows={Math.min(8, Math.max(3, (content[field.key] ?? '').split('\n').length + 1))} maxLength={WELCOME_MAX_BODY} />
+      ? <textarea {...common} rows={Math.min(8, Math.max(3, (content[field.key] ?? '').split('\n').length + 1))} maxLength={WELCOME_MAX_BODY}
+        onFocus={event => onBodyFocus(field, event.currentTarget)} />
       : <input {...common} type={field.kind === 'url' ? 'url' : field.kind === 'email' ? 'email' : 'text'} maxLength={field.kind === 'url' ? undefined : WELCOME_MAX_LINE} />}
     {(problem || field.hint) && <small id={`${id}-note`} className={problem ? 'qa-welcome-problem' : 'qa-mail-muted'}>{problem || field.hint}</small>}
+    {field.kind === 'body' && <PhotoMarkList text={content[field.key] ?? ''} onChange={value => onChange(field.key, value)} field={field.label} />}
   </>;
 }
 
@@ -371,6 +382,7 @@ function EventTextField({ id, label, value, onChange, body = false, optional = f
       ? <textarea id={id} rows={Math.min(8, Math.max(3, value.split('\n').length + 1))} maxLength={max ?? EVENT_MAX_BODY} value={value} onChange={event => onChange(event.target.value)} />
       : <input id={id} maxLength={max ?? EVENT_MAX_LINE} value={value} onChange={event => onChange(event.target.value)} />}
     {hint && <small className="qa-mail-muted">{hint}</small>}
+    {body && <PhotoMarkList text={value} onChange={onChange} field={label} />}
   </>;
 }
 
@@ -521,6 +533,9 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
   const [notice, setNotice] = useState('');
   const [eventNote, setEventNote] = useState('');
   const [tried, setTried] = useState(false);
+  // 사진 보관함의 '본문에 넣기'가 들어갈 칸. 마지막으로 누른 본문 칸이고 커서 자리는 그 칸에서 읽는다.
+  const [bodyTarget, setBodyTarget] = useState<{ key: WelcomeTextKey; label: string } | null>(null);
+  const bodyArea = useRef<HTMLTextAreaElement | null>(null);
   // 상태 글자(진행 중, 끝남)를 계산하는 기준 시각. 불러올 때와 이벤트를 저장할 때 새로 잡는다.
   const [now, setNow] = useState(() => Date.now());
 
@@ -544,6 +559,19 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
   const isDefault = sameWelcome(content, template.defaults);
   const editionLabel = editionOptions(events).find(item => item.value === editionValue(edition))?.label ?? '기본판';
   const change = (key: WelcomeTextKey, value: string) => setContent(current => current && { ...current, [key]: value });
+  const focusBody = (field: WelcomeFieldDef, area: HTMLTextAreaElement) => {
+    bodyArea.current = area;
+    const section = WELCOME_SECTIONS.find(item => item.fields.includes(field));
+    setBodyTarget({ key: field.key, label: section ? `${section.title} · ${field.label}` : field.label });
+  };
+  const putPhoto = (token: string) => {
+    if (!bodyTarget) return;
+    const area = bodyArea.current;
+    const value = content[bodyTarget.key] ?? '';
+    const next = insertPhoto(value, area?.selectionStart ?? value.length, area?.selectionEnd ?? value.length, token);
+    change(bodyTarget.key, next.text);
+    requestAnimationFrame(() => { area?.focus(); area?.setSelectionRange(next.caret, next.caret); });
+  };
   const blocked = () => {
     if (!problems.length) return false;
     setTried(true);
@@ -588,13 +616,14 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
       <form className="qa-mail-form" noValidate onSubmit={event => { event.preventDefault(); void save(); }}>
         <p className="qa-mail-help">새로 가입한 보호자께 가입 직후 한 번 자동으로 나가요. 선생님·기관 관리자 계정에는 나가지 않아요.</p>
         <p className="qa-mail-help">디자인 틀은 고정이에요. 문구는 모두 고칠 수 있고 그림 자리는 시안 그림, 숨기기, 올린 사진 중에 골라요. 본문은 빈 줄로 문단을 나누고, **굵게**로 감싸면 보라색 굵은 글씨가 돼요. {NAME_TOKEN}은 받는 분 이름으로 바뀌어요.</p>
-        <PhotoShelf title="사진 올리기와 본문에 넣을 표시 복사" />
+        <p className="qa-mail-help">섹션마다 있는 "추가 칸"에 글이나 사진을 넣으면 그 섹션 아래에 나와요. 비워 두면 아무것도 안 나와요. 사진을 넣을 칸을 한 번 누른 뒤 아래 보관함에서 "본문에 넣기"를 누르면 그 칸 커서 자리에 들어가요.</p>
+        <PhotoShelf title="사진 올리기와 넣기" onInsert={bodyTarget ? putPhoto : undefined} target={bodyTarget?.label ?? ''} />
         <p className="qa-mail-help">{editionRule(events, now)} 이벤트 안내는 아래 메일 이벤트에서 고쳐요.</p>
         <label className="qa-mail-toggle"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />가입하면 자동으로 보내기</label>
         {WELCOME_SECTIONS.map(section => <fieldset key={section.title} className="qa-welcome-section">
           <legend>{section.title}</legend>
           {section.help && <p className="qa-mail-help">{section.help}</p>}
-          {section.fields.map(field => <WelcomeField key={field.key} field={field} content={content} onChange={change}
+          {section.fields.map(field => <WelcomeField key={field.key} field={field} content={content} onChange={change} onBodyFocus={focusBody}
             showProblem={tried || welcomeFieldProblem(field, content) !== '채워 주세요.'} />)}
         </fieldset>)}
         {error && <p role="alert">{error}</p>}

@@ -33,6 +33,9 @@ export type CompletionSurveySubmission = {
   interviewContactConsent: boolean;
   /** 접속 구분(beta/qa/dev). QA 주소나 QA·STAFF 계정의 후기는 통계에서 뺀다. */
   trafficType?: 'beta' | 'qa' | 'dev';
+  /** 체험 화면에서 낸 후기면 체험 번호와 토큰(be 170). 서버는 토큰이 맞을 때만 후기를 체험에 잇는다. 그 전 서버는 무시한다. */
+  trialId?: string;
+  trialToken?: string;
 };
 
 /** auth-api.ts의 AuthApiError와 동일한 이유로, 백엔드 safeDetail을 폼 에러 메시지로 그대로 노출한다. */

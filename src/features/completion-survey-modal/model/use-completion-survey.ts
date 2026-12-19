@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
 import { currentTrafficType } from '@/entities/analytics';
+import { useTrialSession } from '@/entities/trial-session';
 import { messageForError } from '@/shared/api';
 import { submitCompletionSurvey } from '../api/completion-survey-api';
 import { buildShortSubmission, canSubmitSurvey, EMPTY_ANSWERS, withExperiencedBy, type ShortSurveyAnswers } from './short-survey';
@@ -21,6 +22,8 @@ export function useCompletionSurvey(storyId: string, knownAgeBand?: string, prev
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const submittingRef = useRef(false);
+  // 체험 화면에서 낸 후기면 체험 번호와 토큰을 같이 보낸다(be 170). 그 보호자가 가입하며 체험을 가져가면 후기도 그 계정과 이어진다.
+  const trial = useTrialSession();
 
   const set = useCallback(<K extends keyof ShortSurveyAnswers>(key: K, value: ShortSurveyAnswers[K]) => {
     setAnswers((prev) => {
@@ -54,7 +57,7 @@ export function useCompletionSurvey(storyId: string, knownAgeBand?: string, prev
     setError(null);
     setSubmitting(true);
     try {
-      await submitCompletionSurvey(body);
+      await submitCompletionSurvey(trial ? { ...body, trialId: trial.local.id, trialToken: trial.local.token } : body);
       markSurveySubmitted(storyId);
       setSubmitted(true);
     } catch (failure) {
@@ -63,7 +66,7 @@ export function useCompletionSurvey(storyId: string, knownAgeBand?: string, prev
       submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [storyId, answers, knownAgeBand, preview]);
+  }, [storyId, answers, knownAgeBand, preview, trial]);
 
   return { answers, set, setExperiencedBy, canSubmit: canSubmitSurvey(answers), error, submitting, submitted, submit, reset };
 }

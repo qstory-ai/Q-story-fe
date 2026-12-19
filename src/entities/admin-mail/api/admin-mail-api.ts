@@ -14,7 +14,10 @@ export class AdminMailApiError extends Error {
 }
 
 export type MailAudience = 'MARKETING' | 'ALL';
-export type MailAudienceCounts = { marketing: number; all: number; mailEnabled: boolean };
+/** teamAddress: 시험 메일을 팀 메일함으로 보낼 때 쓰는 주소(서버 설정). 없으면 null이고 팀 메일 선택지를 숨긴다. */
+export type MailAudienceCounts = { marketing: number; all: number; mailEnabled: boolean; teamAddress: string | null };
+/** 시험 메일 받는 곳. ME는 내 계정 주소, TEAM은 서버에 정해 둔 팀 메일 주소. 화면에서 주소를 직접 받지 않는다. */
+export type TestTarget = 'ME' | 'TEAM';
 /**
  * 가입 안내 메일에서 운영자가 고칠 수 있는 문구(BE WelcomeContent). 디자인과 이미지는 서버에 고정돼 있다.
  * 본문 칸은 빈 줄로 문단을 나누고 **굵게**는 보라색 굵은 글씨가 된다. {이름}은 받는 사람 이름이 된다.
@@ -48,9 +51,9 @@ export function fetchMailAudience(token: string, signal?: AbortSignal) {
   return requestJson<MailAudienceCounts, AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/audience', { method: 'GET', signal, cache: 'no-store' }, options(token));
 }
 
-export function sendTestMail(token: string, input: { subject: string; body: string; audience: MailAudience; image?: File | null }) {
+export function sendTestMail(token: string, input: { subject: string; body: string; audience: MailAudience; target: TestTarget; image?: File | null }) {
   return requestJson<{ sentTo: string }, AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/test', {
-    method: 'POST', body: form({ subject: input.subject, body: input.body, audience: input.audience }, input.image),
+    method: 'POST', body: form({ subject: input.subject, body: input.body, audience: input.audience, target: input.target }, input.image),
   }, options(token));
 }
 
@@ -81,8 +84,8 @@ export function previewWelcomeMail(token: string, input: { content: WelcomeConte
   }, options(token));
 }
 
-export function sendWelcomeTestMail(token: string, input: { content: WelcomeContent; marketing: boolean }) {
+export function sendWelcomeTestMail(token: string, input: { content: WelcomeContent; marketing: boolean; target: TestTarget }) {
   return requestJson<{ sentTo: string }, AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/templates/welcome/test', {
-    method: 'POST', body: JSON.stringify({ content: input.content, marketing: input.marketing }),
+    method: 'POST', body: JSON.stringify({ content: input.content, marketing: input.marketing, target: input.target }),
   }, options(token));
 }

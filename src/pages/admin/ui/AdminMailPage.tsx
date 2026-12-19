@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AdminMailApiError, fetchMailAudience, fetchWelcomeTemplate, listMailCampaigns, previewWelcomeMail, saveWelcomeTemplate, sendTestMail,
   sendWelcomeTestMail, startMailCampaign,
-  type MailAudience, type MailAudienceCounts, type MailCampaign, type WelcomeContent, type WelcomePreview, type WelcomeTemplate,
+  type MailAudience, type MailAudienceCounts, type MailCampaign, type TestTarget, type WelcomeContent, type WelcomePreview, type WelcomeTemplate,
 } from '@/entities/admin-mail';
 import { useAuth } from '@/entities/auth';
 import { AdminSidebar, useQaAccess } from '@/features/qa-workspace';
@@ -72,6 +72,16 @@ function ImagePicker({ file, onFile }: { file: File | null; onFile: (file: File 
   </div>;
 }
 
+/** 시험 메일 받는 곳. 팀 주소는 서버 설정에서 오고, 설정이 없으면 고르는 칸 없이 내 주소로만 보낸다. */
+function TestTargetPicker({ name, target, teamAddress, onChange }: { name: string; target: TestTarget; teamAddress: string | null; onChange: (target: TestTarget) => void }) {
+  if (!teamAddress) return null;
+  return <fieldset className="qa-mail-audience qa-mail-target">
+    <legend className="qa-field-label">시험 메일 받는 곳</legend>
+    <label><input type="radio" name={name} checked={target === 'ME'} onChange={() => onChange('ME')} />내 계정 주소</label>
+    <label><input type="radio" name={name} checked={target === 'TEAM'} onChange={() => onChange('TEAM')} />팀 메일 <strong>{teamAddress}</strong></label>
+  </fieldset>;
+}
+
 function CampaignComposer({ token, counts, onSent }: { token: string; counts: MailAudienceCounts; onSent: () => void }) {
   const { state } = useAuth();
   const myName = state.status === 'authenticated' ? state.user.displayName ?? '' : '';
@@ -79,6 +89,7 @@ function CampaignComposer({ token, counts, onSent }: { token: string; counts: Ma
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [image, setImage] = useState<File | null>(null);
+  const [target, setTarget] = useState<TestTarget>('ME');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -89,7 +100,7 @@ function CampaignComposer({ token, counts, onSent }: { token: string; counts: Ma
   const test = async () => {
     setBusy(true); setError(''); setNotice('');
     try {
-      const result = await sendTestMail(token, { subject, body, audience, image });
+      const result = await sendTestMail(token, { subject, body, audience, target, image });
       setNotice(`${result.sentTo}로 시험 메일을 보냈어요. 메일함에서 모양을 확인해 주세요.`);
     } catch (cause) { setError(message(cause, '시험 메일을 보내지 못했어요.')); } finally { setBusy(false); }
   };
@@ -124,8 +135,9 @@ function CampaignComposer({ token, counts, onSent }: { token: string; counts: Ma
       <ImagePicker file={image} onFile={setImage} />
       {error && <p role="alert">{error}</p>}
       <p role="status">{notice}</p>
+      <TestTargetPicker name="campaign-test-target" target={target} teamAddress={counts.teamAddress} onChange={setTarget} />
       <div className="qa-mail-actions">
-        <button type="button" disabled={busy || !ready} onClick={() => void test()}>내 메일로 시험 보내기</button>
+        <button type="button" disabled={busy || !ready} onClick={() => void test()}>{target === 'TEAM' ? '팀 메일로 시험 보내기' : '내 메일로 시험 보내기'}</button>
         <button type="submit" className="qa-primary" disabled={busy || !ready || count === 0}>{count}명에게 보내기</button>
       </div>
     </form>
@@ -221,10 +233,11 @@ function WelcomePreviewFrame({ token, content, ready }: { token: string; content
   </section>;
 }
 
-function WelcomeEditor({ token }: { token: string }) {
+function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: string | null }) {
   const [template, setTemplate] = useState<WelcomeTemplate | null>(null);
   const [content, setContent] = useState<WelcomeContent | null>(null);
   const [enabled, setEnabled] = useState(false);
+  const [target, setTarget] = useState<TestTarget>('ME');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -266,7 +279,7 @@ function WelcomeEditor({ token }: { token: string }) {
     if (blocked()) return;
     setBusy(true);
     try {
-      const result = await sendWelcomeTestMail(token, { content, marketing });
+      const result = await sendWelcomeTestMail(token, { content, marketing, target });
       setNotice(`${result.sentTo}로 ${marketing ? '마케팅 동의' : '동의 안 한'} 보호자용 시험 메일을 보냈어요. 저장하지 않은 문구로 보냈어요.`);
     } catch (cause) { setError(message(cause, '시험 메일을 보내지 못했어요.')); } finally { setBusy(false); }
   };
@@ -291,7 +304,8 @@ function WelcomeEditor({ token }: { token: string }) {
       </fieldset>)}
       {error && <p role="alert">{error}</p>}
       <p role="status">{notice}</p>
-      <div className="qa-mail-actions qa-welcome-test" role="group" aria-label="내 메일로 시험 보내기">
+      <TestTargetPicker name="welcome-test-target" target={target} teamAddress={teamAddress} onChange={setTarget} />
+      <div className="qa-mail-actions qa-welcome-test" role="group" aria-label="시험 메일 보내기">
         <button type="button" disabled={busy} onClick={() => void test(true)}>시험 메일: 동의 판</button>
         <button type="button" disabled={busy} onClick={() => void test(false)}>시험 메일: 서비스 판</button>
       </div>
@@ -325,7 +339,7 @@ function MailWorkspace({ token }: { token: string }) {
     </div>
     {error && <p role="alert">{error}</p>}
     {counts && !counts.mailEnabled && <p role="alert">이 서버는 메일 설정이 없어 보낼 수 없어요.</p>}
-    {tab === 'welcome' ? <WelcomeEditor token={token} />
+    {tab === 'welcome' ? <WelcomeEditor token={token} teamAddress={counts?.teamAddress ?? null} />
       : counts && <><CampaignComposer token={token} counts={counts} onSent={refresh} /><CampaignHistory token={token} version={version} /></>}
   </>;
 }

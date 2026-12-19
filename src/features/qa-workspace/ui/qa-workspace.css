@@ -473,3 +473,5 @@
 .qa-welcome-frame-narrow { width: 390px; max-width: 100%; margin: 0 auto; }
 .qa-welcome-actions { justify-content: space-between; }
 .qa-welcome-test { flex-wrap: wrap; }
+.qa-mail-target { margin-top: 12px; }
+.qa-shell .qa-mail-target strong { font-weight: 600; overflow-wrap: anywhere; }

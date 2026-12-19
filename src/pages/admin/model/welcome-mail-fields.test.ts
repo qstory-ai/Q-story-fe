@@ -11,6 +11,7 @@ const valid: WelcomeContent = {
   closingTitle: '마무리', closingBody: '본문', signOff: '', signature: '대표 드림',
   replyTo: 'qstoryai@gmail.com', unsubscribeUrl: 'https://demo.qstory.ai.kr/login?next=/mypage', businessInfo: '큐스토리',
   heroImage: '', reportImage: 'none', workImage1: 'abcd2345', workImage2: '', workImage3: '',
+  blockTop: '', blockAfterGreeting: '', blockAfterLibrary: '', blockAfterReport: '', blockAfterWorks: '', blockAfterClosing: '',
 };
 
 test('every editable text field appears once in the welcome editor', () => {
@@ -51,4 +52,11 @@ test('picture slots take the default, none or an uploaded photo key', () => {
 test('broken photo marks in body fields are caught before saving', () => {
   assert.deepEqual(welcomeProblems({ ...valid, intro: '안녕하세요\n\n[사진:abcd2345 https://qstory.ai.kr]' }), []);
   assert.deepEqual(welcomeProblems({ ...valid, libraryBody: '[사진:abc]', closingBody: '[사진:abcd2345 http://x.kr]' }).map(item => item.key).sort(), ['closingBody', 'libraryBody']);
+});
+
+test('extra blocks are optional but checked like bodies', () => {
+  assert.deepEqual(welcomeProblems({ ...valid, blockAfterReport: '추가 글\n\n[사진:abcd2345 왼쪽 50%]' }), []);
+  const problems = welcomeProblems({ ...valid, blockAfterWorks: '[사진:abc]' });
+  assert.equal(problems.length, 1);
+  assert.equal(problems[0].key, 'blockAfterWorks');
 });

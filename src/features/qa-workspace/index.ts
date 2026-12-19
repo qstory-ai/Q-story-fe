@@ -2,6 +2,7 @@ export { AdminGate } from './ui/AdminGate';
 export { QaFrame } from './ui/QaFrame';
 export { QaAppFrame } from './ui/QaAppFrame';
 export { QaSidebar } from './ui/QaSidebar';
+export { AdminSidebar } from './ui/AdminSidebar';
 export { useQaAccess } from './model/access-context';
 export { QaBuildInfo, qaDate, qaRelease } from './ui/QaBuildInfo';
 export { QaServerDiff } from './ui/QaServerDiff';

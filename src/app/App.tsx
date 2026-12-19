@@ -12,7 +12,7 @@ import { ParentPinGate } from '@/features/parent-pin';
 import { PwaInstallPrompt } from '@/features/pwa-install';
 import { ReconsentGate } from '@/features/reconsent';
 import { SyncDemoCompletionOnAuth } from '@/features/sync-demo-completion';
-import { AdminGate, QaAppFrame, QaFrame } from '@/features/qa-workspace';
+import { AdminGate, QaAppFrame, QaFrame, useQaAccess } from '@/features/qa-workspace';
 import { isAdminHost, isQaAccountSandbox, qaAppActivity, qaAppStoryAllowed } from '@/shared/qa';
 import { LEGACY_ROUTE_PATHS, legacyRedirectPath } from '@/shared/config';
 import { KidViewport, LoadingState, SafeAreaView, storybookTheme } from '@/shared/ui';
@@ -30,6 +30,7 @@ const HomePage = page(() => import('@/pages/home'), 'HomePage');
 const AdminPage = page(() => import('@/pages/admin'), 'AdminPage');
 const QaAccountsPage = page(() => import('@/pages/admin'), 'QaAccountsPage');
 const AdminMailPage = page(() => import('@/pages/admin'), 'AdminMailPage');
+const AdminSubscriptionsPage = page(() => import('@/pages/admin'), 'AdminSubscriptionsPage');
 const QaIssuesPage = page(() => import('@/pages/admin'), 'QaIssuesPage');
 const OnboardingParentPage = page(() => import('@/pages/onboarding-parent'), 'OnboardingParentPage');
 const OnboardingTutorPage = page(() => import('@/pages/onboarding-tutor'), 'OnboardingTutorPage');
@@ -127,7 +128,13 @@ function QaActivityRoute() {
   </QaFrame>;
 }
 
-/** 예전 QA 주소(/admin, /admin/issues, /admin/qa/...)를 /qa 아래 같은 화면으로 옮긴다. 검색 조건과 돌아갈 곳도 그대로 넘긴다. */
+/** 관리자 화면 첫 주소. 승인 관리자는 가입 승인 관리로, 아니면 화면 QA로 보낸다. */
+function AdminHome() {
+  const { canManageAccounts } = useQaAccess();
+  return <Navigate to={canManageAccounts ? '/admin/accounts' : '/qa'} replace />;
+}
+
+/** 예전 QA 주소(/admin/issues, /admin/qa/...)를 /qa 아래 같은 화면으로 옮긴다. 검색 조건과 돌아갈 곳도 그대로 넘긴다. */
 function LegacyQaRedirect() {
   const location = useLocation();
   const path = location.pathname.replace(/^\/admin(?:\/qa)?/, '/qa');
@@ -180,8 +187,9 @@ export function App() {
             <Route path="/qa/:storyId/:activity" element={<AdminGate><QaActivityRoute /></AdminGate>} />
             <Route path="/admin/accounts" element={<AdminGate><QaAccountsPage /></AdminGate>} />
             <Route path="/admin/mail" element={<AdminGate><AdminMailPage /></AdminGate>} />
-            {/* 12-19 QA를 /qa로 옮겼다. 저장해 둔 예전 QA 링크는 같은 화면으로 보낸다. */}
-            <Route path="/admin" element={<LegacyQaRedirect />} />
+            <Route path="/admin/subscriptions" element={<AdminGate><AdminSubscriptionsPage /></AdminGate>} />
+            {/* 12-19 QA는 /qa, 관리자 화면은 /admin으로 나눴다. 저장해 둔 예전 QA 링크는 /qa 같은 화면으로 보낸다. */}
+            <Route path="/admin" element={<AdminGate><AdminHome /></AdminGate>} />
             <Route path="/admin/issues" element={<LegacyQaRedirect />} />
             <Route path="/admin/qa/:storyId/:activity" element={<LegacyQaRedirect />} />
             {/* 첫 방문 튜토리얼은 유저 플로우 시안(2222:7268)에 없어 지웠다. 예전 링크는 첫 화면으로. */}

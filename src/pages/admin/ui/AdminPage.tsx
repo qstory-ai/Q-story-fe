@@ -1,10 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Copy, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, BookOpen, Columns2, Copy, Search, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { QaSidebar, QaBuildInfo, QaCheckControl, QaSavedScreens, QaServerDiff, useQaResource, type QaCheck } from '@/features/qa-workspace';
+import { QaSidebar, QaBuildInfo, QaCheckControl, QaSavedScreens, QaServerDiff, useQaBridge, useQaBridgeChecks, useQaResource, type QaBridge, type QaCheck } from '@/features/qa-workspace';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
-import { QA_ACTIVITIES, QA_SERVERS, QA_STATUSES, qaActivityEnabled, qaCheckpointEnabled, qaPath, qaServerForHost, qaServerSwitchUrl, type QaCheckStatus, type QaServer } from '@/shared/qa';
+import { QA_ACTIVITIES, QA_SERVERS, QA_STATUSES, qaActivityEnabled, qaCheckpointEnabled, qaPath, qaServerForHost, qaServerSwitchUrl, qaSplitPath, type QaCheckStatus, type QaScreen, type QaServer } from '@/shared/qa';
 import { storyQaActivities } from '../model/story-qa';
+
+const SHORT: Record<QaServer, string> = { dev: '개발', prod: '운영' };
+
+/** 다른 주소의 확인 상태. 다리가 없거나 로그인이 없으면 상태 대신 안내를 보여 준다. */
+function OtherServerCheck({ bridge, screen, check, ready, onChange }: { bridge: QaBridge; screen: QaScreen; check?: QaCheck; ready: boolean; onChange: () => void }) {
+  const server = QA_SERVERS[bridge.server];
+  if (bridge.status === 'ready') return <QaCheckControl compact label={SHORT[bridge.server]} screen={screen} check={check} token="" save={bridge.setCheck} onChange={onChange} disabled={!ready} />;
+  return <div className="qa-check-fallback"><span className="qa-check-server">{SHORT[bridge.server]}</span>
+    {bridge.status === 'connecting' ? <span>연결 중…</span>
+      : bridge.status === 'auth-required' ? <a href={`${server.origin}/qa`} target="_blank" rel="noreferrer" title={`${server.host}에서 로그인하고 돌아오면 바로 보여요`}>{SHORT[bridge.server]} 로그인 필요</a>
+        : <span title={`${server.host}에 이 기능이 아직 배포되지 않았거나 연결하지 못했어요`}>{SHORT[bridge.server]} 반영 전</span>}
+  </div>;
+}
 
 export function AdminPage() {
   const [params, setParams] = useSearchParams();
@@ -29,6 +42,10 @@ export function AdminPage() {
   const points = activity?.checkpoints.filter(item => qaCheckpointEnabled(item, enabled)) ?? [];
   const alternatives = activity ? stories.filter(item => item.storyId !== story?.storyId && qaActivityEnabled(activity.id, storyQaActivities(item))) : [];
   const checks = useQaResource<QaCheck[]>(story ? `checks?storyId=${encodeURIComponent(story.storyId)}` : null);
+  // 다른 서버의 확인 상태는 그 주소의 /qa/bridge를 숨은 iframe으로 띄워 받는다. 로그인도 그 주소 것을 쓴다.
+  const other: QaServer = prod ? 'dev' : 'prod';
+  const bridge = useQaBridge(other);
+  const otherChecks = useQaBridgeChecks(bridge, story?.storyId ?? null);
   const checkFor = (step: string) => checks.data?.find(check => check.path === qaPath(story!.storyId, activity!.id, step));
   const countStatus = (value: QaCheckStatus) => points.filter(point => (checkFor(point.id)?.status ?? 'UNREVIEWED') === value).length;
   const checkpoints = points.filter(item => item.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()) && (!filter || (checkFor(item.id)?.status ?? 'UNREVIEWED') === filter));
@@ -114,13 +131,20 @@ export function AdminPage() {
               </div>
               {checks.error && <p className="qa-inline-error" role="alert">{checks.error} <button onClick={checks.refresh}>다시 불러오기</button></p>}
               <div className="qa-checkpoints">
-                {checkpoints.map(item => <article className="qa-checkpoint" key={`${story.storyId}:${activity.id}:${item.id}`}>
+                {checkpoints.map(item => {
+                  const screen: QaScreen = { storyId: story.storyId, storyTitle: story.title, activity: activity.id, step: item.id, scenario: 'normal', runtimeStage: item.id };
+                  const path = qaPath(story.storyId, activity.id, item.id);
+                  const own = <QaCheckControl key={server} compact label={SHORT[server]} screen={screen} check={checkFor(item.id)} token={checks.token} onChange={checks.refresh} disabled={!checks.data} />;
+                  const remote = <OtherServerCheck key={other} bridge={bridge} screen={screen} check={otherChecks.data?.find(check => check.path === path)} ready={Boolean(otherChecks.data)} onChange={otherChecks.refresh} />;
+                  return <article className="qa-checkpoint" key={`${story.storyId}:${activity.id}:${item.id}`}>
                   <span className="qa-step-number" aria-hidden="true">{String(points.indexOf(item) + 1).padStart(2, '0')}</span>
                   <div className="qa-checkpoint-title"><h3>{item.label}</h3><span className="qa-step-kind">{item.sample ? '예시 대화·결과로 시작' : '활동 화면에서 시작'}</span></div>
-                  <QaCheckControl compact screen={{ storyId: story.storyId, storyTitle: story.title, activity: activity.id, step: item.id, scenario: 'normal', runtimeStage: item.id }} check={checkFor(item.id)} token={checks.token} onChange={checks.refresh} disabled={!checks.data} />
-                  <div className="qa-card-actions"><Link className="qa-open-screen" state={returnState} to={qaPath(story.storyId, activity.id, item.id)}>화면 열기 <ArrowRight size={15} aria-hidden="true" /></Link>
-                    <button className="qa-icon-button" aria-label={`${item.label} 링크 복사`} title="링크 복사" onClick={() => void copy(qaPath(story.storyId, activity.id, item.id))}><Copy size={16} aria-hidden="true" /></button></div>
-                </article>)}
+                  <div className="qa-check-pair">{prod ? [remote, own] : [own, remote]}</div>
+                  <div className="qa-card-actions"><Link className="qa-open-screen" state={returnState} to={path}>화면 열기 <ArrowRight size={15} aria-hidden="true" /></Link>
+                    <Link className="qa-open-split" title="개발서버와 운영서버 화면을 나란히 열어요" to={qaSplitPath({ storyId: story.storyId, activity: activity.id, step: item.id, scenario: 'normal' })}><Columns2 size={15} aria-hidden="true" />나란히 열기</Link>
+                    <button className="qa-icon-button" aria-label={`${item.label} 링크 복사`} title="링크 복사" onClick={() => void copy(path)}><Copy size={16} aria-hidden="true" /></button></div>
+                  </article>;
+                })}
               </div>
               {!checkpoints.length && <div className="qa-empty"><SlidersHorizontal size={26} aria-hidden="true" /><p>선택한 조건에 맞는 단계가 없어요.</p><button onClick={() => setParams({ story: story.storyId, activity: activity.id }, { replace: true })}>검색·필터 초기화</button></div>}
               <p className="qa-footnote">예시 상태에서 시작한 뒤에는 {QA_SERVERS[server].label}에서 실제로 진행해요. 오류 상황은 화면 안의 ‘이동·오류 설정’에서 선택하세요.</p>
@@ -129,6 +153,7 @@ export function AdminPage() {
         </section><aside className="qa-personal-panel"><QaSavedScreens returnTo={location.pathname + location.search} /><details className="qa-guide"><summary>QA는 이렇게 진행해요</summary><ol><li>확인할 단계를 바로 열어요.</li><li>문제가 있으면 ‘버그 제보’를 눌러요.</li><li>수정된 화면을 확인하고 상태를 바꿔요.</li></ol><p>기본 화면의 상태는 이 목록에서, 오류 상황의 상태는 활동 화면 안에서 확인할 수 있어요.</p><Link className="qa-text-link" to="/qa/issues">팀의 버그 제보 보기 <ArrowRight size={14} aria-hidden="true" /></Link></details></aside></div>
       </>}
       <footer className="qa-workspace-footer"><QaBuildInfo /></footer>
+      {bridge.frame}
       <div className={notice ? 'qa-toast' : 'qa-sr-only'} role="status">{notice}</div>
     </section>
   </main>;

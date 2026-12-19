@@ -474,6 +474,21 @@
 .qa-welcome-actions { justify-content: space-between; }
 .qa-welcome-test { flex-wrap: wrap; }
 .qa-mail-target { margin-top: 12px; }
+.qa-event-panel { margin-bottom: 32px; }
+.qa-event-panel .qa-accounts-table small { display: block; }
+.qa-shell .qa-event-panel .qa-accounts-table button { white-space: nowrap; }
+.qa-event-actions { display: flex; gap: 6px; }
+.qa-event-form { margin-top: 16px; }
+.qa-event-form h3 { margin: 0; font-size: 17px; }
+.qa-event-period { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.qa-shell .qa-event-period label { display: grid; gap: 4px; font-size: 13px; color: #697085; }
+.qa-event-row { display: flex; gap: 8px; align-items: center; }
+.qa-shell .qa-event-row input { flex: 1; min-width: 0; }
+.qa-shell .qa-event-row .qa-event-label { flex: 0 0 72px; }
+.qa-shell .qa-event-row button, .qa-shell .qa-event-add { flex: none; justify-self: start; }
+.qa-event-phases td { vertical-align: top; }
+.qa-shell .qa-event-phases input, .qa-shell .qa-event-phases textarea { min-width: 150px; margin-bottom: 6px; }
+.qa-shell .qa-event-phases textarea { min-width: 220px; }
 .qa-shell .qa-mail-target strong { font-weight: 600; overflow-wrap: anywhere; }
 .qa-mail-library { border: 1px solid #e0e3ed; border-radius: 10px; margin: 0 0 8px; padding: 10px 12px 4px; display: grid; gap: 8px; background: #fafbfd; }
 .qa-mail-library legend { padding: 0 4px; }

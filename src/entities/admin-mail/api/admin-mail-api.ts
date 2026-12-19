@@ -33,10 +33,13 @@ export type WelcomeContent = {
 };
 export type WelcomeTemplate = { content: WelcomeContent; enabled: boolean; updatedAt: string | null; defaults: WelcomeContent };
 export type WelcomePreview = { subject: string; html: string };
+/** body는 보낸 그대로의 본문. 이미지는 서버에 남지 않아 hasImage만 있다. */
 export type MailCampaign = {
-  id: string; audience: MailAudience; subject: string; hasImage: boolean; recipientCount: number;
+  id: string; audience: MailAudience; subject: string; body: string; hasImage: boolean; recipientCount: number;
   sentCount: number; failedCount: number; status: 'SENDING' | 'DONE'; createdAt: string; finishedAt: string | null;
 };
+/** 이름 붙여 저장해 둔 홍보·안내 메일 틀(BE 172-mail-saved-template). 이미지는 저장하지 않는다. */
+export type MailSavedTemplate = { id: string; name: string; audience: MailAudience; subject: string; body: string; updatedAt: string };
 
 const options = (token: string) => ({ baseUrl: apiBaseUrl, token });
 
@@ -65,6 +68,23 @@ export function startMailCampaign(token: string, input: { subject: string; body:
 
 export function listMailCampaigns(token: string, signal?: AbortSignal) {
   return requestJson<MailCampaign[], AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/campaigns', { method: 'GET', signal, cache: 'no-store' }, options(token));
+}
+
+export function listMailTemplates(token: string, signal?: AbortSignal) {
+  return requestJson<MailSavedTemplate[], AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/saved-templates', { method: 'GET', signal, cache: 'no-store' }, options(token));
+}
+
+/** 같은 이름(대소문자 무시)이 있으면 서버가 덮어쓴다. 저장 뒤 목록 전체를 돌려준다. */
+export function saveMailTemplate(token: string, input: { name: string; audience: MailAudience; subject: string; body: string }) {
+  return requestJson<MailSavedTemplate[], AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/saved-templates', {
+    method: 'POST', body: JSON.stringify(input),
+  }, options(token));
+}
+
+export function deleteMailTemplate(token: string, id: string) {
+  return requestJson<MailSavedTemplate[], AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/saved-templates/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  }, options(token));
 }
 
 export function fetchWelcomeTemplate(token: string, signal?: AbortSignal) {

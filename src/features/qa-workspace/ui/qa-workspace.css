@@ -475,3 +475,13 @@
 .qa-welcome-test { flex-wrap: wrap; }
 .qa-mail-target { margin-top: 12px; }
 .qa-shell .qa-mail-target strong { font-weight: 600; overflow-wrap: anywhere; }
+.qa-mail-library { border: 1px solid #e0e3ed; border-radius: 10px; margin: 0 0 8px; padding: 10px 12px 4px; display: grid; gap: 8px; background: #fafbfd; }
+.qa-mail-library legend { padding: 0 4px; }
+.qa-mail-library-row { display: flex; gap: 8px; align-items: center; }
+.qa-shell .qa-mail-library-row select, .qa-shell .qa-mail-library-row input { flex: 1; min-width: 0; }
+.qa-shell .qa-mail-library-row button { flex: none; white-space: nowrap; }
+@media (max-width: 560px) { .qa-mail-library-row { flex-wrap: wrap; } .qa-shell .qa-mail-library-row select, .qa-shell .qa-mail-library-row input { flex-basis: 100%; } }
+.qa-mail-sent-detail td { background: #fafbfd; }
+.qa-shell .qa-mail-sent-subject { font-weight: 700; margin: 4px 0 8px; }
+.qa-shell .qa-mail-sent-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; margin: 0 0 12px; padding: 12px; background: white; border: 1px solid #e0e3ed; border-radius: 8px; font-size: 14px; line-height: 1.6; }
+.qa-shell .qa-mail-reuse-note { background: #eef4ff; border: 1px solid #c9d8f5; border-radius: 9px; padding: 10px 12px; font-size: 14px; }

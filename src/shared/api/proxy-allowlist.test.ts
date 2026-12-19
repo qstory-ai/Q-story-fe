@@ -97,12 +97,16 @@ test('관리자 회원 메일 프록시는 화면이 쓰는 경로만 연다', a
   const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
   for (const route of ['GET v1/admin/mail/audience', 'POST v1/admin/mail/test', 'GET v1/admin/mail/campaigns', 'POST v1/admin/mail/campaigns',
     'GET v1/admin/mail/templates/welcome', 'PUT v1/admin/mail/templates/welcome',
-    'POST v1/admin/mail/templates/welcome/preview', 'POST v1/admin/mail/templates/welcome/test']) {
+    'POST v1/admin/mail/templates/welcome/preview', 'POST v1/admin/mail/templates/welcome/test',
+    'GET v1/admin/mail/saved-templates', 'POST v1/admin/mail/saved-templates',
+    'DELETE v1/admin/mail/saved-templates/0f8fad5b-d9cb-469f-a165-70867728950e']) {
     const [method, path] = route.split(' ');
     assert.equal(isAllowedRoute(method, path), true, route);
   }
   assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/campaigns'), false);
   assert.equal(isAllowedRoute('POST', 'v1/admin/mail/templates/welcome'), false);
+  assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/saved-templates'), false);
+  assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/saved-templates/not-a-uuid'), false);
 });
 
 test('관리자 이용권 프록시는 목록, 기록, 바꾸기만 연다', async () => {

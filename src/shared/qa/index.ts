@@ -5,3 +5,4 @@ export * from './runtime';
 export * from './servers';
 export * from './server-diff';
 export * from './sandbox';
+export * from './bridge';

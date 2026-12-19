@@ -12,7 +12,7 @@ import { ParentPinGate } from '@/features/parent-pin';
 import { PwaInstallPrompt } from '@/features/pwa-install';
 import { ReconsentGate } from '@/features/reconsent';
 import { SyncDemoCompletionOnAuth } from '@/features/sync-demo-completion';
-import { AdminGate, QaAppFrame, QaFrame, useQaAccess } from '@/features/qa-workspace';
+import { AdminGate, QaAppFrame, QaBridgePage, QaFrame, QaSplitView, useQaAccess } from '@/features/qa-workspace';
 import { isAdminHost, isQaAccountSandbox, qaAppActivity, qaAppStoryAllowed } from '@/shared/qa';
 import { LEGACY_ROUTE_PATHS, legacyRedirectPath } from '@/shared/config';
 import { KidViewport, LoadingState, SafeAreaView, storybookTheme } from '@/shared/ui';
@@ -184,6 +184,9 @@ export function App() {
             <Route path="/" element={<RootPage />} />
             <Route path="/qa" element={<AdminGate><AdminPage /></AdminGate>} />
             <Route path="/qa/issues" element={<AdminGate><QaIssuesPage /></AdminGate>} />
+            {/* 같은 단계를 개발·운영 QA 화면으로 나란히 본다. 다리는 다른 QA 주소가 숨은 iframe으로 띄우는 화면 없는 경로다. */}
+            <Route path="/qa/split" element={<AdminGate><QaSplitView /></AdminGate>} />
+            <Route path="/qa/bridge" element={<QaBridgePage />} />
             <Route path="/qa/:storyId/:activity" element={<AdminGate><QaActivityRoute /></AdminGate>} />
             <Route path="/admin/accounts" element={<AdminGate><QaAccountsPage /></AdminGate>} />
             <Route path="/admin/mail" element={<AdminGate><AdminMailPage /></AdminGate>} />

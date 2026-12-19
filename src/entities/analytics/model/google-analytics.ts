@@ -36,6 +36,8 @@ export type GaPlatform = 'web' | 'ios' | 'android';
 export const GA_ROUTE_TEMPLATES: readonly string[] = [
   '/qa',
   '/qa/issues',
+  '/qa/split',
+  '/qa/bridge',
   '/qa/:storyId/:activity',
   '/admin',
   '/admin/accounts',

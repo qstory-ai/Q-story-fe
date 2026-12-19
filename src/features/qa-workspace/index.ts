@@ -11,3 +11,6 @@ export { QaSavedScreens } from './ui/QaSavedScreens';
 export { useQaResource } from './model/use-qa-resource';
 export { qaRequest, type QaIssue, type QaCheck } from './model/toolkit-api';
 export { QaIssueShot } from './ui/QaIssueShot';
+export { QaBridgePage } from './ui/QaBridgePage';
+export { QaSplitView } from './ui/QaSplitView';
+export { useQaBridge, useQaBridgeChecks, type QaBridge, type QaBridgeStatus } from './model/use-qa-bridge';

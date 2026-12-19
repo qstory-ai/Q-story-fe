@@ -1,11 +1,12 @@
 import type { WelcomeContent } from '@/entities/admin-mail';
+import { SLOT_DEFAULT, SLOT_NONE, isPhotoKey, photoMarkProblem } from './mail-photo';
 
 /**
  * 가입 안내 메일 편집 칸. 메일에 나오는 순서대로 섹션을 나눴다.
  * 길이·필수 규칙은 서버 WelcomeContent.validate()와 같다. 서버가 최종으로 다시 검사한다.
  */
 export type WelcomeTextKey = keyof WelcomeContent;
-export type WelcomeField = { key: WelcomeTextKey; label: string; kind: 'line' | 'body' | 'url' | 'email'; required: boolean; hint?: string };
+export type WelcomeField = { key: WelcomeTextKey; label: string; kind: 'line' | 'body' | 'url' | 'email' | 'image'; required: boolean; hint?: string };
 export type WelcomeSection = { title: string; help?: string; fields: WelcomeField[] };
 
 export const WELCOME_MAX_LINE = 120;
@@ -13,9 +14,12 @@ export const WELCOME_MAX_BODY = 2000;
 
 const line = (key: WelcomeTextKey, label: string, required = true, hint?: string): WelcomeField => ({ key, label, kind: 'line', required, hint });
 const body = (key: WelcomeTextKey, label: string, required = true, hint?: string): WelcomeField => ({ key, label, kind: 'body', required, hint });
+/** 그림 자리. 시안 그림, 숨기기, 올린 사진 중 하나를 고른다. */
+const image = (key: WelcomeTextKey, label: string, hint?: string): WelcomeField => ({ key, label, kind: 'image', required: false, hint });
 
 export const WELCOME_SECTIONS: WelcomeSection[] = [
-  { title: '제목과 인사', help: '배너 그림 안 글자는 그림이라 여기서 고칠 수 없어요.', fields: [
+  { title: '제목과 인사', help: '시안 배너 그림 안 글자는 그림이라 여기서 고칠 수 없어요. 배너를 올린 사진으로 바꿀 수 있어요.', fields: [
+    image('heroImage', '맨 위 배너 그림', '가로 600px 이상인 사진이 좋아요.'),
     line('subject', '메일 제목', true, '이벤트 광고판은 앞에 (광고)가 자동으로 붙어요.'),
     line('greetingTitle', '인사 제목'),
     body('intro', '인사 본문'),
@@ -30,14 +34,18 @@ export const WELCOME_SECTIONS: WelcomeSection[] = [
   { title: '독서 리포트', fields: [
     line('reportTitle', '섹션 제목'),
     body('reportBody', '섹션 본문'),
+    image('reportImage', '리포트 예시 그림'),
     body('reportTip', '리포트 예시 아래 설명', false),
     line('reportCaption', '예시 캡션', false),
   ] },
   { title: '독후활동 작품', fields: [
     line('worksTitle', '섹션 제목'),
     body('worksBody', '섹션 본문'),
+    image('workImage1', '첫째 그림'),
     line('workLabel1', '첫째 그림 이름', false),
+    image('workImage2', '둘째 그림'),
     line('workLabel2', '둘째 그림 이름', false),
+    image('workImage3', '셋째 그림'),
     line('workLabel3', '셋째 그림 이름', false),
     line('worksCaption', '예시 캡션', false),
   ] },
@@ -56,13 +64,15 @@ export const WELCOME_SECTIONS: WelcomeSection[] = [
 
 /** 저장·미리보기 전에 화면에서 먼저 막을 문제. 없으면 빈 문자열. */
 export function welcomeFieldProblem(field: WelcomeField, content: WelcomeContent): string {
-  const value = content[field.key];
+  const value = content[field.key] ?? '';
+  if (field.kind === 'image') return value === SLOT_DEFAULT || value === SLOT_NONE || isPhotoKey(value) ? '' : '그림을 다시 골라 주세요.';
   if (field.required && !value.trim()) return '채워 주세요.';
   const max = field.kind === 'body' ? WELCOME_MAX_BODY : WELCOME_MAX_LINE;
   if (field.kind !== 'url' && value.length > max) return `${max}자까지 쓸 수 있어요.`;
   if (field.key === 'subject' && /[\r\n]/.test(value)) return '한 줄로 써 주세요.';
   if (field.kind === 'url' && !/^https:\/\/[^\s<>"']+$/.test(value.trim())) return 'https://로 시작하는 주소로 써 주세요.';
   if (field.kind === 'email' && value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return '이메일 모양이 아니에요.';
+  if (field.kind === 'body') return photoMarkProblem(value);
   return '';
 }
 
@@ -74,5 +84,5 @@ export function welcomeProblems(content: WelcomeContent): { key: WelcomeTextKey;
 }
 
 export function sameWelcome(a: WelcomeContent, b: WelcomeContent) {
-  return (Object.keys(a) as (keyof WelcomeContent)[]).every(key => a[key] === b[key]);
+  return (Object.keys(a) as (keyof WelcomeContent)[]).every(key => (a[key] ?? '') === (b[key] ?? ''));
 }

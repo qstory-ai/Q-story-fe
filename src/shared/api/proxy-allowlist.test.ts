@@ -15,6 +15,7 @@ const corePath = join(srcRoot, '..', 'api', '_qstory-proxy-core.mjs');
 const SAMPLE_ID = '0a1b2c3d-1111-4222-8333-444455556666';
 const SAMPLE_CODE = 'ABCD1234';
 const SAMPLE_REPORT_TOKEN = 'A'.repeat(43);
+const SAMPLE_PHOTO_KEY = 'abcd2345';
 
 test('trial proxy permits only creation, checkpoint, claim and owned completion lookup', async () => {
   const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
@@ -84,7 +85,8 @@ test('앱이 부르는 API 경로는 모두 프록시 허용 목록에 있다', 
         const path = raw.replace(/\$\{[^}]*\}/g, SAMPLE_ID).replace(/^\//, '');
         const allowed = methods.some(
           (method) => isAllowedRoute(method, path) || isAllowedRoute(method, path.replaceAll(SAMPLE_ID, SAMPLE_CODE))
-            || isAllowedRoute(method, path.replaceAll(SAMPLE_ID, SAMPLE_REPORT_TOKEN)),
+            || isAllowedRoute(method, path.replaceAll(SAMPLE_ID, SAMPLE_REPORT_TOKEN))
+            || isAllowedRoute(method, path.replaceAll(SAMPLE_ID, SAMPLE_PHOTO_KEY)),
         );
         if (!allowed) missing.push(`${explicit ?? 'ANY'} ${raw} (${relative(srcRoot, file)}:${index + 1})`);
       }
@@ -101,13 +103,16 @@ test('관리자 회원 메일 프록시는 화면이 쓰는 경로만 연다', a
     'GET v1/admin/mail/saved-templates', 'POST v1/admin/mail/saved-templates',
     'DELETE v1/admin/mail/saved-templates/0f8fad5b-d9cb-469f-a165-70867728950e',
     'GET v1/admin/mail/events', 'POST v1/admin/mail/events', 'PUT v1/admin/mail/events/0f8fad5b-d9cb-469f-a165-70867728950e',
-    'PUT v1/admin/mail/events/0f8fad5b-d9cb-469f-a165-70867728950e/enabled']) {
+    'PUT v1/admin/mail/events/0f8fad5b-d9cb-469f-a165-70867728950e/enabled',
+    'GET v1/admin/mail/photos', 'POST v1/admin/mail/photos', 'GET v1/admin/mail/photos/abcd2345']) {
     const [method, path] = route.split(' ');
     assert.equal(isAllowedRoute(method, path), true, route);
   }
   assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/campaigns'), false);
   assert.equal(isAllowedRoute('POST', 'v1/admin/mail/templates/welcome'), false);
   assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/saved-templates'), false);
+  assert.equal(isAllowedRoute('GET', 'v1/admin/mail/photos/../audience'), false);
+  assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/photos/abcd2345'), false);
   assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/saved-templates/not-a-uuid'), false);
   assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/events/0f8fad5b-d9cb-469f-a165-70867728950e'), false);
   assert.equal(isAllowedRoute('PUT', 'v1/admin/mail/events/winter-2027-1'), false);

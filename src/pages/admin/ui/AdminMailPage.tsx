@@ -20,7 +20,9 @@ import {
   type EventDraft, type PhaseDraft,
 } from '../model/mail-event-form';
 import { MAIL_TEMPLATE_LIMIT, MAIL_TEMPLATE_MAX_NAME, emptyLetter, templateNameProblem, templateNamed, wouldDiscard, type MailLetter } from '../model/mail-library';
+import { insertPhoto, photoMarkProblem, splitPhotos } from '../model/mail-photo';
 import { AppNoticePanel } from './AppNoticePanel';
+import { MailPhotoProvider, PhotoShelf, PhotoSlotSelect, PreviewPhoto } from './MailPhotos';
 
 /**
  * 관리자 회원 메일. 가입 안내 메일 문구를 저장해 두면 보호자가 가입할 때마다 자동으로 나가고, 홍보·안내 메일은 여기서 써서 한 번에 보낸다.
@@ -58,7 +60,10 @@ function MailPreview({ audience, subject, body, imageUrl, name }: { audience: Ma
     <div className="qa-mail-preview-subject">{title || '제목을 써 주세요'}</div>
     <div className="qa-mail-preview-body">
       {imageUrl && <img src={imageUrl} alt="" />}
-      {text ? text.split(/\n{2,}/).map((block, index) => <p key={index}>{block}</p>) : <p className="qa-mail-muted">본문을 써 주세요</p>}
+      {text ? text.split(/\n{2,}/).flatMap((block, index) => splitPhotos(block).map((piece, at) => piece.kind === 'text'
+        ? <p key={`${index}-${at}`}>{piece.text}</p>
+        : <PreviewPhoto key={`${index}-${at}`} photoKey={piece.key} link={piece.link} />))
+        : <p className="qa-mail-muted">본문을 써 주세요</p>}
       <hr />
       <small>{audience === 'MARKETING' ? MARKETING_FOOTER : SERVICE_FOOTER}{'\n'}{SENDER_LINE}</small>
     </div>
@@ -170,8 +175,17 @@ function CampaignComposer({ token, counts, letter, onLetter, onSent }: {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const imageUrl = useObjectUrl(image);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const count = audience === 'MARKETING' ? counts.marketing : counts.all;
-  const ready = subject.trim() && body.trim();
+  const markProblem = photoMarkProblem(body);
+  const ready = subject.trim() && body.trim() && !markProblem;
+  // 사진 표시를 본문 커서 자리에 넣고 커서를 표시 바로 뒤로 옮긴다.
+  const putPhoto = (token: string) => {
+    const area = bodyRef.current;
+    const next = insertPhoto(body, area?.selectionStart ?? body.length, area?.selectionEnd ?? body.length, token);
+    setBody(next.text);
+    requestAnimationFrame(() => { area?.focus(); area?.setSelectionRange(next.caret, next.caret); });
+  };
 
   const test = async () => {
     setBusy(true); setError(''); setNotice('');
@@ -212,8 +226,11 @@ function CampaignComposer({ token, counts, letter, onLetter, onSent }: {
       <label className="qa-field-label" htmlFor="qa-mail-subject">제목</label>
       <input id="qa-mail-subject" maxLength={120} value={subject} onChange={event => setSubject(event.target.value)} placeholder="예: {이름}님, 겨울방학 동화 프로그램을 소개해요" />
       <label className="qa-field-label" htmlFor="qa-mail-body">본문</label>
-      <textarea id="qa-mail-body" rows={14} maxLength={10000} value={body} onChange={event => setBody(event.target.value)}
-        placeholder={'빈 줄로 문단을 나눠요. {이름}을 쓰면 받는 분 이름으로 바뀌어요.\n링크(https://...)는 눌러서 열 수 있게 바뀌어요.'} />
+      <textarea id="qa-mail-body" ref={bodyRef} rows={14} maxLength={10000} value={body} onChange={event => setBody(event.target.value)}
+        aria-invalid={markProblem ? true : undefined}
+        placeholder={'빈 줄로 문단을 나눠요. {이름}을 쓰면 받는 분 이름으로 바뀌어요.\n링크(https://...)는 눌러서 열 수 있게 바뀌어요.\n[사진:키]를 쓰면 그 자리에 올린 사진이 들어가요.'} />
+      {markProblem && <p role="alert">{markProblem}</p>}
+      <PhotoShelf onInsert={putPhoto} title="본문 중간에 사진 넣기" />
       <ImagePicker file={image} onFile={setImage} />
       {error && <p role="alert">{error}</p>}
       <p role="status">{notice}</p>
@@ -283,15 +300,19 @@ function WelcomeField({ field, content, onChange, showProblem }: {
 }) {
   const id = `qa-welcome-${field.key}`;
   const problem = showProblem ? welcomeFieldProblem(field, content) : '';
+  if (field.kind === 'image') {
+    return <PhotoSlotSelect id={id} label={field.label} value={content[field.key] ?? ''} note={problem || field.hint}
+      onChange={value => onChange(field.key, value)} />;
+  }
   const common = {
-    id, value: content[field.key], 'aria-invalid': problem ? true : undefined,
+    id, value: content[field.key] ?? '', 'aria-invalid': problem ? true : undefined,
     'aria-describedby': problem || field.hint ? `${id}-note` : undefined,
     onChange: (event: { target: { value: string } }) => onChange(field.key, event.target.value),
   };
   return <>
     <label className="qa-field-label" htmlFor={id}>{field.label}{field.required ? '' : ' (선택)'}</label>
     {field.kind === 'body'
-      ? <textarea {...common} rows={Math.min(8, Math.max(3, content[field.key].split('\n').length + 1))} maxLength={WELCOME_MAX_BODY} />
+      ? <textarea {...common} rows={Math.min(8, Math.max(3, (content[field.key] ?? '').split('\n').length + 1))} maxLength={WELCOME_MAX_BODY} />
       : <input {...common} type={field.kind === 'url' ? 'url' : field.kind === 'email' ? 'email' : 'text'} maxLength={field.kind === 'url' ? undefined : WELCOME_MAX_LINE} />}
     {(problem || field.hint) && <small id={`${id}-note`} className={problem ? 'qa-welcome-problem' : 'qa-mail-muted'}>{problem || field.hint}</small>}
   </>;
@@ -393,7 +414,7 @@ function MailEventForm({ token, id, initial, onDone, onCancel }: {
     </fieldset>
     <fieldset className="qa-welcome-section">
       <legend>안내 블록 (광고)</legend>
-      <p className="qa-mail-help">메일 가운데 파란 상자예요. 본문은 빈 줄로 문단을 나누고 **굵게**를 쓸 수 있어요.</p>
+      <p className="qa-mail-help">메일 가운데 파란 상자예요. 본문은 빈 줄로 문단을 나누고 **굵게**를 쓸 수 있어요. 본문, 맺음 본문, 단계 안내 문구에 [사진:키]를 쓰면 그 자리에 사진이 들어가요.</p>
       <EventTextField id="qa-event-eyebrow" label="머리 라벨" value={draft.eyebrow} onChange={eyebrow => set({ eyebrow })} optional />
       <EventTextField id="qa-event-title" label="제목" value={draft.title} onChange={title => set({ title })} body max={EVENT_MAX_LINE * 2} hint="줄을 바꾸면 메일에서도 줄이 바뀌어요." />
       <EventTextField id="qa-event-intro" label="본문" value={draft.intro} onChange={intro => set({ intro })} body optional />
@@ -405,10 +426,9 @@ function MailEventForm({ token, id, initial, onDone, onCancel }: {
       </div>)}
       {draft.schedule.length < EVENT_MAX_SCHEDULE && <button type="button" className="qa-event-add" onClick={() => set({ schedule: [...draft.schedule, { label: '', text: '' }] })}>목록 줄 더하기</button>}
       <EventTextField id="qa-event-outro" label="맺음 본문" value={draft.outro} onChange={outro => set({ outro })} body optional />
-      <label className="qa-field-label" htmlFor="qa-event-icon">제목 옆 그림</label>
-      <select id="qa-event-icon" value={draft.icon} onChange={event => set({ icon: event.target.value })}>
-        {EVENT_ICONS.map(icon => <option key={icon.value} value={icon.value}>{icon.label}</option>)}
-      </select>
+      <PhotoSlotSelect id="qa-event-icon" label="제목 옆 그림" value={draft.icon} onChange={icon => set({ icon })}
+        defaultLabel="없음" extra={EVENT_ICONS} allowNone={false} note="올린 사진은 56px 정사각형 칸에 맞춰 줄어들어요." />
+      <PhotoShelf title="블록 본문에 사진 넣기" />
     </fieldset>
     <fieldset className="qa-welcome-section">
       <legend>단계</legend>
@@ -567,7 +587,8 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
     <div className="qa-mail-grid">
       <form className="qa-mail-form" noValidate onSubmit={event => { event.preventDefault(); void save(); }}>
         <p className="qa-mail-help">새로 가입한 보호자께 가입 직후 한 번 자동으로 나가요. 선생님·기관 관리자 계정에는 나가지 않아요.</p>
-        <p className="qa-mail-help">디자인과 그림은 고정이고 문구만 고칠 수 있어요. 본문은 빈 줄로 문단을 나누고, **굵게**로 감싸면 보라색 굵은 글씨가 돼요. {NAME_TOKEN}은 받는 분 이름으로 바뀌어요.</p>
+        <p className="qa-mail-help">디자인 틀은 고정이에요. 문구는 모두 고칠 수 있고 그림 자리는 시안 그림, 숨기기, 올린 사진 중에 골라요. 본문은 빈 줄로 문단을 나누고, **굵게**로 감싸면 보라색 굵은 글씨가 돼요. {NAME_TOKEN}은 받는 분 이름으로 바뀌어요.</p>
+        <PhotoShelf title="사진 올리기와 본문에 넣을 표시 복사" />
         <p className="qa-mail-help">{editionRule(events, now)} 이벤트 안내는 아래 메일 이벤트에서 고쳐요.</p>
         <label className="qa-mail-toggle"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />가입하면 자동으로 보내기</label>
         {WELCOME_SECTIONS.map(section => <fieldset key={section.title} className="qa-welcome-section">
@@ -618,7 +639,7 @@ function MailWorkspace({ token }: { token: string }) {
     return () => controller.abort();
   }, [token, version]);
 
-  return <>
+  return <MailPhotoProvider token={token}>
     <div className="qa-mail-tabs" role="group" aria-label="메일 종류">
       <button aria-pressed={tab === 'campaign'} onClick={() => setTab('campaign')}>홍보·안내 메일</button>
       <button aria-pressed={tab === 'welcome'} onClick={() => setTab('welcome')}>가입 안내 메일</button>
@@ -637,7 +658,7 @@ function MailWorkspace({ token }: { token: string }) {
         <CampaignHistory token={token} version={version} onReuse={reuse} />
       </>}
     </>}
-  </>;
+  </MailPhotoProvider>;
 }
 
 export function AdminMailPage() {

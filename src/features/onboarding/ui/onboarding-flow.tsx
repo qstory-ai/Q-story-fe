@@ -42,6 +42,7 @@ import {
 } from '@/entities/auth';
 import { messageForError } from '@/shared/api';
 import { betaErrorCode, trackBetaEvent, trackGaEvent } from '@/entities/analytics';
+import { LegalDocModal, type LegalDocKind } from '@/entities/legal';
 import { recordingConsentStore } from '@/entities/session-recording';
 import {
   EMPTY_TERMS_CONSENT,
@@ -353,6 +354,8 @@ function SignUpStep({
   // 보호자·교사 가입의 선택 항목 - 가입 뒤 계정의 화면 녹화 결정으로 남긴다(체크 안 함도 결정).
   // 기관 관리자 가입은 시안에 이 항목이 없어 묻지 않는다.
   const [allowRecording, setAllowRecording] = useState(false);
+  // 약관 "보기" 창. 페이지를 옮기면 입력한 가입 양식이 사라져서 같은 화면 위에 띄운다.
+  const [openDoc, setOpenDoc] = useState<LegalDocKind | null>(null);
   const asksRecording = role === 'PARENT' || role === 'TUTOR';
   const termsValid = termsConsentIsValid(terms, role);
 
@@ -745,15 +748,7 @@ function SignUpStep({
         onChange={setTerms}
         role={role}
         recording={asksRecording ? { checked: allowRecording, onChange: setAllowRecording } : undefined}
-        onOpenDoc={(kind) => {
-          if (typeof window !== 'undefined') {
-            window.alert?.(
-              kind === 'marketing'
-                ? '새 동화·이벤트 소식 받기 안내 문서는 곧 공개돼요.'
-                : '이용약관/개인정보 처리방침 문서는 곧 공개돼요.',
-            );
-          }
-        }}
+        onOpenDoc={setOpenDoc}
       />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
       <View style={[styles.stepNav, styles.stepNavBottom, { gap: px(14), paddingTop: px(16) }]}>
@@ -817,6 +812,7 @@ function SignUpStep({
   const termsStep = formStep === lastStep;
   return (
     <AuthPage tone="brand">
+      <LegalDocModal kind={openDoc} onClose={() => setOpenDoc(null)} />
       <View
         style={[
           styles.signUp,

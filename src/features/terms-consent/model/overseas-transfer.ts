@@ -1,9 +1,13 @@
 /**
- * 개인정보 국외 이전 고지(개인정보 처리방침 제5조, 공개 전 확인사항 A9). 문구를 바꾸면 legal/03-개인정보-처리방침.md 제5조와
- * 약관 버전(entities/auth CONSENT_VERSION)도 함께 맞춘다.
+ * 개인정보 국외 이전 고지(개인정보 처리방침 제5조, 공개 전 확인사항 A9). 문구를 바꾸면 entities/legal/content/privacy.ts 제5조와
+ * 약관 버전(entities/auth CONSENT_VERSION)도 함께 맞춘다. 범위를 넓히는 변경만 버전을 올린다.
  *
- * 리전 근거(2026-10-12 확인): Supabase DB는 ap-northeast-2(서울), 서버(Railway)는 유럽 서부(암스테르담) 복제본,
+ * 리전 근거(2026-10-12 확인): Supabase DB는 ap-northeast-2(서울), 서버는 Railway 유럽 서부(암스테르담),
  * 서버 기록(Grafana Cloud Loki)은 AWS 도쿄(ap-northeast-1), 웹 프록시(Vercel)는 icn1(서울).
+ *
+ * 2026-11-09 서버를 국내 (주)가비아로 옮겼다. 2026-12-19 Railway 행을 지웠다. 이전 범위가 줄어드는 변경이라 약관 버전은
+ * 올리지 않았다. 메일 발송(AWS SES, 호주 시드니)과 AI 응답 예비 경로(Anthropic)는 처리방침 본문 제5조에만 적었다(ADR
+ * 2026-12-19-약관-문서-앱-안에-공개). 이 표에 넣으면 필수 동의 범위가 넓어져 재동의가 필요하다.
  *
  * 2026-10-14 Google Analytics 행 추가 - 약관 버전은 올리지 않았다. 이 행은 필수 동의의 범위를 넓히지 않는 알림이다:
  * "화면 이용 기록 수집"을 끄면 GA를 불러오지 않고(entities/analytics google-analytics.ts), 이름·계정·아이 id·발화 같은
@@ -48,13 +52,6 @@ export const OVERSEAS_TRANSFER_RECIPIENTS: readonly OverseasTransferRecipient[] 
     retention: '알림을 보낸 뒤 업체 정책에 따라 삭제, 기기 토큰은 로그아웃·탈퇴 때까지',
   },
   {
-    recipient: 'Railway Corp.',
-    country: '네덜란드',
-    items: '서비스 이용 중 주고받는 정보(질문 문장·대화 기록 포함), 서버 기록',
-    purpose: '서버 운영(처리만 하고 저장은 국내 데이터베이스에 해요)',
-    retention: '서버 기록은 업체 보관 기간 동안',
-  },
-  {
     recipient: 'Grafana Labs',
     country: '일본',
     items: '서버 기록(요청·오류 기록)',
@@ -74,7 +71,7 @@ export const OVERSEAS_TRANSFER_RECIPIENTS: readonly OverseasTransferRecipient[] 
 export const OVERSEAS_TRANSFER_TIMING = '서비스를 이용할 때마다 암호화된 네트워크(HTTPS)로 전송해요.';
 
 export const OVERSEAS_TRANSFER_DOMESTIC_NOTE =
-  '국내에서 처리해 국외 이전이 아닌 업체: Supabase(데이터 보관, 서울 리전), (주)리턴제로(음성 인식), (주)토스페이먼츠(결제).';
+  '국내에서 처리해 국외 이전이 아닌 업체: Supabase(데이터 보관, 서울 리전), (주)가비아(서버 운영), Vercel(웹 화면 전달, 서울 리전), (주)리턴제로(음성 인식), (주)토스페이먼츠(결제).';
 
 export const OVERSEAS_TRANSFER_REFUSAL =
   '동의하지 않을 수 있어요. 다만 질문 응답·음성 낭독 같은 핵심 기능에 꼭 필요해서, 동의하지 않으면 서비스를 이용할 수 없어요.';

@@ -15,7 +15,7 @@ function ChangeList({ repo, items }: { repo: QaDiffRepo; items: QaDiffChange[] }
  * 개발서버(develop)에는 있고 운영서버(main)에는 아직 없는 변경을 PR 단위로 보여 준다.
  * 운영에서 안 되는 게 개발에서 되면, 여기 있는 PR이 아직 운영에 안 들어가서다.
  */
-export function QaServerDiff() {
+export function QaServerDiff({ open = false }: { open?: boolean }) {
   const [diff, setDiff] = useState<Diff | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -29,7 +29,7 @@ export function QaServerDiff() {
   }, [attempt]);
 
   const total = diff?.repos.reduce((sum, repo) => sum + repo.devOnly.length, 0) ?? 0;
-  return <details className="qa-server-diff">
+  return <details className="qa-server-diff" open={open}>
     <summary><strong>개발서버와 운영서버 차이</strong>
       <span>{state === 'loading' ? '불러오는 중…' : state === 'error' ? '불러오지 못했어요'
         : total === 0 ? '차이 없음' : `개발서버에만 ${total}건 (${diff!.repos.map(repo => `${repo.label} ${repo.devOnly.length}`).join(' · ')})`}</span></summary>

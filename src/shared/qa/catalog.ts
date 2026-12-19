@@ -54,9 +54,9 @@ export const QA_ACCOUNT_ACTIVITY: QaAppActivity = {
     { id: 'login', label: '로그인', url: '/login' },
     { id: 'signup', label: '회원가입 · 역할 고르기', url: '/?flow=sign-up' },
     { id: 'signupParent', label: '보호자 가입 1 · 기본 정보', url: '/?flow=sign-up&role=parent' },
-    { id: 'signupParentLogin', label: '보호자 가입 2 · 로그인 정보', url: '/?flow=sign-up&role=parent&qaStep=1', hint: '앞 단계를 채우지 않아도 이 단계부터 보여요. 버튼은 실제로 동작해요.' },
-    { id: 'signupParentTerms', label: '보호자 가입 3 · 약관 동의', url: '/?flow=sign-up&role=parent&qaStep=2', hint: '앞 단계를 채우지 않아도 이 단계부터 보여요. 가입 완료를 누르려면 앞 단계 칸이 필요해요.' },
-    { id: 'onboardingParent', label: '보호자 가입 4 · 아이 등록', url: '/onboarding/parent?qaPreview=1', login: '보호자', hint: '이미 아이를 등록한 계정이면 동의 화면만 보여요. 등록하면 실제 아이 프로필이 만들어져요.' },
+    { id: 'signupParentLogin', label: '보호자 가입 2 · 로그인 정보', url: '/?flow=sign-up&role=parent&qaStep=1', hint: '칸이 채워진 채로 열려요. 가입 완료를 누르면 새 계정 대신 보호자 테스트 계정으로 들어가요.' },
+    { id: 'signupParentTerms', label: '보호자 가입 3 · 약관 동의', url: '/?flow=sign-up&role=parent&qaStep=2', hint: '칸이 채워진 채로 열려요. 가입 완료를 누르면 새 계정 대신 보호자 테스트 계정으로 들어가요.' },
+    { id: 'onboardingParent', label: '보호자 가입 4 · 아이 등록', url: '/onboarding/parent?qaPreview=1', login: '보호자', hint: '미리보기라 등록을 눌러도 아이 프로필을 만들지 않아요.' },
     { id: 'signupTutor', label: '선생님 가입', url: '/?flow=sign-up&role=tutor' },
     { id: 'signupOrganization', label: '기관 가입', url: '/?flow=sign-up&role=organization' },
     { id: 'reset', label: '비밀번호 찾기', url: '/reset-password' },
@@ -111,11 +111,12 @@ export const QA_PAGES_ACTIVITY: QaAppActivity = {
 /**
  * 무료 체험부터 가입, 리포트까지의 유저 플로우. 순서와 화면 번호(LOG·TRY·REV·PSU·RPT·TSU·ORG)는 피그마 유저 플로우(2222:7268)를 따른다.
  * 단계는 이전/다음 버튼으로 넘긴다. 앞 단계에서 무언가를 입력해야만 보이는 화면은 QA iframe에서만 읽는 예시 상태로 바로 연다.
- * - qaSample: 가입 폼(인증 코드 보냄, 인증 완료, 약관 동의). 메일을 보내지 않고 가입 버튼도 계정을 만들지 않는다
+ * - qaSample: 가입 폼(인증 코드 보냄, 인증 완료, 약관 동의). 메일을 보내지 않는다. 고르지 않으면 약관 동의까지 채운 상태, empty면 빈 폼
+ * - 가입 완료: QA iframe에서는 계정을 만들지 않고 역할별 공용 테스트 계정으로 들어간다
  * - /qa-preview/survey?qaSurvey=: 1분 후기. 리포트 없이 열고, 제출해도 서버에 저장하지 않는다
  * - qaPin: 리포트 비밀번호 설정. 계정 PIN을 바꾸지 않는다
  * - qaTab: 리포트 왼쪽 메뉴 탭
- * - qaPreview: 이미 온보딩을 마친 계정도 첫 설정 화면을 다시 본다
+ * - 첫 설정(아이 등록, 첫 반 만들기)은 QA iframe에서 늘 미리보기다. 기관 등록은 qaPreview=1일 때 미리보기로 연다
  * 책마다 여는 흐름이라 storyId 자리에 실제 책 ID가 들어간다. 여기 storyId는 기본 책이다.
  * 체험 기록, 로그인, 읽던 위치는 QA 칸 메모리에 남는다. 그래서 단계를 옮겨도 이어지고, 처음부터 다시를 누르면 새 체험이 된다.
  * BE는 pages와 같이 단계 이름 모양만 검사한다.
@@ -124,7 +125,7 @@ export const QA_TRIAL_DEFAULT_STORY_ID = 'SLEEP';
 const PARENT_SIGNUP = '/?flow=sign-up&role=parent';
 const TUTOR_SIGNUP = '/?flow=sign-up&role=tutor';
 const ORG_SIGNUP = '/?flow=sign-up&role=organization';
-const SAMPLE_HINT = '예시 값이 채워진 화면이에요. 메일을 보내거나 계정을 만들지 않아요.';
+const SAMPLE_HINT = '예시 값이 채워진 화면이에요. 메일을 보내지 않고, 가입 완료를 누르면 새 계정 대신 테스트 계정으로 들어가요.';
 export const QA_TRIAL_ACTIVITY: QaAppActivity = {
   id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '유저 플로우', label: '유저 플로우 (피그마)', description: '피그마 유저 플로우 순서대로: 로그인, 무료 체험, 1분 후기, 보호자·선생님·기관 가입, 리포트', checkpoints: [
     { id: 'log02', group: '로그인 화면', label: 'LOG-02 비로그인 홈', url: '/', hint: 'LOG-01 랜딩페이지는 qstory.ai.kr(landing 레포)이라 여기서 열지 않아요.' },
@@ -144,13 +145,13 @@ export const QA_TRIAL_ACTIVITY: QaAppActivity = {
     { id: 'rev02', group: '1분 후기', label: 'REV-02~04 후기 설문 · 추천 · 연락처', url: '/qa-preview/survey?story=:story&qaSurvey=form', hint: 'REV-03·04는 같은 화면을 내려서 봐요. 인터뷰에 "네"를 고르면 연락처 칸이 펼쳐져요. 제출해도 저장하지 않아요.' },
     { id: 'rev05', group: '1분 후기', label: 'REV-05 가입 유도 · 기록 저장 안내', url: '/qa-preview/survey?story=:story&qaSurvey=saved', hint: '후기를 보낸 뒤의 화면이에요. 가입 버튼은 COM-05로 가요.' },
 
-    { id: 'psu01', group: '보호자 회원가입', label: 'PSU-01 기본 정보 · 인증 코드 받기', url: PARENT_SIGNUP, hint: '빈 폼이에요. 실제로 가입하면 계정이 만들어지니 테스트용 아이디를 써 주세요.' },
+    { id: 'psu01', group: '보호자 회원가입', label: 'PSU-01 기본 정보 · 인증 코드 받기', url: `${PARENT_SIGNUP}&qaSample=empty`, hint: '빈 폼이에요. 인증 코드를 받으면 메일이 실제로 가요. 가입 완료를 누르면 새 계정 대신 보호자 테스트 계정으로 들어가요.' },
     { id: 'psu02', group: '보호자 회원가입', label: 'PSU-02 기본 정보 · 인증 코드 입력', url: `${PARENT_SIGNUP}&qaSample=code`, hint: SAMPLE_HINT },
     { id: 'psu03', group: '보호자 회원가입', label: 'PSU-03 기본 정보 · 인증 완료', url: `${PARENT_SIGNUP}&qaSample=verified`, hint: SAMPLE_HINT },
     { id: 'psu04', group: '보호자 회원가입', label: 'PSU-04 로그인 정보', url: `${PARENT_SIGNUP}&qaStep=1&qaSample=verified`, hint: SAMPLE_HINT },
     { id: 'psu05', group: '보호자 회원가입', label: 'PSU-05 약관 동의', url: `${PARENT_SIGNUP}&qaStep=2&qaSample=verified`, hint: SAMPLE_HINT },
     { id: 'psu06', group: '보호자 회원가입', label: 'PSU-06 약관 동의 · 동의 완료', url: `${PARENT_SIGNUP}&qaStep=2&qaSample=agreed`, hint: SAMPLE_HINT },
-    { id: 'psu07', group: '보호자 회원가입', label: 'PSU-07 아이 프로필 등록', url: '/onboarding/parent?qaPreview=1', login: '보호자', hint: '아이가 없는 보호자 계정이어야 입력 폼이 보여요. 아이가 있으면 동의 단계만 나와요. 등록을 누르면 실제 아이 프로필이 만들어져요.' },
+    { id: 'psu07', group: '보호자 회원가입', label: 'PSU-07 아이 프로필 등록', url: '/onboarding/parent?qaPreview=1', login: '보호자', hint: '미리보기라 예시 값이 채워져 있고 등록을 눌러도 아이 프로필을 만들지 않아요.' },
     { id: 'psu08', group: '보호자 회원가입', label: 'PSU-08 가입 완료 · 기록 저장 안내', url: '/parent/trial-saved', login: '보호자', hint: '이 칸에서 한 체험을 옮긴 계정이어야 저장한 리포트가 보여요.' },
     { id: 'psu09', group: '보호자 회원가입', label: 'PSU-09 서재', url: '/library', login: '보호자' },
 
@@ -167,10 +168,10 @@ export const QA_TRIAL_ACTIVITY: QaAppActivity = {
     { id: 'tsu05', group: '선생님 회원가입', label: 'TSU-05 약관 동의', url: `${TUTOR_SIGNUP}&qaStep=2&qaSample=verified`, hint: SAMPLE_HINT },
     { id: 'tsu06', group: '선생님 회원가입', label: 'TSU-06 약관 동의 · 동의 완료', url: `${TUTOR_SIGNUP}&qaStep=2&qaSample=agreed`, hint: SAMPLE_HINT },
     { id: 'tsu07', group: '선생님 회원가입', label: 'TSU-07 활동 방식 선택', url: '/onboarding/tutor?qaPreview=1', login: '선생님' },
-    { id: 'tsu08', group: '선생님 회원가입', label: 'TSU-08 초대 없이 내 반 만들기', url: '/onboarding/tutor?step=create&qaPreview=1', login: '선생님', hint: '반 만들기를 누르면 실제 반이 만들어져요.' },
+    { id: 'tsu08', group: '선생님 회원가입', label: 'TSU-08 초대 없이 내 반 만들기', url: '/onboarding/tutor?step=create&qaPreview=1', login: '선생님', hint: '미리보기라 반 만들기를 눌러도 반을 만들지 않아요.' },
     { id: 'tsu09', group: '선생님 회원가입', label: 'TSU-09 내 반 시작 · 수업 준비', url: '/onboarding/tutor?step=ready&qaPreview=1', login: '선생님', hint: '예시 반으로 그린 화면이에요.' },
     { id: 'tsu10', group: '선생님 회원가입', label: 'TSU-10 서재', url: '/tutor/library', login: '선생님' },
-    { id: 'tsu11', group: '선생님 회원가입', label: 'TSU-11 선생님 홈 · 반 없음', url: '/tutor', login: '선생님', hint: '반이 없는 선생님 계정이어야 이 화면이에요.' },
+    { id: 'tsu11', group: '선생님 회원가입', label: 'TSU-11 선생님 홈 · 반 없음', url: '/tutor', login: '선생님', hint: '테스트 선생님 계정에 반이 없을 때의 화면이에요. 다른 사람이 반을 만들었으면 반 목록이 보여요.' },
     { id: 'tsu12', group: '선생님 회원가입', label: 'TSU-12 기관 소속 연결', url: '/tutor/join-organization', login: '선생님' },
     { id: 'tsu13', group: '선생님 회원가입', label: 'TSU-13 초대 확인 실패', url: '/org-invite/code/QAWRONG0', login: '선생님', hint: '없는 초대 코드로 연 화면이에요.' },
     { id: 'tsu14', group: '선생님 회원가입', label: 'TSU-14 기관·담임 초대 코드 입력', url: '/onboarding/tutor?step=code&qaPreview=1', login: '선생님' },
@@ -178,8 +179,8 @@ export const QA_TRIAL_ACTIVITY: QaAppActivity = {
 
     { id: 'org01', group: '기관 회원가입', label: 'ORG-01 담당자 정보', url: ORG_SIGNUP },
     { id: 'org02', group: '기관 회원가입', label: 'ORG-02 약관 동의', url: `${ORG_SIGNUP}&qaStep=2&qaSample=agreed`, hint: `${SAMPLE_HINT} 코드에는 ORG-01과 ORG-02 사이에 로그인 정보 단계가 있어요(12-14 결정).` },
-    { id: 'org03', group: '기관 회원가입', label: 'ORG-03~05 기관 정보 · 권한 확인 · 등록 완료', url: '/organization', login: '기관', hint: '기관을 아직 등록하지 않은 관리자 계정이어야 보여요. 등록하면 실제 기관이 만들어져요.' },
-    { id: 'org06', group: '기관 회원가입', label: 'ORG-06 관리자 홈', url: '/organization', login: '기관', hint: '기관을 등록한 관리자 계정이면 이 화면이에요.' },
+    { id: 'org03', group: '기관 회원가입', label: 'ORG-03~05 기관 정보 · 권한 확인 · 등록 완료', url: '/organization?qaPreview=1', login: '기관', hint: '미리보기라 등록을 눌러도 기관을 만들지 않아요. 완료 화면을 닫으면 관리자 홈이에요.' },
+    { id: 'org06', group: '기관 회원가입', label: 'ORG-06 관리자 홈', url: '/organization', login: '기관', hint: '테스트 기관(QA 테스트 기관)의 관리자 홈이에요.' },
   ],
 };
 
@@ -207,7 +208,7 @@ export function qaSelection(activity: string | undefined, step: string | null) {
 }
 
 export function qaPath(storyId: string, activity: QaActivity, step = qaSelection(activity, null)!.checkpoint.id) {
-  return `/admin/qa/${encodeURIComponent(storyId)}/${activity}?step=${encodeURIComponent(step)}`;
+  return `/qa/${encodeURIComponent(storyId)}/${activity}?step=${encodeURIComponent(step)}`;
 }
 
 /** Activity context names come from the server. The picker needs at least one after-reading activity. */

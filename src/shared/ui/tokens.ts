@@ -52,7 +52,8 @@ export const palette = {
 const p = palette;
 
 /** 모든 모달·메뉴·일시정지 덮개가 공유하는 배경 딤(독서 화면 시안 Neutral 900, 25%). */
-export const overlay = { backdrop: alpha(p.neutral[900], 0.25) } as const;
+/** backdrop: 일반 창 뒤 딤(25%). focus: 큐돌이가 먼저 묻는 질문 때 화면을 더 깊게 덮는 딤(50%, 피그마 2580:2839 개입 02~03). */
+export const overlay = { backdrop: alpha(p.neutral[900], 0.25), focus: alpha(p.neutral[900], 0.5) } as const;
 
 // ── Semantic: 색 ────────────────────────────────────────────────────────────────────────────────
 type InteractiveSet = { default: string; hover: string; pressed: string };

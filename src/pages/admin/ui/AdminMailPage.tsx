@@ -5,7 +5,7 @@ import {
   type MailAudience, type MailAudienceCounts, type MailCampaign,
 } from '@/entities/admin-mail';
 import { useAuth } from '@/entities/auth';
-import { QaSidebar, useQaAccess } from '@/features/qa-workspace';
+import { AdminSidebar, useQaAccess } from '@/features/qa-workspace';
 import { QA_SERVERS, qaServerForHost } from '@/shared/qa';
 
 /**
@@ -256,12 +256,12 @@ export function AdminMailPage() {
   const { state } = useAuth();
   const { canManageAccounts } = useQaAccess();
   const server = QA_SERVERS[qaServerForHost(window.location.hostname)];
-  return <main className="qa-shell qa-dashboard"><QaSidebar /><section className="qa-content">
+  return <main className="qa-shell qa-dashboard"><AdminSidebar /><section className="qa-content">
     <span className="qa-environment">{server.label}</span><h1>회원 메일</h1>
     {server === QA_SERVERS.prod
       ? <p className="qa-mail-warning">운영서버예요. 여기서 보내는 메일은 실제 회원에게 나가요.</p>
       : <p className="qa-mail-help">개발서버예요. 개발서버에 가입한 계정에게만 나가요.</p>}
     {canManageAccounts && state.status === 'authenticated' ? <MailWorkspace key={state.token} token={state.token} />
-      : <><p>승인 관리자만 이용할 수 있어요.</p><Link to="/admin">화면 QA로 돌아가기</Link></>}
+      : <><p>승인 관리자만 이용할 수 있어요.</p><Link to="/qa">화면 QA로 돌아가기</Link></>}
   </section></main>;
 }

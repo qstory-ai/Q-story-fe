@@ -13,8 +13,8 @@ test('every QA checkpoint has a stable, unambiguous deep link', () => {
   assert.equal(qaSelection('author', 'unknown'), null);
   assert.equal(qaSelection('unknown', 'intro'), null);
   assert.equal(qaSelection('author', null)?.checkpoint.id, 'intro');
-  assert.equal(qaPath('HG', 'reporter'), '/admin/qa/HG/reporter?step=request');
-  assert.equal(qaPath('HG', 'after'), '/admin/qa/HG/after?step=done');
+  assert.equal(qaPath('HG', 'reporter'), '/qa/HG/reporter?step=request');
+  assert.equal(qaPath('HG', 'after'), '/qa/HG/after?step=done');
 });
 
 test('after-reading selection respects the activities available for the book', () => {

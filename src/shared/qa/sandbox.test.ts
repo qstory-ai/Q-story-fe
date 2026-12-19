@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { QA_ACCOUNT_ACTIVITY, QA_ACCOUNT_STORY_ID, QA_PAGES_ACTIVITY, QA_TRIAL_ACTIVITY, qaActivityEnabled, qaAppActivity, qaAppStoryAllowed, qaAppUrl, qaPath, qaSelection } from './catalog';
-import { QA_ACCOUNT_SANDBOX_NAME, isQaAccountSandbox, qaSandboxAuth, qaSandboxParam, qaSignupFormStep, qaSignupSample, resetQaSandboxAuth } from './sandbox';
+import { QA_ACCOUNT_SANDBOX_NAME, isQaAccountSandbox, provideQaTestLogin, qaSandboxAuth, qaSandboxParam, qaSetupPreview, qaSignupFormStep, qaSignupSample, qaTestLogin, resetQaSandboxAuth } from './sandbox';
 
 const frameOf = (name: string, hostname: string, top = false) => {
   const win = { name, location: { hostname } } as { name: string; location: { hostname: string }; parent?: unknown };
@@ -14,7 +14,7 @@ test('account checkpoints open app routes on the same origin', () => {
     assert.equal(qaSelection('account', checkpoint.id)?.checkpoint, checkpoint);
     assert.ok(checkpoint.url?.startsWith('/') && !checkpoint.url.startsWith('//'));
   }
-  assert.equal(qaPath(QA_ACCOUNT_STORY_ID, 'account', 'login'), '/admin/qa/ACCOUNT/account?step=login');
+  assert.equal(qaPath(QA_ACCOUNT_STORY_ID, 'account', 'login'), '/qa/ACCOUNT/account?step=login');
   assert.equal(qaSelection('account', 'unknown'), null);
   assert.equal(qaActivityEnabled('account', ['AUTHOR', 'REPORTER', 'ROBOT', 'BEFORE']), false);
 });
@@ -31,7 +31,7 @@ test('app page checkpoints are unique simple names with same-origin urls', () =>
   assert.equal(new Set(ids).size, ids.length);
   for (const checkpoint of QA_PAGES_ACTIVITY.checkpoints) {
     assert.match(checkpoint.id, /^[A-Za-z][A-Za-z0-9]{0,39}$/);
-    assert.ok(checkpoint.url.startsWith('/') && !checkpoint.url.startsWith('//') && !checkpoint.url.startsWith('/admin'));
+    assert.ok(checkpoint.url.startsWith('/') && !checkpoint.url.startsWith('//') && !/^\/(?:qa|admin)(?:[/?]|$)/.test(checkpoint.url));
     assert.equal(qaSelection('pages', checkpoint.id)?.checkpoint, checkpoint);
   }
   assert.equal(qaAppActivity('pages')?.storyId, 'APP');
@@ -50,10 +50,10 @@ test('trial checkpoints follow the Figma user flow and open on any book', () => 
   }
   for (const checkpoint of QA_TRIAL_ACTIVITY.checkpoints) {
     assert.match(checkpoint.id, /^[A-Za-z][A-Za-z0-9]{0,39}$/);
-    assert.ok(checkpoint.url.startsWith('/') && !checkpoint.url.startsWith('//') && !checkpoint.url.startsWith('/admin'));
+    assert.ok(checkpoint.url.startsWith('/') && !checkpoint.url.startsWith('//') && !/^\/(?:qa|admin)(?:[/?]|$)/.test(checkpoint.url));
     assert.equal(qaSelection('trial', checkpoint.id)?.checkpoint, checkpoint);
   }
-  assert.equal(qaPath('HG', 'trial', 'start'), '/admin/qa/HG/trial?step=start');
+  assert.equal(qaPath('HG', 'trial', 'start'), '/qa/HG/trial?step=start');
   assert.equal(qaAppStoryAllowed(QA_TRIAL_ACTIVITY, 'RR'), true);
   assert.equal(qaAppStoryAllowed(QA_TRIAL_ACTIVITY, '../x'), false);
   assert.equal(qaAppStoryAllowed(QA_PAGES_ACTIVITY, 'HG'), false);
@@ -102,4 +102,20 @@ test('user flow previews never send real survey, signup or PIN requests by url a
   for (const id of ['psu02', 'psu03', 'psu04', 'psu05', 'psu06', 'tsu02', 'tsu06', 'org02']) {
     assert.match(QA_TRIAL_ACTIVITY.checkpoints.find(item => item.id === id)!.url, /qaSample=(code|verified|agreed)/);
   }
+});
+
+test('setup preview and test login only work inside the QA frame', async () => {
+  const outside = { name: 'other', parent: {}, location: { hostname: 'localhost', search: '' } } as unknown as Window;
+  assert.equal(qaSetupPreview(outside), false);
+  assert.equal(qaSetupPreview(undefined), false);
+  await assert.rejects(qaTestLogin('PARENT'));
+});
+
+test('the QA window lends its test login to the frame and takes it back', () => {
+  const host = {} as Window;
+  const login = async () => ({ token: 't' });
+  const release = provideQaTestLogin(login, host);
+  assert.equal((host as unknown as Record<string, unknown>).__qstoryQaTestLogin, login);
+  release();
+  assert.equal((host as unknown as Record<string, unknown>).__qstoryQaTestLogin, undefined);
 });

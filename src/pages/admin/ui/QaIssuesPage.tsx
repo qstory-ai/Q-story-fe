@@ -50,7 +50,7 @@ export function QaIssuesPage() {
     } catch (failure) { setError(failure instanceof Error ? failure.message : '상태를 변경하지 못했어요.'); list.refresh(); detail.refresh(); }
     finally { setBusy(false); }
   };
-  const openScreenState = (issueId: string) => { const next = new URLSearchParams(params); next.set('issue', issueId); return { qaReturnTo: '/admin/issues?' + next.toString() }; };
+  const openScreenState = (issueId: string) => { const next = new URLSearchParams(params); next.set('issue', issueId); return { qaReturnTo: '/qa/issues?' + next.toString() }; };
   const changePage = (nextPage: number) => { const next = new URLSearchParams(params); next.set('page', String(nextPage)); next.delete('issue'); setParams(next); listScroll.current = 0; shell.current?.scrollTo(0, 0); };
 
   return <main ref={shell} className="qa-shell qa-dashboard"><QaSidebar /><section className="qa-content">
@@ -89,7 +89,7 @@ export function QaIssuesPage() {
       </div>
       {list.error && <p className="qa-inline-error" role="alert">{list.error} <button onClick={list.refresh}>다시 불러오기</button></p>}
       {!list.data && !list.error && <div className="qa-empty" role="status">제보 목록을 불러오고 있어요…</div>}
-      {list.data && !list.data.items.length && <div className="qa-empty"><Bug size={30} aria-hidden="true" /><p>{filter || story ? '선택한 조건의 제보가 없어요.' : '아직 제보한 버그가 없어요.'}</p>{filter || story ? <button onClick={() => setParams({})}>필터 초기화</button> : <Link className="qa-text-link" to="/admin">QA 화면 확인하러 가기 →</Link>}</div>}
+      {list.data && !list.data.items.length && <div className="qa-empty"><Bug size={30} aria-hidden="true" /><p>{filter || story ? '선택한 조건의 제보가 없어요.' : '아직 제보한 버그가 없어요.'}</p>{filter || story ? <button onClick={() => setParams({})}>필터 초기화</button> : <Link className="qa-text-link" to="/qa">QA 화면 확인하러 가기 →</Link>}</div>}
       <div className="qa-issue-list">{list.data?.items.map(issue => <article key={issue.id} className="qa-issue-card">
         <span className={`qa-status-badge qa-status-${issue.status.toLowerCase()}`}>{QA_STATUSES[issue.status]}</span>
         <div><button ref={element => { if (element) issueButtons.current.set(issue.id, element); else issueButtons.current.delete(issue.id); }} className="qa-issue-title" onClick={() => { lastOpened.current = issue.id; listScroll.current = shell.current?.scrollTop ?? 0; setError(''); setNotice(''); const next = new URLSearchParams(params); next.set('issue', issue.id); setParams(next); }}>{issue.description}</button>

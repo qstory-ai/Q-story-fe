@@ -452,3 +452,15 @@
 .qa-mail-preview-body img { display: block; max-width: 100%; height: auto; margin: 0 0 20px; border-radius: 8px; }
 .qa-mail-preview-body hr { border: none; border-top: 1px solid #e5e1d8; margin: 24px 0 12px; }
 .qa-mail-preview-body small { display: block; white-space: pre-wrap; color: #888; font-size: 12px; line-height: 1.6; }
+
+/* 관리자 이용권 관리 */
+.qa-shell .qa-nav-label-gap { margin-top: 20px; }
+.qa-subs-search { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; max-width: 560px; }
+.qa-subs-search input { flex: 1; min-width: 0; }
+.qa-subs-search button { flex: none; }
+.qa-subs-form { max-width: 560px; margin-bottom: 24px; }
+.qa-subs-form h2 { margin: 0; font-size: 18px; }
+.qa-subs-days { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.qa-shell .qa-subs-days input { width: 96px; }
+.qa-subs-active, .qa-subs-trialing { background: #e5f5ed; color: #245c41; }
+.qa-subs-expired { background: #fae8eb; color: #923045; }

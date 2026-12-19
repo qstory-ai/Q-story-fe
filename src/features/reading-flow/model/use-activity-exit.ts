@@ -16,7 +16,7 @@ export function useActivityExit(beforeReading = false): { path: string; label: s
   const { storyId } = useParams<{ storyId: string }>();
   const { state: auth } = useAuth();
   if (qa) {
-    const exit = { path: `/admin?story=${encodeURIComponent(storyId ?? '')}&activity=${qa.activity}`, label: 'QA 목록으로' };
+    const exit = { path: `/qa?story=${encodeURIComponent(storyId ?? '')}&activity=${qa.activity}`, label: 'QA 목록으로' };
     return { ...exit, home: exit };
   }
   // 로그인 확인 중(loading)에는 서재로 둔다. 확인이 끝나면 다시 그린다.

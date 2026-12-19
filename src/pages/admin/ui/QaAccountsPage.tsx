@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthApiError, listQaAccounts, reviewQaAccount, useAuth, type QaAccount, type QaStatus } from '@/entities/auth';
-import { QaSidebar, useQaAccess } from '@/features/qa-workspace';
+import { AdminSidebar, useQaAccess } from '@/features/qa-workspace';
 
 const statusLabels: Record<QaStatus, string> = { PENDING: '승인 대기', APPROVED: '이용 가능', REJECTED: '반려', SUSPENDED: '이용 중지' };
 const date = (value: string | null) => value ? new Date(value).toLocaleString('ko-KR') : '—';
@@ -72,9 +72,9 @@ function AccountList({ token }: { token: string }) {
 export function QaAccountsPage() {
   const { state } = useAuth();
   const { canManageAccounts } = useQaAccess();
-  return <main className="qa-shell qa-dashboard"><QaSidebar /><section className="qa-content">
+  return <main className="qa-shell qa-dashboard"><AdminSidebar /><section className="qa-content">
     <span className="qa-environment">개발서버</span><h1>가입 승인 관리</h1>
     {canManageAccounts && state.status === 'authenticated' ? <AccountList key={state.token} token={state.token} />
-      : <><p>승인 관리자만 이용할 수 있어요.</p><Link to="/admin">화면 QA로 돌아가기</Link></>}
+      : <><p>승인 관리자만 이용할 수 있어요.</p><Link to="/qa">화면 QA로 돌아가기</Link></>}
   </section></main>;
 }

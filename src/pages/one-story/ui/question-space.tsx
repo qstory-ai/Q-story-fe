@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Image, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { KID_BUDDY_NAME, KidBuddyImage, KidIcon, KidScope, kidColor, kidModalSurface, modalBackdropStyle, useKidScale } from '@/shared/ui';
+import { KID_BUDDY_NAME, KidBuddyImage, KidIcon, KidScope, focusBackdropStyle, kidColor, kidModalSurface, modalBackdropStyle, useKidScale } from '@/shared/ui';
 
 import { questionCardFontSize } from '../lib/balance-lines';
 import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
@@ -19,21 +19,29 @@ import { scaledText, useReaderTextScale } from '../lib/reader-text-scale';
 
 const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
-/** dimSettled면 바로 앞 화면(질문 초대 직전 큐돌이 버튼)이 이미 어둡게 덮어 둔 것이라 바탕은 다시 밝아졌다 어두워지지 않는다. */
+/**
+ * dimSettled면 바로 앞 화면(질문 초대 직전 큐돌이 버튼)이 이미 어둡게 덮어 둔 것이라 바탕은 다시 밝아졌다 어두워지지 않는다.
+ * focus면 큐돌이가 먼저 묻는 질문이라 25% 대신 50%로 덮는다(피그마 2580:2839 개입 02~03).
+ * aside는 카드 등장 움직임 밖에 그린다. 앞 화면에서 이미 떠 있던 큐돌이 버튼이 다시 깜빡이지 않게 한다.
+ */
 export function BuddyOverlay({
   children,
   label,
   fadeIn = false,
   dimSettled = false,
+  focus = false,
+  aside,
 }: {
   children: ReactNode;
   label: string;
   fadeIn?: boolean;
   dimSettled?: boolean;
+  focus?: boolean;
+  aside?: ReactNode;
 }) {
   return (
     <KidScope style={styles.root} accessibilityLabel={label}>
-      <View style={[styles.dim, fadeIn && !dimSettled && webMotion.dimIn]} pointerEvents="none" />
+      <View style={[styles.dim, focus && styles.focusDim, fadeIn && !dimSettled && webMotion.dimIn]} pointerEvents="none" />
       {fadeIn ? (
         <View style={[fill, webMotion.cardIn]} pointerEvents="box-none">
           {children}
@@ -41,6 +49,7 @@ export function BuddyOverlay({
       ) : (
         children
       )}
+      {aside}
     </KidScope>
   );
 }
@@ -304,6 +313,7 @@ const webMotion = StyleSheet.create({
 const styles = StyleSheet.create({
   root: { ...fill, zIndex: 40 },
   dim: { ...fill, ...modalBackdropStyle },
+  focusDim: focusBackdropStyle,
   dimmed: { opacity: 0.7 },
   cardLayer: { flexGrow: 1, alignItems: 'center' },
   card: { flexShrink: 0, alignItems: 'center' },

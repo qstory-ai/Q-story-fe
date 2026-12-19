@@ -11,7 +11,7 @@ import { qaReaderEntry } from '../model/qa';
 import { OneStoryPage } from './OneStoryPage';
 
 /**
- * QA 작업 공간의 독서 중 플레이어(/admin/qa/:storyId/reading). 실제 플레이어를 그대로 띄우고,
+ * QA 작업 공간의 독서 중 플레이어(/qa/:storyId/reading). 실제 플레이어를 그대로 띄우고,
  * 고른 단계에 맞춰 시작 화면에 두거나 그 장면부터 바로 읽는다.
  */
 export function QaStoryPlayer() {

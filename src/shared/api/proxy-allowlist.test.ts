@@ -103,3 +103,13 @@ test('관리자 회원 메일 프록시는 화면이 쓰는 경로만 연다', a
   assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/campaigns'), false);
   assert.equal(isAllowedRoute('POST', 'v1/admin/mail/templates/welcome'), false);
 });
+
+test('관리자 이용권 프록시는 목록, 기록, 바꾸기만 연다', async () => {
+  const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
+  assert.equal(isAllowedRoute('GET', 'v1/admin/subscriptions'), true);
+  assert.equal(isAllowedRoute('GET', 'v1/admin/subscriptions/logs'), true);
+  assert.equal(isAllowedRoute('POST', `v1/admin/subscriptions/PERSONAL/${SAMPLE_ID}/changes`), true);
+  assert.equal(isAllowedRoute('POST', `v1/admin/subscriptions/ORGANIZATION/${SAMPLE_ID}/changes`), true);
+  assert.equal(isAllowedRoute('POST', `v1/admin/subscriptions/OTHER/${SAMPLE_ID}/changes`), false);
+  assert.equal(isAllowedRoute('DELETE', `v1/admin/subscriptions/PERSONAL/${SAMPLE_ID}`), false);
+});

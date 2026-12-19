@@ -100,3 +100,45 @@ export function qaSignupSample(win?: SandboxWindow): QaSignupSample | null {
   const value = qaSandboxParam('qaSample', win);
   return value === 'code' || value === 'verified' || value === 'agreed' ? value : null;
 }
+
+/**
+ * QA iframe 안에서는 첫 설정 화면(보호자 아이 등록, 선생님 첫 반 만들기)을 미리보기로만 연다.
+ * 칸은 예시 값으로 채워 두고 버튼을 눌러도 저장하지 않은 채 다음 화면으로 넘어간다.
+ * 공용 테스트 계정에 아이와 반이 계속 쌓이지 않게 하려는 것이다. 밖에서는 늘 false.
+ */
+export function qaSetupPreview(win?: SandboxWindow): boolean {
+  return isQaAccountSandbox(win);
+}
+
+/** QA iframe이 바깥 창에서 넘겨받은 그대로 다루는 저장소. 바깥 QA 창이 iframe에 테스트 계정 로그인을 넣을 때 쓴다. */
+export function qaSandboxStorages(host: Window = window): { local: () => MemoryStorage; session: () => MemoryStorage } {
+  const auth = qaSandboxAuth(host);
+  return { local: () => mapStorage(auth.local), session: () => mapStorage(auth.session) };
+}
+
+/** 공용 테스트 계정 역할. 역할마다 계정이 하나씩 있고 QA 승인을 받은 사람만 그 로그인을 받을 수 있다. */
+export type QaTestRole = 'PARENT' | 'TUTOR' | 'DIRECTOR';
+type QaTestLogin = (role: QaTestRole) => Promise<unknown>;
+const TEST_LOGIN_KEY = '__qstoryQaTestLogin';
+
+/**
+ * 바깥 QA 창에서 부른다. iframe 안 가입 화면이 "가입 완료"를 누르면 이 함수로 테스트 계정 로그인을 받는다.
+ * iframe 안에는 QA 담당자의 로그인이 없어서, 로그인을 가진 바깥 창이 대신 요청한다. 돌려준 함수로 등록을 푼다.
+ */
+export function provideQaTestLogin(login: QaTestLogin, host: Window = window): () => void {
+  const slot = host as unknown as Record<string, QaTestLogin | undefined>;
+  slot[TEST_LOGIN_KEY] = login;
+  return () => { if (slot[TEST_LOGIN_KEY] === login) delete slot[TEST_LOGIN_KEY]; };
+}
+
+/** QA iframe 안에서 부른다. 바깥 창이 등록한 함수로 역할별 테스트 계정 로그인을 받는다. iframe 밖이면 실패한다. */
+export async function qaTestLogin<T>(role: QaTestRole): Promise<T> {
+  let login: QaTestLogin | undefined;
+  try {
+    if (isQaAccountSandbox()) login = (window.parent as unknown as Record<string, QaTestLogin | undefined>)[TEST_LOGIN_KEY];
+  } catch {
+    login = undefined;
+  }
+  if (!login) throw new Error('QA 화면 밖에서는 테스트 계정으로 바꿀 수 없어요.');
+  return await login(role) as T;
+}

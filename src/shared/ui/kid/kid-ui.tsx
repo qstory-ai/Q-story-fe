@@ -499,13 +499,20 @@ export function KidTag({ label }: { label: string }) {
   );
 }
 
+/** 큐돌이 버튼 둘레 빛(피그마 「수정화면 3」 btn/큐돌이 (빛) 2413:2710, 빛 고정 2580:2854). */
+export type KidBuddyGlow = 'soft' | 'breathe' | 'strong';
+
 /**
  * 큐돌이 버튼(168 원, 아이보리 바탕). tag를 주면 버튼 위에 태그를 얹는다.
  * imageUri를 주면 큐돌이 대신 그 그림(지금 말하는 등장인물 얼굴)을 원에 꽉 채워 보여 준다.
  * beckon이면 버튼 테두리 모양의 흰 고리가 번갈아 밖으로 퍼지며 사라진다(질문 초대 직전, 큐돌이 14 1333:3693).
  * 고리는 웹 CSS 키프레임이라 웹에서만 움직이고, 동작 줄이기 설정이면 global.css가 멈춘다.
+ * glow를 주면 흰 바탕(테두리 없음) 버튼 뒤에 보라 빛을 깐다.
+ * - soft: 빛 약함 고정(대사 낭독 중). strong: 빛 강함 고정(큐돌이가 먼저 묻는 질문).
+ * - breathe: 바깥 빛만 약함에서 강함까지 3초에 한 번 숨 쉬듯 커졌다 작아진다(낭독이 끝난 뒤).
+ *   동작 줄이기 설정이면 global.css가 애니메이션을 한 번에 끝내 빛 약함으로 서 있다.
  */
-export function KidBuddyButton({ label, onPress, tag, imageUri, disabled = false, beckon = false }: { label: string; onPress: () => void; tag?: string; imageUri?: string | null; disabled?: boolean; beckon?: boolean }) {
+export function KidBuddyButton({ label, onPress, tag, imageUri, disabled = false, beckon = false, glow }: { label: string; onPress: () => void; tag?: string; imageUri?: string | null; disabled?: boolean; beckon?: boolean; glow?: KidBuddyGlow }) {
   const { k, border } = useKidScale();
   const box = k(168);
   const rings = beckon && Platform.OS === 'web' ? ['0ms', '900ms'] : [];
@@ -518,6 +525,7 @@ export function KidBuddyButton({ label, onPress, tag, imageUri, disabled = false
       onPress={onPress}
       style={({ pressed }) => [{ width: box, height: box, alignItems: 'center' }, pressed && pressedStyle, disabled && styles.disabled]}
     >
+      {glow ? <BuddyGlow glow={glow} /> : null}
       {rings.map((delay) => (
         <View
           key={delay}
@@ -535,15 +543,20 @@ export function KidBuddyButton({ label, onPress, tag, imageUri, disabled = false
             width: box,
             height: box,
             borderRadius: box / 2,
-            borderWidth: border(2.52),
-            borderColor: kidColor.neutral200,
-            backgroundColor: kidColor.ivory,
             overflow: 'hidden',
           },
+          glow
+            ? { backgroundColor: kidColor.white }
+            : { borderWidth: border(2.52), borderColor: kidColor.neutral200, backgroundColor: kidColor.ivory },
         ]}
       >
         {imageUri ? (
           <Image source={{ uri: imageUri }} style={{ width: box, height: box }} resizeMode="cover" />
+        ) : glow ? (
+          // 시안 「버튼」: 큐돌이 그림 171을 가운데에서 1.5 오른쪽, 위로 3 올려 둔다.
+          <View style={{ position: 'absolute', left: 0, top: k(-3) }}>
+            <KidBuddyImage size={k(171)} />
+          </View>
         ) : (
           <KidBuddyImage size={k(171.12)} />
         )}
@@ -556,6 +569,44 @@ export function KidBuddyButton({ label, onPress, tag, imageUri, disabled = false
     </Pressable>
   );
 }
+
+/**
+ * 버튼 뒤 빛 두 겹. 피그마에서 내보낸 흐린 원 SVG(보라 500, 블러 포함)를 시안 자리에 그대로 둔다.
+ * - 안쪽: 지름 204(버튼보다 18씩 밖), 투명도 30%, 블러 12. SVG는 블러가 번지는 자리까지 228이다.
+ * - 바깥: 약함은 지름 256·30%, 강함은 287·50%(블러 36). 287은 256의 112%다.
+ * 숨 쉬는 빛은 강함 SVG를 0.892배(=256/287)·투명도 60%(=30/50)에서 시작해 원래 크기·100%까지 키웠다 되돌린다.
+ */
+function BuddyGlow({ glow }: { glow: KidBuddyGlow }) {
+  const { k } = useKidScale();
+  const square = (size: number) => ({ position: 'absolute' as const, left: k(84 - size / 2), top: k(84 - size / 2), width: k(size), height: k(size) });
+  const outerSoft = glow === 'soft';
+  return (
+    <>
+      <Image
+        pointerEvents="none"
+        source={{ uri: kidAsset(outerSoft ? 'buddy-glow-outer-soft.svg' : 'buddy-glow-outer-strong.svg') }}
+        style={[square(outerSoft ? 328 : 359), glow === 'breathe' ? buddyGlowMotion.breathe : null]}
+      />
+      <Image pointerEvents="none" source={{ uri: kidAsset('buddy-glow-inner.svg') }} style={square(228)} />
+    </>
+  );
+}
+
+const BREATHE_REST = { opacity: 0.6, transform: 'scale(0.892)' };
+const buddyGlowMotion = StyleSheet.create({
+  breathe: {
+    opacity: 0.6,
+    transform: [{ scale: 0.892 }],
+    ...(Platform.OS === 'web'
+      ? {
+          animationKeyframes: [{ '0%': BREATHE_REST, '50%': { opacity: 1, transform: 'scale(1)' }, '100%': BREATHE_REST }],
+          animationDuration: '3000ms',
+          animationIterationCount: 'infinite',
+          animationTimingFunction: 'ease-in-out',
+        }
+      : {}),
+  } as object,
+});
 
 export type KidNavKey = 'home' | 'library' | 'my';
 

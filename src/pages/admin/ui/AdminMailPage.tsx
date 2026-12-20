@@ -11,7 +11,7 @@ import { useAuth } from '@/entities/auth';
 import { AdminSidebar, useQaAccess } from '@/features/qa-workspace';
 import { QA_SERVERS, qaServerForHost } from '@/shared/qa';
 import {
-  WELCOME_MAX_BODY, WELCOME_MAX_LINE, WELCOME_SECTIONS, sameWelcome, welcomeFieldProblem, welcomeProblems,
+  WELCOME_MAX_BODY, WELCOME_MAX_LINE, WELCOME_PHOTO_KEYS, WELCOME_SECTIONS, sameWelcome, welcomeFieldProblem, welcomeProblems,
   type WelcomeField as WelcomeFieldDef, type WelcomeTextKey,
 } from '../model/welcome-mail-fields';
 import {
@@ -20,9 +20,13 @@ import {
   type EventDraft, type PhaseDraft,
 } from '../model/mail-event-form';
 import { MAIL_TEMPLATE_LIMIT, MAIL_TEMPLATE_MAX_NAME, emptyLetter, templateNameProblem, templateNamed, wouldDiscard, type MailLetter } from '../model/mail-library';
-import { insertPhoto, photoMarkProblem, splitPhotos } from '../model/mail-photo';
+import {
+  applyPhotoDrop, insertPhoto, parseSpot, photoMarkProblem, photoUnits, type PhotoDragSource, type PhotoDropTarget, type PhotoMark,
+} from '../model/mail-photo';
 import { AppNoticePanel } from './AppNoticePanel';
-import { MailPhotoProvider, PhotoControls, PhotoMarkList, PhotoShelf, PhotoSlotSelect, PreviewPhoto } from './MailPhotos';
+import {
+  DropGap, MailPhotoProvider, PhotoControls, PhotoMarkList, PhotoShelf, PhotoSlotSelect, PreviewPhoto, dropSource, isPhotoDrag, startPhotoDrag, usePhotoDragging,
+} from './MailPhotos';
 
 /**
  * 관리자 회원 메일. 가입 안내 메일 문구를 저장해 두면 보호자가 가입할 때마다 자동으로 나가고, 홍보·안내 메일은 여기서 써서 한 번에 보낸다.
@@ -50,27 +54,65 @@ function useObjectUrl(file: File | null) {
   return url;
 }
 
-/** 홍보·안내 메일 미리보기. onBody를 주면 사진마다 위로·아래로·정렬·크기·빼기 버튼이 붙어 미리보기에서 바로 고친다. */
+/** 한 줄에 놓는 사진 수. 서버 MailHtml.ROW_MAX와 같다. 더 많으면 다음 줄로 넘긴다. */
+const ROW_MAX = 4;
+const sidePct = (width: number | null) => width ? Math.max(20, Math.min(70, width)) : 40;
+
+/**
+ * 본문 덩어리를 서버(MailHtml.layout)와 같은 모양으로 그린다. 글 문단, 한 줄 사진, 글 옆 사진.
+ * onChange를 주면 덩어리 사이에 놓을 자리가 생기고 사진마다 끌기와 조정 버튼이 붙는다.
+ */
+function PreviewUnits({ text, show, onChange, field = 'body', empty }: {
+  text: string; show: (value: string) => string; onChange?: (next: string) => void; field?: string; empty?: string;
+}) {
+  const dragging = usePhotoDragging();
+  const units = photoUnits(text);
+  const drop = (target: PhotoDropTarget) => (source: PhotoDragSource) => {
+    const next = applyPhotoDrop({ [field]: text }, source, target)[field];
+    if (onChange && next !== undefined && next !== text) onChange(next);
+  };
+  const photo = (mark: PhotoMark, n: number, cell: boolean) => <PreviewPhoto key={`p${n}`} mark={mark} cell={cell}
+    drag={onChange ? { source: { kind: 'mark', field, n }, onDrop: drop({ kind: 'photo', field, n }) } : undefined}>
+    {onChange && (cell
+      ? <details className="qa-photo-controls-more"><summary>{n + 1}번 조정</summary>
+        <PhotoControls text={text} index={n} mark={mark} onChange={onChange} label={`${n + 1}번 사진`} /></details>
+      : <PhotoControls text={text} index={n} mark={mark} onChange={onChange} label={`${n + 1}번 사진`} />)}
+  </PreviewPhoto>;
+  const gap = (n: number) => onChange && <DropGap key={`g${n}`} active={dragging} label="여기에 놓기" onDrop={drop({ kind: 'gap', field, gap: n })} />;
+  return <>
+    {units.map((unit, i) => [gap(i), unit.kind === 'text'
+      ? <p key={`u${i}`}>{show(unit.text)}</p>
+      : unit.kind === 'photos'
+        ? unit.marks.length === 1 ? photo(unit.marks[0], unit.first, false)
+          : Array.from({ length: Math.ceil(unit.marks.length / ROW_MAX) }, (_, r) => {
+            const chunk = unit.marks.slice(r * ROW_MAX, (r + 1) * ROW_MAX);
+            return <div key={`u${i}-${r}`} className="qa-mail-photo-row">
+              {chunk.map((mark, at) => <div key={at} style={{ flex: `0 1 ${100 / chunk.length}%` }}>{photo(mark, unit.first + r * ROW_MAX + at, true)}</div>)}
+            </div>;
+          })
+        : <div key={`u${i}`} className={`qa-mail-photo-side${unit.mark.align === 'right' ? ' qa-mail-photo-side-right' : ''}`}>
+          <div style={{ flex: `0 0 ${sidePct(unit.mark.width)}%` }}>{photo(unit.mark, unit.index, true)}</div>
+          <p>{show(unit.text)}</p>
+        </div>])}
+    {!units.length && empty && <p className="qa-mail-muted">{empty}</p>}
+    {gap(units.length)}
+  </>;
+}
+
+/** 홍보·안내 메일 미리보기. onBody를 주면 사진을 끌어 옮기고, 사진마다 위로·아래로·정렬·크기·글 옆·한 줄·빼기 버튼이 붙는다. */
 function MailPreview({ audience, subject, body, imageUrl, name, onBody }: {
   audience: MailAudience; subject: string; body: string; imageUrl: string | null; name: string; onBody?: (next: string) => void;
 }) {
   const who = name.trim() || '회원';
-  // 사진 버튼은 원래 본문에서 몇 번째 사진인지로 표시를 고친다. 이름 바꾸기와 앞뒤 공백 정리는 사진 순서를 바꾸지 않는다.
-  let photoIndex = 0;
   let title = subject.trim().replaceAll(NAME_TOKEN, who);
   if (audience === 'MARKETING' && !title.startsWith('(광고)')) title = `(광고) ${title}`;
-  const text = body.replaceAll(NAME_TOKEN, who).trim();
+  // 덩어리는 원래 본문으로 나눠야 사진 번호와 놓을 자리가 본문 글자 위치와 맞는다. 이름은 그릴 때만 바꾼다.
   return <section className="qa-mail-preview" aria-label="받는 사람이 보는 모양">
     <p className="qa-field-label">미리보기 ({who}님이 받는 모양)</p>
     <div className="qa-mail-preview-subject">{title || '제목을 써 주세요'}</div>
     <div className="qa-mail-preview-body">
       {imageUrl && <img src={imageUrl} alt="" />}
-      {text ? text.split(/\n{2,}/).flatMap((block, index) => splitPhotos(block).map((piece, at) => piece.kind === 'text'
-        ? <p key={`${index}-${at}`}>{piece.text}</p>
-        : (n => <PreviewPhoto key={`${index}-${at}`} mark={piece}>
-          {onBody && <PhotoControls text={body} index={n} mark={piece} onChange={onBody} label={`${n + 1}번 사진`} />}
-        </PreviewPhoto>)(photoIndex++)))
-        : <p className="qa-mail-muted">본문을 써 주세요</p>}
+      <PreviewUnits text={body} show={value => value.replaceAll(NAME_TOKEN, who)} onChange={onBody} empty="본문을 써 주세요" />
       <hr />
       <small>{audience === 'MARKETING' ? MARKETING_FOOTER : SERVICE_FOOTER}{'\n'}{SENDER_LINE}</small>
     </div>
@@ -322,16 +364,117 @@ function WelcomeField({ field, content, onChange, showProblem, onBodyFocus }: {
     <label className="qa-field-label" htmlFor={id}>{field.label}{field.required ? '' : ' (선택)'}</label>
     {field.kind === 'body'
       ? <textarea {...common} rows={Math.min(8, Math.max(3, (content[field.key] ?? '').split('\n').length + 1))} maxLength={WELCOME_MAX_BODY}
-        onFocus={event => onBodyFocus(field, event.currentTarget)} />
+        onFocus={event => { if (field.photos) onBodyFocus(field, event.currentTarget); }} />
       : <input {...common} type={field.kind === 'url' ? 'url' : field.kind === 'email' ? 'email' : 'text'} maxLength={field.kind === 'url' ? undefined : WELCOME_MAX_LINE} />}
     {(problem || field.hint) && <small id={`${id}-note`} className={problem ? 'qa-welcome-problem' : 'qa-mail-muted'}>{problem || field.hint}</small>}
-    {field.kind === 'body' && <PhotoMarkList text={content[field.key] ?? ''} onChange={value => onChange(field.key, value)} field={field.label} />}
+    {field.photos && <PhotoMarkList text={content[field.key] ?? ''} onChange={value => onChange(field.key, value)} field={field.label} />}
   </>;
 }
 
+/** 미리보기 안에서만 쓰는 모양. 사진을 끄는 동안 놓을 자리(data-qs-gap)를 점선 칸으로 보여 준다. */
+const WELCOME_EDIT_CSS = `
+:host { all: initial; display: block; }
+.qs-mail { font-family: inherit; }
+.qs-mail [data-qs-gap] { height: 0; }
+.qs-mail.qs-dragging [data-qs-gap] { height: 18px; margin: 3px 0; border: 2px dashed #8b6cff; border-radius: 8px; background: rgba(139,108,255,.06); box-sizing: border-box; }
+.qs-mail [data-qs-gap].qs-over { background: rgba(139,108,255,.32); }
+.qs-mail img[data-qs-photo] { cursor: grab; }
+.qs-mail img[data-qs-photo].qs-over { outline: 3px solid #8b6cff; outline-offset: 2px; }
+`;
+
+/**
+ * 서버가 그린 가입 안내 메일 HTML을 shadow DOM에 넣는다. iframe(sandbox)은 안에 끌어다 놓기를 달 수 없어서 바꿨다.
+ * 스크립트·외부 틀·on* 속성은 지우고 링크는 누르지 못하게 막아 sandbox와 같은 안전을 지킨다.
+ * 사진(data-qs-photo)은 끌 수 있고, 놓을 자리(data-qs-gap)나 다른 사진 위에 놓으면 onDrop이 불린다.
+ */
+function WelcomeMailSurface({ html, narrow, onDrop }: {
+  html: string; narrow: boolean; onDrop: (source: PhotoDragSource, target: PhotoDropTarget) => void;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const dropRef = useRef(onDrop);
+  const dragging = usePhotoDragging();
+  useEffect(() => { dropRef.current = onDrop; }, [onDrop]);
+
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const root = el.shadowRoot ?? el.attachShadow({ mode: 'open' });
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('script, iframe, object, embed, form, link, meta, base').forEach(node => node.remove());
+    doc.querySelectorAll('*').forEach(node => {
+      for (const attr of Array.from(node.attributes)) if (attr.name.startsWith('on')) node.removeAttribute(attr.name);
+    });
+    doc.querySelectorAll('img[data-qs-photo]').forEach(img => img.setAttribute('draggable', 'true'));
+    const style = document.createElement('style');
+    style.textContent = WELCOME_EDIT_CSS + Array.from(doc.head.querySelectorAll('style')).map(item => item.textContent ?? '').join('\n');
+    const wrap = document.createElement('div');
+    wrap.className = 'qs-mail';
+    wrap.setAttribute('style', doc.body.getAttribute('style') ?? '');
+    wrap.append(...Array.from(doc.body.childNodes).map(node => document.importNode(node, true)));
+    root.replaceChildren(style, wrap);
+  }, [html]);
+
+  useEffect(() => {
+    const root = host.current?.shadowRoot;
+    root?.querySelector('.qs-mail')?.classList.toggle('qs-dragging', dragging);
+  }, [dragging, html]);
+
+  useEffect(() => {
+    const el = host.current;
+    const root = el?.shadowRoot ?? el?.attachShadow({ mode: 'open' });
+    if (!root) return;
+    const spot = (target: EventTarget | null) => target instanceof Element ? target.closest('[data-qs-gap], img[data-qs-photo]') : null;
+    let over: Element | null = null;
+    const clear = () => { over?.classList.remove('qs-over'); over = null; };
+    const onStart = (event: Event) => {
+      const e = event as globalThis.DragEvent;
+      const img = e.target instanceof Element ? e.target.closest('img[data-qs-photo]') : null;
+      const at = parseSpot(img?.getAttribute('data-qs-photo'));
+      if (at && e.dataTransfer) startPhotoDrag(e.dataTransfer, { kind: 'mark', field: at.field, n: at.n });
+    };
+    const onOver = (event: Event) => {
+      const e = event as globalThis.DragEvent;
+      const place = spot(e.target);
+      if (!place || !isPhotoDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      if (over !== place) { clear(); over = place; place.classList.add('qs-over'); }
+    };
+    const onDropEvent = (event: Event) => {
+      const e = event as globalThis.DragEvent;
+      const place = spot(e.target);
+      clear();
+      const source = dropSource(e.dataTransfer);
+      if (!place || !source) return;
+      e.preventDefault();
+      const gap = parseSpot(place.getAttribute('data-qs-gap'));
+      const photo = parseSpot(place.getAttribute('data-qs-photo'));
+      if (gap) dropRef.current(source, { kind: 'gap', field: gap.field, gap: gap.n });
+      else if (photo) dropRef.current(source, { kind: 'photo', field: photo.field, n: photo.n });
+    };
+    const onClick = (event: Event) => { if (event.target instanceof Element && event.target.closest('a')) event.preventDefault(); };
+    root.addEventListener('dragstart', onStart);
+    root.addEventListener('dragover', onOver);
+    root.addEventListener('dragleave', clear);
+    root.addEventListener('drop', onDropEvent);
+    root.addEventListener('dragend', clear);
+    root.addEventListener('click', onClick);
+    return () => {
+      root.removeEventListener('dragstart', onStart);
+      root.removeEventListener('dragover', onOver);
+      root.removeEventListener('dragleave', clear);
+      root.removeEventListener('drop', onDropEvent);
+      root.removeEventListener('dragend', clear);
+      root.removeEventListener('click', onClick);
+    };
+  }, []);
+
+  return <div ref={host} role="document" aria-label="가입 안내 메일 미리보기" className={narrow ? 'qa-welcome-frame qa-welcome-frame-narrow' : 'qa-welcome-frame'} />;
+}
+
 /** 서버 렌더러가 그린 가입 안내 메일. 판(기본판 또는 이벤트 단계)은 위 고르기 칸으로 바꾼다. 이벤트 내용은 저장된 것으로 그린다. */
-function WelcomePreviewFrame({ token, content, ready, events, edition, onEdition }: {
+function WelcomePreviewFrame({ token, content, ready, events, edition, onEdition, onDrop }: {
   token: string; content: WelcomeContent; ready: boolean; events: MailEvent[]; edition: WelcomeEdition; onEdition: (edition: WelcomeEdition) => void;
+  onDrop: (source: PhotoDragSource, target: PhotoDropTarget) => void;
 }) {
   const [narrow, setNarrow] = useState(false);
   const [preview, setPreview] = useState<WelcomePreview | null>(null);
@@ -354,12 +497,12 @@ function WelcomePreviewFrame({ token, content, ready, events, edition, onEdition
       </select>
       <label className="qa-mail-toggle"><input type="checkbox" checked={narrow} onChange={event => setNarrow(event.target.checked)} />휴대폰 너비</label>
     </div>
+    <p className="qa-mail-help">사진을 끌어 다른 자리에 놓을 수 있어요. 끄는 동안 점선 칸이 놓을 자리예요. 다른 사진 위에 놓으면 한 줄로 나란히 놓여요. 보관함 사진도 여기로 끌어 올 수 있어요.</p>
     {!ready && <p className="qa-mail-help">빨간 안내가 있는 칸을 고치면 미리보기가 다시 나와요.</p>}
     {error && <p role="alert">{error}</p>}
     {preview ? <>
       <div className="qa-mail-preview-subject">{preview.subject}</div>
-      {/* sandbox: 미리보기 HTML 안에서 스크립트와 링크 이동을 막는다. 이미지는 data URL이라 그대로 보인다. */}
-      <iframe className={narrow ? 'qa-welcome-frame qa-welcome-frame-narrow' : 'qa-welcome-frame'} title="가입 안내 메일 미리보기" sandbox="" srcDoc={preview.html} />
+      <WelcomeMailSurface html={preview.html} narrow={narrow} onDrop={onDrop} />
     </> : !error && <p role="status">미리보기를 만들고 있어요…</p>}
   </section>;
 }
@@ -572,6 +715,13 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
     change(bodyTarget.key, next.text);
     requestAnimationFrame(() => { area?.focus(); area?.setSelectionRange(next.caret, next.caret); });
   };
+  // 미리보기에서 사진을 끌어 놓으면 사진 받는 칸들 글을 한꺼번에 고친다. 다른 칸으로 옮기면 두 칸이 같이 바뀐다.
+  const dropPhoto = (source: PhotoDragSource, target: PhotoDropTarget) => setContent(current => {
+    if (!current) return current;
+    const texts = Object.fromEntries(WELCOME_PHOTO_KEYS.map(key => [key, current[key] ?? '']));
+    const changed = applyPhotoDrop(texts, source, target);
+    return Object.keys(changed).length ? { ...current, ...changed } : current;
+  });
   const blocked = () => {
     if (!problems.length) return false;
     setTried(true);
@@ -638,7 +788,8 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
         </div>
         <small className="qa-mail-muted">{dirty ? '저장하지 않은 수정이 있어요.' : template.updatedAt ? `마지막 저장 ${date(template.updatedAt)}` : '아직 저장한 적이 없어요. 지금은 시안 문구로 나가요.'}</small>
       </form>
-      <WelcomePreviewFrame token={token} content={content} ready={!problems.length} events={events} edition={edition} onEdition={setEdition} />
+      <WelcomePreviewFrame token={token} content={content} ready={!problems.length} events={events} edition={edition} onEdition={setEdition}
+        onDrop={dropPhoto} />
     </div>
     {eventNote && <p role="status" className="qa-mail-reuse-note">{eventNote}</p>}
     <MailEventPanel token={token} events={events} now={now} onSaved={eventSaved} />

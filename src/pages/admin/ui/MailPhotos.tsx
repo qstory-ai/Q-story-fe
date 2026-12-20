@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { AdminMailApiError, fetchMailPhoto, listMailPhotos, uploadMailPhoto, type MailPhoto } from '@/entities/admin-mail';
 import {
-  PHOTO_ALIGNS, PHOTO_TYPES, PHOTO_WIDTHS, SLOT_DEFAULT, SLOT_NONE, movePhoto, photoFileProblem, photoMarksIn, photoToken, removePhoto, sizeLabel, updatePhoto,
-  type PhotoAlign, type PhotoMark,
+  PHOTO_ALIGNS, PHOTO_DRAG_TYPE, PHOTO_TYPES, PHOTO_WIDTHS, SLOT_DEFAULT, SLOT_NONE, joinPhoto, movePhoto, photoFileProblem, photoMarksIn, photoPlace, photoToken,
+  readDragSource, removePhoto, setPhotoSide, sizeLabel, splitPhoto, updatePhoto,
+  type PhotoAlign, type PhotoDragSource, type PhotoMark,
 } from '../model/mail-photo';
 
 /**
@@ -84,41 +85,115 @@ export function PhotoThumb({ photoKey, alt = '' }: { photoKey: string; alt?: str
   return src ? <img className="qa-photo-thumb" src={src} alt={alt} /> : <span className="qa-photo-thumb qa-photo-thumb-empty" aria-hidden="true" />;
 }
 
+/** 끌기 시작. 보관함 사진은 글자로도 실어 본문 칸에 바로 놓아도 표시가 들어가게 한다. */
+export function startPhotoDrag(dataTransfer: DataTransfer, source: PhotoDragSource) {
+  dataTransfer.setData(PHOTO_DRAG_TYPE, JSON.stringify(source));
+  if (source.kind === 'token') dataTransfer.setData('text/plain', source.token);
+  dataTransfer.effectAllowed = source.kind === 'token' ? 'copy' : 'move';
+}
+
+/** 끄는 중에는 getData를 못 읽어서 종류(types)로만 우리 사진인지 본다. */
+export const isPhotoDrag = (dataTransfer: DataTransfer | null) => !!dataTransfer && Array.from(dataTransfer.types).includes(PHOTO_DRAG_TYPE);
+export const dropSource = (dataTransfer: DataTransfer | null) => dataTransfer ? readDragSource(dataTransfer.getData(PHOTO_DRAG_TYPE)) : null;
+
+/** 화면 어디서든 사진을 끄는 중인지. 끄는 동안만 놓을 자리를 보여 준다. */
+export function usePhotoDragging() {
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    const start = (event: globalThis.DragEvent) => { if (isPhotoDrag(event.dataTransfer)) setDragging(true); };
+    const stop = () => setDragging(false);
+    window.addEventListener('dragstart', start);
+    window.addEventListener('dragend', stop);
+    window.addEventListener('drop', stop);
+    return () => { window.removeEventListener('dragstart', start); window.removeEventListener('dragend', stop); window.removeEventListener('drop', stop); };
+  }, []);
+  return dragging;
+}
+
+/** 놓을 수 있는 곳에 붙이는 끌기 처리. over는 그 위에 끌고 있는지. */
+export function useDropZone(onDrop: (source: PhotoDragSource) => void) {
+  const [over, setOver] = useState(false);
+  const props = {
+    onDragOver: (event: DragEvent) => { if (isPhotoDrag(event.dataTransfer)) { event.preventDefault(); setOver(true); } },
+    onDragLeave: () => setOver(false),
+    onDrop: (event: DragEvent) => {
+      setOver(false);
+      const source = dropSource(event.dataTransfer);
+      if (!source) return;
+      event.preventDefault();
+      onDrop(source);
+    },
+  };
+  return { over, props };
+}
+
+/** 덩어리 사이 놓을 자리. 사진을 끄는 동안만 점선 칸으로 보인다. */
+export function DropGap({ active, label, onDrop }: { active: boolean; label: string; onDrop: (source: PhotoDragSource) => void }) {
+  const { over, props } = useDropZone(onDrop);
+  return <div className={`qa-drop-gap${active ? ' qa-drop-gap-active' : ''}${over ? ' qa-drop-over' : ''}`} aria-hidden="true" title={label} {...props} />;
+}
+
 /**
  * 미리보기 안 사진. 서버처럼 정렬하고 크기를 정했으면 칸 폭 대비로, 아니면 원래 크기로 두되 칸보다 크면 줄인다.
+ * cell이면 한 줄 사진이나 글 옆 사진 칸이라 칸을 꽉 채운다. drag를 주면 끌어서 옮기고, 다른 사진을 이 위에 놓으면 한 줄로 붙는다.
  * 링크가 있으면 감싼다. children은 사진 아래에 붙는 조정 버튼 자리.
  */
-export function PreviewPhoto({ mark, children }: { mark: PhotoMark; children?: ReactNode }) {
+export function PreviewPhoto({ mark, children, cell = false, drag }: {
+  mark: PhotoMark; children?: ReactNode; cell?: boolean;
+  drag?: { source: PhotoDragSource; onDrop: (source: PhotoDragSource) => void };
+}) {
   const src = usePhotoUrl(mark.key);
   const known = useMailPhotos().photos?.some(item => item.key === mark.key) ?? true;
-  if (!known) return <><p className="qa-mail-photo-missing">[없는 사진: {mark.key}]</p>{children}</>;
-  const img = src ? <img src={src} alt="" style={{ width: mark.width ? `${mark.width}%` : 'auto' }} /> : <span className="qa-mail-muted">사진을 불러오고 있어요…</span>;
-  return <div className="qa-mail-photo" style={{ textAlign: mark.align }}>
-    {mark.link ? <a href={mark.link} target="_blank" rel="noreferrer">{img}</a> : img}
+  const { over, props } = useDropZone(source => drag?.onDrop(source));
+  if (!known) return <div className="qa-mail-photo"><p className="qa-mail-photo-missing">[없는 사진: {mark.key}]</p>{children}</div>;
+  const img = src ? <img src={src} alt="" draggable={false} style={{ width: cell ? '100%' : mark.width ? `${mark.width}%` : 'auto' }} />
+    : <span className="qa-mail-muted">사진을 불러오고 있어요…</span>;
+  const body = mark.link ? <a href={mark.link} target="_blank" rel="noreferrer" draggable={false} onClick={event => { if (drag) event.preventDefault(); }}>{img}</a> : img;
+  return <div className={`qa-mail-photo${cell ? ' qa-mail-photo-cell' : ''}`} style={{ textAlign: cell ? 'center' : mark.align }}>
+    {drag
+      ? <div className={`qa-mail-photo-drag${over ? ' qa-drop-over' : ''}`} draggable title="끌어서 옮기기. 다른 사진 위에 놓으면 한 줄로 나란히 놓여요."
+        onDragStart={event => startPhotoDrag(event.dataTransfer, drag.source)} {...props}>{body}</div>
+      : body}
     {children}
   </div>;
 }
 
+const SIDE_WIDTHS = [30, 40, 50, 60];
+
 /**
  * 본문 n번째 사진의 자리·정렬·크기 조정. 글을 직접 고치지 않아도 [사진:키 ...] 표시를 바꿔 준다.
- * 위로·아래로는 글이 있는 줄 하나씩 넘는다(빈 줄은 건너뜀).
+ * 위로·아래로는 글이 있는 줄 하나씩 넘는다(빈 줄은 건너뜀). 글 옆은 바로 뒤 글과 나란히 놓고,
+ * 앞 사진과 한 줄로는 바로 앞 사진 옆에 붙인다. 한 줄 사진은 줄에서 떼어 따로 놓을 수 있다.
  */
 export function PhotoControls({ text, index, mark, onChange, label }: {
   text: string; index: number; mark: PhotoMark; onChange: (next: string) => void; label: string;
 }) {
   const up = movePhoto(text, index, -1);
   const down = movePhoto(text, index, 1);
+  const place = photoPlace(text, index);
+  const before = index > 0 ? photoPlace(text, index - 1) : null;
+  const inRow = !!place && place.row > 1;
+  const joined = !!before && !!place && before.unit === place.unit;
+  const sideOn = mark.side;
   return <div className="qa-photo-controls" role="group" aria-label={`${label} 조정`}>
     <button type="button" disabled={up === text} onClick={() => onChange(up)} aria-label={`${label} 위로`}>↑ 위로</button>
     <button type="button" disabled={down === text} onClick={() => onChange(down)} aria-label={`${label} 아래로`}>↓ 아래로</button>
-    <select aria-label={`${label} 정렬`} value={mark.align} onChange={event => onChange(updatePhoto(text, index, { align: event.target.value as PhotoAlign }))}>
-      {PHOTO_ALIGNS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+    {/* 글 옆 사진은 서버가 오른쪽만 따로 보고 나머지는 왼쪽에 둔다. */}
+    <select aria-label={`${label} 정렬`} value={sideOn && mark.align !== 'right' ? 'left' : mark.align}
+      onChange={event => onChange(updatePhoto(text, index, { align: event.target.value as PhotoAlign }))}>
+      {PHOTO_ALIGNS.filter(item => !sideOn || item.value !== 'center').map(item => <option key={item.value} value={item.value}>{sideOn ? `사진 ${item.label}` : item.label}</option>)}
     </select>
     <select aria-label={`${label} 크기`} value={mark.width === null ? '' : String(mark.width)}
       onChange={event => onChange(updatePhoto(text, index, { width: event.target.value ? Number(event.target.value) : null }))}>
-      {PHOTO_WIDTHS.map(item => <option key={item.label} value={item.value === null ? '' : String(item.value)}>{item.label}</option>)}
-      {mark.width !== null && !PHOTO_WIDTHS.some(item => item.value === mark.width) && <option value={String(mark.width)}>{mark.width}%</option>}
+      {sideOn
+        ? <><option value="">사진 칸 40%</option>{SIDE_WIDTHS.filter(value => value !== 40).map(value => <option key={value} value={String(value)}>사진 칸 {value}%</option>)}</>
+        : PHOTO_WIDTHS.map(item => <option key={item.label} value={item.value === null ? '' : String(item.value)}>{item.label}</option>)}
+      {mark.width !== null && !(sideOn ? SIDE_WIDTHS : PHOTO_WIDTHS.map(item => item.value)).includes(mark.width) && <option value={String(mark.width)}>{mark.width}%</option>}
     </select>
+    <label className="qa-photo-side"><input type="checkbox" checked={sideOn} disabled={inRow}
+      onChange={event => onChange(setPhotoSide(text, index, event.target.checked))} aria-label={`${label} 글 옆에 두기`} />글 옆에</label>
+    {index > 0 && !joined && <button type="button" onClick={() => onChange(joinPhoto(text, index, index - 1))} aria-label={`${label} 앞 사진과 한 줄로`}>앞 사진과 한 줄로</button>}
+    {inRow && <button type="button" onClick={() => onChange(splitPhoto(text, index))} aria-label={`${label} 줄에서 떼기`}>줄에서 떼기</button>}
     <button type="button" onClick={() => onChange(removePhoto(text, index))} aria-label={`${label} 빼기`}>빼기</button>
   </div>;
 }
@@ -188,7 +263,8 @@ export function PhotoShelf({ onInsert, title = '사진 넣기', target }: { onIn
     <summary>{title} {photos ? `(${photos.length}장)` : ''}</summary>
     <p className="qa-mail-help">
       PNG, JPG, GIF를 2MB까지 올릴 수 있어요. 본문 칸에 [사진:키]를 쓰면 그 자리에 사진이 들어가요.
-      넣은 뒤에는 칸 아래 사진 목록에서 위아래로 옮기고 정렬과 크기를 바꿀 수 있어요.
+      아래 목록의 사진을 미리보기의 원하는 자리나 본문 칸에 끌어다 놓아도 들어가요.
+      미리보기 사진은 끌어서 옮기고, 다른 사진 위에 놓으면 한 줄로 나란히 놓여요. "글 옆에"를 켜면 바로 뒤 글과 나란히 놓여요.
       한 통에 넣는 사진은 모두 합쳐 6MB를 넘지 않게 해 주세요.
     </p>
     {target !== undefined && <p className="qa-mail-help"><strong>넣을 칸: {target || '아직 안 골랐어요. 사진을 넣을 본문 칸을 한 번 눌러 주세요.'}</strong></p>}
@@ -221,7 +297,8 @@ export function PhotoShelf({ onInsert, title = '사진 넣기', target }: { onIn
     {error && <p role="alert">{error}</p>}
     <p role="status">{notice}</p>
     {photos && (photos.length
-      ? <ul className="qa-photo-list">{photos.map(photo => <li key={photo.key}>
+      ? <ul className="qa-photo-list">{photos.map(photo => <li key={photo.key} draggable title="미리보기나 본문 칸으로 끌어다 놓을 수 있어요."
+        onDragStart={event => startPhotoDrag(event.dataTransfer, { kind: 'token', token: photoToken(photo.key, { align, width, link: linkProblem ? null : link }) })}>
         <PhotoThumb photoKey={photo.key} alt={photo.name} />
         <span className="qa-photo-meta">
           <strong>{photo.name || '이름 없음'}</strong>

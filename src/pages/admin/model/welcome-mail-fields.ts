@@ -6,21 +6,25 @@ import { SLOT_DEFAULT, SLOT_NONE, isPhotoKey, photoMarkProblem } from './mail-ph
  * 길이·필수 규칙은 서버 WelcomeContent.validate()와 같다. 서버가 최종으로 다시 검사한다.
  */
 export type WelcomeTextKey = keyof WelcomeContent;
-export type WelcomeField = { key: WelcomeTextKey; label: string; kind: 'line' | 'body' | 'url' | 'email' | 'image'; required: boolean; hint?: string };
+/** photos는 사진 표시를 받는 칸. 미리보기에서 사진을 끌어다 놓을 수 있는 칸이기도 하다(서버가 놓을 자리를 그리는 칸과 같다). */
+export type WelcomeField = { key: WelcomeTextKey; label: string; kind: 'line' | 'body' | 'url' | 'email' | 'image'; required: boolean; hint?: string; photos?: boolean };
 export type WelcomeSection = { title: string; help?: string; fields: WelcomeField[] };
 
 export const WELCOME_MAX_LINE = 120;
 export const WELCOME_MAX_BODY = 2000;
 
 const line = (key: WelcomeTextKey, label: string, required = true, hint?: string): WelcomeField => ({ key, label, kind: 'line', required, hint });
-const body = (key: WelcomeTextKey, label: string, required = true, hint?: string): WelcomeField => ({ key, label, kind: 'body', required, hint });
-/** 그림 자리. 시안 그림, 숨기기, 올린 사진 중 하나를 고른다. */
+const body = (key: WelcomeTextKey, label: string, required = true, hint?: string): WelcomeField => ({ key, label, kind: 'body', required, hint, photos: true });
+/** 사진을 안 받는 여러 줄 칸(작은 설명, 사업자 정보). */
+const note = (key: WelcomeTextKey, label: string, required = true, hint?: string): WelcomeField => ({ key, label, kind: 'body', required, hint });
 /** 섹션 사이 추가 칸. 비워 두면 메일에 안 나온다. */
-const extra = (key: WelcomeTextKey, label = '추가 칸') => body(key, label, false, '글이나 사진을 넣으면 이 자리에 나와요. 비우면 안 나와요.');
+const extra = (key: WelcomeTextKey, label = '추가 칸', hint = '글이나 사진을 넣으면 이 자리에 나와요. 비우면 안 나와요.') => body(key, label, false, hint);
+/** 그림 자리. 시안 그림, 숨기기, 올린 사진 중 하나를 고른다. */
 const image = (key: WelcomeTextKey, label: string, hint?: string): WelcomeField => ({ key, label, kind: 'image', required: false, hint });
 
 export const WELCOME_SECTIONS: WelcomeSection[] = [
   { title: '제목과 인사', help: '시안 배너 그림 안 글자는 그림이라 여기서 고칠 수 없어요. 배너를 올린 사진으로 바꿀 수 있어요.', fields: [
+    extra('blockAfterLogo', '로고 아래 추가 칸'),
     image('heroImage', '맨 위 배너 그림', '가로 600px 이상인 사진이 좋아요.'),
     extra('blockTop', '배너 아래 추가 칸'),
     line('subject', '메일 제목', true, '이벤트 광고판은 앞에 (광고)가 자동으로 붙어요.'),
@@ -30,6 +34,7 @@ export const WELCOME_SECTIONS: WelcomeSection[] = [
   ] },
   { title: '동화', fields: [
     line('benefitsTitle', '혜택 소개 제목'),
+    extra('blockAfterBenefitsTitle', '혜택 소개 제목 아래 추가 칸'),
     line('libraryTitle', '섹션 제목'),
     body('libraryBody', '섹션 본문'),
     line('buttonLabel', '버튼 글자'),
@@ -40,7 +45,7 @@ export const WELCOME_SECTIONS: WelcomeSection[] = [
     line('reportTitle', '섹션 제목'),
     body('reportBody', '섹션 본문'),
     image('reportImage', '리포트 예시 그림'),
-    body('reportTip', '리포트 예시 아래 설명', false),
+    note('reportTip', '리포트 예시 아래 설명', false),
     line('reportCaption', '예시 캡션', false),
     extra('blockAfterReport', '리포트 섹션 아래 추가 칸'),
   ] },
@@ -55,10 +60,13 @@ export const WELCOME_SECTIONS: WelcomeSection[] = [
     line('workLabel3', '셋째 그림 이름', false),
     line('worksCaption', '예시 캡션', false),
     extra('blockAfterWorks', '작품 섹션 아래 추가 칸'),
+    extra('blockAfterEvent', '이벤트 안내 아래 추가 칸', '이벤트 광고판에만 이벤트 안내 바로 아래에 나와요. 기본판에는 안 나와요.'),
   ] },
   { title: '마무리', fields: [
+    extra('blockBeforeClosing', '마무리 제목 위 추가 칸'),
     line('closingTitle', '마무리 제목'),
     body('closingBody', '마무리 본문'),
+    extra('blockBeforeSignature', '서명 위 추가 칸'),
     line('signOff', '맺음말', false),
     line('signature', '서명'),
     extra('blockAfterClosing', '서명 아래 추가 칸'),
@@ -66,9 +74,12 @@ export const WELCOME_SECTIONS: WelcomeSection[] = [
   { title: '보낸 곳과 수신 거부', fields: [
     { key: 'replyTo', label: '답장 받을 주소', kind: 'email', required: false, hint: '받는 분이 답장을 누르면 이 주소로 가요.' },
     { key: 'unsubscribeUrl', label: '수신 거부 링크', kind: 'url', required: true, hint: '광고 메일 아래 "광고 메일 수신 거부"에 걸려요.' },
-    body('businessInfo', '사업자 정보', true, '메일 맨 아래에 작게 나와요.'),
+    note('businessInfo', '사업자 정보', true, '메일 맨 아래에 작게 나와요.'),
   ] },
 ];
+
+/** 사진을 받는 칸들. 미리보기 놓을 자리의 칸 이름(data-qs-gap="칸:번호")과 같다. */
+export const WELCOME_PHOTO_KEYS: WelcomeTextKey[] = WELCOME_SECTIONS.flatMap(section => section.fields.filter(field => field.photos).map(field => field.key));
 
 /** 저장·미리보기 전에 화면에서 먼저 막을 문제. 없으면 빈 문자열. */
 export function welcomeFieldProblem(field: WelcomeField, content: WelcomeContent): string {

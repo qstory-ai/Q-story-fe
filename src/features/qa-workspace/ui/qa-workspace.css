@@ -592,3 +592,13 @@
   .qa-mail-photo-side, .qa-mail-photo-side-right { flex-direction: column; }
   .qa-mail-photo-side > div { flex-basis: auto !important; width: 100%; }
 }
+/* 관리자 기록 열람(/admin/records). 열이 많아서 칸을 좁히고 긴 글은 줄바꿈한다. */
+.qa-records-tabs { flex-wrap: wrap; }
+.qa-records-filter { display: grid; gap: 8px; max-width: 720px; margin-bottom: 16px; }
+.qa-records-check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.qa-records-table th, .qa-records-table td { padding: 10px 12px; vertical-align: top; }
+.qa-records-table td { max-width: 360px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.qa-shell .qa-records-code { font-family: ui-monospace, monospace; padding: 4px 8px; white-space: nowrap; }
+.qa-records-detail { margin: 8px 0 32px; }
+.qa-records-detail h2 { font-size: 18px; margin: 0 0 8px; }
+.qa-records-detail h3 { font-size: 15px; margin: 16px 0 8px; }

@@ -43,6 +43,7 @@ export const GA_ROUTE_TEMPLATES: readonly string[] = [
   '/admin/accounts',
   '/admin/mail',
   '/admin/subscriptions',
+  '/admin/records',
   '/admin/issues',
   '/admin/qa/:storyId/:activity',
   '/',

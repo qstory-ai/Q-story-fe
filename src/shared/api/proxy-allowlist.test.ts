@@ -16,6 +16,7 @@ const SAMPLE_ID = '0a1b2c3d-1111-4222-8333-444455556666';
 const SAMPLE_CODE = 'ABCD1234';
 const SAMPLE_REPORT_TOKEN = 'A'.repeat(43);
 const SAMPLE_PHOTO_KEY = 'abcd2345';
+const SAMPLE_UT_CODE = 'A1B2C3';
 
 test('trial proxy permits only creation, checkpoint, claim and owned completion lookup', async () => {
   const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
@@ -86,7 +87,8 @@ test('앱이 부르는 API 경로는 모두 프록시 허용 목록에 있다', 
         const allowed = methods.some(
           (method) => isAllowedRoute(method, path) || isAllowedRoute(method, path.replaceAll(SAMPLE_ID, SAMPLE_CODE))
             || isAllowedRoute(method, path.replaceAll(SAMPLE_ID, SAMPLE_REPORT_TOKEN))
-            || isAllowedRoute(method, path.replaceAll(SAMPLE_ID, SAMPLE_PHOTO_KEY)),
+            || isAllowedRoute(method, path.replaceAll(SAMPLE_ID, SAMPLE_PHOTO_KEY))
+            || isAllowedRoute(method, path.replaceAll(SAMPLE_ID, SAMPLE_UT_CODE)),
         );
         if (!allowed) missing.push(`${explicit ?? 'ANY'} ${raw} (${relative(srcRoot, file)}:${index + 1})`);
       }
@@ -136,4 +138,18 @@ test('관리자 이용권 프록시는 목록, 기록, 바꾸기만 연다', asy
   assert.equal(isAllowedRoute('POST', `v1/admin/subscriptions/ORGANIZATION/${SAMPLE_ID}/changes`), true);
   assert.equal(isAllowedRoute('POST', `v1/admin/subscriptions/OTHER/${SAMPLE_ID}/changes`), false);
   assert.equal(isAllowedRoute('DELETE', `v1/admin/subscriptions/PERSONAL/${SAMPLE_ID}`), false);
+});
+
+test('관리자 기록 열람 프록시는 종류별 목록과 회차 대화·흐름 읽기만 연다', async () => {
+  const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
+  for (const kind of ['SIGNUPS', 'SURVEYS', 'TRIAL_SIGNUPS', 'LAUNCH_REQUESTS', 'PARTNERSHIPS', 'REVIEWS', 'RESPONSES', 'SESSIONS']) {
+    assert.equal(isAllowedRoute('GET', `v1/admin/records/${kind}`), true);
+    assert.equal(isAllowedRoute('POST', `v1/admin/records/${kind}`), false);
+  }
+  assert.equal(isAllowedRoute('GET', 'v1/admin/records/OTHER'), false);
+  assert.equal(isAllowedRoute('GET', `v1/admin/records/sessions/${SAMPLE_UT_CODE}/turns`), true);
+  assert.equal(isAllowedRoute('GET', `v1/admin/records/sessions/${SAMPLE_UT_CODE}/journey`), true);
+  assert.equal(isAllowedRoute('GET', 'v1/admin/records/sessions/A1B2C/turns'), false);
+  assert.equal(isAllowedRoute('GET', `v1/admin/records/sessions/${SAMPLE_UT_CODE}/other`), false);
+  assert.equal(isAllowedRoute('DELETE', `v1/admin/records/sessions/${SAMPLE_UT_CODE}/turns`), false);
 });

@@ -77,6 +77,15 @@ const ALLOWED_ROUTES = new Map([
   // 관리자 이용권 관리(BE 168) - 목록·검색, 변경 기록. 바꾸기는 아래 DYNAMIC_ROUTES.
   ['GET v1/admin/subscriptions', true],
   ['GET v1/admin/subscriptions/logs', true],
+  // 관리자 기록 열람(BE adminrecords) - 종류별 목록. 회차 대화·흐름은 아래 DYNAMIC_ROUTES.
+  ['GET v1/admin/records/SIGNUPS', true],
+  ['GET v1/admin/records/SURVEYS', true],
+  ['GET v1/admin/records/TRIAL_SIGNUPS', true],
+  ['GET v1/admin/records/LAUNCH_REQUESTS', true],
+  ['GET v1/admin/records/PARTNERSHIPS', true],
+  ['GET v1/admin/records/REVIEWS', true],
+  ['GET v1/admin/records/RESPONSES', true],
+  ['GET v1/admin/records/SESSIONS', true],
   ['POST v1/auth/login', true],
   ['POST v1/auth/refresh', true],
   ['POST v1/auth/oauth/google', true],
@@ -153,6 +162,8 @@ const INVITE_TOKEN_SEGMENT = '[A-Za-z0-9_-]{16,64}';
 // ambiguous 0/O/1/I/L) - much shorter than the raw token above, so the "by-code" routes use their
 // own segment (same 4-16 char rule as shared/lib/invite-code.ts).
 const SHORT_CODE_SEGMENT = '[A-Z0-9]{4,16}';
+// 체험 회차 코드(ut_sessions.session_code) - 6자리 16진수 대문자.
+const UT_SESSION_CODE_SEGMENT = '[0-9A-F]{6}';
 const DYNAMIC_ROUTES = [
   { method: 'GET', pattern: new RegExp(`^v1/qa/issues/${UUID_SEGMENT}$`) },
   { method: 'PATCH', pattern: new RegExp(`^v1/qa/issues/${UUID_SEGMENT}$`) },
@@ -164,6 +175,7 @@ const DYNAMIC_ROUTES = [
   { method: 'PUT', pattern: new RegExp(`^v1/admin/mail/events/${UUID_SEGMENT}/enabled$`) },
   { method: 'GET', pattern: /^v1\/admin\/mail\/photos\/[a-z0-9]{8}$/ },
   { method: 'POST', pattern: new RegExp(`^v1/admin/subscriptions/(?:PERSONAL|ORGANIZATION)/${UUID_SEGMENT}/changes$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/admin/records/sessions/${UT_SESSION_CODE_SEGMENT}/(?:turns|journey)$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },
   { method: 'POST', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-results$`) },

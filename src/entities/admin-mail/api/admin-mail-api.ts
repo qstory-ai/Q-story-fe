@@ -33,6 +33,7 @@ export type WelcomeContent = {
   heroImage: string; reportImage: string; workImage1: string; workImage2: string; workImage3: string;
   /** 섹션 사이 추가 칸. 비우면 안 나온다. 본문 칸과 같은 규칙. */
   blockTop: string; blockAfterGreeting: string; blockAfterLibrary: string; blockAfterReport: string; blockAfterWorks: string; blockAfterClosing: string;
+  blockAfterLogo: string; blockAfterBenefitsTitle: string; blockAfterEvent: string; blockBeforeClosing: string; blockBeforeSignature: string;
 };
 /** 이벤트 안내 블록(BE MailEvent.Block). schedule은 "월 / 새 그림책을 읽어요"처럼 짧은 이름과 글 목록. icon은 '', 'snow', 올린 사진 키. */
 export type MailEventScheduleItem = { label: string; text: string };

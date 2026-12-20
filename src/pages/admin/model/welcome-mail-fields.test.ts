@@ -12,6 +12,7 @@ const valid: WelcomeContent = {
   replyTo: 'qstoryai@gmail.com', unsubscribeUrl: 'https://demo.qstory.ai.kr/login?next=/mypage', businessInfo: '큐스토리',
   heroImage: '', reportImage: 'none', workImage1: 'abcd2345', workImage2: '', workImage3: '',
   blockTop: '', blockAfterGreeting: '', blockAfterLibrary: '', blockAfterReport: '', blockAfterWorks: '', blockAfterClosing: '',
+  blockAfterLogo: '', blockAfterBenefitsTitle: '', blockAfterEvent: '', blockBeforeClosing: '', blockBeforeSignature: '',
 };
 
 test('every editable text field appears once in the welcome editor', () => {
@@ -59,4 +60,12 @@ test('extra blocks are optional but checked like bodies', () => {
   const problems = welcomeProblems({ ...valid, blockAfterWorks: '[사진:abc]' });
   assert.equal(problems.length, 1);
   assert.equal(problems[0].key, 'blockAfterWorks');
+});
+
+test('only body fields the server draws with photos take photos', () => {
+  const fields = WELCOME_SECTIONS.flatMap(section => section.fields);
+  const photoKeys = fields.filter(field => field.photos).map(field => field.key);
+  assert.equal(photoKeys.includes('reportTip'), false);
+  assert.equal(photoKeys.includes('businessInfo'), false);
+  for (const key of ['intro', 'closingBody', 'blockAfterLogo', 'blockBeforeSignature', 'blockAfterEvent'] as const) assert.ok(photoKeys.includes(key), key);
 });

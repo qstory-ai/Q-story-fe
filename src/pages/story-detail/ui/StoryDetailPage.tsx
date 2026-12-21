@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { ErrorState, KidCtaButton, KidScope, LoadingState, Modal, ModalBody, kidAsset, kidColor, useKidScale, webColors } from '@/shared/ui';
+import { ErrorState, KidBookMockup, KidCtaButton, KidScope, LoadingState, Modal, ModalBody, kidAsset, kidColor, kidWebColor, useKidScale, webColors } from '@/shared/ui';
 import { fetchStoryChapters, fetchStoryEntry, hasPreReading, loadStoryPackage, orderedChapters, type StoryCatalogEntry } from '@/entities/story';
 import { messageForError } from '@/shared/api';
 import { useBackOr, withParticle, primeResponseAudio } from '@/shared/lib';
@@ -14,7 +14,19 @@ import { ChildPickerModal } from '@/features/child-selector';
 import { ClassLessonStartModal } from '@/features/class-lesson-start';
 import { chapterNavigationFor, chapterReturnNavigation, storyPlayPath } from '@/features/story-library';
 
-import { canPickChapter, chapterRows, keywordChips, pickedSceneId, splitColumns, startPath, type ChapterRow } from '../model/chapter-status';
+import {
+  canPickChapter,
+  chapterRows,
+  detailChips,
+  keywordChips,
+  pickedSceneId,
+  readingStage,
+  resumeLabel,
+  splitColumns,
+  startPath,
+  type ChapterRow,
+  type DetailChip,
+} from '../model/chapter-status';
 
 type LoadState =
   | { requestKey: string; status: 'loading' }
@@ -22,18 +34,26 @@ type LoadState =
   | { requestKey: string; status: 'error'; message: string };
 
 type DetailTab = 'info' | 'chapters';
+/** 시작 버튼이 고른 출발점. 아이·반을 고르는 창을 거쳐도 같은 곳에서 시작하도록 들고 있는다. */
+type StartChoice = { sceneId: string | null; resume: boolean };
 type Scenes = ReadonlyArray<{ id: string; title: string; number?: number }>;
 
 // 회색 단계는 새 스타일 팔레트(webColors)를 그대로 쓴다. 예전에는 이 파일에 색 값을 직접 적었다.
 const NEUTRAL_100 = webColors.neutral100;
 const NEUTRAL_300 = webColors.neutral300;
-const NEUTRAL_600 = webColors.neutral500;
+
+/** 기본 정보 탭 맨 위 칩 색(시안 BOOK-01 무료 · 12장, BOOK-03 읽는 중). */
+const CHIP_TONE: Record<DetailChip['tone'], { bg: string; text: string }> = {
+  free: { bg: kidColor.purple50, text: kidWebColor.purple600 },
+  count: { bg: kidWebColor.neutral100, text: kidWebColor.neutral600 },
+  reading: { bg: kidColor.orange50, text: kidWebColor.orange600 },
+};
 
 /**
- * 책 상세(피그마 「수정안」 서재 02 1188:1811 기본 정보 · 서재 03/04 1188:1847, 1188:1958 챕터 보기).
- * 표지를 흐리게 깐 바탕 위에 탭 달린 흰 카드 하나와 [이야기 시작하기]가 있다.
- * 기본 정보 탭에서는 버튼이 늘 보여서 책에 처음 들어온 아이가 바로 시작한다.
- * 챕터 보기 탭은 어디까지 읽었는지만 보여 주다가(서재 03), 장을 하나 고르면 버튼이 뜬다(서재 04).
+ * 책 상세(피그마 12-21 개편 BOOK-01 기본 정보 · BOOK-02 챕터 보기 · BOOK-03 읽는 중).
+ * 표지를 흐리게 깐 바탕 위에 탭 달린 흰 카드 하나와 시작 버튼이 있다. 리뷰 탭은 시안에서 빠졌다.
+ * 처음 읽는 책은 [이야기 시작하기] 하나, 읽는 중인 책은 [처음부터]와 [N장부터 이어 읽기] 두 개다.
+ * 챕터 보기 탭은 이어 읽을 장이 미리 골라져 있어서 버튼이 늘 보인다. 다른 장을 누르면 그 장으로 바뀐다.
  * GET /v1/stories/{storyId}가 익명도 받으므로 로그인을 강제하지 않는다.
  * 시작하면 독서 전 활동(/stories/:id/before)을 거쳐 플레이어로 간다. 서버가 이 이야기에 독서 전 활동이 없다고 하면 바로 플레이어로 간다.
  */
@@ -68,6 +88,7 @@ export function StoryDetailPage() {
   const [childPickerOpen, setChildPickerOpen] = useState(false);
   const [classPickerOpen, setClassPickerOpen] = useState(false);
   const [rewindSceneId, setRewindSceneId] = useState<string | null>(null);
+  const [pendingStart, setPendingStart] = useState<StartChoice>({ sceneId: null, resume: false });
   const continueFromChapters = useCallback((sceneId: string | null) => {
     if (!chapterNavigation) return;
     const target = chapterReturnNavigation(chapterNavigation, sceneId);
@@ -102,10 +123,26 @@ export function StoryDetailPage() {
     };
   }, [storyId, requestKey, authReady]);
 
-  // 장 목록은 챕터 보기 탭을 처음 열 때 가져온다. 가벼운 장 목록 API를 먼저 부른다.
+  // 이 기기에 남은 진행이 이 이야기 것이면 장 목록에 어디까지 읽었는지 표시한다.
+  const localPosition = useMemo(() => {
+    const saved = isParent
+      ? progressForSelectedChild(loadLocalStoryProgress(), children.map((child) => child.id), selectedChild?.id)
+      : null;
+    if (!saved || saved.storyId !== storyId) return null;
+    if (saved.state.status === 'complete') return 'complete';
+    return 'sceneId' in saved.state ? String(saved.state.sceneId) : null;
+  }, [isParent, children, selectedChild?.id, storyId]);
+  // 고른 아이의 서버 진행이 있으면 그걸 먼저 쓴다. 못 받으면 null이라 기기 기록 그대로다.
+  const serverProgress = useChildReadingProgress(isParent ? state.token : null, isParent ? (selectedChild?.id ?? null) : null);
+  const position = chapterNavigation?.position ?? chapterPosition(readingProgressFor(serverProgress, storyId), localPosition);
+  const stage = readingStage(position);
+  // 읽는 중이면 기본 정보 탭에서도 장 목록을 받는다. 이어 읽기 버튼에 몇 장인지 적어야 해서다.
+  const wantsChapters = tab === 'chapters' || stage === 'reading';
+
+  // 장 목록은 챕터 보기 탭을 열거나 읽는 중인 책일 때 가져온다. 가벼운 장 목록 API를 먼저 부른다.
   // 서버에 아직 없거나 비어 있으면 예전처럼 이야기 본문에서 꺼낸다(플레이어와 같은 캐시를 쓴다).
   useEffect(() => {
-    if (tab !== 'chapters' || !storyId || !authReady) return;
+    if (!wantsChapters || !storyId || !authReady) return;
     let cancelled = false;
     fetchStoryChapters(storyId)
       .then((chapters): Scenes => {
@@ -126,7 +163,7 @@ export function StoryDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [tab, storyId, authReady]);
+  }, [wantsChapters, storyId, authReady]);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
@@ -136,9 +173,10 @@ export function StoryDetailPage() {
    */
   const preReading = hasPreReading(load.requestKey === requestKey && load.status === 'ready' ? load.story : null);
   const startPlay = useCallback(
-    (targetStoryId: string, sceneId: string | null) => {
+    (targetStoryId: string, sceneId: string | null, resume = false) => {
       // 시작을 누르는 순간 소리를 준비한다(iOS 자동재생 제한).
       primeResponseAudio();
+      setPendingStart({ sceneId, resume });
       if (chapterNavigation) {
         if (sceneId && (chapterNavigation.discardedQuestionsByScene?.[sceneId] ?? 0) > 0) setRewindSceneId(sceneId);
         else continueFromChapters(sceneId);
@@ -153,31 +191,27 @@ export function StoryDetailPage() {
         return;
       }
       // 첫 장은 독서 전 활동을 거치고, 2장 이후를 골랐으면 바로 그 장으로 간다(startPath).
-      navigate(startPath(storyPlayPath(targetStoryId, { childId: isParent ? children[0]?.id : null, sceneId }), preReading));
+      navigate(startPath(storyPlayPath(targetStoryId, { childId: isParent ? children[0]?.id : null, sceneId, resume }), preReading));
     },
     [isParent, isTutor, children, navigate, preReading, chapterNavigation, continueFromChapters],
   );
 
-  // 이 기기에 남은 진행이 이 이야기 것이면 장 목록에 어디까지 읽었는지 표시한다.
-  const localPosition = useMemo(() => {
-    const saved = isParent
-      ? progressForSelectedChild(loadLocalStoryProgress(), children.map((child) => child.id), selectedChild?.id)
-      : null;
-    if (!saved || saved.storyId !== storyId) return null;
-    if (saved.state.status === 'complete') return 'complete';
-    return 'sceneId' in saved.state ? String(saved.state.sceneId) : null;
-  }, [isParent, children, selectedChild?.id, storyId]);
-  // 고른 아이의 서버 진행이 있으면 그걸 먼저 쓴다. 못 받으면 null이라 기기 기록 그대로다.
-  const serverProgress = useChildReadingProgress(isParent ? state.token : null, isParent ? (selectedChild?.id ?? null) : null);
-  const position = chapterNavigation?.position ?? chapterPosition(readingProgressFor(serverProgress, storyId), localPosition);
 
   const effectiveLoad: LoadState = load.requestKey === requestKey ? load : { requestKey, status: 'loading' };
   const story = effectiveLoad.status === 'ready' ? effectiveLoad.story : null;
   const sceneList = scenes && scenes.storyId === storyId ? scenes.list : null;
   const rows = useMemo(() => (sceneList ? chapterRows(sceneList, position) : null), [sceneList, position]);
-  const pickedRow = tab === 'chapters' && rows ? (rows.find((row) => row.id === pickedChapterId && canPickChapter(row)) ?? null) : null;
+  // 아무것도 안 골랐으면 이어 읽을 장이 골라진 것으로 본다(시안 BOOK-02는 1장이 미리 골라져 있다).
+  const pickedRow =
+    tab === 'chapters' && rows
+      ? (rows.find((row) => row.id === pickedChapterId && canPickChapter(row)) ?? rows.find((row) => row.status === 'current') ?? null)
+      : null;
   const startSceneId = pickedRow && rows ? (chapterNavigation ? pickedRow.id : pickedSceneId(rows, pickedRow.id)) : null;
   const keywords = story ? keywordChips(story) : [];
+  const chips = story ? detailChips(story, stage, sceneList ? sceneList.length : null) : [];
+  // 읽는 중인 책은 기본 정보 탭에서 [처음부터]와 [N장부터 이어 읽기]를 같이 보여 준다(시안 BOOK-03).
+  // 플레이어에서 챕터를 고르러 온 경우는 예전처럼 버튼 하나로 돌아간다.
+  const resumeSceneId = stage === 'reading' && !chapterNavigation ? position : null;
 
   const cardWidth = Math.min(k(1194), width - 32);
   const stacked = cardWidth < 560;
@@ -213,7 +247,7 @@ export function StoryDetailPage() {
           <Text
             accessibilityRole="header"
             numberOfLines={1}
-            style={[styles.title, { top: k(87.21), left: k(170), right: k(170), fontSize: t(40), lineHeight: t(40) * 1.5 }]}
+            style={[styles.title, { top: k(90), left: k(170), right: k(170), fontSize: t(36), lineHeight: t(44) }]}
           >
             {story.title}
           </Text>
@@ -226,24 +260,28 @@ export function StoryDetailPage() {
       {story ? (
         <View style={styles.body}>
           <View style={{ width: cardWidth }}>
-            <View accessibilityRole="tablist" style={[styles.tabRow, { gap: k(25), paddingRight: k(63), marginBottom: -border(2) }]}>
+            <View accessibilityRole="tablist" style={[styles.tabRow, { gap: k(24), paddingRight: k(62), marginBottom: -border(2) }]}>
               <CardTab label="기본 정보" selected={tab === 'info'} onPress={() => selectTab('info')} />
               <CardTab label="챕터 보기" selected={tab === 'chapters'} onPress={() => selectTab('chapters')} />
-              {/* 리뷰는 시안에 탭만 있고 화면이 없다. 자리만 두고 누를 수 없게 한다. */}
-              <CardTab label="리뷰" selected={false} />
             </View>
             <View style={[styles.card, { borderRadius: k(48), borderWidth: border(2), height: cardHeight }]}>
               <ScrollView contentContainerStyle={{ paddingHorizontal: k(61), paddingTop: k(53), paddingBottom: k(64) }}>
                 {tab === 'info' ? (
-                  <View style={[styles.info, { gap: stacked ? k(40) : k(117), paddingLeft: stacked ? 0 : k(10) }, stacked && styles.infoStacked]}>
-                    <View style={[styles.cover, { width: k(415.588), height: k(554.118), borderRadius: k(24) }]}>
-                      {story.coverImageUrl ? (
-                        <Image source={{ uri: story.coverImageUrl }} resizeMode="cover" style={styles.fill} accessibilityLabel={`${story.title} 표지 그림`} />
-                      ) : null}
-                    </View>
-                    <View style={[styles.infoText, { gap: k(53) }]}>
-                      {isParent && story.homeExperienceAvailable ? (
-                        <Text style={[styles.sectionBody, { fontSize: t(25), lineHeight: t(25) * 1.5, fontWeight: '700', color: kidColor.purple500 }]}>수업에서 만난 동화 · 집에서도 무료로 읽어요</Text>
+                  <View style={[styles.info, { gap: stacked ? k(40) : k(150), paddingLeft: stacked ? 0 : k(16) }, stacked && styles.infoStacked]}>
+                    <KidBookMockup uri={story.coverImageUrl} label={`${story.title} 표지 그림`} width={k(381)} />
+                    <View style={[styles.infoText, { gap: k(32) }]}>
+                      {/* 예전의 「수업에서 만난 동화 · 집에서도 무료로 읽어요」 줄은 무료 칩으로 바뀌었다. */}
+                      {chips.length > 0 ? (
+                        <View style={[styles.chips, { gap: k(8) }]}>
+                          {chips.map((chip) => (
+                            <View
+                              key={chip.label}
+                              style={[styles.statusChip, { paddingHorizontal: k(18), paddingVertical: k(6), backgroundColor: CHIP_TONE[chip.tone].bg }]}
+                            >
+                              <Text style={{ fontSize: t(20), lineHeight: t(30), fontWeight: '700', color: CHIP_TONE[chip.tone].text }}>{chip.label}</Text>
+                            </View>
+                          ))}
+                        </View>
                       ) : null}
                       {story.description ? (
                         <View style={{ gap: k(6) }}>
@@ -272,13 +310,18 @@ export function StoryDetailPage() {
                     rows={rows}
                     stacked={stacked}
                     pickedId={pickedRow?.id ?? null}
-                    onPick={(id) => setPickedChapterId((current) => (current === id ? null : id))}
+                    onPick={setPickedChapterId}
                   />
                 )}
               </ScrollView>
             </View>
-            {/* 챕터 보기에서는 장을 골라야 버튼이 뜬다. 카드 높이가 고정이라 버튼이 생겨도 위쪽은 움직이지 않는다. */}
-            {tab === 'info' || pickedRow ? (
+            {/* 챕터 보기에서는 장 목록을 받은 뒤에 버튼이 뜬다. 카드 높이가 고정이라 버튼이 생겨도 위쪽은 움직이지 않는다. */}
+            {tab === 'info' && resumeSceneId ? (
+              <View style={[styles.cta, styles.ctaRow, { marginTop: -k(20), gap: k(16) }]}>
+                <RestartButton onPress={() => startPlay(story.storyId, null)} />
+                <KidCtaButton label={resumeLabel(rows)} onPress={() => startPlay(story.storyId, resumeSceneId, true)} />
+              </View>
+            ) : tab === 'info' || pickedRow ? (
               <View style={[styles.cta, { marginTop: -k(20) }]}>
                 <KidCtaButton label="이야기 시작하기" onPress={() => startPlay(story.storyId, startSceneId)} />
               </View>
@@ -307,7 +350,7 @@ export function StoryDetailPage() {
           onClose={() => setChildPickerOpen(false)}
           onSelected={(child) => {
             setChildPickerOpen(false);
-            navigate(startPath(storyPlayPath(story.storyId, { childId: child.id, sceneId: startSceneId }), preReading));
+            navigate(startPath(storyPlayPath(story.storyId, { childId: child.id, sceneId: pendingStart.sceneId, resume: pendingStart.resume }), preReading));
           }}
         />
       ) : null}
@@ -319,7 +362,7 @@ export function StoryDetailPage() {
           tutorId={tutorId}
           storyId={story.storyId}
           storyTitle={story.title}
-          sceneId={startSceneId}
+          sceneId={pendingStart.sceneId}
           onStarted={(playPath) => {
             setClassPickerOpen(false);
             navigate(startPath(playPath, preReading));
@@ -331,19 +374,29 @@ export function StoryDetailPage() {
   );
 }
 
-/** 카드 위 탭(167 너비). 고른 탭은 흰 바탕에 보라 테두리로 카드와 이어지고 아래에 보라 막대가 붙는다. */
+/**
+ * 카드 위 탭(263 너비). 고른 탭은 흰 바탕에 보라 테두리로 카드와 이어지고 아래에 보라 막대(213×10)가 붙는다.
+ * 고른 탭 글은 24 굵게 보라, 안 고른 탭은 22 보통 회색이다(시안 BOOK-01).
+ */
 function CardTab({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
   const { k, border } = useKidScale();
   const t = (px: number) => Math.max(13, k(px));
   const text = (
-    <Text style={{ fontSize: t(25), lineHeight: t(25) * 1.7, fontWeight: selected ? '800' : '400', color: selected ? kidColor.purple500 : kidColor.neutral700 }}>
+    <Text
+      style={{
+        fontSize: t(selected ? 24 : 22),
+        lineHeight: t(selected ? 24 : 22) * 1.5,
+        fontWeight: selected ? '700' : '400',
+        color: selected ? kidColor.purple500 : kidWebColor.neutral600,
+      }}
+    >
       {label}
     </Text>
   );
   const box = [
     styles.cardTab,
     {
-      width: k(166.957),
+      width: k(263),
       minWidth: 72,
       height: Math.max(44, selected ? k(78) : k(63)),
       borderTopLeftRadius: k(36),
@@ -351,10 +404,10 @@ function CardTab({ label, selected, onPress }: { label: string; selected: boolea
     },
     selected
       ? { backgroundColor: kidColor.white, borderColor: kidColor.purple500, borderWidth: border(2), borderBottomWidth: 0, zIndex: 2 }
-      : { backgroundColor: NEUTRAL_100, opacity: 0.8 },
+      : { backgroundColor: NEUTRAL_100, opacity: 0.9 },
   ];
   const bar = selected ? (
-    <View style={{ position: 'absolute', bottom: k(1), width: k(117), height: k(9.818), borderRadius: k(24), backgroundColor: kidColor.purple500 }} />
+    <View style={{ position: 'absolute', bottom: k(1), width: k(213), height: k(10), borderRadius: k(24), backgroundColor: kidColor.purple500 }} />
   ) : null;
   if (!onPress) {
     return (
@@ -367,6 +420,25 @@ function CardTab({ label, selected, onPress }: { label: string; selected: boolea
     <Pressable accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected} onPress={onPress} style={box}>
       {text}
       {bar}
+    </Pressable>
+  );
+}
+
+/** 읽는 중인 책의 [처음부터](시안 BOOK-03). 흰 바탕에 연보라 테두리, 높이 88 · 글자 26. */
+function RestartButton({ onPress }: { onPress: () => void }) {
+  const { k, border } = useKidScale();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="처음부터"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.restart,
+        { minHeight: Math.max(44, k(88)), paddingHorizontal: k(40), borderWidth: border(2) },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text style={{ fontSize: Math.max(16, k(26)), lineHeight: Math.max(22, k(36)), fontWeight: '800', color: kidWebColor.purple600 }}>처음부터</Text>
     </Pressable>
   );
 }
@@ -395,7 +467,7 @@ function ChapterList({
   return (
     <View style={[styles.chapterColumns, { gap: k(40) }]}>
       {columns.map((column, index) => (
-        <View key={index} style={[styles.chapterColumn, { gap: k(12) }]}>
+        <View key={index} style={[styles.chapterColumn, { gap: k(10) }]}>
           {column.map((row) => (
             <ChapterItem key={row.id} row={row} picked={row.id === pickedId} onPick={onPick} />
           ))}
@@ -439,10 +511,10 @@ function ChapterItem({ row, picked, onPick }: { row: ChapterRow; picked: boolean
         pressed && styles.pressed,
       ]}
     >
-      <Text style={{ width: k(159), minWidth: 56, fontSize: t(25), lineHeight: t(25) * 1.7, fontWeight: '400', color: NEUTRAL_600 }}>
+      <Text style={{ width: k(159), minWidth: 56, fontSize: t(22), lineHeight: t(32), fontWeight: '400', color: kidWebColor.neutral600 }}>
         제 {row.number}장
       </Text>
-      <Text numberOfLines={1} style={{ flex: 1, fontSize: t(25), lineHeight: t(25) * 1.5, fontWeight: '700', color: kidColor.neutral800 }}>
+      <Text numberOfLines={1} style={{ flex: 1, fontSize: t(22), lineHeight: t(32), fontWeight: '700', color: kidColor.neutral800 }}>
         {row.title}
       </Text>
       <View style={{ width: icon, height: icon }}>
@@ -482,7 +554,7 @@ const styles = StyleSheet.create({
   info: { flexDirection: 'row', alignItems: 'flex-start' },
   infoStacked: { flexDirection: 'column', alignItems: 'center' },
   infoText: { flex: 1, minWidth: 0, alignSelf: 'stretch' },
-  cover: { overflow: 'hidden', backgroundColor: NEUTRAL_100, flexShrink: 0 },
+  statusChip: { borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   sectionTitle: { fontWeight: '700', color: kidColor.neutral900 },
   sectionBody: { fontWeight: '400', color: kidColor.neutral700 },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -492,4 +564,6 @@ const styles = StyleSheet.create({
   chapterColumn: { flex: 1 },
   chapterRow: { flexDirection: 'row', alignItems: 'center' },
   cta: { alignItems: 'center', zIndex: 3 },
+  ctaRow: { flexDirection: 'row', justifyContent: 'center' },
+  restart: { alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: kidColor.white, borderColor: kidColor.purple200 },
 });

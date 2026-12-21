@@ -60,3 +60,32 @@ export function sortStories<T extends Sortable>(stories: readonly T[], sort: Lib
     return right - left;
   });
 }
+
+/** 상태 탭 옆 숫자(시안 LIB-00 「전체 2 · 읽는 중 0 · 읽기 완료 0」). 검색어가 있으면 검색 결과 안에서 센다. */
+export function tabCounts<T extends Listed>(input: {
+  allStories: readonly T[];
+  readStoryIds: ReadonlySet<string>;
+  inProgressStoryIds: ReadonlySet<string>;
+  query: string;
+}): Record<LibraryTab, number> {
+  const count = (tab: LibraryTab) => applyQuery(pickForTab({ ...input, tab }), input.query).length;
+  return { all: count('all'), 'in-progress': count('in-progress'), read: count('read') };
+}
+
+/** 목록이 비었을 때 카드 아래 가운데 글(시안 LIB-04 · LIB-05). */
+export function emptyShelfCaption(tab: LibraryTab, searching: boolean): string {
+  if (searching) return '검색에 맞는 책이 없어요';
+  if (tab === 'in-progress') return '읽는 중인 책이 없어요';
+  if (tab === 'read') return '읽기 완료한 책이 없어요';
+  return '아직 서재에 책이 없어요';
+}
+
+/**
+ * 책 카드 버튼 글. 처음 보는 책은 시안 LIB-00대로 「시작하기」다.
+ * 읽는 중이면 바로 이어 읽고, 다 읽었으면 다시 읽는다. 장 번호와 독후활동 버튼(LIB-01)은 이 화면 범위 밖이다.
+ */
+export function bookCardCta(storyId: string, shelves: { readStoryIds: ReadonlySet<string>; inProgressStoryIds: ReadonlySet<string> }): string {
+  if (shelves.inProgressStoryIds.has(storyId)) return '이어 읽기';
+  if (shelves.readStoryIds.has(storyId)) return '다시 읽기';
+  return '시작하기';
+}

@@ -7,3 +7,4 @@ export * from './kid-modal';
 export * from './speech-bubble-path';
 export * from './kid-speech-bubble';
 export * from './kid-web-chrome';
+export * from './kid-book-mockup';

@@ -70,3 +70,38 @@ export function keywordChips(story: { keywords?: readonly string[] | null; categ
   if (keywords.length > 0) return keywords;
   return story.category ? [story.category] : [];
 }
+
+/** 책 상세 위쪽 칩과 아래 버튼을 정하는 읽기 단계. 지금 장면 id가 있으면 읽는 중이다. */
+export type ReadingStage = 'new' | 'reading' | 'complete';
+
+export function readingStage(position: string | null): ReadingStage {
+  if (position === 'complete') return 'complete';
+  return position ? 'reading' : 'new';
+}
+
+export type DetailChip = { label: string; tone: 'free' | 'count' | 'reading' };
+
+/**
+ * 기본 정보 탭 맨 위 칩(시안 BOOK-01 · BOOK-03).
+ * 읽는 중이면 「읽는 중」 하나만, 아니면 무료인 책에 「무료」와 장 수를 단다.
+ * 무료는 이용권이 필요 없는 책이거나 수업에서 만나 집에서도 무료로 읽는 책이다.
+ */
+export function detailChips(
+  story: { requiresEntitlement: boolean; homeExperienceAvailable?: boolean; chapterCount?: number },
+  stage: ReadingStage,
+  /** 장 목록을 이미 받았으면 그 길이. 서버가 chapterCount를 안 주는 옛 응답을 메운다. */
+  loadedChapterCount: number | null,
+): DetailChip[] {
+  if (stage === 'reading') return [{ label: '읽는 중', tone: 'reading' }];
+  const chips: DetailChip[] = [];
+  if (!story.requiresEntitlement || story.homeExperienceAvailable) chips.push({ label: '무료', tone: 'free' });
+  const count = story.chapterCount && story.chapterCount > 0 ? story.chapterCount : loadedChapterCount;
+  if (count && count > 0) chips.push({ label: `${count}장`, tone: 'count' });
+  return chips;
+}
+
+/** 읽는 중일 때 이어 읽기 버튼 글. 지금 장 번호를 알면 「4장부터 이어 읽기」, 모르면 「이어 읽기」다. */
+export function resumeLabel(rows: readonly ChapterRow[] | null): string {
+  const current = rows?.find((row) => row.status === 'current');
+  return current ? `${current.number}장부터 이어 읽기` : '이어 읽기';
+}

@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { AppNavShell, ErrorState, Icon, LoadingState, WebPillButton, kidAsset, webColors as C } from '@/shared/ui';
+import { AppNavShell, ErrorState, Icon, LoadingState, WebPillButton, kidWebColor, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { dashboardNavItems, useAuth, useRoleGuard, type AuthState } from '@/entities/auth';
 import { listStories, unlockStateFor, type StoryCatalogEntry } from '@/entities/story';
 import { startFromLibraryCard, storyPlayPath } from '@/features/story-library';
 import { ChildPickerModal } from '@/features/child-selector';
 import { primeResponseAudio } from '@/shared/lib';
-import { useChildren, type Child } from '@/entities/child';
+import { ChildAvatar, useChildren, type Child } from '@/entities/child';
 import { completedOnly, listStoryCompletions, type StoryCompletionSummary } from '@/entities/story-completion';
 import { loadLocalStoryProgress, progressForSelectedChild, type LocalStoryProgress } from '@/entities/analytics';
 import { mergeReadingShelves, useChildReadingProgress } from '@/entities/reading-progress';
 import { listCredentials, type IssuedCredential } from '@/entities/credential';
 import { CredentialMiniCard } from '@/widgets/credential';
-import { DASHBOARD_CONTENT_MAX, DASHBOARD_CONTENT_PADDING, DashCard, DashCover, DashHeading, DashNote, dashText, useDashboardWidth } from '@/widgets/parent-dashboard-kit';
+import { DASHBOARD_CONTENT_MAX, DASHBOARD_CONTENT_PADDING, DashCard, DashCover, DashHeading, dashText, useDashboardWidth } from '@/widgets/parent-dashboard-kit';
 
-import { applyQuery, pickForTab, sortStories, type LibrarySort, type LibraryTab } from '../model/library-list';
+import { applyQuery, bookCardCta, emptyShelfCaption, pickForTab, sortStories, tabCounts, type LibraryTab } from '../model/library-list';
 
 type CatalogLoad = { status: 'loading' } | { status: 'ready'; stories: StoryCatalogEntry[] } | { status: 'error'; message: string };
 type CredentialsLoad = { status: 'loading' } | { status: 'ready'; credentials: IssuedCredential[] } | { status: 'error' };
@@ -29,54 +29,24 @@ const TABS: ReadonlyArray<{ value: LibraryTab; label: string }> = [
   { value: 'read', label: '읽기 완료' },
 ];
 
-const SORTS: ReadonlyArray<{ value: LibrarySort; label: string; icon: string }> = [
-  { value: 'popular', label: '인기순', icon: 'popular' },
-  { value: 'latest', label: '최신순', icon: 'latest' },
-];
-
 /**
- * 정렬 토글. 리포트 탭 구분 버튼(PAR-10A)과 같은 알약 모양이다.
- * 고른 쪽은 보라 채움과 흰 글자, 나머지는 투명 바탕에 회색 글자. 아이콘도 색이 다른 그림을 바꿔 끼운다.
- */
-function SortToggle({ value, onChange }: { value: LibrarySort; onChange: (next: LibrarySort) => void }) {
-  return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="정렬" style={styles.segment}>
-      {SORTS.map((entry) => {
-        const selected = entry.value === value;
-        return (
-          <Pressable
-            key={entry.value}
-            accessibilityRole="radio"
-            accessibilityLabel={entry.label}
-            accessibilityState={{ checked: selected }}
-            onPress={() => onChange(entry.value)}
-            style={[styles.segmentItem, selected && styles.segmentItemActive]}
-          >
-            <Image source={{ uri: kidAsset(`library/sort-${entry.icon}-${selected ? 'on' : 'off'}.svg`) }} style={styles.sortIcon} />
-            <Text style={[styles.segmentLabel, selected && styles.segmentLabelActive]}>{entry.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-/**
- * 서재. 보호자 대시보드(리포트 탭 PAR-10A)와 같은 모양으로 옮겼다. 왼쪽 내비(AppNavShell) 옆에 흰 카드 셋 - 제목·검색, 자격증, 탭·정렬·책 격자.
- * 예전 하단 내비(홈·서재·마이)는 AppNavShell 내비가 같은 길을 맡는다.
+ * 서재(피그마 12-21 개편 LIB-00 · LIB-04 · LIB-05). 흰 카드 셋이다. 제목 · 아이 칩 · 검색, 자격증, 상태 탭 · 책 목록.
+ * 상태 탭에는 칸마다 책 수가 붙고, 책은 한 줄에 둘씩 가로 카드(표지 · 제목 · 소개 · 버튼)로 놓인다.
+ * 목록이 비면 카드에는 탭만 두고 그 아래 가운데에 안내 글을 쓴다.
+ * 정렬 토글은 시안에서 빠졌다. 목록은 인기순(읽기 시작한 아이 수)으로 둔다.
+ * 시안의 「책장 | 내 작품」 전환은 내 작품 화면이 아직 없어서 넣지 않았다. 그때까지 자격증 칸을 남겨 둔다.
  * 탭마다 자료가 다르다.
  *   - 전체: listStories() 카탈로그
  *   - 읽는 중: 이 기기의 LocalStoryProgress 하나에 고른 아이의 서버 진행을 더한 것
  *   - 읽기 완료: listStoryCompletions() 를 storyId로 묶어 카탈로그와 맞춘 것에 서버 진행의 완독을 더한 것
  * 서버 진행을 못 받으면 예전처럼 기기 기록과 완주 기록만 쓴다.
- * 목록은 정렬 토글(인기순·최신순)을 따른다. 서버가 정렬 값을 아직 안 주어서 지금은 둘 다 가나다순과 같다.
  */
 export function LibraryPage() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { state } = useAuth();
   const { width, onLayout } = useDashboardWidth();
-  const { selectedChild, children: myChildren } = useChildren();
+  const { selectedChild, children: myChildren, selectChild } = useChildren();
 
   const [catalog, setCatalog] = useState<CatalogLoad>({ status: 'loading' });
   const [completions, setCompletions] = useState<CompletionsLoad>({ status: 'loading' });
@@ -87,7 +57,6 @@ export function LibraryPage() {
   const [pickerStoryId, setPickerStoryId] = useState<string | null>(null);
   const [tab, setTab] = useState<LibraryTab>('all');
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<LibrarySort>('popular');
   const [catalogReload, setCatalogReload] = useState(0);
 
   useRoleGuard(navigate, ['PARENT']);
@@ -145,26 +114,24 @@ export function LibraryPage() {
   );
 
   const visible = useMemo(
-    () => sortStories(applyQuery(pickForTab({ tab, allStories, readStoryIds, inProgressStoryIds }), query), sort),
-    [tab, allStories, readStoryIds, inProgressStoryIds, query, sort],
+    () => sortStories(applyQuery(pickForTab({ tab, allStories, readStoryIds, inProgressStoryIds }), query), 'popular'),
+    [tab, allStories, readStoryIds, inProgressStoryIds, query],
+  );
+  const counts = useMemo(
+    () => tabCounts({ allStories, readStoryIds, inProgressStoryIds, query }),
+    [allStories, readStoryIds, inProgressStoryIds, query],
   );
 
   if (state.status !== 'authenticated') return null;
 
   const compact = width < 640;
   const searching = query.trim().length > 0;
-  const emptyCaption = searching
-    ? '검색에 맞는 이야기가 없어요.'
-    : tab === 'in-progress'
-      ? '읽는 중인 이야기가 없어요.'
-      : tab === 'read'
-        ? '아직 끝까지 읽은 이야기가 없어요.'
-        : '이야기가 없어요.';
-  // 카드 안쪽 여백(좌우 44, 좁으면 20)과 테두리(1 x 2)를 뺀 폭.
+  const emptyCaption = emptyShelfCaption(tab, searching);
+  // 시안은 한 줄에 카드 둘(사이 20)이다. 좁으면 한 줄에 하나로 내린다.
+  const columns = width >= 900 ? 2 : 1;
   const gridInner = width - (compact ? 40 : 88) - 2;
-  // 시안 책 카드는 268 폭이다. 그 폭 근처로 열 수를 고르고 남는 폭을 고루 나눈다.
-  const columns = Math.max(2, Math.floor((gridInner + GRID_GAP) / (BOOK_CARD_TARGET + GRID_GAP)));
   const cardWidth = Math.floor((gridInner - GRID_GAP * (columns - 1)) / columns);
+  const listEmpty = catalog.status === 'ready' && visible.length === 0;
 
   return (
     <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)}>
@@ -176,16 +143,25 @@ export function LibraryPage() {
             </Text>
             <Text style={styles.subtitle}>아이와 함께 읽을 이야기를 골라 보세요.</Text>
           </View>
-          <View style={[styles.search, compact && styles.searchCompact]}>
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder="단이와 두두의 모험을 함께 따라가봐요."
-              placeholderTextColor={C.neutral400}
-              accessibilityLabel="이야기 검색"
-              style={styles.searchInput}
-            />
-            <Icon name="search" size={24} color={C.neutral500} />
+          <View style={[styles.headTools, compact && styles.headToolsCompact]}>
+            {myChildren.length > 0 ? (
+              <View accessibilityRole="radiogroup" accessibilityLabel="아이 고르기" style={styles.childChips}>
+                {myChildren.map((child) => (
+                  <ChildChip key={child.id} child={child} selected={child.id === selectedChildId} onPress={() => selectChild(child.id)} />
+                ))}
+              </View>
+            ) : null}
+            <View style={[styles.search, compact && styles.searchCompact]}>
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="검색"
+                placeholderTextColor={C.neutral400}
+                accessibilityLabel="이야기 검색"
+                style={styles.searchInput}
+              />
+              <Icon name="search" size={24} color={C.neutral500} />
+            </View>
           </View>
         </DashCard>
 
@@ -202,38 +178,31 @@ export function LibraryPage() {
                   <Pressable
                     key={entry.value}
                     accessibilityRole="tab"
-                    accessibilityLabel={entry.label}
+                    accessibilityLabel={`${entry.label} ${counts[entry.value]}권`}
                     accessibilityState={{ selected }}
                     onPress={() => setTab(entry.value)}
                     style={[styles.segmentItem, selected && styles.segmentItemActive]}
                   >
                     <Text style={[styles.segmentLabel, selected && styles.segmentLabelActive]}>{entry.label}</Text>
+                    <Text style={[styles.segmentCount, selected && styles.segmentLabelActive]}>{counts[entry.value]}</Text>
                   </Pressable>
                 );
               })}
             </View>
-            <SortToggle value={sort} onChange={setSort} />
           </View>
 
           {catalog.status === 'loading' ? (
             <LoadingState label="이야기를 불러오는 중이에요…" />
           ) : catalog.status === 'error' ? (
             <ErrorState message={catalog.message} onRetry={() => setCatalogReload((n) => n + 1)} />
-          ) : visible.length === 0 ? (
-            <DashNote title={emptyCaption}>
-              {searching ? (
-                <WebPillButton label="검색 지우기" variant="secondary" onPress={() => setQuery('')} style={styles.emptyAction} />
-              ) : tab !== 'all' ? (
-                <WebPillButton label="전체 이야기 보기" variant="secondary" onPress={() => setTab('all')} style={styles.emptyAction} />
-              ) : null}
-            </DashNote>
-          ) : (
+          ) : listEmpty ? null : (
             <View style={styles.grid}>
               {visible.map((story) => (
                 <BookCard
                   key={story.storyId}
                   story={story}
                   width={cardWidth}
+                  cta={bookCardCta(story.storyId, { readStoryIds, inProgressStoryIds })}
                   auth={state}
                   myChildren={myChildren}
                   progress={progress}
@@ -244,6 +213,14 @@ export function LibraryPage() {
             </View>
           )}
         </DashCard>
+
+        {/* 빈 목록 안내는 카드 밖 가운데에 둔다(시안 LIB-04 · LIB-05). 검색 중일 때만 되돌릴 버튼을 붙인다. */}
+        {listEmpty ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>{emptyCaption}</Text>
+            {searching ? <WebPillButton label="검색 지우기" variant="secondary" onPress={() => setQuery('')} /> : null}
+          </View>
+        ) : null}
       </View>
 
       <ChildPickerModal
@@ -260,8 +237,25 @@ export function LibraryPage() {
   );
 }
 
-const GRID_GAP = 24;
-const BOOK_CARD_TARGET = 268;
+const GRID_GAP = 20;
+
+/** 머리 카드의 아이 칩(시안 LIB-00). 고른 아이는 연보라 바탕에 보라 테두리 3, 이름은 보라 굵게. */
+function ChildChip({ child, selected, onPress }: { child: Child; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={child.name}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.childChip, selected && styles.childChipActive, pressed && styles.pressed]}
+    >
+      <ChildAvatar avatarKey={child.avatarKey} size="chip" />
+      <Text numberOfLines={1} style={[styles.childName, selected && styles.childNameActive]}>
+        {child.name}
+      </Text>
+    </Pressable>
+  );
+}
 
 /**
  * 고른 아이의 자격증 모음. 활동을 마치면 서버가 발급해 둔 카드를 최근 순으로 가로로 늘어놓는다.
@@ -314,10 +308,14 @@ function CredentialShelf({ childId, childName, compact }: { childId: string; chi
   );
 }
 
-/** 책 카드. 흰 카드 안에 세로 표지(시안 236:322)와 제목, 저자(없으면 갈래). 폭은 격자 열 수에 맞춘다. */
+/**
+ * 책 카드(시안 LIB-00). 왼쪽에 표지 176×240, 오른쪽에 제목 · 소개 · 보라 알약 버튼이 놓인 가로 카드다.
+ * 카드 어디를 눌러도 버튼과 같다. 읽는 중인 책은 상세를 거치지 않고 바로 이어 읽고, 나머지는 책 상세로 간다.
+ */
 function BookCard({
   story,
   width,
+  cta,
   auth,
   myChildren,
   progress,
@@ -326,6 +324,7 @@ function BookCard({
 }: {
   story: StoryCatalogEntry;
   width: number;
+  cta: string;
   auth: AuthState;
   myChildren: readonly Child[];
   progress: LocalStoryProgress | null;
@@ -333,11 +332,12 @@ function BookCard({
   onPickChild: (storyId: string) => void;
 }) {
   const locked = unlockStateFor(story, auth) === 'locked';
-  const coverWidth = width - 32;
+  const narrow = width < 420;
+  const coverWidth = narrow ? 120 : 176;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={locked ? `${story.title}, 이용권으로 잠금 해제` : story.title}
+      accessibilityLabel={locked ? `${story.title}, 이용권으로 잠금 해제` : `${story.title}, ${cta}`}
       onPress={() => {
         // 읽는 중 카드는 상세를 거치지 않고 바로 이어 읽는다. 누르는 순간 소리를 먼저 준비한다(iOS).
         primeResponseAudio();
@@ -345,10 +345,10 @@ function BookCard({
         if (decision.kind === 'navigate') onNavigate(decision.path);
         else onPickChild(story.storyId);
       }}
-      style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, { width, gap: narrow ? 16 : 28 }, pressed && styles.pressed]}
     >
       <View>
-        <DashCover uri={story.coverImageUrl} width={coverWidth} height={Math.round((coverWidth * 322) / 236)} radius={24} label={`${story.title} 표지 그림`} />
+        <DashCover uri={story.coverImageUrl} width={coverWidth} height={Math.round((coverWidth * 240) / 176)} radius={16} label={`${story.title} 표지 그림`} />
         {locked ? (
           <View style={styles.lock}>
             <Icon name="lock" size={16} color={C.white} />
@@ -356,12 +356,19 @@ function BookCard({
         ) : null}
       </View>
       <View style={styles.cardText}>
-        <Text numberOfLines={1} style={styles.cardTitle}>
-          {story.title}
-        </Text>
-        {auth.status === 'authenticated' && auth.user.role === 'PARENT' && story.homeExperienceAvailable ? (
-          <Text style={styles.cardHome}>수업 동화 · 집에서도 무료</Text>
-        ) : null}
+        <View style={styles.cardCopy}>
+          <Text numberOfLines={2} style={styles.cardTitle}>
+            {story.title}
+          </Text>
+          {story.description ? (
+            <Text numberOfLines={2} style={styles.cardDescription}>
+              {story.description}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.cardCta}>
+          <Text style={styles.cardCtaText}>{cta}</Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -381,12 +388,30 @@ const styles = StyleSheet.create({
   cardCompact: { paddingHorizontal: 20, paddingVertical: 20, gap: 18, borderRadius: 24 },
   headCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 24 },
   headText: { gap: 4, flexShrink: 1 },
+  headTools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 24 },
+  headToolsCompact: { width: '100%' },
+  childChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  childChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 54,
+    paddingLeft: 4,
+    paddingRight: 16,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: C.neutral200,
+    backgroundColor: C.white,
+  },
+  childChipActive: { borderWidth: 3, borderColor: C.purple500, backgroundColor: C.purple50, paddingLeft: 2, paddingRight: 14 },
+  childName: { ...dashText.bodyMRegular, color: C.neutral700 },
+  childNameActive: { fontWeight: '700', color: kidWebColor.purple600 },
   title: { ...dashText.h3, color: C.neutral900 },
   subtitle: { ...dashText.bodySRegular, color: C.neutral700 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: 640,
+    width: 320,
     maxWidth: '100%',
     minHeight: 64,
     gap: 12,
@@ -403,17 +428,31 @@ const styles = StyleSheet.create({
   caption: { fontSize: 18, lineHeight: 28, fontWeight: '400', color: C.neutral500 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   segment: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 6, borderRadius: 999, backgroundColor: C.neutral100 },
-  segmentItem: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 54, borderRadius: 999, paddingHorizontal: 24, paddingVertical: 12 },
+  segmentItem: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 54, borderRadius: 999, paddingHorizontal: 24, paddingVertical: 12 },
   segmentItemActive: { backgroundColor: C.purple500 },
   segmentLabel: { ...dashText.bodyM, color: C.neutral700 },
+  segmentCount: { ...dashText.bodyMRegular, color: C.neutral700 },
   segmentLabelActive: { color: C.neutral50 },
-  sortIcon: { width: 18, height: 18 },
-  emptyAction: { marginTop: 10 },
+  empty: { alignItems: 'center', gap: 20, paddingVertical: 120 },
+  emptyText: { ...dashText.h4, color: kidWebColor.neutral600, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
-  card: { gap: 16, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 20, borderRadius: 32, borderWidth: 1, borderColor: C.neutral200, backgroundColor: C.white },
-  cardText: { gap: 4, paddingHorizontal: 4 },
-  cardTitle: { ...dashText.bodyM, color: C.neutral900 },
-  cardHome: { ...dashText.sub, fontWeight: '700', color: C.purple500 },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 24,
+    paddingLeft: 24,
+    paddingRight: 28,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: C.neutral200,
+    backgroundColor: C.white,
+  },
+  cardText: { flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 20 },
+  cardCopy: { gap: 8, alignSelf: 'stretch' },
+  cardTitle: { ...dashText.h3s, color: C.neutral900 },
+  cardDescription: { ...dashText.bodySRegular, color: kidWebColor.neutral600 },
+  cardCta: { minHeight: 56, justifyContent: 'center', paddingHorizontal: 28, borderRadius: 999, backgroundColor: C.purple500 },
+  cardCtaText: { ...dashText.bodyS, color: C.neutral50 },
   lock: {
     position: 'absolute',
     top: 10,

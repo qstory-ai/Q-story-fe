@@ -293,3 +293,34 @@ export function saveTeacherNote(
 export function retryReportAnalysis(token: string, id: string, options?: RequestOptions): Promise<unknown> {
   return request(`/v1/story-completions/${id}/analysis/retry`, { method: 'POST' }, token, options);
 }
+
+/**
+ * 로그인하지 않은 무료체험 회차의 리포트 분석을 시작한다. 서버는 주인 없는 회차이고 betaSessionId가 맞을 때만 받는다.
+ * 같은 회차로 다시 불러도 작업을 한 번만 넣고 지금 상태를 돌려준다.
+ */
+export function startDemoReportAnalysis(
+  sessionId: string,
+  betaSessionId: string,
+  options?: RequestOptions,
+): Promise<ReportAnalysis> {
+  return requestJson(
+    StoryCompletionApiError,
+    `/v1/play-sessions/${encodeURIComponent(sessionId)}/demo-analysis`,
+    { method: 'POST', body: JSON.stringify({ betaSessionId }) },
+    { baseUrl: apiBaseUrl, ...options, token: null },
+  );
+}
+
+/** 무료체험 회차의 리포트 분석 결과를 읽는다. */
+export function getDemoReportAnalysis(
+  sessionId: string,
+  betaSessionId: string,
+  options?: RequestOptions,
+): Promise<ReportAnalysis> {
+  return requestJson(
+    StoryCompletionApiError,
+    `/v1/play-sessions/${encodeURIComponent(sessionId)}/demo-analysis?betaSessionId=${encodeURIComponent(betaSessionId)}`,
+    { method: 'GET' },
+    { baseUrl: apiBaseUrl, ...options, token: null },
+  );
+}

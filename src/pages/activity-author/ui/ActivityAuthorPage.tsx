@@ -24,7 +24,7 @@ import {
 import { CredentialCard, CredentialPhoto, useCredentialPhoto } from '@/widgets/credential';
 import { KidCtaButton, KidTag, useKidScale } from '@/shared/ui';
 
-import { groupPicture, pageQuote, sceneGroups, sceneIdea, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, sceneWords, type SceneNo } from '../model/scenes';
+import { groupPicture, pageQuote, sceneGroups, sceneIdea, sceneNotes, sceneOfTurn, scenePages, scenePicture, sceneTurnCount, sceneWords, type SceneNo } from '../model/scenes';
 import { useAuthorHelp } from '../model/use-author-help';
 import { mapLayoutOf } from './map-layouts';
 import { MAP_BACKGROUND, MAP_GROUND, ScenePopup, StoryMap, type MapStop } from './scene-map';
@@ -170,7 +170,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
   const sceneTwoTopic = fixedSceneTwo && author.sceneTwoTopic ? author.sceneTwoTopic : theme;
   const question = useActivityQuestion({
     storyId, activity: 'AUTHOR', topic: authorStageTopic(sceneCount, scene === 1 ? sceneOneTopic : sceneTwoTopic), selection,
-    notes: workshopNotes(state), slot: `${selection}:${state.round}`,
+    notes: sceneNotes(state.turns, boundary, scene), slot: `${selection}:${state.round}`,
     participantKey: [auth.status === 'authenticated' ? auth.user.id : auth.status, child?.id, search].join(':'),
     enabled: phase === 'talk' && state.stage === 'ask' && !state.paused && !planQuestion,
     onQuestion: (text, speakerId) => {

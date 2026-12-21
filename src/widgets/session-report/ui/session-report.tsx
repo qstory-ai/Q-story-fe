@@ -794,7 +794,7 @@ export function AnalysisState({
     );
   }
   if (analysis.status === 'SKIPPED' && personal) {
-    return <Text style={sr.empty}>이번 회차는 개인 분석을 생략했어요.</Text>;
+    return <Text style={sr.empty}>이번에는 아이가 이야기 중에 따로 한 말이 없어서 찾은 생각이 없어요. 아래 질문으로 함께 이야기해 보세요.</Text>;
   }
   return null;
 }

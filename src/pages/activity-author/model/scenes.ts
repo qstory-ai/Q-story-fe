@@ -96,3 +96,13 @@ export function groupPicture(pages: ScenePage[]): string | undefined {
   const drawn = [...pages].reverse().find((page) => page.turn !== null && page.imageUrl);
   return drawn?.imageUrl ?? pages.find((page) => page.imageUrl)?.imageUrl;
 }
+
+/**
+ * 질문을 받을 때 넘기는 아이 말. 장면 2는 그 장면에서 한 말만 넘긴다. 장면 1 말(예: 달나라 떡)을 같이 넘기면
+ * 장면 2(과자 섬) 첫 질문이 장면 1을 다시 묻는다(12/22 검수). 장면 1은 지금까지 한 말을 그대로 넘긴다.
+ */
+export function sceneNotes(turns: WorkshopTurn[], boundary: number | null, scene: SceneNo) {
+  return turns
+    .filter((turn, index) => !turn.ignored && (scene === 1 || sceneOfTurn(index, boundary) === 2))
+    .map(turn => `${turn.topic}\n아이: ${turn.child}\n대화: ${turn.buddy}`);
+}

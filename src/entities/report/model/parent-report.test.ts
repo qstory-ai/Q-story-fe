@@ -311,3 +311,36 @@ test('a question where the child only tried reads as finding another way', () =>
     '부엌: 아이 생각(‘마녀에게 부탁하기’)을 이야기 속에서 해 봤고, 다른 방법을 다시 찾았어요.',
   );
 });
+
+test('follow-up questions never quote a route button label (12/22 QA)', () => {
+  const report = buildParentReport({ ...reportCopy, anchors: {} },
+    [
+      {
+        anchorId: questionAnchorId('HG-Q-A'),
+        childRelevantMeaning: '새는 왜 빵을 먹었어?',
+        route: 'ANSWER_RESUME',
+        responseText: '배가 고팠나 봐.',
+      },
+    ],
+  );
+  assert.equal(report.followUpQuestions.length, 3);
+  for (const question of report.followUpQuestions) {
+    assert.equal(question.includes('들어보기'), false, question);
+  }
+});
+
+test('follow-up question picks 을/를 by the chosen label (12/22 QA)', () => {
+  const report = buildParentReport({ ...reportCopy, anchors: {} },
+    [
+      {
+        anchorId: questionAnchorId('HG-Q-A'),
+        childRelevantMeaning: '새를 따라가고 싶어.',
+        route: 'DIRECT_ACTION',
+        responseText: '좋아.',
+        selectedOption: { label: '새를 따라가기', meaning: '새를 따라간다', actionFamilyId: null },
+      },
+    ],
+  );
+  assert.match(report.followUpQuestions[0], /‘새를 따라가기’를 고를 때/);
+  assert.match(report.followUpQuestions[2], /‘새를 따라가기’를 고른 뒤/);
+});

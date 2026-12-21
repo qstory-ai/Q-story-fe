@@ -12,6 +12,12 @@ import {
   strategyLabelsOf,
   tallyByLabel,
 } from './report-labels';
+import { withParticle, type KoreanParticle } from '@/shared/lib';
+
+/** 따옴표로 감싼 말 뒤에 붙일 조사만 돌려준다 - ‘들어보기’를. 받침을 모르면 "을(를)" 꼴. */
+function particleOf(word: string, particle: KoreanParticle) {
+  return withParticle(word, particle).slice(word.length);
+}
 
 export type QuestionOutcome = {
   anchorId: QuestionAnchorId;
@@ -377,25 +383,40 @@ export function buildParentReport(
     questionRecords.length > 0
       ? `${questionRecords.length}개 질문 장면에서 아이가 궁금해한 내용과 고른 방법을 함께 살펴봤어요.`
       : '이번에는 질문을 건너뛰고 이야기의 처음과 끝을 차분히 따라갔어요. 다음에 기억에 남은 장면 하나부터 이야기해 보면 자연스럽게 생각을 들을 수 있어요.';
+  // 아이가 직접 고른 선택지가 있을 때만 그 이름으로 묻는다. 선택지 없이 이야기 흐름을 탄 질문은 경로 이름이
+  // "이야기 속 답을 더 들어보기" 같은 화면 문구라 질문에 넣으면 어색하다. 그때는 장면과 아이의 궁금증으로 묻는다.
+  const chosenLabels = meaningful.map((outcome) => outcome.selectedOption?.label?.trim() || null);
   const recordFollowUps = questionRecords.map(
-    (record) =>
-      reportCopy.anchors[record.anchorId]?.followUpQuestion ??
-      `‘${record.selectedPathTitle}’을 고를 때 가장 중요하게 생각한 것은 뭐였어?`,
+    (record, index) => {
+      const fromCopy = reportCopy.anchors[record.anchorId]?.followUpQuestion;
+      if (fromCopy) return fromCopy;
+      const label = chosenLabels[index];
+      return label
+        ? `‘${label}’${particleOf(label, '을/를')} 고를 때 가장 중요하게 생각한 것은 뭐였어?`
+        : `${record.sceneTitle}에서 궁금했던 것은 이야기를 끝까지 듣고 나서 어떻게 생각하게 됐어?`;
+    },
   );
+  const firstLabel = chosenLabels[0];
   const followUpQuestions =
     recordFollowUps.length >= 3
       ? recordFollowUps.slice(0, 3)
       : recordFollowUps.length === 2
         ? [
             ...recordFollowUps,
-            `${questionRecords[0].sceneTitle}과 ${questionRecords[1].sceneTitle}에서 고른 방법에는 어떤 공통점과 차이가 있었어?`,
+            `${questionRecords[0].sceneTitle}${particleOf(questionRecords[0].sceneTitle, '과/와')} ${questionRecords[1].sceneTitle}에서 한 생각에는 어떤 공통점과 차이가 있었어?`,
           ]
         : recordFollowUps.length === 1
-          ? [
-              recordFollowUps[0],
-              `‘${questionRecords[0].selectedPathTitle}’ 말고 다른 방법을 골랐다면 이야기가 어떻게 달라졌을까?`,
-              `그 장면에서 ${questionRecords[0].selectedPathTitle}을 고른 뒤 가장 마음에 든 변화는 뭐였어?`,
-            ]
+          ? firstLabel
+            ? [
+                recordFollowUps[0],
+                `‘${firstLabel}’ 말고 다른 방법을 골랐다면 이야기가 어떻게 달라졌을까?`,
+                `그 장면에서 ‘${firstLabel}’${particleOf(firstLabel, '을/를')} 고른 뒤 가장 마음에 든 변화는 뭐였어?`,
+              ]
+            : [
+                recordFollowUps[0],
+                `${questionRecords[0].sceneTitle}에서 주인공이 다르게 해 볼 수 있는 방법이 또 있을까?`,
+                '오늘 이야기에서 가장 마음에 든 변화는 뭐였어?',
+              ]
           : [
               '이야기에서 가장 기억에 남은 장면은 어디였어? 왜 그랬어?',
               reportCopy.defaultFollowUpQuestion ??

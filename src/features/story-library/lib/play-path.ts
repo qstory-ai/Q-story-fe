@@ -27,6 +27,8 @@ export function storyPlayPath(
     kioskClassId?: string;
     /** 책 상세의 챕터 보기에서 고른 장(장면 id) - 플레이어가 시작하자마자 그 장으로 간다. */
     sceneId?: string | null;
+    /** 책 상세·서재의 "처음부터" - 플레이어가 이어 읽을지 묻지 않고 1장부터 연다. */
+    restart?: boolean;
   } = {},
 ): string {
   const params = new URLSearchParams();
@@ -39,6 +41,7 @@ export function storyPlayPath(
   if (options.resume) params.set('resume', '1');
   if (options.from) params.set('from', options.from);
   if (options.sceneId) params.set('scene', options.sceneId);
+  if (options.restart && !options.resume) params.set('restart', '1');
   const query = params.toString();
   return `/stories/${encodeURIComponent(storyId)}/play${query ? `?${query}` : ''}`;
 }

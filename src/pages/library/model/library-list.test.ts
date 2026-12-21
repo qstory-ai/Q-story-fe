@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { applyQuery, bookCardCta, emptyShelfCaption, pickForTab, sortByTitle, sortStories, tabCounts } from './library-list';
+import { afterReadingPathFor, applyQuery, bookCardChips, bookCardStage, emptyShelfCaption, finishedActivityCounts, resumeCtaLabel, pickForTab, sortByTitle, sortStories, tabCounts } from './library-list';
 
 const stories = [
   { storyId: 'HG', title: '헨젤과 그레텔', description: '과자 집', category: '옛이야기' },
@@ -19,7 +19,7 @@ test('읽는 중 탭은 진행이 남은 이야기만 보여 준다', () => {
   assert.deepEqual(many.map((s) => s.storyId), ['SL', 'AB']);
 });
 
-test('읽기 완료 탭은 완주 기록이 있고 카탈로그에도 있는 이야기만 보여 준다', () => {
+test('다 읽음 탭은 완주 기록이 있고 카탈로그에도 있는 이야기만 보여 준다', () => {
   const picked = pickForTab({ tab: 'read', allStories: stories, readStoryIds: new Set(['HG', '없는-이야기']), inProgressStoryIds: new Set() });
   assert.deepEqual(picked.map((s) => s.storyId), ['HG']);
 });
@@ -74,13 +74,46 @@ test('탭 숫자는 검색 결과 안에서 센다', () => {
 
 test('빈 서재 글은 탭마다 다르다', () => {
   assert.equal(emptyShelfCaption('in-progress', false), '읽는 중인 책이 없어요');
-  assert.equal(emptyShelfCaption('read', false), '읽기 완료한 책이 없어요');
+  assert.equal(emptyShelfCaption('read', false), '다 읽은 책이 없어요');
   assert.equal(emptyShelfCaption('read', true), '검색에 맞는 책이 없어요');
 });
 
-test('책 카드 버튼은 읽기 상태를 따른다', () => {
-  const shelves = { readStoryIds: new Set(['HG']), inProgressStoryIds: new Set(['SL']) };
-  assert.equal(bookCardCta('AB', shelves), '시작하기');
-  assert.equal(bookCardCta('SL', shelves), '이어 읽기');
-  assert.equal(bookCardCta('HG', shelves), '다시 읽기');
+test('책 카드 상태는 읽는 중이 다 읽음보다 먼저다', () => {
+  const shelves = { readStoryIds: new Set(['HG', 'SL']), inProgressStoryIds: new Set(['SL']) };
+  assert.equal(bookCardStage('AB', shelves), 'new');
+  assert.equal(bookCardStage('SL', shelves), 'reading');
+  assert.equal(bookCardStage('HG', shelves), 'read');
+});
+
+test('책 카드 칩: 새 책은 없고, 독후활동은 마친 게 있을 때만', () => {
+  assert.deepEqual(bookCardChips('new', 2), []);
+  assert.deepEqual(bookCardChips('reading', 0), [{ label: '읽는 중', tone: 'orange' }]);
+  assert.deepEqual(bookCardChips('read', 1), [
+    { label: '다 읽음', tone: 'sky' },
+    { label: '독후활동 1개 완료', tone: 'green' },
+  ]);
+});
+
+test('독후활동은 이야기별로 가짓수를 세고 독서 전 활동은 뺀다', () => {
+  const counts = finishedActivityCounts([
+    { storyId: 'HG', activityType: 'REPORTER' },
+    { storyId: 'HG', activityType: 'REPORTER' },
+    { storyId: 'HG', activityType: 'ROBOT' },
+    { storyId: 'HG', activityType: 'PRE_READING' },
+    { storyId: 'SL', activityType: 'PRE_READING' },
+  ]);
+  assert.equal(counts.get('HG'), 2);
+  assert.equal(counts.get('SL'), undefined);
+});
+
+test('이어 읽기 버튼은 장 번호를 알 때만 붙인다', () => {
+  const chapters = [{ sceneId: 's1', number: 1 }, { sceneId: 's4', number: 4 }];
+  assert.equal(resumeCtaLabel(chapters, 's4'), '4장부터 이어 읽기');
+  assert.equal(resumeCtaLabel(chapters, 's9'), '이어 읽기');
+  assert.equal(resumeCtaLabel(null, 's4'), '이어 읽기');
+});
+
+test('독후활동 주소는 아이를 싣는다', () => {
+  assert.equal(afterReadingPathFor('HG', 'c1'), '/stories/HG/after?childId=c1');
+  assert.equal(afterReadingPathFor('HG', null), '/stories/HG/after');
 });

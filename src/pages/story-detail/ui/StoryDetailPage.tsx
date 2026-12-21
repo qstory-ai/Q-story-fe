@@ -35,7 +35,7 @@ type LoadState =
 
 type DetailTab = 'info' | 'chapters';
 /** 시작 버튼이 고른 출발점. 아이·반을 고르는 창을 거쳐도 같은 곳에서 시작하도록 들고 있는다. */
-type StartChoice = { sceneId: string | null; resume: boolean };
+type StartChoice = { sceneId: string | null; resume: boolean; restart?: boolean };
 type Scenes = ReadonlyArray<{ id: string; title: string; number?: number }>;
 
 // 회색 단계는 새 스타일 팔레트(webColors)를 그대로 쓴다. 예전에는 이 파일에 색 값을 직접 적었다.
@@ -173,10 +173,10 @@ export function StoryDetailPage() {
    */
   const preReading = hasPreReading(load.requestKey === requestKey && load.status === 'ready' ? load.story : null);
   const startPlay = useCallback(
-    (targetStoryId: string, sceneId: string | null, resume = false) => {
+    (targetStoryId: string, sceneId: string | null, resume = false, restart = false) => {
       // 시작을 누르는 순간 소리를 준비한다(iOS 자동재생 제한).
       primeResponseAudio();
-      setPendingStart({ sceneId, resume });
+      setPendingStart({ sceneId, resume, restart });
       if (chapterNavigation) {
         if (sceneId && (chapterNavigation.discardedQuestionsByScene?.[sceneId] ?? 0) > 0) setRewindSceneId(sceneId);
         else continueFromChapters(sceneId);
@@ -191,7 +191,7 @@ export function StoryDetailPage() {
         return;
       }
       // 첫 장은 독서 전 활동을 거치고, 2장 이후를 골랐으면 바로 그 장으로 간다(startPath).
-      navigate(startPath(storyPlayPath(targetStoryId, { childId: isParent ? children[0]?.id : null, sceneId, resume }), preReading));
+      navigate(startPath(storyPlayPath(targetStoryId, { childId: isParent ? children[0]?.id : null, sceneId, resume, restart }), preReading));
     },
     [isParent, isTutor, children, navigate, preReading, chapterNavigation, continueFromChapters],
   );
@@ -226,7 +226,7 @@ export function StoryDetailPage() {
         <Image
           source={{ uri: story.coverImageUrl }}
           resizeMode="cover"
-          style={[styles.backdrop, { filter: 'blur(25px)' } as never]}
+          style={styles.backdrop}
           accessibilityElementsHidden
           aria-hidden
         />
@@ -318,7 +318,7 @@ export function StoryDetailPage() {
             {/* 챕터 보기에서는 장 목록을 받은 뒤에 버튼이 뜬다. 카드 높이가 고정이라 버튼이 생겨도 위쪽은 움직이지 않는다. */}
             {tab === 'info' && resumeSceneId ? (
               <View style={[styles.cta, styles.ctaRow, { marginTop: -k(20), gap: k(16) }]}>
-                <RestartButton onPress={() => startPlay(story.storyId, null)} />
+                <RestartButton onPress={() => startPlay(story.storyId, null, false, true)} />
                 <KidCtaButton label={resumeLabel(rows)} onPress={() => startPlay(story.storyId, resumeSceneId, true)} />
               </View>
             ) : tab === 'info' || pickedRow ? (
@@ -350,7 +350,7 @@ export function StoryDetailPage() {
           onClose={() => setChildPickerOpen(false)}
           onSelected={(child) => {
             setChildPickerOpen(false);
-            navigate(startPath(storyPlayPath(story.storyId, { childId: child.id, sceneId: pendingStart.sceneId, resume: pendingStart.resume }), preReading));
+            navigate(startPath(storyPlayPath(story.storyId, { childId: child.id, sceneId: pendingStart.sceneId, resume: pendingStart.resume, restart: pendingStart.restart }), preReading));
           }}
         />
       ) : null}

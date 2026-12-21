@@ -61,7 +61,7 @@ export function sortStories<T extends Sortable>(stories: readonly T[], sort: Lib
   });
 }
 
-/** 상태 탭 옆 숫자(시안 LIB-00 「전체 2 · 읽는 중 0 · 읽기 완료 0」). 검색어가 있으면 검색 결과 안에서 센다. */
+/** 상태 탭 옆 숫자(시안 LIB-00 「전체 2 · 읽는 중 0 · 다 읽음 0」). 검색어가 있으면 검색 결과 안에서 센다. */
 export function tabCounts<T extends Listed>(input: {
   allStories: readonly T[];
   readStoryIds: ReadonlySet<string>;
@@ -76,16 +76,53 @@ export function tabCounts<T extends Listed>(input: {
 export function emptyShelfCaption(tab: LibraryTab, searching: boolean): string {
   if (searching) return '검색에 맞는 책이 없어요';
   if (tab === 'in-progress') return '읽는 중인 책이 없어요';
-  if (tab === 'read') return '읽기 완료한 책이 없어요';
+  if (tab === 'read') return '다 읽은 책이 없어요';
   return '아직 서재에 책이 없어요';
 }
 
+/** 책 카드의 읽기 상태. 읽는 중이 다 읽음보다 먼저다(다 읽고 다시 읽는 중이면 읽는 중). */
+export type BookCardStage = 'new' | 'reading' | 'read';
+
+export function bookCardStage(storyId: string, shelves: { readStoryIds: ReadonlySet<string>; inProgressStoryIds: ReadonlySet<string> }): BookCardStage {
+  if (shelves.inProgressStoryIds.has(storyId)) return 'reading';
+  if (shelves.readStoryIds.has(storyId)) return 'read';
+  return 'new';
+}
+
+export type BookCardChip = { label: string; tone: 'orange' | 'sky' | 'green' };
+
 /**
- * 책 카드 버튼 글. 처음 보는 책은 시안 LIB-00대로 「시작하기」다.
- * 읽는 중이면 바로 이어 읽고, 다 읽었으면 다시 읽는다. 장 번호와 독후활동 버튼(LIB-01)은 이 화면 범위 밖이다.
+ * 책 카드 칩(시안 LIB-01). 처음 보는 책은 칩이 없다.
+ * 독후활동은 하나라도 마쳤을 때만 「독후활동 N개 완료」를 붙인다.
  */
-export function bookCardCta(storyId: string, shelves: { readStoryIds: ReadonlySet<string>; inProgressStoryIds: ReadonlySet<string> }): string {
-  if (shelves.inProgressStoryIds.has(storyId)) return '이어 읽기';
-  if (shelves.readStoryIds.has(storyId)) return '다시 읽기';
-  return '시작하기';
+export function bookCardChips(stage: BookCardStage, finishedActivities: number): BookCardChip[] {
+  const chips: BookCardChip[] = [];
+  if (stage === 'reading') chips.push({ label: '읽는 중', tone: 'orange' });
+  if (stage === 'read') chips.push({ label: '다 읽음', tone: 'sky' });
+  if (stage !== 'new' && finishedActivities > 0) chips.push({ label: `독후활동 ${finishedActivities}개 완료`, tone: 'green' });
+  return chips;
+}
+
+/** 이야기별로 마친 독후활동 가짓수. 같은 활동을 여러 번 해도 하나로 센다. 독서 전 활동은 세지 않는다. */
+export function finishedActivityCounts(records: ReadonlyArray<{ storyId: string; activityType: string }>): Map<string, number> {
+  const kinds = new Map<string, Set<string>>();
+  for (const record of records) {
+    if (record.activityType === 'PRE_READING') continue;
+    const set = kinds.get(record.storyId) ?? new Set<string>();
+    set.add(record.activityType);
+    kinds.set(record.storyId, set);
+  }
+  return new Map([...kinds].map(([storyId, set]) => [storyId, set.size]));
+}
+
+/** 이어 읽기 버튼 글. 지금 장면이 장 목록에 있으면 「N장부터 이어 읽기」, 모르면 「이어 읽기」. */
+export function resumeCtaLabel(chapters: ReadonlyArray<{ sceneId: string; number: number }> | null | undefined, sceneId: string | null): string {
+  const chapter = sceneId ? chapters?.find((entry) => entry.sceneId === sceneId) : undefined;
+  return chapter ? `${chapter.number}장부터 이어 읽기` : '이어 읽기';
+}
+
+/** 독후활동 화면 주소. 아이를 알면 그 아이 기록으로 남도록 childId를 싣는다. */
+export function afterReadingPathFor(storyId: string, childId: string | null): string {
+  const base = `/stories/${encodeURIComponent(storyId)}/after`;
+  return childId ? `${base}?childId=${encodeURIComponent(childId)}` : base;
 }

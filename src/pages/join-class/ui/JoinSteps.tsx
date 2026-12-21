@@ -66,7 +66,7 @@ export function ClassPreviewBox({ preview }: { preview: ClassPreview }) {
   );
 }
 
-/** PJ-03·E3 위쪽 - 고른 자리와 "햇살반 1번 김*연". */
+/** PJ-04·E2·E3 위쪽 - 고른 자리와 "햇살반 1번 김*연". */
 export function PickedSeatRow({
   className,
   seat,
@@ -91,7 +91,7 @@ export function PickedSeatRow({
   );
 }
 
-/** PJ-05 고르는 카드 - 같은 아이예요 / 다른 아이예요. */
+/** PJ-03 고르는 카드 - 같은 아이예요 / 다른 아이예요. */
 export function ChoiceCard({
   title,
   body,
@@ -117,7 +117,7 @@ export function ChoiceCard({
   );
 }
 
-/** PJ-04 연결 결과 한 줄(반·선생님·받는 리포트). */
+/** PJ-05 연결 결과 한 줄(반·선생님·받는 리포트). */
 export function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.summaryRow}>
@@ -144,6 +144,14 @@ export const joinStyles = StyleSheet.create({
   gridHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[8] },
   gridTitle: { ...textStyles.desktop.bodyLarge, fontWeight: '700', color: L.text.primary },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space[16] },
+  /** 시안 PJ-02 아래 회색 알약 안내 - 출석표에서 무엇이 보이고 무엇이 안 보이는지. */
+  notice: {
+    paddingHorizontal: space[24],
+    paddingVertical: space[16],
+    borderRadius: radius.rounded,
+    backgroundColor: L.bg.secondary,
+  },
+  noticeText: { ...textStyles.desktop.bodySmall, color: L.text.secondary },
   avatarBox: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -182,17 +190,24 @@ const styles = StyleSheet.create({
   pickedText: { flex: 1, minWidth: 160, gap: space[4] },
   pickedCaption: { ...textStyles.desktop.caption, color: L.text.tertiary },
   pickedTitle: { ...textStyles.desktop.bodyLarge, fontWeight: '700', color: L.text.primary },
+  // 시안 PJ-03: 고른 카드는 굵은 보라 테두리(4), 안 고른 카드는 얇은 회색 테두리(1). 테두리 두께가 달라도 글자가
+  // 흔들리지 않게 안쪽 여백을 두께만큼 줄인다.
   choice: {
     flex: 1,
     minWidth: 240,
     gap: space[8],
     padding: space[24],
-    borderRadius: radius[24],
-    borderWidth: borderWidth[2],
+    borderRadius: radius[32],
+    borderWidth: borderWidth[1],
     borderColor: L.border.secondary,
     backgroundColor: L.bg.primary,
   },
-  choiceSelected: { borderColor: L.border.interactive.primary.default, backgroundColor: L.bg.brandSubtle },
+  choiceSelected: {
+    padding: space[24] - (borderWidth[4] - borderWidth[1]),
+    borderWidth: borderWidth[4],
+    borderColor: L.border.interactive.primary.default,
+    backgroundColor: L.bg.brandSubtle,
+  },
   choicePressed: { opacity: 0.85 },
   choiceTitle: { ...textStyles.desktop.bodyLarge, fontWeight: '700', color: L.text.primary },
   choiceTitleSelected: { color: L.text.interactive.selected },

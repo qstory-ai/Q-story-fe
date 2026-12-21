@@ -6,12 +6,12 @@ import { findChildAvatar } from '../model/avatars';
 
 /**
  * xs: 보호자 상단바 계정 칸 · sm: 목록 한 줄(마이페이지) · md: 리포트 선택 줄 · home: 보호자 홈 아이 선택(시안 72)
- * · lg: 이야기 시작 전 아이 선택.
+ * · lg: 이야기 시작 전 아이 선택 · chip: 서재 머리 카드의 아이 칩(시안 LIB-00 44).
  */
-export type ChildAvatarSize = 'xs' | 'sm' | 'md' | 'home' | 'lg';
+export type ChildAvatarSize = 'xs' | 'chip' | 'sm' | 'md' | 'home' | 'lg';
 
-const DIAMETER: Record<ChildAvatarSize, number> = { xs: 36, sm: 48, md: 60, home: 72, lg: 84 };
-const EMOJI: Record<ChildAvatarSize, number> = { xs: 18, sm: 24, md: 28, home: 34, lg: 40 };
+const DIAMETER: Record<ChildAvatarSize, number> = { xs: 36, chip: 44, sm: 48, md: 60, home: 72, lg: 84 };
+const EMOJI: Record<ChildAvatarSize, number> = { xs: 18, chip: 22, sm: 24, md: 28, home: 34, lg: 40 };
 
 /**
  * 아이 아바타 하나 - 아이를 고르는 곳(홈·리포트의 선택 줄, 이야기 시작 전 선택)과 아이 목록이 모두 이걸 쓴다(Q-36).

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { beforeReadingPath, canPickChapter, chapterRows, keywordChips, pickedSceneId, splitColumns, startPath } from './chapter-status';
+import { beforeReadingPath, canPickChapter, chapterRows, detailChips, keywordChips, pickedSceneId, readingStage, resumeLabel, splitColumns, startPath } from './chapter-status';
 
 const scenes = [
   { id: 's1', title: '하나' },
@@ -83,4 +83,25 @@ test('키워드는 서버 값이 있으면 그걸, 없으면 갈래 하나를 �
   assert.deepEqual(keywordChips({ keywords: [], category: '옛이야기' }), ['옛이야기']);
   assert.deepEqual(keywordChips({ category: '옛이야기' }), ['옛이야기']);
   assert.deepEqual(keywordChips({ category: null }), []);
+});
+
+test('읽기 단계는 진행 위치로 정한다', () => {
+  assert.equal(readingStage(null), 'new');
+  assert.equal(readingStage('s2'), 'reading');
+  assert.equal(readingStage('complete'), 'complete');
+});
+
+test('읽는 중이면 칩은 읽는 중 하나다', () => {
+  assert.deepEqual(detailChips({ requiresEntitlement: false, chapterCount: 12 }, 'reading', null).map((chip) => chip.label), ['읽는 중']);
+});
+
+test('무료인 책은 무료와 장 수 칩을 단다', () => {
+  assert.deepEqual(detailChips({ requiresEntitlement: false, chapterCount: 12 }, 'new', null).map((chip) => chip.label), ['무료', '12장']);
+  assert.deepEqual(detailChips({ requiresEntitlement: true, homeExperienceAvailable: true }, 'new', 5).map((chip) => chip.label), ['무료', '5장']);
+  assert.deepEqual(detailChips({ requiresEntitlement: true }, 'complete', null), []);
+});
+
+test('이어 읽기 버튼은 지금 장 번호를 쓴다', () => {
+  assert.equal(resumeLabel(chapterRows([...scenes, { id: 's4', title: '넷' }], 's4')), '4장부터 이어 읽기');
+  assert.equal(resumeLabel(null), '이어 읽기');
 });

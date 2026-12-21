@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { applyQuery, pickForTab, sortByTitle, sortStories } from './library-list';
+import { applyQuery, bookCardCta, emptyShelfCaption, pickForTab, sortByTitle, sortStories, tabCounts } from './library-list';
 
 const stories = [
   { storyId: 'HG', title: '헨젤과 그레텔', description: '과자 집', category: '옛이야기' },
@@ -64,4 +64,23 @@ test('서버 응답 모양(마이크로초 ISO 시각, 0명) 그대로 정렬한
   // HG를 두 명이 읽기 시작하면 인기순 맨 앞으로 온다.
   const read = [{ ...fromServer[0], popularity: 2 }, fromServer[1]];
   assert.deepEqual(sortStories(read, 'popular').map((s) => s.storyId), ['HG', 'SLEEP']);
+});
+
+test('탭 숫자는 검색 결과 안에서 센다', () => {
+  const shelves = { readStoryIds: new Set(['HG']), inProgressStoryIds: new Set(['SL']) };
+  assert.deepEqual(tabCounts({ allStories: stories, ...shelves, query: '' }), { all: 3, 'in-progress': 1, read: 1 });
+  assert.deepEqual(tabCounts({ allStories: stories, ...shelves, query: '과자' }), { all: 1, 'in-progress': 0, read: 1 });
+});
+
+test('빈 서재 글은 탭마다 다르다', () => {
+  assert.equal(emptyShelfCaption('in-progress', false), '읽는 중인 책이 없어요');
+  assert.equal(emptyShelfCaption('read', false), '읽기 완료한 책이 없어요');
+  assert.equal(emptyShelfCaption('read', true), '검색에 맞는 책이 없어요');
+});
+
+test('책 카드 버튼은 읽기 상태를 따른다', () => {
+  const shelves = { readStoryIds: new Set(['HG']), inProgressStoryIds: new Set(['SL']) };
+  assert.equal(bookCardCta('AB', shelves), '시작하기');
+  assert.equal(bookCardCta('SL', shelves), '이어 읽기');
+  assert.equal(bookCardCta('HG', shelves), '다시 읽기');
 });

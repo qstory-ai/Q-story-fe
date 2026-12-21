@@ -5,13 +5,14 @@ import { StatusBanner, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { ageYearsFromBirthYear, trackBetaEvent } from '@/entities/analytics';
 import {
+  BirthWheelSelect,
   ChildPhotoField,
   SELECTABLE_CHILD_AVATARS,
   ageBandFromBirthYear,
+  birthMonthWheelOptions,
+  birthYearWheelOptions,
   defaultBirthYearForBand,
   findChildAvatar,
-  parseBirthMonthInput,
-  parseBirthYearInput,
   useChildPhoto,
   useChildren,
   type Child,
@@ -21,6 +22,7 @@ import { MT, MyButton, MyCard, MyCardHeading, MyTextField, myText } from '@/widg
 
 /** 카드 안쪽 폭이 이보다 넓으면 PAR-01처럼 왼쪽 입력, 오른쪽 아바타·사진 두 칸으로 둔다. */
 const TWO_COLUMN_MIN = 760;
+const monthOptions = birthMonthWheelOptions(true);
 
 /**
  * 아이 프로필 추가·편집 카드. 온보딩 PAR-01(1783:707)과 같은 구성이다 - 왼쪽에 아바타 미리보기와
@@ -40,8 +42,9 @@ export function ChildEditorCard({ editing, onClose }: { editing: Child | null; o
 
   const [name, setName] = useState(editing?.name ?? '');
   // 출생연도가 없는 예전 프로필은 저장된 연령대의 가운데 나이로 채워 둔다.
-  const [yearText, setYearText] = useState(() => (editing ? String(editing.birthYear ?? defaultBirthYearForBand(editing.ageBand)) : ''));
-  const [monthText, setMonthText] = useState(() => (editing?.birthMonth ? String(editing.birthMonth) : ''));
+  const [birthYear, setBirthYear] = useState<number | null>(() => (editing ? editing.birthYear ?? defaultBirthYearForBand(editing.ageBand) : null));
+  const [birthMonth, setBirthMonth] = useState<number | null>(() => editing?.birthMonth ?? null);
+  const [yearOptions] = useState(() => birthYearWheelOptions(birthYear));
   const [avatarKey, setAvatarKey] = useState<ChildAvatarKey>(
     (editing?.avatarKey as ChildAvatarKey) ?? SELECTABLE_CHILD_AVATARS[0].key,
   );
@@ -51,13 +54,9 @@ export function ChildEditorCard({ editing, onClose }: { editing: Child | null; o
   const [error, setError] = useState<string | null>(null);
   const [width, setWidth] = useState(0);
 
-  const birthYear = parseBirthYearInput(yearText);
-  const monthEmpty = monthText.trim().length === 0;
-  const birthMonth = monthEmpty ? null : parseBirthMonthInput(monthText);
   const nameInvalid = triedSubmit && name.trim().length === 0;
-  const yearInvalid = (triedSubmit || yearText.length >= 4) && birthYear === null;
-  const monthInvalid = !monthEmpty && birthMonth === null;
-  const valid = name.trim().length > 0 && birthYear !== null && !monthInvalid;
+  const yearInvalid = triedSubmit && birthYear === null;
+  const valid = name.trim().length > 0 && birthYear !== null;
   const twoColumn = width >= TWO_COLUMN_MIN;
   const preset = findChildAvatar(avatarKey);
 
@@ -117,29 +116,21 @@ export function ChildEditorCard({ editing, onClose }: { editing: Child | null; o
               errorText={nameInvalid ? '이름이나 별명을 적어 주세요.' : undefined}
             />
             <View style={[styles.pair, width > 0 && width < 420 && styles.pairStack]}>
+              {/* 시안 PAR-01(2573:6440)처럼 연도·월은 드롭다운 휠에서 고른다. 월은 여기서도 선택 항목이다. */}
               <View style={styles.pairItem}>
-                <MyTextField
-                  label="출생 연도"
-                  required
-                  value={yearText}
-                  onChangeText={setYearText}
-                  placeholder="예) 2020"
-                  maxLength={5}
-                  keyboardType="number-pad"
-                  errorText={yearInvalid ? '4자리 연도로 적어 주세요.' : undefined}
-                />
+                <Text style={styles.label}>
+                  출생 연도<Text style={styles.required} aria-hidden>{' *'}</Text>
+                </Text>
+                <BirthWheelSelect size="md" options={yearOptions} value={birthYear} onChange={setBirthYear}
+                  initialValue={defaultBirthYearForBand('6-7')} placeholder="연도 선택" accessibilityLabel="출생 연도" invalid={yearInvalid} />
+                {yearInvalid ? <Text style={styles.fieldError}>출생 연도를 골라 주세요.</Text> : null}
               </View>
               <View style={styles.pairItem}>
-                <MyTextField
-                  label="출생 월 (선택)"
-                  accessibilityLabel="출생 월"
-                  value={monthText}
-                  onChangeText={setMonthText}
-                  placeholder="예) 7월"
-                  maxLength={3}
-                  keyboardType="number-pad"
-                  errorText={monthInvalid ? '1월부터 12월 사이로 적어 주세요.' : undefined}
-                />
+                <Text style={styles.label}>
+                  출생 월 <Text style={myText.muted}>(선택)</Text>
+                </Text>
+                <BirthWheelSelect size="md" options={monthOptions} value={birthMonth} onChange={setBirthMonth}
+                  initialValue={1} placeholder="월 선택" accessibilityLabel="출생 월" />
               </View>
             </View>
           </View>
@@ -213,7 +204,9 @@ const styles = StyleSheet.create({
   previewEmoji: { fontSize: 64 },
   pair: { flexDirection: 'row', gap: 16 },
   pairStack: { flexDirection: 'column' },
-  pairItem: { flex: 1, minWidth: 0 },
+  pairItem: { flex: 1, minWidth: 0, gap: 8 },
+  required: { color: C.orange700 },
+  fieldError: { ...MT.caption, fontSize: 13, color: C.error },
   label: { ...MT.bodySBold, fontSize: 16, color: C.neutral900 },
   avatarGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   avatarChoice: {

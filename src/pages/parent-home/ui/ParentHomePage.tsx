@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 import { AppNavShell, Icon, LoadingState, WebPillButton, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
+import { authStorages } from '@/shared/qa';
 import { formatMonthDay, primeResponseAudio, relativeDayLabel, withParticle } from '@/shared/lib';
 import { NotificationBell } from '@/features/notification-center';
 import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
@@ -14,6 +15,7 @@ import { ChildPickerModal, ChildSelector } from '@/features/child-selector';
 import { AGE_BAND_CATEGORY_HINTS, AGE_BAND_LABELS, useChildren, type AgeBand } from '@/entities/child';
 import { hasKoreanBatchim } from '@/entities/narration';
 import { loadLocalStoryProgress, progressForSelectedChild, type LocalStoryProgress } from '@/entities/analytics';
+import { clearTrialSavedNote, readTrialSavedNote } from '@/entities/trial-session';
 import { EXITED_BADGE_LABEL, isExitedSession, listStoryCompletions, type StoryCompletionSummary } from '@/entities/story-completion';
 import { listParentTutorReports, tutorReportSource, type TutorReportSummary } from '@/entities/tutor';
 import { formatReportDuration, webOnly } from '@/widgets/session-report';
@@ -34,6 +36,8 @@ import {
   useDashboardWidth,
 } from '@/widgets/parent-dashboard-kit';
 
+import { reportArrival, type ReportArrival } from '../model/report-arrival';
+
 /**
  * 부모 홈("/parent") - IA "[1] 홈"의 아이 중심 큐레이션 화면:
  *
@@ -47,6 +51,10 @@ import {
  *      아이로 재생한다(resumeStart).
  *   5. 아이에게 추천하는 작품 - 아이 연령대 카테고리 힌트에 맞는 이야기 먼저, 나머지는 새 작품 순.
  *   6. 최근 리포트 - 가장 최근 리포트 몇 건만. 전체 목록·달력은 리포트 탭이 맡는다.
+ *   7. 반 코드 안내 - 아직 반 수업 리포트가 없는 보호자에게 반 연결을 권한다(HOME-00 2784:1192).
+ *
+ * 본문 맨 위에는 새 리포트가 있을 때만 리포트 도착 카드가 뜬다(HOME-00). 체험 기록을 옮긴 직후에도
+ * 저장 완료 화면 대신 이 카드로 안내한다.
  *
  * 전체 카탈로그는 /library 탭이 맡는다.
  */
@@ -69,6 +77,17 @@ export function ParentHomePage() {
   const completionsRequestKey = selectedChild?.id ?? 'all';
   const [completionsResponseKey, setCompletionsResponseKey] = useState<string | null>(null);
   const [reportsDone, setReportsDone] = useState(false);
+  // 체험 기록을 이 화면에 있는 동안 옮기면(sync-demo-completion) 메모와 완주 목록을 다시 읽는다.
+  const [trialNote, setTrialNote] = useState(readTrialSavedNote);
+  const [claimTick, setClaimTick] = useState(0);
+  useEffect(() => {
+    const refresh = () => {
+      setTrialNote(readTrialSavedNote());
+      setClaimTick((value) => value + 1);
+    };
+    window.addEventListener('qstory:trial-claimed', refresh);
+    return () => window.removeEventListener('qstory:trial-claimed', refresh);
+  }, []);
   const progress = useMemo(
     () => progressForSelectedChild(loadLocalStoryProgress(), children.map((child) => child.id), selectedChild?.id),
     [children, selectedChild?.id],
@@ -123,7 +142,7 @@ export function ParentHomePage() {
     return () => {
       cancelled = true;
     };
-  }, [token, childrenLoading, selectedChildId]);
+  }, [token, childrenLoading, selectedChildId, claimTick]);
 
   useEffect(() => {
     if (!token) return;
@@ -148,6 +167,30 @@ export function ParentHomePage() {
     () => pickForChild(stories ?? [], selectedAgeBand, hero?.storyId),
     [stories, selectedAgeBand, hero],
   );
+  // 닫으면 seenTick을 올려 저장해 둔 시각을 다시 읽는다.
+  const [seenTick, setSeenTick] = useState(0);
+  const seenKey = `${ARRIVAL_SEEN_KEY}.${selectedChildId ?? 'all'}`;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- seenTick은 다시 읽으라는 신호다.
+  const seenAt = useMemo(() => readSeen(seenKey), [seenKey, seenTick]);
+  const arrival = useMemo(() => {
+    if (!completionsDone) return null;
+    const trialStoryId = trialNote && (!trialNote.childId || trialNote.childId === selectedChildId) ? trialNote.storyIds.at(-1) ?? null : null;
+    return reportArrival({
+      childName: selectedChild?.name ?? trialNote?.childName ?? null,
+      trialStoryId,
+      completions: completions.map((row) => ({ id: row.id, storyId: row.storyId, completedAt: row.completedAt, exited: isExitedSession(row) })),
+      seenAt,
+      storyTitle: (id) => stories?.find((story) => story.storyId === id)?.title ?? null,
+    });
+  }, [completionsDone, trialNote, selectedChildId, selectedChild?.name, completions, seenAt, stories]);
+  const dismissArrival = (card: ReportArrival) => {
+    clearTrialSavedNote();
+    setTrialNote(null);
+    const until = card.newestAt ?? new Date().toISOString();
+    writeSeen(seenKey, until);
+    setSeenTick((value) => value + 1);
+  };
+
   const recentActivity = useMemo(
     () => mergeRecentActivity(completions, tutorReports, stories ?? []).slice(0, RECENT_REPORT_LIMIT),
     [completions, tutorReports, stories],
@@ -199,6 +242,16 @@ export function ParentHomePage() {
           </View>
 
           <View style={styles.main}>
+            {arrival ? (
+              <ReportArrivalCard
+                arrival={arrival}
+                cover={arrival.storyId ? coverOf(arrival.storyId) : null}
+                compact={compact}
+                onOpen={() => navigate(arrival.completionId ? `/reports/${arrival.completionId}?from=home_card` : '/reports')}
+                onClose={() => dismissArrival(arrival)}
+              />
+            ) : null}
+
             {/* 인사말은 아이가 선택된 경우에만 - 미선택이면 ChildSelector가 "아이를 골라 주세요"로 이미 안내한다. */}
             <DashCard style={[styles.headerCard, compact && styles.cardCompact]}>
               <View style={styles.headerText}>
@@ -293,6 +346,17 @@ export function ParentHomePage() {
               )}
             </DashCard>
 
+            {/* 반 수업 리포트가 이미 오는 보호자에게는 반 연결 안내를 띄우지 않는다. */}
+            {reportsDone && tutorReports.length === 0 ? (
+              <View style={[styles.notice, styles.classNotice, compact && styles.noticeCompact]}>
+                <View style={styles.noticeText}>
+                  <Text style={styles.noticeTitle}>유치원·학원에서 반 코드를 받으셨나요?</Text>
+                  <Text style={styles.noticeBody}>반을 연결하면 수업 리포트도 여기에서 볼 수 있어요.</Text>
+                </View>
+                <NoticeButton label="반 코드 연결하기" onPress={() => navigate('/mypage/classes')} />
+              </View>
+            ) : null}
+
             {storyLoadError && (stories?.length ?? 0) === 0 ? (
               <Text style={styles.errorText}>{storyLoadError}</Text>
             ) : null}
@@ -313,6 +377,53 @@ export function ParentHomePage() {
         }}
       />
     </AppNavShell>
+  );
+}
+
+/** 리포트 도착 카드를 닫은 시점(그때 본 가장 새 리포트 시각). 아이마다 따로 둔다. */
+const ARRIVAL_SEEN_KEY = 'qstory.home.reportArrivalSeen';
+function readSeen(key: string): string | null {
+  try { return authStorages().local()?.getItem(key) ?? null; } catch { return null; }
+}
+function writeSeen(key: string, value: string) {
+  try { authStorages().local()?.setItem(key, value); } catch { /* 못 남기면 다음 방문에 한 번 더 보일 뿐이다. */ }
+}
+
+/** HOME-00 리포트 도착 카드 - 옅은 보라 띠에 표지·문구·리포트 보기·닫기. */
+function ReportArrivalCard({ arrival, cover, compact, onOpen, onClose }: {
+  arrival: ReportArrival;
+  cover: string | null;
+  compact: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <View accessibilityRole="summary" style={[styles.notice, styles.arrival, compact && styles.noticeCompact]}>
+      {compact ? null : <DashCover uri={cover} width={128} height={80} radius={16} label="리포트 이야기 표지" />}
+      <View style={styles.noticeText}>
+        <Text style={styles.noticeTitle}>{arrival.title}</Text>
+        <Text style={styles.noticeBody}>{arrival.body}</Text>
+      </View>
+      <NoticeButton label="리포트 보기" onPress={onOpen} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="리포트 도착 안내 닫기"
+        onPress={onClose}
+        hitSlop={4}
+        style={({ pressed }) => [styles.noticeClose, pressed && styles.pressed]}
+      >
+        <Icon name="close" size={24} color={C.neutral700} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** 안내 띠 안의 흰 테두리 버튼(시안 btn/리포트 보기·btn/반 코드 연결하기). */
+function NoticeButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.noticeButton, pressed && styles.pressed]}>
+      <Text style={styles.noticeButtonText}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -587,6 +698,36 @@ const styles = StyleSheet.create({
   progressTrack: { height: 8, borderRadius: 4, backgroundColor: C.purple100, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 4, backgroundColor: C.purple500 },
   rows: { gap: 12 },
+  // 시안 저장 안내·반 코드 안내 띠 - 반지름 32, 위아래 24, 문구 20 Bold/17 Regular, 버튼 높이 56.
+  notice: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 20,
+    borderWidth: 1,
+    borderRadius: 32,
+    paddingVertical: 24,
+    paddingLeft: 32,
+    paddingRight: 32,
+  },
+  noticeCompact: { paddingHorizontal: 20, paddingVertical: 20, gap: 14, borderRadius: 24 },
+  arrival: { backgroundColor: C.purple50, borderColor: C.purple200, paddingLeft: 24 },
+  classNotice: { backgroundColor: C.neutral50, borderColor: C.neutral200 },
+  noticeText: { flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 0, gap: 4 },
+  noticeTitle: { ...dashText.bodyM, color: C.neutral900 },
+  noticeBody: { ...dashText.bodySRegular, color: C.neutral600 },
+  noticeButton: {
+    height: 56,
+    paddingHorizontal: 28,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: C.purple200,
+    backgroundColor: C.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noticeButtonText: { ...dashText.bodyS, color: C.purple600 },
+  noticeClose: { width: 48, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.85 },
   errorText: { ...dashText.caption, color: C.error, textAlign: 'center' },
 });

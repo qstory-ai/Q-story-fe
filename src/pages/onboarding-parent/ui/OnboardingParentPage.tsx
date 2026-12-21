@@ -25,15 +25,20 @@ import {
 import { ageYearsFromBirthYear, grantVoiceResearchAccountConsent, trackBetaEvent } from '@/entities/analytics';
 import {
   ageBandFromBirthYear,
+  BirthWheelSelect,
+  birthMonthWheelOptions,
+  birthYearWheelOptions,
+  defaultBirthYearForBand,
   findChildAvatar,
-  parseBirthMonthInput,
-  parseBirthYearInput,
   SELECTABLE_CHILD_AVATARS,
   useChildren,
   type ChildAvatarKey,
   type Child,
 } from '@/entities/child';
 
+
+/** PSU-08 가입 완료 화면. 따로 갈 곳(next)이 없을 때 온보딩을 마치면 여기서 홈으로 넘어간다. */
+export const ONBOARDING_PARENT_DONE_PATH = '/onboarding/parent/done';
 
 /** 온보딩을 마친 뒤 갈 앱 내부 경로 - 반 코드로 가입했으면 그 반에 아이를 연결하는 화면(/join?code=). */
 function readNext(state: unknown): string | null {
@@ -48,8 +53,8 @@ const VOICE_CONSENT_DETAIL =
 
 /**
  * IA "보호자 온보딩" - 회원가입 성공 직후 자동 진입. 웹사이트 개편 시안 PAR-01(1783:707) "아이 프로필을 만들어 주세요."
- * 왼쪽에 이름·출생 연도·출생 월, 오른쪽에 아바타와 아이 관련 동의를 한 카드에 두고 완료 화면 없이 곧장 홈(또는 반 연결 화면)으로
- * 보낸다. 아이 등록은 "나중에" 할 수 있지만 동의는 그때도 받는다. 마친 계정이 다시 들어오면 홈으로 보낸다.
+ * 왼쪽에 이름·출생 연도·출생 월, 오른쪽에 아바타와 아이 관련 동의를 한 카드에 둔다. 마치면 가입 완료 화면(PSU-08)을 거쳐 홈으로,
+ * 반 코드 등 갈 곳(next)이 있으면 곧장 그리로 보낸다. 2026-12-21 시안 개정으로 연도·월은 드롭다운이 됐다. 아이 등록은 "나중에" 할 수 있지만 동의는 그때도 받는다. 마친 계정이 다시 들어오면 홈으로 보낸다.
  * 사진은 시안대로 나중에 마이페이지에서 넣는다.
  */
 export function OnboardingParentPage() {
@@ -63,8 +68,8 @@ export function OnboardingParentPage() {
   // QA iframe에서는 미리보기로 연다. 칸을 예시 값으로 채우고, 버튼을 눌러도 아이·동의를 저장하지 않고 홈으로 넘어간다.
   const [preview] = useState(() => qaSetupPreview());
   const [name, setName] = useState(preview ? '김하늘' : '');
-  const [yearText, setYearText] = useState(preview ? '2020' : '');
-  const [monthText, setMonthText] = useState(preview ? '5' : '');
+  const [birthYear, setBirthYear] = useState<number | null>(preview ? 2020 : null);
+  const [birthMonth, setBirthMonth] = useState<number | null>(preview ? 5 : null);
   const [avatarKey, setAvatarKey] = useState<ChildAvatarKey>(SELECTABLE_CHILD_AVATARS[0].key);
   const [createdChild, setCreatedChild] = useState<Child | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -88,8 +93,6 @@ export function OnboardingParentPage() {
   // 미리보기는 테스트 계정에 아이가 있어도 처음 가입한 보호자처럼 입력 칸을 보여 준다.
   const childExists = !preview && load.status === 'ready' && children.length > 0 && !createdChild;
 
-  const birthYear = parseBirthYearInput(yearText);
-  const birthMonth = parseBirthMonthInput(monthText);
   // 리포트 표시 범위만 필수다. 음성 원본 보관은 선택이라 체크하지 않아도 다음으로 넘어간다.
   const consented = consentReport;
   const childValid = name.trim().length > 0 && birthYear !== null && birthMonth !== null;
@@ -109,7 +112,7 @@ export function OnboardingParentPage() {
   async function finish() {
     if (state.status !== 'authenticated' || submitting) return;
     if (preview) {
-      navigate(next ?? homePathFor(state.user), { replace: true });
+      navigate(next ?? ONBOARDING_PARENT_DONE_PATH, { replace: true });
       return;
     }
     setSubmitting(true);
@@ -122,14 +125,14 @@ export function OnboardingParentPage() {
       return;
     }
     markOnboardingDone('parent', state.user.id);
-    navigate(next ?? homePathFor(state.user), { replace: true });
+    navigate(next ?? ONBOARDING_PARENT_DONE_PATH, { replace: true });
   }
 
   async function submitChild() {
     setTriedSubmit(true);
     if (!canCreateChild || birthYear === null || birthMonth === null) return;
     if (preview) {
-      if (state.status === 'authenticated') navigate(next ?? homePathFor(state.user), { replace: true });
+      if (state.status === 'authenticated') navigate(next ?? ONBOARDING_PARENT_DONE_PATH, { replace: true });
       return;
     }
     setSubmitting(true);
@@ -157,7 +160,7 @@ export function OnboardingParentPage() {
     }
     if (state.status !== 'authenticated') return;
     markOnboardingDone('parent', state.user.id);
-    navigate(next ?? homePathFor(state.user), { replace: true });
+    navigate(next ?? ONBOARDING_PARENT_DONE_PATH, { replace: true });
   }
 
   if (state.status !== 'authenticated') return null;
@@ -167,8 +170,11 @@ export function OnboardingParentPage() {
     : next?.startsWith('/join') || next?.startsWith('/homeroom-invite') ? '반에 아이 연결하기' : '계속하기';
   const preset = findChildAvatar(avatarKey);
   const k = Math.max(s, 0.75);
-  const yearInvalid = (triedSubmit || yearText.length >= 4) && birthYear === null;
-  const monthInvalid = (triedSubmit || monthText.length > 0) && birthMonth === null;
+  const yearInvalid = triedSubmit && birthYear === null;
+  const monthInvalid = triedSubmit && birthMonth === null;
+
+  const yearOptions = birthYearWheelOptions();
+  const monthOptions = birthMonthWheelOptions();
 
   const consents = (
     <View style={[styles.consents, { gap: Math.round(20 * k) }]}>
@@ -201,14 +207,14 @@ export function OnboardingParentPage() {
         accessibilityRole="button"
         accessibilityLabel="이전 화면으로"
         onPress={() => navigate(-1)}
-        style={[styles.back, { width: Math.round(95 * k), height: Math.round(95 * k), left: phone ? 16 : Math.round(72 * s), top: Math.round(72 * s) }]}
+        style={[styles.back, { width: Math.round(64 * k), height: Math.round(64 * k), left: phone ? 16 : Math.round(72 * s), top: Math.round(72 * s) }]}
       >
         {/* 시안의 뒤로 가기는 꺾쇠(가입 화면 AuthRoundBack과 같은 그림)다. */}
         <Image source={{ uri: '/auth/back.svg' }} resizeMode="contain"
-          style={{ width: Math.round(19.4 * k), height: Math.round(32.4 * k) }} />
+          style={{ width: Math.round(13 * k), height: Math.round(22 * k) }} />
       </Pressable>
 
-      <View style={[styles.column, enterFadeUp, { gap: Math.round(40 * s) }, phone && { paddingTop: Math.round(95 * k) + 16 }]}>
+      <View style={[styles.column, enterFadeUp, { gap: Math.round(40 * s) }, phone && { paddingTop: Math.round(64 * k) + 16 }]}>
         <View style={[styles.heading, { gap: Math.round(16 * s) }]}>
           <Text style={[text.h1, styles.title]} accessibilityRole="header">
             {childExists ? '아이 데이터를 안전하게 다뤄요.' : '아이 프로필을 만들어 주세요.'}
@@ -218,7 +224,7 @@ export function OnboardingParentPage() {
           </Text>
         </View>
 
-        <View style={[styles.card, { padding: Math.round(56 * s), borderRadius: Math.round(48 * k), gap: Math.round(56 * s) }, !narrow && !childExists && styles.cardRow]}>
+        <View style={[styles.card, { padding: Math.round(56 * s), borderRadius: Math.round(40 * k), gap: Math.round(56 * s) }, !narrow && !childExists && styles.cardRow]}>
           {childExists ? consents : (
             <>
               <View style={[styles.left, { gap: Math.round(28 * k) }, !narrow && styles.leftWide]}>
@@ -233,13 +239,14 @@ export function OnboardingParentPage() {
                     accessibilityLabel="아이 이름 또는 별명" invalid={triedSubmit && name.trim().length === 0} />
                 </Field>
                 <View style={[styles.pair, { gap: Math.round(20 * k) }, phone && styles.pairStack]}>
-                  <Field text={text} k={k} label="출생 연도" required flex error={yearInvalid ? '4자리 연도로 적어 주세요.' : undefined}>
-                    <WebInput k={k} text={text} value={yearText} onChangeText={setYearText} placeholder="예) 2020" maxLength={5}
-                      keyboardType="number-pad" accessibilityLabel="출생 연도" invalid={yearInvalid} />
+                  {/* 시안 PAR-01(2573:6440): 연도·월은 직접 적지 않고 드롭다운 휠에서 고른다. */}
+                  <Field text={text} k={k} label="출생 연도" required flex error={yearInvalid ? '출생 연도를 골라 주세요.' : undefined}>
+                    <BirthWheelSelect k={k} options={yearOptions} value={birthYear} onChange={setBirthYear}
+                      initialValue={defaultBirthYearForBand('6-7')} placeholder="연도 선택" accessibilityLabel="출생 연도" invalid={yearInvalid} />
                   </Field>
-                  <Field text={text} k={k} label="출생 월" required flex error={monthInvalid ? '1월부터 12월 사이로 적어 주세요.' : undefined}>
-                    <WebInput k={k} text={text} value={monthText} onChangeText={setMonthText} placeholder="예) 7월" maxLength={3}
-                      keyboardType="number-pad" accessibilityLabel="출생 월" invalid={monthInvalid} />
+                  <Field text={text} k={k} label="출생 월" required flex error={monthInvalid ? '출생 월을 골라 주세요.' : undefined}>
+                    <BirthWheelSelect k={k} options={monthOptions} value={birthMonth} onChange={setBirthMonth}
+                      initialValue={1} placeholder="월 선택" accessibilityLabel="출생 월" invalid={monthInvalid} />
                   </Field>
                 </View>
               </View>
@@ -413,7 +420,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     backgroundColor: webColors.white,
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: webColors.purple500,
   },
   cardRow: { flexDirection: 'row', alignItems: 'flex-start' },
@@ -439,7 +446,7 @@ const styles = StyleSheet.create({
   avatarItem: { alignItems: 'center' },
   avatarChoice: {
     borderRadius: 9999,
-    borderWidth: 3,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

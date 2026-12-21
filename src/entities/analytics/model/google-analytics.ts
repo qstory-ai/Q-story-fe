@@ -50,6 +50,7 @@ export const GA_ROUTE_TEMPLATES: readonly string[] = [
   '/tutorial',
   '/qa-preview/survey',
   '/onboarding/parent',
+  '/onboarding/parent/done',
   '/onboarding/tutor',
   '/demo',
   '/login',

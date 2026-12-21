@@ -34,6 +34,7 @@ export function CompletionSurveyModal({
   childAgeBand,
   initialEnjoyment = null,
   preview,
+  previewInterview = false,
 }: {
   visible: boolean;
   storyId: string;
@@ -47,6 +48,8 @@ export function CompletionSurveyModal({
    * 로그인 여부와 상관없이 비회원이 보는 가입 권유(후기05)를 보여 준다. 실제 화면에서는 쓰지 않는다.
    */
   preview?: 'intro' | 'form' | 'saved';
+  /** QA 예시 saved에서 전화 인터뷰를 신청한 경우의 문구를 볼 때 켠다. */
+  previewInterview?: boolean;
 }) {
   const form = useCompletionSurvey(storyId, childAgeBand, preview ?? null);
   const { state: auth } = useAuth();
@@ -94,6 +97,7 @@ export function CompletionSurveyModal({
             onSignup={() => navigate(TRIAL_SIGNUP_PATH)}
             onLogin={() => navigate(TRIAL_LOGIN_PATH)}
             onFinish={preview ? close : leaveToMainSite}
+            interviewRequested={form.answers.interviewParticipation === 'YES' || (Boolean(preview) && previewInterview)}
           />
         </View>,
         document.body,

@@ -27,6 +27,8 @@ function framePath(frame: HTMLIFrameElement | null) {
 
 const LOGIN_ROLES: Record<string, QaTestRole> = { 보호자: 'PARENT', 선생님: 'TUTOR', 기관: 'DIRECTOR' };
 const TEST_ROLE_LABELS: Record<QaTestRole, string> = { PARENT: '보호자', TUTOR: '선생님', DIRECTOR: '기관' };
+/** 운영서버 공용 보호자 계정에 정해 둔 리포트 비밀번호. 리포트 탭을 열 때 물어본다. 개발서버 계정은 따로 정하지 않았다. */
+const PROD_PARENT_REPORT_PIN = '000000';
 
 /** 이 QA 창에서 받은 역할별 테스트 계정 id. iframe 안 로그인이 테스트 계정인지 볼 때 쓴다. */
 const testUserIds = new Map<QaTestRole, string>();
@@ -129,7 +131,8 @@ export function QaAppFrame({ activity }: { activity: QaAppActivity }) {
   const [notice, setNotice] = useState('');
   const story = useTrialStory(activity);
   const frameLogin = useFrameLogin(checkpoint, run);
-  const server = QA_SERVERS[qaServerForHost(window.location.hostname)];
+  const serverId = qaServerForHost(window.location.hostname);
+  const server = QA_SERVERS[serverId];
   const returnTo = location.state && typeof location.state === 'object' && 'qaReturnTo' in location.state
     && typeof location.state.qaReturnTo === 'string' && /^\/qa(?:\/issues)?(?:\?[^#]*)?$/.test(location.state.qaReturnTo)
     ? location.state.qaReturnTo : '/qa';
@@ -180,6 +183,7 @@ export function QaAppFrame({ activity }: { activity: QaAppActivity }) {
       <p className="qa-account-note">
         {checkpoint.hint && <strong>{checkpoint.hint} </strong>}
         {frameLogin.ready?.role && <strong>{TEST_ROLE_LABELS[frameLogin.ready.role]} 테스트 계정으로 로그인한 화면이에요. </strong>}
+        {serverId === 'prod' && frameLogin.ready?.role === 'PARENT' && <strong>리포트 비밀번호는 {PROD_PARENT_REPORT_PIN}이에요. </strong>}
         칸은 미리 채워져 있어요. 가입 완료를 누르면 새 계정을 만들지 않고 역할별 테스트 계정으로 들어가요. 아이 등록과 첫 반 만들기, 기관 등록은 미리보기라 저장하지 않아요. 다른 화면에서 저장한 내용은 {server.label}의 공용 테스트 계정에 실제로 남아요.
       </p>
       <div className="qa-run-action-row">

@@ -1,0 +1,40 @@
+/**
+ * 개인정보 처리방침 변경 안내 카드를 띄울지 정한다. 브라우저 값만 받는 순수 함수다.
+ *
+ * 처리방침 제13조는 바꾸기 30일 전에 서비스 화면에 알리기로 했다. 2026-12-22에 그림 업체(Higgsfield)를 추가하고
+ * 시행일을 2027-01-21로 잡았다(ADR 2026-12-22-처리방침-변경-공지-배너). 시행일이 지나면 안내도 끝난다.
+ * 다음에 처리방침을 또 바꾸면 NOTICE_ID와 NOTICE_UNTIL만 바꾸면 된다. 키가 바뀌므로 전에 닫은 사람도 다시 본다.
+ */
+export const POLICY_NOTICE_ID = 'privacy-2027-01-21';
+export const POLICY_NOTICE_SEEN_KEY = `qstory.policyNoticeSeen.${POLICY_NOTICE_ID}`;
+/** 시행일 당일(한국 시간)까지 보여 주고 다음 날 0시부터 끈다. */
+export const POLICY_NOTICE_UNTIL = Date.parse('2027-01-22T00:00:00+09:00');
+
+export type PolicyNoticeEnv = {
+  /** 로그인하지 않았으면 null. */
+  role: string | null;
+  pathname: string;
+  seen: boolean;
+  now: number;
+};
+
+/** 기존 회원에게 알리는 것이라 고객 계정만. 팀 계정(STAFF·QA)은 빼고 로그인 전 방문자도 뺀다. */
+const CUSTOMER_ROLES = ['PARENT', 'TUTOR', 'DIRECTOR'];
+
+/** 진입·결제 흐름, 아이가 보는 화면(동화·활동·키오스크·체험), 인쇄, 약관 화면, 팀 내부 화면에서는 띄우지 않는다. */
+const QUIET_PATHS = ['/', '/tutorial', '/login', '/signup', '/join', '/reset-password', '/homeroom-invite', '/demo', '/report-access', '/terms', '/privacy', '/marketing'];
+const QUIET_PREFIXES = ['/onboarding/', '/payment/', '/org-invite/', '/stories/', '/print/', '/qa', '/admin', '/staff', '/internal/'];
+
+export function isPolicyNoticeQuietPath(pathname: string): boolean {
+  return (
+    QUIET_PATHS.includes(pathname) ||
+    QUIET_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
+    /\/kiosk(\/|$)/.test(pathname)
+  );
+}
+
+export function shouldShowPolicyNotice(env: PolicyNoticeEnv): boolean {
+  if (env.role === null || !CUSTOMER_ROLES.includes(env.role)) return false;
+  if (env.seen || env.now >= POLICY_NOTICE_UNTIL) return false;
+  return !isPolicyNoticeQuietPath(env.pathname);
+}

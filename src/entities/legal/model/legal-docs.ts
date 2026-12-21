@@ -5,7 +5,7 @@ import { TERMS_MARKDOWN } from '../content/terms';
 export type LegalDocKind = 'service' | 'privacy' | 'marketing';
 
 /** 세 문서의 시행일. 본문을 바꿔 운영에 내보낼 때 같이 고친다(방침 제13조: 바꾸면 7일 전에 알림). */
-export const LEGAL_EFFECTIVE_DATE = '2026년 12월 19일';
+export const LEGAL_EFFECTIVE_DATE = '2026년 12월 21일';
 
 export type LegalDoc = {
   kind: LegalDocKind;

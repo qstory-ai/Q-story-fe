@@ -1,21 +1,19 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { MARKETING_CONSENT_DESCRIPTION, MARKETING_CONSENT_LABEL } from '@/entities/auth';
+import { MARKETING_CONSENT_LABEL } from '@/entities/auth';
 import { AuthCheck, semanticColors, useAuthScale } from '@/shared/ui';
 
 import {
   GUARDIAN_CONSENT_LABEL,
-  ORG_GUARDIAN_ACK_DESCRIPTION,
   ORG_GUARDIAN_ACK_LABEL,
   OVERSEAS_TRANSFER_DOMESTIC_NOTE,
   OVERSEAS_TRANSFER_LABEL,
   OVERSEAS_TRANSFER_RECIPIENTS,
   OVERSEAS_TRANSFER_REFUSAL,
-  OVERSEAS_TRANSFER_SUMMARY,
   OVERSEAS_TRANSFER_TIMING,
 } from '../model/overseas-transfer';
-import { PRIVACY_CONSENT_DESCRIPTION, type TermsConsentRole, type TermsConsentState } from './TermsConsent';
+import { type TermsConsentRole, type TermsConsentState } from './TermsConsent';
 
 const L = semanticColors.light;
 
@@ -44,6 +42,7 @@ type Props = {
  * 웹사이트 개편 가입 화면(COM-06A·B·C)의 약관 동의 - 옅은 보라 "전체 동의하기" 줄 + 항목 줄(오른쪽 "보기").
  * 항목·필수 여부·동의 기록은 TermsConsent와 같다(같은 state, termsConsentIsValid). 시안에 없는 국외 이전·
  * 법정대리인·화면 녹화·원아 보호자 동의도 법적·운영상 필요해 같은 모양으로 이어 붙인다.
+ * 항목 아래 회색 설명은 두지 않는다(12-21). 자세한 내용은 "보기" 창과 국외 이전 "표 보기"에서 본다.
  */
 export function TermsConsentWeb({ value, onChange, role, onOpenDoc, recording, orgGuardianAck }: Props) {
   // 넓은 화면(가입 두 단 배치)에서는 시안처럼 글 칸을 좁혀 "보기"를 오른쪽 끝 칸에 따로 둔다.
@@ -67,7 +66,7 @@ export function TermsConsentWeb({ value, onChange, role, onOpenDoc, recording, o
     label: string,
     checked: boolean,
     set: (next: boolean) => void,
-    options: { description?: string; view?: { label: string; onPress: () => void; expanded?: boolean } } = {},
+    options: { view?: { label: string; onPress: () => void; expanded?: boolean } } = {},
   ) => {
     const { badge, text } = splitBadge(label);
     return (
@@ -78,7 +77,6 @@ export function TermsConsentWeb({ value, onChange, role, onOpenDoc, recording, o
             onChange={set}
             label={text}
             badge={badge}
-            description={options.description}
             boxPx={36}
             boxRadiusPx={8}
             gapPx={12}
@@ -111,11 +109,9 @@ export function TermsConsentWeb({ value, onChange, role, onOpenDoc, recording, o
         view: { label: '보기', onPress: () => onOpenDoc?.('service') },
       })}
       {row('[필수] 개인정보 수집·이용 동의', value.privacy, (next) => onChange({ ...value, privacy: next }), {
-        description: PRIVACY_CONSENT_DESCRIPTION,
         view: { label: '보기', onPress: () => onOpenDoc?.('privacy') },
       })}
       {row(OVERSEAS_TRANSFER_LABEL, value.overseas, (next) => onChange({ ...value, overseas: next }), {
-        description: OVERSEAS_TRANSFER_SUMMARY,
         view: { label: tableOpen ? '접기' : '표 보기', onPress: () => setTableOpen((open) => !open), expanded: tableOpen },
       })}
       {tableOpen ? (
@@ -139,24 +135,16 @@ export function TermsConsentWeb({ value, onChange, role, onOpenDoc, recording, o
         </View>
       ) : null}
       {showGuardian
-        ? row(GUARDIAN_CONSENT_LABEL, value.guardian, (next) => onChange({ ...value, guardian: next }), {
-            description:
-              '아이는 직접 가입하지 않고 보호자 계정에서 이용해요. 아이 이름·출생연도와 이야기 중 질문 문장은 보호자 동의로 처리해요.',
-          })
+        ? row(GUARDIAN_CONSENT_LABEL, value.guardian, (next) => onChange({ ...value, guardian: next }))
         : null}
       {orgGuardianAck
-        ? row(ORG_GUARDIAN_ACK_LABEL, orgGuardianAck.checked, orgGuardianAck.onChange, {
-            description: ORG_GUARDIAN_ACK_DESCRIPTION,
-          })
+        ? row(ORG_GUARDIAN_ACK_LABEL, orgGuardianAck.checked, orgGuardianAck.onChange)
         : null}
       {row(MARKETING_CONSENT_LABEL, value.marketing, (next) => onChange({ ...value, marketing: next }), {
-        description: MARKETING_CONSENT_DESCRIPTION,
         view: { label: '보기', onPress: () => onOpenDoc?.('marketing') },
       })}
       {recording
-        ? row('[선택] 화면 녹화 허용', recording.checked, recording.onChange, {
-            description: '서비스 개선용, 1년 보관. 입력한 글자는 가려요. 허용하지 않아도 똑같이 이용할 수 있어요.',
-          })
+        ? row('[선택] 화면 녹화 허용', recording.checked, recording.onChange)
         : null}
       <Text style={[styles.note, { fontSize: font(15, 13) }]}>선택 항목은 동의하지 않아도 가입할 수 있어요.</Text>
     </View>

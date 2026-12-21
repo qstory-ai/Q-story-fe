@@ -4,7 +4,7 @@ import type { WelcomeContent } from '@/entities/admin-mail';
 import { WELCOME_MAX_BODY, WELCOME_SECTIONS, sameWelcome, welcomeProblems } from './welcome-mail-fields';
 
 const valid: WelcomeContent = {
-  subject: '환영해요', greetingTitle: '반가워요', intro: '본문', benefitsTitle: '혜택',
+  subject: '환영해요', greetingTitle: '반가워요', intro: '본문', greetingImage: '', introAfter: '', benefitsTitle: '혜택',
   libraryTitle: '동화', libraryBody: '본문', buttonLabel: '서재로', buttonUrl: 'https://demo.qstory.ai.kr/login?next=/library',
   reportTitle: '리포트', reportBody: '본문', reportTip: '', reportCaption: '',
   worksTitle: '작품', worksBody: '본문', workLabel1: '', workLabel2: '', workLabel3: '', worksCaption: '',
@@ -68,4 +68,12 @@ test('only body fields the server draws with photos take photos', () => {
   assert.equal(photoKeys.includes('reportTip'), false);
   assert.equal(photoKeys.includes('businessInfo'), false);
   for (const key of ['intro', 'closingBody', 'blockAfterLogo', 'blockBeforeSignature', 'blockAfterEvent'] as const) assert.ok(photoKeys.includes(key), key);
+});
+
+test('section titles and the sign-off keep line breaks but stay short', () => {
+  const fields = WELCOME_SECTIONS.flatMap(section => section.fields);
+  const titleKeys = fields.filter(field => field.kind === 'title').map(field => field.key).sort();
+  assert.deepEqual(titleKeys, ['benefitsTitle', 'closingTitle', 'libraryTitle', 'reportTitle', 'signOff', 'worksTitle']);
+  assert.deepEqual(welcomeProblems({ ...valid, libraryTitle: '두 편의 동화를\n자유롭게 읽어요.' }), []);
+  assert.deepEqual(welcomeProblems({ ...valid, libraryTitle: 'a'.repeat(121) }).map(item => item.key), ['libraryTitle']);
 });

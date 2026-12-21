@@ -12,13 +12,14 @@ import {
   type PendingConsent,
   type UserSummary,
 } from '@/entities/auth';
+import { LEGAL_DOC_PATHS } from '@/entities/legal';
 import { GuardianConsent, OrgGuardianAck, OverseasTransferConsent } from '@/features/terms-consent';
 import { messageForError } from '@/shared/api';
 import { ActionButton, AuthLink, AuthScreen, authText, StatusBanner, storybookTheme } from '@/shared/ui';
 
-/** 동의하지 않는 사람도 갈 수 있어야 하는 화면 - 탈퇴(동의 거부)와 비밀번호 재설정. */
+/** 동의하지 않는 사람도 갈 수 있어야 하는 화면 - 탈퇴(동의 거부), 비밀번호 재설정, 동의할 문서 읽기. */
 // /qa/bridge는 화면 없이 다른 QA 주소에 확인 상태만 전하는 숨은 iframe이라 다시 동의 화면을 띄우지 않는다.
-const PASSTHROUGH_PATHS = ['/mypage/delete-account', '/reset-password', '/qa/bridge'];
+const PASSTHROUGH_PATHS = ['/mypage/delete-account', '/reset-password', '/qa/bridge', ...LEGAL_DOC_PATHS];
 
 /**
  * 약관 2026-10-v2 이전에 가입한 계정이 로그인하면, 새 필수 동의(법정대리인 확인·국외 이전·기관 보호자 동의 확인)를

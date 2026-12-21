@@ -129,7 +129,7 @@ export function ChildEditorCard({ editing, onClose }: { editing: Child | null; o
                 <Text style={styles.label}>
                   출생 월 <Text style={myText.muted}>(선택)</Text>
                 </Text>
-                <BirthWheelSelect size="md" options={monthOptions} value={birthMonth} onChange={setBirthMonth}
+                <BirthWheelSelect size="md" options={monthOptions} loop value={birthMonth} onChange={setBirthMonth}
                   initialValue={1} placeholder="월 선택" accessibilityLabel="출생 월" />
               </View>
             </View>

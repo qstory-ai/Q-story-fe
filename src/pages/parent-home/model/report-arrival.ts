@@ -28,7 +28,7 @@ type Input = {
 
 /**
  * HOME-00(2784:1192) 맨 위 리포트 도착 카드 문구. 세 가지 상태가 있다.
- * - 체험 직후: 체험에서 읽은 이야기의 리포트를 안내한다.
+ * - 체험 직후: 첫 독서 기록을 저장했다고 알리고 체험에서 읽은 이야기의 리포트를 안내한다.
  * - 이번 주 새 리포트가 하나: 그 이야기를 안내한다.
  * - 이번 주 새 리포트가 둘 이상: 이번 주에 읽은 편수를 센다.
  * 읽지 않은 리포트를 서버가 알려 주지 않아서, 닫은 시점(seenAt)보다 새 완주 기록을 새 리포트로 본다.
@@ -45,7 +45,8 @@ export function reportArrival({ childName, trialStoryId, completions, seenAt, st
     const name = storyTitle(trialStoryId);
     return {
       kind: 'trial',
-      title,
+      // 시안 HOME-00 저장 안내 제목.
+      title: `${owner} 첫 독서 기록을 저장했어요`,
       body: name ? `체험에서 읽은 <${name}>의 리포트를 볼 수 있어요.` : '체험에서 읽은 이야기의 리포트를 볼 수 있어요.',
       storyId: trialStoryId,
       completionId: match?.id ?? null,

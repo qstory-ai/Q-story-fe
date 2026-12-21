@@ -2,8 +2,9 @@
  * 가입 시 보내는 약관 동의 - BE 계약(`consents`)과 같은 필드명. 버전을 올리면 BE 기록에 그대로 남는다.
  * 2026-10-v2: 법정대리인(보호자) 확인(guardian)과 개인정보 국외 이전 동의(overseasTransfer)를 더했다(공개 전 확인사항 A5·A9).
  * 2026-12-v3: 마케팅 항목 이름을 받는 내용이 보이게 바꿨다(MARKETING_CONSENT_LABEL). 필수 항목은 그대로다.
+ * 2026-12-v4: 국외 이전 표에 Higgsfield·Anthropic·AWS SES를 더해 처리방침 제5조와 맞췄다. 새 가입자부터 이 버전으로 남는다.
  */
-export const CONSENT_VERSION = '2026-12-v3';
+export const CONSENT_VERSION = '2026-12-v4';
 
 export type ConsentPayload = {
   version: string;

@@ -30,6 +30,8 @@ export type CompletionSurveySubmission = {
   reviewUsageConsent?: string;
   interviewParticipation: 'YES' | 'NO' | 'SKIPPED';
   interviewPhone?: string;
+  /** 인터뷰를 신청한 보호자 성함(be 178). 그 전 서버는 무시한다. */
+  interviewName?: string;
   interviewContactConsent: boolean;
   /** 접속 구분(beta/qa/dev). QA 주소나 QA·STAFF 계정의 후기는 통계에서 뺀다. */
   trafficType?: 'beta' | 'qa' | 'dev';

@@ -119,6 +119,8 @@ export type ShortSurveyAnswers = {
   reviewUsage: string;
   interviewParticipation: InterviewParticipation;
   interviewPhone: string;
+  /** 인터뷰를 신청할 때 받는 보호자 성함(12-22 검수). */
+  interviewName: string;
   interviewContactConsent: boolean;
 };
 
@@ -138,6 +140,7 @@ export const EMPTY_ANSWERS: ShortSurveyAnswers = {
   reviewUsage: '',
   interviewParticipation: '',
   interviewPhone: '',
+  interviewName: '',
   interviewContactConsent: false,
 };
 
@@ -197,7 +200,13 @@ export function reviewUsageAnswered(a: ShortSurveyAnswers) {
 
 function interviewAnswered(a: ShortSurveyAnswers) {
   return a.interviewParticipation !== '' &&
+    (a.interviewParticipation !== 'YES' || interviewNameAnswered(a)) &&
     interviewAnswers(a.interviewParticipation, a.interviewPhone, a.interviewContactConsent) !== null;
+}
+
+/** 인터뷰를 신청하면 누구에게 전화할지 알도록 성함을 받는다. */
+export function interviewNameAnswered(a: ShortSurveyAnswers) {
+  return a.interviewName.trim().length > 0;
 }
 
 /**
@@ -278,6 +287,7 @@ export function buildShortSubmission(
     oneLineReview: review || undefined,
     reviewUsageConsent: review ? a.reviewUsage : undefined,
     ...interview,
+    interviewName: interview.interviewParticipation === 'YES' ? a.interviewName.trim() : undefined,
     trafficType: extra.trafficType,
   };
 }

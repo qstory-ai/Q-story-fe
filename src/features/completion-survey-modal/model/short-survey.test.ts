@@ -117,8 +117,13 @@ test('기타는 적은 글이 있어야 답한 것이고, 보낼 때 그 글로 
 test('인터뷰는 꼭 골라야 하고, "네"는 번호와 동의가 모두 있어야 보낸다', () => {
   assert.equal(canSubmitSurvey({ ...done, interviewParticipation: '' }), false);
   assert.equal(canSubmitSurvey({ ...done, interviewParticipation: 'YES', interviewPhone: '010-0000-0000' }), false);
-  const body = buildShortSubmission('SLEEP', { ...done, interviewParticipation: 'YES', interviewPhone: '010-0000-0000', interviewContactConsent: true });
+  // 12/22 검수: 인터뷰를 신청하면 보호자 성함도 받는다.
+  const yes = { ...done, interviewParticipation: 'YES', interviewPhone: '010-0000-0000', interviewContactConsent: true } as const;
+  assert.equal(canSubmitSurvey(yes), false);
+  const body = buildShortSubmission('SLEEP', { ...yes, interviewName: ' 김하늘 ' });
   assert.equal(body.interviewPhone, '01000000000');
+  assert.equal(body.interviewName, '김하늘');
+  assert.equal(buildShortSubmission('SLEEP', { ...done, interviewParticipation: 'NO', interviewName: '김하늘' }).interviewName, undefined);
 });
 
 test('선택지 글은 시안 후기02·04(12-14)와 서버 SHORT_V1 목록과 같다', () => {

@@ -5,7 +5,7 @@ import { authStorages } from '@/shared/qa';
  *
  * - trial child: 방금 등록한 아이(PAR-01)로 바로 옮기라는 표시. 있으면 아이 선택 화면(TR-S01)을 건너뛴다.
  * - claim later: TR-S01에서 "나중에 연결할게요"를 누른 탭. 이 탭에서는 다시 묻지 않고 기록은 브라우저에 남겨 둔다.
- * - saved note: 방금 옮긴 기록(이야기·아이). 저장 완료 화면(TR-S03)이 읽는다.
+ * - saved note: 방금 옮긴 기록(이야기·아이). 보호자 홈의 리포트 도착 카드(HOME-00)가 읽고, 닫으면 지운다.
  */
 const CHILD_KEY = 'qstory.trial.claimChild';
 const LATER_KEY = 'qstory.trial.claimLater';
@@ -38,3 +38,4 @@ export function readTrialSavedNote(): TrialSavedNote | null {
     return value as TrialSavedNote;
   } catch { return null; }
 }
+export function clearTrialSavedNote() { try { session()?.removeItem(SAVED_KEY); } catch { /* 탭을 닫으면 어차피 사라진다. */ } }

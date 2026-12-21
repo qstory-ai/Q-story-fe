@@ -22,7 +22,7 @@ import {
 import { afterActivitiesFor, groupByStory, readingSummary, recordStatus, sameLocalDay } from '../model/report-home';
 import { newestFirst } from '../model/report-order';
 import { ReportCalendar } from './report-calendar';
-import { CardHeading, Chip, CoverThumb, HomeCard, InfoNote, OutlineButton, PrimaryButton, RecordRow, StatusChip, homeStyles } from './report-home-parts';
+import { ActionNote, CardHeading, Chip, CoverThumb, HomeCard, InfoNote, OutlineButton, PrimaryButton, RecordRow, RecordStatusChips, StatusChip, homeStyles } from './report-home-parts';
 
 /** 지난 리포트 목록을 처음에 몇 개까지 보여 줄지. */
 const PAST_PAGE = 5;
@@ -117,7 +117,7 @@ export function CalendarView({
       </HomeCard>
 
       <HomeCard>
-        <CardHeading icon="report" title="지난 리포트" right={<Text style={homeStyles.muted}>{`${sorted.length}개 · 최신순`}</Text>} />
+        <CardHeading icon="report" title="지난 리포트" />
         <View style={styles.list}>
           {sorted.slice(0, shown).map((record) => (
             <RecordRow
@@ -125,7 +125,7 @@ export function CalendarView({
               cover={stories.cover(record.storyId)}
               title={stories.title(record.storyId)}
               meta={[formatMonthDayWeek(record.completedAt), formatClock(record.completedAt), formatMinutes(record.durationSeconds)].filter(Boolean).join(' · ')}
-              chips={<StatusChip status={recordStatus(record, activities)} />}
+              chips={<RecordStatusChips record={record} activities={activities} />}
               selected={record.id === selectedId}
               compact={!wide}
               accessibilityLabel={`${stories.title(record.storyId)} ${formatMonthDay(record.completedAt)} 리포트 열기`}
@@ -170,19 +170,19 @@ function DayCard({
           <Text style={styles.dayStory} numberOfLines={2}>{title}</Text>
           <Text style={styles.dayMeta}>{[formatClock(record.completedAt), formatMinutes(record.durationSeconds) && `${formatMinutes(record.durationSeconds)} 이용`].filter(Boolean).join(' · ')}</Text>
           <View style={styles.chipRow}>
-            <StatusChip status={recordStatus(record, activities)} />
+            <RecordStatusChips record={record} activities={activities} />
           </View>
         </View>
       </View>
       {todayLine ? (
         <View style={styles.todayLine}>
-          <Icon name="sparkles" size={16} color={RP.purple500} />
+          <Icon name="sparkles" size={20} color={RP.purple500} />
           <Text style={styles.todayText}>{todayLine}</Text>
         </View>
       ) : null}
       <View style={styles.dayStats}>
         {questions !== null ? <DayStat label="질문" value={`${questions}개`} color={RP.sky600} bg={RP.sky50} /> : null}
-        <DayStat label="독후 활동" value={`${after.length}개`} color={RP.green600} bg={RP.green50} />
+        <DayStat label="독후활동" value={`${after.length}개`} color={RP.green600} bg={RP.green50} />
         <DayStat label="결과물" value={resultTitle ?? '없음'} color={RP.orange600} bg={RP.orange50} />
       </View>
       <PrimaryButton label="리포트 열어 보기" onPress={onOpen} />
@@ -208,6 +208,7 @@ export function ByStoryView({
   wide,
   onOpen,
   onReread,
+  onActivity,
 }: {
   records: StoryCompletionSummary[];
   activities: StoryActivityRecord[];
@@ -215,6 +216,8 @@ export function ByStoryView({
   wide: boolean;
   onOpen: (id: string) => void;
   onReread: (storyId: string) => void;
+  /** 독후활동 고르기로 간다. 끝까지 읽은 회차(가장 최근 것)를 넘긴다. */
+  onActivity: (record: StoryCompletionSummary) => void;
 }) {
   const groups = groupByStory(records);
   const works = worksFrom(activities, records);
@@ -222,20 +225,20 @@ export function ByStoryView({
     <>
       {groups.map((group) => {
         const storyWorks = works.filter((work) => work.storyId === group.storyId);
-        const activityRounds = group.records.filter(({ record }) => recordStatus(record, activities) === 'activity').length;
-        const completedRounds = group.records.filter(({ record }) => recordStatus(record, activities) !== 'exited').length;
+        // 작품 머리 칩은 "다 읽음"과 "독후활동 N개 완료"만. 결과물 수는 아래 결과물 목록에서 바로 보인다.
+        const activityCount = new Set(group.records.flatMap(({ record }) => afterActivitiesFor(record, activities).map((activity) => activity.id))).size;
+        const lastFinished = group.records.find(({ record }) => recordStatus(record, activities) !== 'exited')?.record ?? null;
         const title = stories.title(group.storyId);
         return (
           <HomeCard key={group.storyId}>
             <View style={[styles.storyHead, !wide && styles.storyHeadStack]}>
-              <CoverThumb uri={stories.cover(group.storyId)} width={240} height={135} radius={16} />
+              <CoverThumb uri={stories.cover(group.storyId)} width={240} height={135} radius={24} />
               <View style={styles.storyHeadText}>
                 <Text style={styles.storyTitle} accessibilityRole="header">{title}</Text>
                 <Text style={homeStyles.muted}>{`읽은 횟수 ${group.records.length}회 · 마지막으로 읽은 날 ${formatMonthDay(group.lastReadAt)}`}</Text>
                 <View style={styles.chipRow}>
-                  {activityRounds > 0 ? <StatusChip status="activity" suffix={`${activityRounds}회`} /> : null}
-                  {storyWorks.length > 0 ? <Chip label={`결과물 ${storyWorks.length}개`} color={RP.orange600} bg={RP.orange50} /> : null}
-                  {activityRounds === 0 && completedRounds > 0 ? <StatusChip status="completed" suffix={`${completedRounds}회`} /> : null}
+                  {lastFinished ? <StatusChip status="completed" /> : null}
+                  {activityCount > 0 ? <StatusChip status="activity" count={activityCount} /> : null}
                 </View>
               </View>
               <OutlineButton label="이 이야기 다시 읽기" icon="replay" onPress={() => onReread(group.storyId)} />
@@ -257,7 +260,7 @@ export function ByStoryView({
                   <Text style={styles.roundText} numberOfLines={1}>
                     {[formatMonthDayWeek(record.completedAt), formatMinutes(record.durationSeconds)].filter(Boolean).join(' · ')}
                   </Text>
-                  <StatusChip status={recordStatus(record, activities)} />
+                  <RecordStatusChips record={record} activities={activities} />
                   <Icon name="chevronRight" size={18} color={RP.neutral500} />
                 </Pressable>
               ))}
@@ -266,8 +269,13 @@ export function ByStoryView({
             <Text style={homeStyles.subheading} accessibilityRole="header">이 작품의 결과물</Text>
             {storyWorks.length > 0 ? (
               <WorkGrid works={storyWorks} caption={(work) => [formatMonthDay(work.activity.createdAt), work.round ? `${work.round}회차` : ''].filter(Boolean).join(' · ')} onOpen={onOpen} />
+            ) : lastFinished ? (
+              <ActionNote
+                text="아직 이 작품으로 만든 결과물이 없어요. 본편을 끝까지 읽었으니 독후활동을 바로 해 볼 수 있어요."
+                action={{ label: '독후활동 하러 가기', onPress: () => onActivity(lastFinished) }}
+              />
             ) : (
-              <InfoNote text="아직 이 작품의 독후 활동 결과물이 없어요. 본편을 끝까지 읽으면 독후 활동을 해볼 수 있어요." />
+              <InfoNote text="아직 이 작품의 독후활동 결과물이 없어요. 본편을 끝까지 읽으면 독후활동을 해 볼 수 있어요." />
             )}
           </HomeCard>
         );
@@ -586,23 +594,23 @@ const styles = StyleSheet.create({
   dayHead: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
   dayHeadText: { flex: 1, minWidth: 0, gap: 6 },
   dayStory: { ...RT.bodyL, color: RP.neutral900 },
-  dayMeta: { ...RT.bodySRegular, fontSize: 15, lineHeight: 24, color: RP.neutral500 },
-  todayLine: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: RP.purple50, borderRadius: 14, paddingHorizontal: 18, paddingVertical: 12 },
-  todayText: { ...RT.bodySRegular, fontSize: 15, lineHeight: 22, color: RP.neutral900, flex: 1 },
+  dayMeta: { ...RT.bodySRegular, fontSize: 14, lineHeight: 21, color: RP.neutral500 },
+  todayLine: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: RP.purple50, borderRadius: 14, paddingHorizontal: 18, paddingVertical: 14 },
+  todayText: { ...RT.bodyS, color: RP.neutral900, flex: 1 },
   dayStats: { flexDirection: 'row', gap: 8 },
   dayStat: { flex: 1, minWidth: 0, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, gap: 2 },
-  dayStatLabel: { ...RT.bodyS, fontSize: 15, lineHeight: 24, color: RP.neutral700 },
+  dayStatLabel: { ...RT.caption, color: RP.neutral700 },
   dayStatValue: { ...RT.bodyS },
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: RP.neutral50, borderRadius: 16, minHeight: 48 },
   moreText: { ...RT.bodySRegular, fontSize: 15, color: RP.neutral700 },
   storyHead: { flexDirection: 'row', alignItems: 'center', gap: 24 },
   storyHeadStack: { flexDirection: 'column', alignItems: 'flex-start', gap: 14 },
   storyHeadText: { flex: 1, minWidth: 0, gap: 8 },
-  storyTitle: { ...RT.bodyL, fontSize: 24, lineHeight: 34, color: RP.neutral900 },
+  storyTitle: { ...RT.bodyL, fontSize: 26, lineHeight: 34, color: RP.neutral900 },
   roundList: { gap: 10, marginTop: -10 },
   round: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: RP.neutral50, borderRadius: 16, paddingHorizontal: 20, minHeight: 64 },
   roundBadge: { backgroundColor: RP.white, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
-  roundBadgeText: { ...RT.bodyS, fontSize: 15, lineHeight: 24, color: RP.neutral700 },
+  roundBadgeText: { ...RT.caption, color: RP.neutral700 },
   roundText: { ...RT.bodyS, color: RP.neutral900, flex: 1, minWidth: 0 },
   workGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: -10 },
   work: { width: 250, borderWidth: 1.5, borderColor: RP.neutral200, borderRadius: 20, padding: 14, gap: 12, backgroundColor: RP.white },

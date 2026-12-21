@@ -61,7 +61,9 @@ export function StoryPlayerRoute() {
   // resume=1은 "이어서 읽기", childId 또는 고른 챕터가 있으면 바로 시작한다.
   // 장 선택은 로그인하지 않은 아이와 선생님 수업에서도 가능하므로 childId만으로 판단하면 안 된다.
   const startSceneId = searchParams.get('scene') ?? undefined;
-  const entry = searchParams.get('resume') === '1' ? 'resume' : requestedChildId || startSceneId ? 'start' : undefined;
+  // restart=1("처음부터")도 바로 시작이다 - 남은 진행은 플레이어가 후보에서 뺀다.
+  const restart = searchParams.get('restart') === '1';
+  const entry = searchParams.get('resume') === '1' ? 'resume' : requestedChildId || startSceneId || restart ? 'start' : undefined;
   // 책 상세의 챕터 보기에서 장을 골라 시작했으면 그 장면 id가 실려 온다.
   // Q-40 UT - 회차를 시작한 곳(리포트 다시 읽기·서재는 from=)과 수업 진행 형태(setting=, 선생님이 시작할 때 고름).
   const utContext = useMemo(

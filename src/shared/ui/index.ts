@@ -51,3 +51,4 @@ export {
 export type { ColorMode, ResponsiveMode, SemanticColors, TextStyleName, TextStyleToken } from './tokens';
 export * from './pill-tabs';
 export * from './web-page-kit';
+export * from './gift-book';

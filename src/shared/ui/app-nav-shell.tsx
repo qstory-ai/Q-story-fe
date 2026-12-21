@@ -16,6 +16,8 @@ export type AppNavShellItem = {
   icon: IconName;
   active: boolean;
   onPress: () => void;
+  /** 메뉴 오른쪽 위 빨간 점 - 보호자 홈은 새 리포트가 있을 때 리포트 메뉴에 붙인다(HOME-00 2795:1503). */
+  dot?: boolean;
 };
 
 type AppNavShellProps = {
@@ -91,13 +93,14 @@ export function AppNavShell({ items, onBack, tone = 'console', children }: AppNa
                   <Pressable
                     key={item.key}
                     accessibilityRole="link"
-                    accessibilityLabel={item.label}
+                    accessibilityLabel={item.dot ? `${item.label}, 새 소식 있음` : item.label}
                     aria-current={item.active ? 'page' : undefined}
                     onPress={item.onPress}
                     style={({ pressed }) => [styles.guardianItem, item.active && styles.guardianItemActive, pressed && styles.sidebarItemPressed]}
                   >
                     <Icon name={item.icon} size={20} color={item.active ? primitives.purple[600] : primitives.neutral[700]} />
                     <Text style={[styles.guardianLabel, item.active && styles.guardianLabelActive]}>{item.label}</Text>
+                    {item.dot ? <View style={styles.guardianDot} /> : null}
                   </Pressable>
                 ))}
               </View>
@@ -248,16 +251,19 @@ export function AppNavShell({ items, onBack, tone = 'console', children }: AppNa
             <Pressable
               key={item.key}
               accessibilityRole="link"
-              accessibilityLabel={item.label}
+              accessibilityLabel={item.dot ? `${item.label}, 새 소식 있음` : item.label}
               aria-current={item.active ? 'page' : undefined}
               onPress={item.onPress}
               style={styles.bottomBarItem}
             >
-              <Icon
-                name={item.icon}
-                size={20}
-                color={item.active ? storybookTheme.color.primary : storybookTheme.color.onContentMuted}
-              />
+              <View>
+                <Icon
+                  name={item.icon}
+                  size={20}
+                  color={item.active ? storybookTheme.color.primary : storybookTheme.color.onContentMuted}
+                />
+                {item.dot ? <View style={styles.bottomBarDot} /> : null}
+              </View>
               <Text numberOfLines={1} style={[styles.bottomBarLabel, item.active && styles.bottomBarLabelActive]}>
                 {item.label}
               </Text>
@@ -304,6 +310,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   guardianItemActive: { backgroundColor: primitives.purple[50] },
+  // 시안 알림 점 12×12 - 글자 오른쪽 위(메뉴 오른쪽 끝에서 5, 위 5). 색은 알림 종 뱃지와 같은 error 색을 쓴다.
+  guardianDot: { position: 'absolute', right: 5, top: 5, width: 12, height: 12, borderRadius: 6, backgroundColor: storybookTheme.color.error },
+  bottomBarDot: { position: 'absolute', top: -2, right: -6, width: 8, height: 8, borderRadius: 4, backgroundColor: storybookTheme.color.error },
   guardianLabel: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: primitives.neutral[700] },
   guardianLabelActive: { color: primitives.purple[600] },
   guardianAccount: {

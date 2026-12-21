@@ -5,8 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { WebTopBar, useWebScale, webColors } from '@/shared/ui';
 
 /**
- * TR-S01·TR-S03 공통 틀 - 옅은 보라 바탕, 상단 바, 가운데 본문 기둥(눈썹 글·H2·설명).
- * 시안 본문 폭은 TR-S01 912, TR-S03 1008이다.
+ * TR-S01 틀 - 옅은 보라 바탕, 상단 바, 가운데 본문 기둥(눈썹 글·H2·설명).
+ * 시안 본문 폭은 912다.
  */
 export function TrialPageFrame({ eyebrow, title, lead, width, children }: {
   eyebrow: string;

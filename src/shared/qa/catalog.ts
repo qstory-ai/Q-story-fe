@@ -152,7 +152,7 @@ export const QA_TRIAL_ACTIVITY: QaAppActivity = {
     { id: 'psu05', group: '보호자 회원가입', label: 'PSU-05 약관 동의', url: `${PARENT_SIGNUP}&qaStep=2&qaSample=verified`, hint: SAMPLE_HINT },
     { id: 'psu06', group: '보호자 회원가입', label: 'PSU-06 약관 동의 · 동의 완료', url: `${PARENT_SIGNUP}&qaStep=2&qaSample=agreed`, hint: SAMPLE_HINT },
     { id: 'psu07', group: '보호자 회원가입', label: 'PSU-07 아이 프로필 등록', url: '/onboarding/parent?qaPreview=1', login: '보호자', hint: '미리보기라 예시 값이 채워져 있고 등록을 눌러도 아이 프로필을 만들지 않아요.' },
-    { id: 'psu08', group: '보호자 회원가입', label: 'PSU-08 가입 완료 · 기록 저장 안내', url: '/parent/trial-saved', login: '보호자', hint: '이 칸에서 한 체험을 옮긴 계정이어야 저장한 리포트가 보여요.' },
+    { id: 'psu08', group: '보호자 회원가입', label: 'PSU-08 가입 완료', url: '/onboarding/parent/done', login: '보호자', hint: '홈으로 가기를 누르면 보호자 홈으로 가요. 체험 기록이 있으면 홈 맨 위에 리포트 도착 카드가 보여요.' },
     { id: 'psu09', group: '보호자 회원가입', label: 'PSU-09 서재', url: '/library', login: '보호자' },
 
     { id: 'rpt01', group: '가입 후 보호자 리포트', label: 'RPT-01 리포트 비밀번호 설정', url: '/reports?qaPin=create', login: '보호자', hint: '예시 화면이라 계정 비밀번호를 바꾸지 않아요.' },

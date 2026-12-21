@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   getDemoReportAnalysis,
   startDemoReportAnalysis,
+  StoryCompletionApiError,
   type ReportAnalysis,
 } from '@/entities/story-completion';
 
@@ -11,6 +12,16 @@ const POLL_MS = 4_000;
 const MAX_POLLS = 30;
 
 const FAILED: ReportAnalysis = { status: 'FAILED', observations: [], cards: [], commonScenes: [] };
+const SKIPPED: ReportAnalysis = { status: 'SKIPPED', observations: [], cards: [], commonScenes: [] };
+
+/**
+ * 분석 요청이 실패했을 때 보여 줄 상태. 서버의 체험 회차는 아이 말이 처음 올라갈 때 생긴다.
+ * 질문을 모두 건너뛰고 끝까지 들으면 회차가 없어 404 NOT_FOUND가 온다. 이때는 실패가 아니라 남긴 말이 없는 것이다(QA 12-22).
+ * 프록시가 막은 경로도 404지만 code가 달라 실패로 둔다.
+ */
+export function demoAnalysisOnError(error: unknown): ReportAnalysis {
+  return error instanceof StoryCompletionApiError && error.status === 404 && error.code === 'NOT_FOUND' ? SKIPPED : FAILED;
+}
 
 /**
  * 로그인하지 않은 무료체험 회차의 리포트 분석(아이의 생각·대화 카드). 리포트를 열면 서버에 분석을 넣고 몇 초마다 결과를 본다.
@@ -36,8 +47,8 @@ export function useDemoAnalysis(sessionId: string | null, betaSessionId: string 
       }
       timer = setTimeout(poll, POLL_MS);
     };
-    const fail = () => {
-      if (!cancelled) setAnalysis(FAILED);
+    const fail = (error: unknown) => {
+      if (!cancelled) setAnalysis(demoAnalysisOnError(error));
     };
     const poll = () => {
       polls += 1;

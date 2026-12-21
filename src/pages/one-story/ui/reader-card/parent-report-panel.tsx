@@ -13,7 +13,6 @@ import {
   ReportDocument,
   ReportSideBox,
   ReportSideButton,
-  ReportSideChips,
   ReportSideLinks,
   reportPalette as RP,
   TeacherNoteEditor,
@@ -31,6 +30,7 @@ import { hasSubmittedSurvey } from '@/features/completion-survey-modal';
 import { StoryEndMarketingOptIn } from '@/features/marketing-optin';
 import { ReportFeedbackActions } from './report-feedback-actions';
 import { ReportQuickSurvey } from './report-quick-survey';
+import { ReportSignupGift, TrialSaveBox } from './report-signup-gift';
 
 export function ParentReportPanel({
   runtime,
@@ -216,25 +216,20 @@ export function ParentReportPanel({
     );
   }
 
-  // TR-06 체험 리포트 - 가입 전에는 사이드바 상자에서 가입·후기·로그인·마치기로 잇는다(예전 하단 안내와 같은 동작).
+  // TRY-03 수정안 - 가입 전에는 사이드바 상자에 옮겨질 기록 수와 가입 버튼만 둔다. 후기·로그인은 본문 아래 카드로 옮겼다.
   const sideBox = token ? (
     <ReportSideBox title="리포트 탭에 보관했어요" body={reportsNote} saved>
       <ReportSideButton label="1분 후기 남기기" kind="outline" onPress={openCompletionSurvey} />
       <ReportSideLinks links={[{ label: '마치기', onPress: leaveStory }]} />
     </ReportSideBox>
   ) : (
-    <ReportSideBox tone="brand" title="이 리포트는 체험 기록이에요" body="가입하면 리포트와 활동 결과물을 아이의 독서 기록에 저장할 수 있어요.">
-      <ReportSideChips labels={savedRecordChips(activities)} />
-      <View style={panel.sideActions}>
-        <ReportSideButton label="가입하고 기록 저장하기" kind="white" onPress={signup} />
-        <ReportSideButton label="1분 후기 남기기" kind="outlineWhite" onPress={openCompletionSurvey} />
-      </View>
-      <ReportSideLinks tone="brand" links={[{ label: '로그인', onPress: login, strong: true }, { label: '나중에 할게요', onPress: leaveStory }]} />
-    </ReportSideBox>
+    <TrialSaveBox records={savedRecordRows(turns.length > 0, activities)} onSignup={signup} />
   );
+  // TRY-03 수정안 "무료 회원 혜택" - 04 아래에서 가입을 한 번 더 권한다(가입 전 체험만).
+  const signupGift = token ? null : <ReportSignupGift heading={heading} onSignup={signup} onLogin={login} />;
   // 05 · 1분 후기 - 이 이야기 후기를 이미 보냈으면 다시 묻지 않는다.
   const quickSurvey = hasSubmittedSurvey(storyPackage.storyId) ? null : (
-    <ReportQuickSurvey onPick={openCompletionSurveyWith} onOpen={openCompletionSurvey} />
+    <ReportQuickSurvey onPick={openCompletionSurveyWith} />
   );
 
   return (
@@ -257,6 +252,7 @@ export function ParentReportPanel({
         sideBox={sideBox}
         footer={
           <View style={panel.footer}>
+            {signupGift}
             {quickSurvey}
             {/* 가입 때 소식 받기를 건너뛴 고객에게 다 읽은 직후 한 번 더 묻는다(12-19). */}
             {token && authState.status === 'authenticated' ? (
@@ -274,19 +270,17 @@ export function ParentReportPanel({
 
 const noSubscribe = () => () => {};
 
-/** 가입하면 옮겨질 기록 - 리포트 1개와 오늘 한 활동 결과물(같은 활동은 묶어 센다). */
-const SAVED_ACTIVITY_NAME: Record<ReadingActivity['activityType'], string> = {
-  PRE_READING: '읽기 전 대화',
-  REPORTER: '기자단 기사',
-  AUTHOR: '동화 장면',
-  ROBOT: '로봇 설계도',
-};
-/** 헨젤과 그레텔 집 짓기는 로봇 활동으로 저장되지만 이름은 집 설계도다(QA 12-18). */
-const savedActivityName = (activity: ReadingActivity) => (activity.house ? '집 설계도' : SAVED_ACTIVITY_NAME[activity.activityType]);
-function savedRecordChips(activities: ReadingActivity[]): string[] {
-  const counts = new Map<string, number>();
-  for (const activity of activities) counts.set(savedActivityName(activity), (counts.get(savedActivityName(activity)) ?? 0) + 1);
-  return ['+ 독서 리포트 1개', ...[...counts].map(([name, count]) => `+ ${name} ${count}개`)];
+/**
+ * 가입하면 옮겨질 기록 줄(TRY-03 사이드바). 리포트는 늘 1개, 대화 기록은 이번 회차 대화가 있으면 1건,
+ * 완성한 작품은 독서 후 활동 결과물 수다(읽기 전 대화는 작품이 아니라 뺀다). 0인 줄은 보이지 않는다.
+ */
+function savedRecordRows(hasTalk: boolean, activities: ReadingActivity[]): { label: string; value: string }[] {
+  const works = activities.filter((activity) => activity.activityType !== 'PRE_READING').length;
+  return [
+    { label: '독서 리포트', value: '1개' },
+    ...(hasTalk ? [{ label: '대화 기록', value: '1건' }] : []),
+    ...(works > 0 ? [{ label: '완성한 작품', value: `${works}개` }] : []),
+  ];
 }
 
 const panel = StyleSheet.create({
@@ -295,7 +289,6 @@ const panel = StyleSheet.create({
   // 체험 리포트(TR-06) - 사이드바 360 + 본문. 1920 화면에서 시안 폭(1636)에 맞춘다.
   document: { maxWidth: 1640, alignSelf: 'center' },
   footer: { gap: 16 },
-  sideActions: { gap: 8, paddingTop: 4 },
   actions: { gap: 8 },
   actionsWide: { flexDirection: 'row' },
   action: { flex: 1 },

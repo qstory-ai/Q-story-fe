@@ -13,7 +13,7 @@ import { TRIAL_CHILD_PICK_PATH, TRIAL_SAVED_PATH, claimTrialsInto, isTrialClaimW
  *
  * 보호자 체험 기록(trial)은 어느 아이 기록인지 정해서 옮긴다.
  * - 가입·로그인·아이 등록 화면에서는 기다린다(아이 등록이 끝나면 그 아이로 옮긴다).
- * - 방금 등록한 아이가 있으면 그 아이로, 아이가 없으면 아이 없이 옮기고 저장 완료 화면(TR-S03)으로 간다.
+ * - 방금 등록한 아이가 있으면 그 아이로, 아이가 없으면 아이 없이 옮기고 보호자 홈(리포트 도착 카드)으로 간다.
  * - 이미 아이가 있으면 아이 선택 화면(TR-S01)으로 보낸다. 거기서 "나중에"를 고르면 이 탭에서는 다시 묻지 않는다.
  */
 export function useSyncDemoCompletionOnAuth() {
@@ -45,7 +45,8 @@ export function useSyncDemoCompletionOnAuth() {
           return;
         }
         const claimed = await claimTrialsInto(state.token, child ? { id: child.id, name: child.name } : null);
-        if (claimed.length) navigate(TRIAL_SAVED_PATH);
+        // 이미 홈이면 다시 이동하지 않는다. 홈은 'qstory:trial-claimed'를 듣고 도착 카드를 띄운다.
+        if (claimed.length && pathname !== TRIAL_SAVED_PATH) navigate(TRIAL_SAVED_PATH);
         if (progress?.sessionId && claimed.includes(progress.sessionId)) {
           clearAnonymousLocalStoryProgress();
           return;

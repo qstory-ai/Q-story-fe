@@ -85,7 +85,19 @@ export const COPY = {
   stopToday: '오늘은 여기까지',
   resume: '이어 하기',
   toLibrary: '서재로',
+  /** 완독 카드 문구(시안 ACT-01). 서버 PICK.doneTitle(「책 읽기 완료!」)은 다른 활동 화면이 계속 쓴다. */
+  doneHeading: '책 읽기를 완료했어요.',
+  doneSubtitle: '이제 이야기로 더 재미있게 놀아 볼까요?',
+  goHome: '홈으로 돌아가기',
 };
+
+/**
+ * 완독 카드 아래 보조 버튼 글. 평소(서재로 가기)에는 시안 글 「홈으로 돌아가기」를 쓰고,
+ * 체험 마치기 · 이름 고르기처럼 나가는 곳이 다르면 그 이름을 그대로 쓴다.
+ */
+export function doneHomeLabel(exitLabel: string): string {
+  return exitLabel === '서재로 가기' ? COPY.goHome : exitLabel;
+}
 
 /**
  * 완료 화면에서 큐돌이가 읽어 주는 첫 인사(QA 12-02). 이름을 알면 "지민이가", "하나가"처럼 부른다.

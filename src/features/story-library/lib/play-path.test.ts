@@ -36,6 +36,11 @@ test('플레이어 경로는 아이와 이어듣기 여부를 쿼리로 싣는�
   assert.equal(storyPlayPath('HG', { recordLesson: true }), '/stories/HG/play', '수업이 아니면 rec를 싣지 않는다');
 });
 
+test('처음부터는 restart=1을 싣고, 이어 읽기와 함께면 이어 읽기를 따른다', () => {
+  assert.equal(storyPlayPath('HG', { childId: 'child-a', restart: true }), '/stories/HG/play?childId=child-a&restart=1');
+  assert.equal(storyPlayPath('HG', { childId: 'child-a', resume: true, restart: true }), '/stories/HG/play?childId=child-a&resume=1');
+});
+
 test('홈 히어로는 상세를 거치지 않고 선택된 아이로 바로 재생한다', () => {
   assert.deepEqual(
     startStoryFromHome({ story: story('HG'), auth: parent, children: [A, B], selectedChildId: 'child-b' }),

@@ -385,11 +385,23 @@ export function useOneStoryRuntime(
       const local = loadLocalStoryProgress();
       const checkpoint = trial?.local.parts.READING?.snapshot;
       const saved = trial ? (checkpoint?.state ? { ...checkpoint, version: 1, savedAt: new Date().toISOString() } as LocalStoryProgress : local?.sessionId === trial.local.id ? local : null) : local;
+      // 책 상세·서재의 "처음부터"(restart=1)는 남은 진행을 묻지 않고 1장부터 연다.
+      if (new URLSearchParams(location.search).get('restart') === '1') return null;
       const chapterSessionId = (location.state as { chapterReturnSessionId?: string } | null)?.chapterReturnSessionId;
       // 같은 아이가 챕터를 고르고 돌아온 체험은 이어 간다. 다음 아이의 새 체험은 여전히 처음부터 시작한다.
       if (chapterSessionId && saved?.sessionId === chapterSessionId && saved.storyId === storyPackage.storyId) return saved;
       return kiosk ? null : resumableProgressFor(saved, storyPackage.storyId, selectedChild?.id);
     });
+  // restart=1은 처음 열 때 한 번만 쓴다. 주소에 남겨 두면 읽는 도중 새로고침할 때 또 1장으로 돌아간다.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('restart') !== '1') return;
+    params.delete('restart');
+    const search = params.toString();
+    navigate({ pathname: location.pathname, search: search ? `?${search}` : '' }, { replace: true, state: location.state });
+    // 처음 한 번만 실행한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [homeMenuVisible, setHomeMenuVisible] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
   const parentReport = useMemo(

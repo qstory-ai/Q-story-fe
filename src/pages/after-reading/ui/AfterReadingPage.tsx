@@ -1,4 +1,4 @@
-import { useMemo, useReducer } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -9,19 +9,20 @@ import { KidBookMockup, KidPillButton, KidScope, KidWebIconButton, KidWebTopBar,
 import { qaPath, useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { primeResponseAudio } from '@/shared/lib';
 
-import { afterReadingKinds, useStoryEntryQuietly } from '@/entities/story';
+import { STORY_IMAGE_ASSETS_BY_ID, afterReadingKinds, loadStoryPackage, useStoryEntryQuietly } from '@/entities/story';
 import { pickCopy, useActivityContent, useActivityGuideVoice } from '@/entities/story-activity';
 
 import { activityPath, activityToStart, afterReadingReducer, ctaLabel, visibleActivities } from '../model/flow';
 import { afterReadingQaState } from '../model/qa';
 import { COPY, activitiesFor, activityById, doneHomeLabel, doneVoiceLine } from '../model/script';
+import { lastGeneratedArt, lastSceneArt } from '../model/scene-art';
 import { ActivityCard } from './activity-card';
 import { PauseOverlay } from './pause-overlay';
 
 /**
  * 책을 다 읽은 뒤 독후활동으로 넘어가는 화면(피그마 「중-후 이동화면」 1196:7045).
  * 완료 인사 다음에 활동 고르기(02~05)가 나온다. 완료 인사는 12-21 개편 ACT-01을 따른다.
- * 이야기 그림을 깐 바탕 위에 책 목업과 [독후활동 하러 가기] · [홈으로 돌아가기]가 든 흰 카드 하나다.
+ * 마지막 장면 그림(없으면 표지)을 깐 바탕 위에 책 목업과 [독후활동 하러 가기] · [홈으로 돌아가기]가 든 흰 카드 하나다.
  * 이야기 정보는 표지 그림과 이 이야기에 열린 활동을 알려고 받는다. 못 받거나 서버가 정해 주지 않았으면 세 활동을 다 보여 준다.
  */
 export function AfterReadingPage() {
@@ -41,6 +42,7 @@ export function AfterReadingPage() {
   const goLibrary = () => navigate(exit.path);
   const picking = state.step === 'pick';
   const story = useStoryEntryQuietly(storyId);
+  const sceneArt = useLastSceneArt(storyId);
   const allowed = afterReadingKinds(story);
   // 제목과 카드 글은 DB 활동 문구(PICK). 받기 전에는 기본 문구로 그린다.
   const content = useActivityContent(storyId);
@@ -92,9 +94,9 @@ export function AfterReadingPage() {
     const stackedCard = cardWidth < 760;
     return (
       <KidScope style={[styles.root, { backgroundColor: kidColor.purple100 }]}>
-        {/* 시안은 그 이야기의 삽화를 깐다. 장면 그림을 받을 길이 없어 표지를 쓰고, 표지도 없으면 예전 완료 바탕을 쓴다. */}
+        {/* 시안은 그 이야기의 마지막 삽화를 깐다. 장면 그림이 없으면 표지, 표지도 없으면 예전 완료 바탕을 쓴다. */}
         <Image
-          source={{ uri: story?.coverImageUrl ?? kidAsset('after-reading/done-bg.png') }}
+          source={{ uri: sceneArt ?? story?.coverImageUrl ?? kidAsset('after-reading/done-bg.png') }}
           style={StyleSheet.absoluteFill}
           resizeMode="cover"
           accessibilityElementsHidden
@@ -212,6 +214,28 @@ export function AfterReadingPage() {
       {state.paused ? <PauseOverlay onResume={() => dispatch({ type: 'resume' })} onLibrary={goHome} /> : null}
     </KidScope>
   );
+}
+
+/**
+ * 마지막 장면 그림. 앱에 묶어 둔 그림이 있으면 바로 쓰고, 없으면 이야기 본문을 받아 마지막 장면 그림을 찾는다.
+ * 본문은 플레이어와 같은 캐시라 방금 읽고 왔으면 다시 받지 않는다. 못 받으면 null이라 표지가 깔린다.
+ */
+function useLastSceneArt(storyId: string | undefined): string | null {
+  const bundled = storyId ? lastGeneratedArt(STORY_IMAGE_ASSETS_BY_ID[storyId]) : null;
+  const [served, setServed] = useState<{ storyId: string; uri: string | null } | null>(null);
+  useEffect(() => {
+    if (!storyId || bundled) return;
+    let cancelled = false;
+    loadStoryPackage(storyId)
+      .then((pack) => {
+        if (!cancelled) setServed({ storyId, uri: lastSceneArt(pack.presentation.scenes, pack.illustrationForAssetId) });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [storyId, bundled]);
+  return bundled ?? (served && served.storyId === storyId ? served.uri : null);
 }
 
 const styles = StyleSheet.create({

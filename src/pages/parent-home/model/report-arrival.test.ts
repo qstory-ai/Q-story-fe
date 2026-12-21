@@ -13,7 +13,7 @@ const row = (id: string, storyId: string, completedAt: string, exited = false): 
 test('체험 직후에는 체험에서 읽은 이야기를 안내한다', () => {
   const card = reportArrival({ childName: '이아름', trialStoryId: 'NAP', completions: [row('c1', 'NAP', at(22))], seenAt: null, storyTitle, now });
   assert.equal(card?.kind, 'trial');
-  assert.equal(card?.title, '아름이의 새 리포트가 도착했어요');
+  assert.equal(card?.title, '아름이의 첫 독서 기록을 저장했어요');
   assert.equal(card?.body, '체험에서 읽은 <나 대신 좀 자 줘!>의 리포트를 볼 수 있어요.');
   assert.equal(card?.completionId, 'c1');
 });

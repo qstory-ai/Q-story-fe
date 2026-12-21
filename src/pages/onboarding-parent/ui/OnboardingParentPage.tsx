@@ -245,7 +245,7 @@ export function OnboardingParentPage() {
                       initialValue={defaultBirthYearForBand('6-7')} placeholder="연도 선택" accessibilityLabel="출생 연도" invalid={yearInvalid} />
                   </Field>
                   <Field text={text} k={k} label="출생 월" required flex error={monthInvalid ? '출생 월을 골라 주세요.' : undefined}>
-                    <BirthWheelSelect k={k} options={monthOptions} value={birthMonth} onChange={setBirthMonth}
+                    <BirthWheelSelect k={k} options={monthOptions} loop value={birthMonth} onChange={setBirthMonth}
                       initialValue={1} placeholder="월 선택" accessibilityLabel="출생 월" invalid={monthInvalid} />
                   </Field>
                 </View>

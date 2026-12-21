@@ -19,7 +19,8 @@ export function TrialPageFrame({ eyebrow, title, lead, width, children }: {
   const { s, text, phone } = useWebScale();
   return (
     <View style={styles.page}>
-      <WebTopBar onLogo={() => navigate('/parent')} />
+      {/* 시안 TR-S01 위쪽 "둘러보기 →". 프로토타입 연결이 없어 서재로 보낸다. */}
+      <WebTopBar onLogo={() => navigate('/parent')} onBrowse={() => navigate('/library')} />
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingTop: Math.round(84 * s), paddingHorizontal: phone ? 16 : 32 }]}>
         <View style={[styles.column, { maxWidth: width, gap: 28 }]}>
           <View style={styles.intro}>

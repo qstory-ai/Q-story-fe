@@ -19,6 +19,8 @@ type Props = {
   size?: 'lg' | 'md';
   k?: number;
   invalid?: boolean;
+  /** 끝과 처음을 이어 돌리는 휠(월). 어디서 열어도 가운데 위아래 두 줄이 비지 않는다. */
+  loop?: boolean;
 };
 
 /** 휠 한 줄 높이와 한 번에 보이는 줄 수 - 시안 PAR-01(2573:6440) 펼친 상태. */
@@ -47,6 +49,7 @@ export function BirthWheelSelect({
   size = 'lg',
   k = 1,
   invalid = false,
+  loop = false,
 }: Props) {
   const [menuRect, setMenuRect] = useState<MenuRect | null>(null);
   const triggerRef = useRef<ComponentRef<typeof Pressable>>(null);
@@ -91,6 +94,7 @@ export function BirthWheelSelect({
           rect={menuRect}
           onReposition={reposition}
           options={options}
+          loop={loop}
           value={value ?? initialValue}
           onClose={(next) => {
             setMenuRect(null);
@@ -118,19 +122,25 @@ function WheelMenu({
   rect,
   onReposition,
   options,
+  loop,
   value,
   onClose,
 }: {
   rect: MenuRect;
   onReposition: () => void;
   options: BirthWheelOption[];
+  loop: boolean;
   value: number | null;
   /** next가 undefined면 값을 바꾸지 않고 닫는다. */
   onClose: (next?: number | null) => void;
 }) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const wheelRef = useRef<ComponentRef<typeof View>>(null);
-  const startIndex = Math.max(0, options.findIndex((option) => option.value === value));
+  const count = options.length;
+  // 이어 도는 휠은 목록을 세 벌 깔고 가운데 벌에서 시작한다. 위아래 벌이 끝과 처음을 이어 보여 준다.
+  const rows = loop ? [...options, ...options, ...options] : options;
+  const baseIndex = Math.max(0, options.findIndex((option) => option.value === value));
+  const startIndex = loop ? count + baseIndex : baseIndex;
   const [center, setCenter] = useState(startIndex);
   const scrolled = useRef(false);
 
@@ -156,8 +166,14 @@ function WheelMenu({
 
   function onWheelScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     const index = Math.round(event.nativeEvent.contentOffset.y / ROW);
-    const next = Math.min(Math.max(index, 0), options.length - 1);
-    if (next !== startIndex) scrolled.current = true;
+    let next = Math.min(Math.max(index, 0), rows.length - 1);
+    // 위나 아래 벌로 반 바퀴 넘게 가면 같은 값이 있는 가운데 벌로 몰래 옮긴다. 보이는 줄은 똑같아서 티가 나지 않는다.
+    if (loop && (next < count / 2 || next >= count * 2 + count / 2)) {
+      const shift = next < count / 2 ? count : -count;
+      next += shift;
+      scrollRef.current?.scrollTo({ y: event.nativeEvent.contentOffset.y + shift * ROW, animated: false });
+    }
+    if (next % count !== baseIndex) scrolled.current = true;
     setCenter(next);
   }
 
@@ -166,7 +182,7 @@ function WheelMenu({
       <Pressable
         accessibilityElementsHidden
         style={[StyleSheet.absoluteFill, styles.backdrop] as never}
-        onPress={() => onClose(scrolled.current ? options[center]?.value : undefined)}
+        onPress={() => onClose(scrolled.current ? options[center % count]?.value : undefined)}
       />
       <View ref={wheelRef} accessibilityRole="menu" style={[styles.wheel, { position: 'fixed', ...rect } as never]}>
         {/* 가운데 줄 뒤의 보라 띠 - 고른 값 자리. */}
@@ -179,11 +195,11 @@ function WheelMenu({
           scrollEventThrottle={16}
           onScroll={onWheelScroll}
         >
-          {options.map((option, index) => {
+          {rows.map((option, index) => {
             const distance = Math.abs(index - center);
             return (
               <Pressable
-                key={option.value ?? 'none'}
+                key={`${Math.floor(index / count)}-${option.value ?? 'none'}`}
                 accessibilityRole="menuitem"
                 aria-selected={option.value === value}
                 onPress={() => onClose(option.value)}

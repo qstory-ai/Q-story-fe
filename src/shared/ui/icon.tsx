@@ -8,6 +8,7 @@ import {
   Check,
   CheckCheck,
   CircleAlert,
+  Info,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -76,6 +77,7 @@ export const ICONS = {
   close: X,
   menu: Menu,
   alert: CircleAlert,
+  info: Info,
   grid: LayoutGrid,
 } as const;
 

@@ -16,6 +16,7 @@ export const webColors = {
   purple100: p.purple[100],
   purple200: p.purple[200],
   purple300: p.purple[300],
+  purple400: p.purple[400],
   purple500: p.purple[500],
   purple600: p.purple[800],
   neutral50: p.neutral[50],
@@ -24,9 +25,13 @@ export const webColors = {
   neutral300: p.neutral[300],
   neutral400: p.neutral[400],
   neutral500: p.neutral[500],
+  neutral600: p.neutral[600],
   neutral700: p.neutral[700],
+  neutral800: p.neutral[800],
   neutral900: p.neutral[900],
+  ivory: p.base.ivory,
   orange100: p.orange[100],
+  orange400: p.orange[400],
   orange700: p.orange[700],
   yellow100: p.yellow[100],
   yellow200: p.yellow[200],
@@ -35,9 +40,17 @@ export const webColors = {
   skyblue50: p.skyblue[50],
   skyblue100: p.skyblue[100],
   skyblue200: p.skyblue[200],
+  skyblue500: p.skyblue[500],
   skyblue600: p.skyblue[600],
   green50: p.green[50],
+  green500: p.green[500],
   green600: p.green[600],
+  green800: p.green[800],
+  pink50: p.pink[50],
+  pink400: p.pink[400],
+  pink500: p.pink[500],
+  pink600: p.pink[600],
+  pink700: p.pink[700],
   error: p.pink[700],
 } as const;
 
@@ -79,9 +92,11 @@ export function useWebScale() {
 }
 
 /** COM/Top Bar - 84 높이 흰 바, 왼쪽 로고(140×48), 오른쪽 "둘러보기 →"(22 Bold). 로그인 2171:2846 기준(12-14). */
-export function WebTopBar({ onBrowse, browseLabel = '둘러보기', onLogo, tone = 'light' }: {
+export function WebTopBar({ onBrowse, browseLabel = '둘러보기', onLogo, tone = 'light', trailingLabel }: {
   onBrowse?: () => void;
   browseLabel?: string;
+  /** 오른쪽 끝 안내 글자(누르지 않는다). REV-05는 "체험 독서 리포트"를 둔다. */
+  trailingLabel?: string;
   onLogo?: () => void;
   /** brand: 보라 바탕 화면(FB-05) - 바는 그대로 흰색이다. */
   tone?: 'light' | 'brand';
@@ -97,6 +112,8 @@ export function WebTopBar({ onBrowse, browseLabel = '둘러보기', onLogo, tone
         <Pressable accessibilityRole="link" onPress={onBrowse} hitSlop={8} style={styles.browse}>
           <Text style={[styles.browseText, { fontSize: Math.max(16, Math.round(22 * s)) }]}>{browseLabel} →</Text>
         </Pressable>
+      ) : trailingLabel ? (
+        <Text style={[styles.browseText, { fontSize: Math.max(15, Math.round(17 * s)) }]}>{trailingLabel}</Text>
       ) : null}
     </View>
   );

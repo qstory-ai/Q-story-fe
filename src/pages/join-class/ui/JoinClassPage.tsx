@@ -50,11 +50,13 @@ type PreviewState =
   | { code: string; status: 'error'; message: string };
 
 /**
- * 반 초대 링크(`/join?code=반코드`) - 반 연동 시안 PJ-01~05, PJ-E1~E3.
- * 1. 반 코드를 확인한다(링크로 오면 채워져 있다). 가입 전이면 가입·로그인으로 보낸다.
- * 2. 로그인한 보호자는 출석표에서 우리 아이 자리를 고른다. 다른 아이 이름은 가운데 글자를 가린다.
- * 3. 어느 아이 프로필에 이을지 고른다(같은 아이 / 다른 아이).
- * 4. 선생님이 뒷자리를 적어 둔 아이면 보호자 연락처 뒤 4자리를 넣는다. 여러 번 다르면 선생님께 연결을 요청한다.
+ * 반 초대 링크(`/join?code=반코드`) - 반 연동 시안 4-9(PJ-01~05, PJ-E1~E3).
+ * 1. PJ-01 반 코드를 확인한다(링크로 오면 채워져 있다). 가입 전이면 가입·로그인으로 보낸다.
+ * 2. PJ-02 로그인한 보호자는 출석표에서 우리 아이 자리를 고른다. 다른 아이 이름은 가운데 글자를 가린다.
+ * 3. PJ-03 어느 아이 프로필에 이을지 고른다(같은 아이 / 다른 아이).
+ * 4. PJ-04 선생님이 뒷자리를 적어 둔 아이면 보호자 연락처 뒤 4자리를 넣는다. 여러 번 다르면 선생님께 연결을 요청한다.
+ *    시안의 동의 두 줄(법정대리인·음성 연구)은 보호자 온보딩에서 계정 단위로 이미 받아서 여기서 다시 받지 않는다.
+ * 5. PJ-05 연결 완료.
  * 체험 모드 QR(claim)로 왔으면 자리 고르기와 뒷자리 없이 그날 읽은 학생에 곧장 잇는다.
  */
 export function JoinClassPage() {
@@ -253,7 +255,7 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
   const parentToken = token ?? '';
   const homePath = state.status === 'authenticated' ? homePathFor(state.user) : '/';
 
-  // ── PJ-04 연결됐어요 ─────────────────────────────────────────────────────
+  // ── PJ-05 연결됐어요 ─────────────────────────────────────────────────────
   if (step === 'done' && joined) {
     return (
       <ClassLinkStage
@@ -285,7 +287,8 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
     return (
       <ClassLinkStage
         title="선생님께 연결 요청을 보냈어요"
-        subtitle="번호가 바뀌었거나 다른 보호자가 이미 연결했다면 선생님이 확인해 드려요."
+        // 시안은 "다른 보호자가 이미 연결했다면"도 적었지만, 이미 연결된 아이는 출석표에 나오지 않아 이 화면까지 오지 않는다.
+        subtitle="번호가 바뀌었다면 선생님이 확인해 드려요."
         maxWidth={1020}
         footer={<ClassLinkButton label="보호자 홈으로 →" onPress={() => navigate(homePath, { replace: true })} />}
       >
@@ -358,7 +361,15 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
                   );
                 })}
               </SeatGrid>
-              <Text style={joinStyles.note}>이미 보호자가 연결된 아이는 출석표에 보이지 않아요.</Text>
+              {/* 시안 문구("이미 연결됐는지는 보이지 않아요")와 달리 서버는 연결된 아이를 출석표에서 뺀다 - 있는 그대로 적는다.
+                  뒷자리 확인은 선생님이 번호를 적어 둔 아이만 하므로 그런 아이가 있을 때만 덧붙인다. */}
+              <View style={joinStyles.notice}>
+                <Text style={joinStyles.noticeText}>
+                  {`이미 보호자가 연결된 아이는 출석표에 보이지 않아요.${
+                    seats.some((entry) => entry.needsPhoneLast4) ? ' 고른 뒤에 보호자 연락처 뒤 4자리로 한 번 더 확인해요.' : ''
+                  }`}
+                </Text>
+              </View>
             </>
           )}
         </ClassLinkCard>
@@ -440,7 +451,7 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
     }
   }
 
-  // ── PJ-03 · PJ-E2 보호자 연락처 뒤 4자리 ─────────────────────────────────
+  // ── PJ-04 · PJ-E2 보호자 연락처 뒤 4자리 ─────────────────────────────────
   if (step === 'phone' && seat) {
     const locked = phoneFailure?.kind === 'locked';
     return (
@@ -506,18 +517,18 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
     );
   }
 
-  // ── PJ-05 어느 아이 프로필에 이을까요 ───────────────────────────────────
+  // ── PJ-03 어느 아이 프로필에 이을까요 ───────────────────────────────────
   const seatLabel = seat ? `${className} ${seat.number}번 어린이` : `${className} 우리 아이`;
   const canContinue = !submitting && (!isNew || newChildName.length > 0);
   const subtitle =
     children.length === 1
-      ? `등록한 ${children[0].name} 프로필이 ${seatLabel}와 같은 아이인가요?`
+      ? `등록해 둔 프로필이 ${withParticle(seatLabel, '과/와')} 같은 아이인지 확인해 주세요.`
       : children.length > 1
-        ? `등록한 프로필 중 ${seatLabel}와 같은 아이를 골라 주세요.`
+        ? `등록한 프로필 중 ${withParticle(seatLabel, '과/와')} 같은 아이를 골라 주세요.`
         : `${seatLabel} 프로필을 새로 만들어요. 출생연도를 골라 주세요.`;
   return (
     <ClassLinkStage
-      title={children.length > 0 ? '이미 등록한 아이가 있어요' : '우리 아이 프로필을 만들어요'}
+      title={children.length > 0 ? '등록한 아이와 같은 아이인가요?' : '우리 아이 프로필을 만들어요'}
       subtitle={claim ? `체험 때 읽은 기록과 이어져요. ${subtitle}` : subtitle}
       onBack={() => setStep(claim ? 'code' : 'seat')}
       maxWidth={1020}
@@ -544,14 +555,14 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
               <ChoiceCard
                 key={child.id}
                 title={children.length === 1 ? '같은 아이예요' : `${child.name}${child.birthYear ? ` · ${child.birthYear}년생` : ''}`}
-                body={`${child.name} 프로필에 ${withParticle(className, '을/를')} 연결해요.`}
+                body={`${child.name} 프로필에 ${withParticle(className, '을/를')} 연결해요. 읽은 기록도 그대로 남아요.`}
                 selected={profile === child.id}
                 onPress={() => setProfile(child.id)}
               />
             ))}
             <ChoiceCard
               title="다른 아이예요"
-              body={`${seat ? `${className} ${maskName(seat.name)}` : '우리 아이'} 프로필을 새로 만들어요.`}
+              body={`${className} 아이 프로필을 새로 만들어요.`}
               selected={isNew}
               onPress={() => setProfile(NEW_CHILD)}
             />

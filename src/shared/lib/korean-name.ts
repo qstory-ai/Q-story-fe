@@ -1,3 +1,5 @@
+import { hasKoreanBatchim } from './korean-particle';
+
 const HANGUL_NAME = /^[가-힣]+$/;
 
 /**
@@ -10,4 +12,14 @@ export function childGivenName(name: string | null | undefined): string {
   const trimmed = (name ?? '').trim();
   if (!HANGUL_NAME.test(trimmed)) return trimmed;
   return trimmed.length === 3 ? trimmed.slice(1) : trimmed;
+}
+
+/**
+ * 보호자 화면에서 아이를 다정하게 부르는 이름 - 성을 뺀 이름에 받침이 있으면 "이"를 붙인다(이아름 → 아름이, 김서아 → 서아).
+ * 뒤에 조사를 붙일 때는 이 결과에 붙인다(아름이의, withParticle(…, '이/가') → 아름이가).
+ */
+export function childNickname(name: string | null | undefined): string {
+  const given = childGivenName(name);
+  if (!HANGUL_NAME.test(given)) return given;
+  return hasKoreanBatchim(given) ? `${given}이` : given;
 }

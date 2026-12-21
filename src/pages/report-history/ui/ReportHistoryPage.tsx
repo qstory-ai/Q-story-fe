@@ -21,7 +21,7 @@ import {
   type StoryCompletionSummary,
 } from '@/entities/story-completion';
 import { listParentTutorReports, type TutorReportSummary } from '@/entities/tutor';
-import { countWord, groupByStory, readingSummary } from '../model/report-home';
+import { countWord, readingSummary } from '../model/report-home';
 import { newestFirst, showComprehensiveTab } from '../model/report-order';
 import { HomeCard, OutlineButton } from './report-home-parts';
 import {
@@ -219,7 +219,6 @@ export function ReportHistoryPage() {
   };
   const records = ready ? ready.completions : [];
   const summary = readingSummary(records, activities);
-  const storyCount = groupByStory(records).length;
   const recentRecords = newestFirst(records).slice(0, COMPREHENSIVE_LIMIT);
   const recentStart = recentRecords.length > 0 ? Date.parse(recentRecords[recentRecords.length - 1].completedAt) - DAY : 0;
   const recentActivities = activities.filter((activity) => Date.parse(activity.createdAt) >= recentStart);
@@ -248,12 +247,11 @@ export function ReportHistoryPage() {
           <View accessibilityRole="tablist" style={styles.nav}>
             {section === 'child' ? (
               <>
-                <NavItem icon="calendarDays" label="독서 기록" count={`${summary.readCount}회`} active={tab === 'records'} onPress={() => setTab('records')} />
-                <NavItem icon="grid" label="작품별" count={`${storyCount}편`} active={tab === 'by-story'} onPress={() => setTab('by-story')} />
+                <NavItem icon="calendarDays" label="독서 기록" active={tab === 'records'} onPress={() => setTab('records')} />
+                <NavItem icon="grid" label="작품별" active={tab === 'by-story'} onPress={() => setTab('by-story')} />
                 <NavItem
                   icon="sparkles"
                   label="종합 리포트"
-                  count={ready.comprehensiveSessionCount > 0 ? `최근 ${ready.comprehensiveSessionCount}회` : '0회'}
                   active={tab === 'comprehensive'}
                   onPress={() => setTab('comprehensive')}
                 />
@@ -286,7 +284,7 @@ export function ReportHistoryPage() {
           </Text>
           <View style={styles.summaryStats}>
             <SummaryStat value={`${summary.readCount}회`} label="독서" color={RP.purple500} />
-            <SummaryStat value={`${summary.completedCount}회`} label="본편 완료" color={RP.sky600} />
+            <SummaryStat value={`${summary.completedCount}회`} label="다 읽음" color={RP.sky600} />
             <SummaryStat value={`${summary.resultCount}개`} label="결과물" color={RP.green600} />
           </View>
         </View>
@@ -357,6 +355,7 @@ export function ReportHistoryPage() {
         wide={wideMain}
         onOpen={openReport}
         onReread={(storyId) => navigate(storyPlayPath(storyId, { childId: childFilterId, from: 'report' }))}
+        onActivity={(record) => navigate(afterReadingPath(record.storyId, record.childId ?? childFilterId))}
       />
     );
   } else if (tab === 'comprehensive') {
@@ -413,7 +412,8 @@ export function ReportHistoryPage() {
   );
 }
 
-function NavItem({ icon, label, count, active, onPress }: { icon: IconName; label: string; count: string; active: boolean; onPress: () => void }) {
+/** 왼쪽 탭. 아이 기록 탭은 수를 빼고(아래 독서 기록 요약과 겹친다) 이름만 둔다. 반 수업 목록은 수업 수를 그대로 보인다. */
+function NavItem({ icon, label, count, active, onPress }: { icon: IconName; label: string; count?: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="tab"
@@ -423,9 +423,15 @@ function NavItem({ icon, label, count, active, onPress }: { icon: IconName; labe
     >
       <Icon name={icon} size={22} color={active ? RP.purple600 : RP.neutral700} />
       <Text style={[styles.navLabel, active && styles.navActiveText]} numberOfLines={1}>{label}</Text>
-      <Text style={[styles.navCount, active && styles.navActiveText]}>{count}</Text>
+      {count ? <Text style={[styles.navCount, active && styles.navActiveText]}>{count}</Text> : null}
     </Pressable>
   );
+}
+
+/** 리포트 작품별에서 여는 독후활동 고르기. 플레이어 완료 화면과 같은 주소이고, 기록할 아이만 childId로 싣는다. */
+function afterReadingPath(storyId: string, childId: string | null | undefined): string {
+  const query = childId ? `?${new URLSearchParams({ childId })}` : '';
+  return `/stories/${encodeURIComponent(storyId)}/after${query}`;
 }
 
 function SegmentButton({ icon, label, active, onPress }: { icon: IconName; label: string; active: boolean; onPress: () => void }) {

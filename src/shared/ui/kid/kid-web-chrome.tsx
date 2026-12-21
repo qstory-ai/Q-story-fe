@@ -18,6 +18,10 @@ export const kidWebColor = {
   neutral50: primitives.neutral[50],
   purple50: primitives.purple[50],
   purple600: primitives.purple[600],
+  neutral100: primitives.neutral[100],
+  neutral600: primitives.neutral[600],
+  /** 책 상세 「읽는 중」 칩(시안 BOOK-03). */
+  orange600: primitives.orange[600],
   /** 보호자 코드·비밀번호가 틀렸을 때 글도 이 색이다(시안 TR-05 보호자 코드 오류). */
   pink600: primitives.pink[600],
 } as const;

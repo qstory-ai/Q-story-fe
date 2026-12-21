@@ -1,6 +1,7 @@
 import { Image, Pressable, Text, View } from 'react-native';
 
-import { BrandLockup, Icon, storybookTheme } from '@/shared/ui';
+import { useAuth } from '@/entities/auth';
+import { BrandLockup, Icon, storybookTheme, webColors } from '@/shared/ui';
 
 import type { OneStoryRuntime } from '../model';
 import type { UseDialogue } from '../model/use-dialogue';
@@ -51,6 +52,10 @@ export function TopBar({
   const chapterCaption = inStory && scene?.title ? `${displayedSceneIndex + 1}화 · ${scene.title}` : null;
   const progressLabel = `${Math.min(displayedSceneIndex + 1, totalScenes)} / ${totalScenes}`;
   const compactLockup = isNarrow && !isParentReport;
+  // TRY-03 수정안 - 가입 전 체험 리포트는 로고 옆에 "체험 독서 리포트", 오른쪽에 오늘 날짜를 둔다.
+  const guest = useAuth().state.status !== 'authenticated';
+  const today = new Date();
+  const todayLabel = `${today.getMonth() + 1}월 ${today.getDate()}일`;
 
   return (
     <View
@@ -96,7 +101,7 @@ export function TopBar({
               ]}
               numberOfLines={1}
             >
-              {isParentReport ? '오늘의 질문 기록' : parentReport.storyTitle}
+              {isParentReport ? (guest ? '체험 독서 리포트' : '오늘의 질문 기록') : parentReport.storyTitle}
             </Text>
             {chapterCaption && (
               <Text style={styles.chapterTitle} numberOfLines={1}>
@@ -197,6 +202,9 @@ export function TopBar({
             })}
           </View>
         )}
+        {isParentReport && guest && !isNarrow ? (
+          <Text style={{ fontSize: 17, lineHeight: 26, fontWeight: '700', color: webColors.neutral600, marginRight: 16 }}>{todayLabel}</Text>
+        ) : null}
         {isParentReport ? (
           <Pressable
             accessibilityRole="button"

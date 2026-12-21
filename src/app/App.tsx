@@ -34,6 +34,7 @@ const AdminSubscriptionsPage = page(() => import('@/pages/admin'), 'AdminSubscri
 const AdminRecordsPage = page(() => import('@/pages/admin'), 'AdminRecordsPage');
 const QaIssuesPage = page(() => import('@/pages/admin'), 'QaIssuesPage');
 const OnboardingParentPage = page(() => import('@/pages/onboarding-parent'), 'OnboardingParentPage');
+const OnboardingParentDonePage = page(() => import('@/pages/onboarding-parent'), 'OnboardingParentDonePage');
 const OnboardingTutorPage = page(() => import('@/pages/onboarding-tutor'), 'OnboardingTutorPage');
 const QaSurveyPreviewPage = page(() => import('@/pages/qa-survey-preview'), 'QaSurveyPreviewPage');
 const LoginPage = page(() => import('@/pages/login'), 'LoginPage');
@@ -49,7 +50,6 @@ const SignupPage = page(() => import('@/pages/signup'), 'SignupPage');
 const OrganizationSignupPage = page(() => import('@/pages/organization-signup'), 'OrganizationSignupPage');
 const ParentHomePage = page(() => import('@/pages/parent-home'), 'ParentHomePage');
 const ParentSaveTrialPage = page(() => import('@/pages/parent-save-trial'), 'ParentSaveTrialPage');
-const ParentTrialSavedPage = page(() => import('@/pages/parent-save-trial'), 'ParentTrialSavedPage');
 const MyPage = page(() => import('@/pages/mypage'), 'MyPage');
 const MyPageAccountPage = page(() => import('@/pages/mypage-account'), 'MyPageAccountPage');
 const MyPageSubscriptionPage = page(() => import('@/pages/mypage-subscription'), 'MyPageSubscriptionPage');
@@ -203,6 +203,7 @@ export function App() {
             {/* 유저 플로우 QA 전용. QA iframe 밖에서는 첫 화면으로 보낸다. */}
             <Route path="/qa-preview/survey" element={<QaSurveyPreviewPage />} />
             <Route path="/onboarding/parent" element={<OnboardingParentPage />} />
+            <Route path="/onboarding/parent/done" element={<OnboardingParentDonePage />} />
             <Route path="/onboarding/tutor" element={<OnboardingTutorPage />} />
             <Route path="/demo" element={<TrialSessionGate defaultStoryId="HG"><DemoStoryRoute /></TrialSessionGate>} />
             <Route path="/login" element={<LoginPage />} />
@@ -215,7 +216,8 @@ export function App() {
             <Route path="/organization" element={<OrganizationSignupPage />} />
             <Route path="/parent" element={<ParentHomePage />} />
             <Route path="/parent/save-trial" element={<ParentSaveTrialPage />} />
-            <Route path="/parent/trial-saved" element={<ParentTrialSavedPage />} />
+            {/* 저장 완료 화면(TR-S03)은 12-21 시안에서 빠지고 홈 상단의 리포트 도착 카드(HOME-00)가 대신한다. 예전 링크는 홈으로. */}
+            <Route path="/parent/trial-saved" element={<Navigate to="/parent" replace />} />
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/tutor" element={<TutorHomePage />} />
             <Route path="/tutor/library" element={<TutorLibraryPage />} />

@@ -6,3 +6,4 @@ export * from './model/child-photo';
 export * from './ui/ChildPhotoField';
 export * from './ui/BirthYearChips';
 export * from './ui/ChildAvatar';
+export * from './ui/BirthWheelSelect';

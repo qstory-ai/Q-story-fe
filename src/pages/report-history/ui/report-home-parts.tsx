@@ -4,7 +4,7 @@ import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyl
 import { Icon, type IconName } from '@/shared/ui';
 import { reportPalette as RP, reportType as RT } from '@/widgets/session-report';
 
-import type { RecordStatus } from '../model/report-home';
+import { afterActivitiesFor, recordStatus, type RecordStatus } from '../model/report-home';
 
 /**
  * 리포트 탭(PAR-10A~E) 공용 조각 - 흰 카드, 카드 머리, 기록 줄, 상태 칩, 표지 썸네일.
@@ -29,14 +29,36 @@ export function CardHeading({ icon, number, title, right }: { icon?: IconName; n
 }
 
 const STATUS: Record<RecordStatus, { label: string; icon: IconName; color: string; bg: string }> = {
-  activity: { label: '독후 활동 완료', icon: 'check', color: RP.green600, bg: RP.green50 },
-  completed: { label: '본편 완료', icon: 'book', color: RP.sky600, bg: RP.sky50 },
+  activity: { label: '독후활동 완료', icon: 'check', color: RP.green600, bg: RP.green50 },
+  completed: { label: '다 읽음', icon: 'book', color: RP.sky600, bg: RP.sky50 },
   exited: { label: '중도 종료', icon: 'clock', color: RP.orange600, bg: RP.orange50 },
 };
 
-export function StatusChip({ status, suffix }: { status: RecordStatus; suffix?: string }) {
+/** 상태 칩. 독후활동은 count를 주면 "독후활동 N개 완료"로 몇 개 했는지까지 보인다. */
+export function StatusChip({ status, count }: { status: RecordStatus; count?: number }) {
   const tone = STATUS[status];
-  return <Chip icon={tone.icon} label={suffix ? `${tone.label} ${suffix}` : tone.label} color={tone.color} bg={tone.bg} />;
+  const label = status === 'activity' && count ? `독후활동 ${count}개 완료` : tone.label;
+  return <Chip icon={tone.icon} label={label} color={tone.color} bg={tone.bg} />;
+}
+
+type ChipRecord = Parameters<typeof recordStatus>[0];
+type ChipActivity = Parameters<typeof recordStatus>[1][number];
+
+/**
+ * 기록 한 회의 칩. 독후활동을 했으면 몇 개인지, 중간에 멈췄으면 "읽은 데까지 기록"을 함께 붙인다.
+ * 중도 종료 회차도 읽은 곳까지는 리포트가 남는다는 뜻이다.
+ */
+export function RecordStatusChips({ record, activities }: { record: ChipRecord; activities: readonly ChipActivity[] }) {
+  const status = recordStatus(record, activities);
+  if (status === 'exited') {
+    return (
+      <>
+        <Chip icon="clock" label="읽은 데까지 기록" color={RP.neutral700} bg={RP.neutral50} />
+        <StatusChip status="exited" />
+      </>
+    );
+  }
+  return <StatusChip status={status} count={status === 'activity' ? afterActivitiesFor(record, activities).length : undefined} />;
 }
 
 export function Chip({ icon, label, color, bg }: { icon?: IconName; label: string; color: string; bg: string }) {
@@ -105,6 +127,21 @@ export function InfoNote({ text, style }: { text: string; style?: StyleProp<View
   );
 }
 
+/** 안내 줄에 바로 할 일을 붙인 것. 왼쪽 ⓘ 안내, 오른쪽 보라 버튼. 좁은 화면에서는 버튼이 아래로 내려간다. */
+export function ActionNote({ text, action, style }: { text: string; action: { label: string; onPress: () => void }; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.actionNote, style]}>
+      <View style={styles.actionNoteText}>
+        <Icon name="info" size={20} color={RP.neutral500} />
+        <Text style={styles.actionNoteBody}>{text}</Text>
+      </View>
+      <Pressable accessibilityRole="button" onPress={action.onPress} style={({ pressed }) => [styles.primary, styles.actionNoteButton, pressed && styles.pressed]}>
+        <Text style={styles.primaryText}>{action.label}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export function OutlineButton({ label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.outline, pressed && styles.pressed]}>
@@ -160,7 +197,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 4,
   },
-  chipText: { ...RT.bodyS, fontSize: 15, lineHeight: 24 },
+  chipText: { ...RT.caption },
   cover: { backgroundColor: RP.purple50, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
@@ -190,6 +227,20 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   infoText: { ...RT.caption, fontWeight: '400', color: RP.neutral700, flex: 1 },
+  actionNote: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: RP.neutral50,
+    borderRadius: 16,
+    paddingLeft: 24,
+    paddingRight: 16,
+    paddingVertical: 16,
+  },
+  actionNoteText: { flexDirection: 'row', alignItems: 'center', gap: 12, flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0 },
+  actionNoteBody: { ...RT.bodySRegular, color: RP.neutral700, flex: 1, minWidth: 0 },
+  actionNoteButton: { minHeight: 56, paddingVertical: 0, flexShrink: 0 },
   outline: {
     minHeight: 48,
     flexDirection: 'row',

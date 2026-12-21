@@ -41,7 +41,7 @@ import {
   type UserSummary,
 } from '@/entities/auth';
 import { messageForError } from '@/shared/api';
-import { betaErrorCode, trackBetaEvent, trackGaEvent } from '@/entities/analytics';
+import { betaErrorCode, reportSignupAcquisition, trackBetaEvent, trackGaEvent } from '@/entities/analytics';
 import { LegalDocModal, type LegalDocKind } from '@/entities/legal';
 import { recordingConsentStore } from '@/entities/session-recording';
 import {
@@ -135,6 +135,8 @@ export function OnboardingFlow({
     (token, user, next) => {
       onSessionCreated?.();
       setSession(token, user);
+      // 첫 유입 경로(utm)를 계정에 한 번 남긴다(Q-120). 이미 있으면 서버가 무시한다.
+      void reportSignupAcquisition(token);
       const signedUpPath = afterSignUpPath(user.role as OnboardingRole, signUpNext);
       // QA iframe에서는 테스트 기관 관리자가 이미 기관을 가지고 있다. 기관 등록 화면을 미리보기로 연다.
       const path = signedUpPath === '/organization' && isQaAccountSandbox() ? '/organization?qaPreview=1' : signedUpPath;

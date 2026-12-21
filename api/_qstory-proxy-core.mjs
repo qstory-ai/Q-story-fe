@@ -27,6 +27,8 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/me/voice-research-consent/withdraw', true],
   // 개인정보·약관 동의 기록(보호자 계정) - 가입/온보딩에서 한 번에 보낸다.
   ['POST v1/me/consents', true],
+  // 가입 직후 첫 유입 경로(utm) 한 번 - 본문은 utm 네 값과 통계 세션 id, 처음 본 시각뿐이다.
+  ['POST v1/me/acquisition', true],
   ['POST v1/companion-chat/messages', true],
   ['POST v1/companion-chat/transcriptions/base64', true],
   // 실시간 받아 적기 표(1회용) - 소켓(wss /v1/stt/stream)은 프록시가 들지 못해 브라우저가 백엔드에 직접 붙는다.

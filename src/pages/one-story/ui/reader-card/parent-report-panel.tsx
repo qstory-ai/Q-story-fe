@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate } from 'react-router-dom';
 
+import { getBetaSessionId } from '@/entities/analytics';
 import { TRIAL_LOGIN_PATH, TRIAL_SIGNUP_PATH, useAuth } from '@/entities/auth';
 import { useTrialSession, type TrialResult } from '@/entities/trial-session';
 import { GUEST_REPORT_LOCK } from '@/shared/config';
@@ -18,6 +19,7 @@ import {
   TeacherNoteEditor,
   useStoryCover,
   useCompletionDetail,
+  useDemoAnalysis,
   useReportTracking,
   toReadingActivity,
   useReadingActivitiesState,
@@ -54,6 +56,7 @@ export function ParentReportPanel({
     questionOutcomes,
     isClassLesson,
     sessionCode,
+    sessionId,
   } = runtime;
   const { state: authState } = useAuth();
   const navigate = useNavigate();
@@ -67,10 +70,10 @@ export function ParentReportPanel({
   const turns = detail?.turns && detail.turns.length > 0 ? detail.turns : liveTurns.length ? liveTurns : (trial?.turns as PlayTurn[] | undefined) ?? [];
   const savedActivities = useReadingActivitiesState(token, authState.status === 'authenticated' ? authState.user.role : null, detail);
   const activities = trial ? trialActivities : savedActivities.activities;
-  // 로그인하지 않은 데모는 서버 분석이 없다 - 기다리는 표시 대신 생략으로 보여 준다.
-  const analysis = token
-    ? (detail?.analysis ?? null)
-    : { status: 'SKIPPED' as const, observations: [], cards: [], commonScenes: [] };
+  // 로그인하지 않은 체험 회차는 완주 기록이 없으니 회차 id와 통계 세션 id로 서버 분석을 따로 받는다(12/22 검수).
+  const demo = useDemoAnalysis(token ? null : sessionId, token ? null : getBetaSessionId());
+  const analysis = token ? (detail?.analysis ?? null) : demo.analysis;
+  const retryAnalysis = token ? () => void retry() : demo.retry;
   const isTutor = authState.status === 'authenticated' && authState.user.role === 'TUTOR';
   // 로그인 회차는 기록이 저장돼 id가 생긴 뒤에 열람을 남긴다(기록 id로 회차와 잇기 위해).
   const trackReportAction = useReportTracking({
@@ -193,7 +196,7 @@ export function ParentReportPanel({
           isWide={isWide}
           view="teacher"
           data={reportData}
-          onRetryAnalysis={() => void retry()}
+          onRetryAnalysis={retryAnalysis}
           onAction={trackReportAction}
           readAgainSlot={readAgain}
           teacherNoteSlot={
@@ -247,7 +250,7 @@ export function ParentReportPanel({
         onRetryActivities={savedActivities.retry}
         activityAction={afterReadingAction}
         onAction={trackReportAction}
-        onRetryAnalysis={() => void retry()}
+        onRetryAnalysis={retryAnalysis}
         lockedSlot={guestLock}
         sideBox={sideBox}
         footer={

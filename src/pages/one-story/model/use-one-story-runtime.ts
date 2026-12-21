@@ -77,7 +77,7 @@ import {
   splitQuestionOutcomesAtScene,
 } from '../lib/runtime-view';
 import { resolveExit } from '../lib/exit-destination';
-import { entryAction, reportWaitsForReading, showsParentReportInPlayer, wantsReportOnEntry } from '../lib/report-placement';
+import { entryAction, reportWaitsForReading, showsParentReportInPlayer, trialPlayerSearch, wantsReportOnEntry } from '../lib/report-placement';
 import { readingContextFor } from '../lib/reading-context';
 import {
   SCENE_END_PAUSE_MS,
@@ -1966,6 +1966,15 @@ export function useOneStoryRuntime(
   const isSafetyRedirect = plan?.route === 'GENTLE_REDIRECT';
   const isParentReport =
     runtimeState.status === 'complete' && parentReportVisible && parentReportInPlayer;
+  // 체험은 다 읽은 화면과 리포트를 주소(resume=1·report=1)에 남긴다. 새로고침해도 시작 화면 대신 그 화면이 다시 열린다(QA 12-22).
+  // 라우터를 거치지 않고 주소만 바꾼다. 화면을 다시 그리거나 들어오기 규칙(entry)을 바꾸지 않게 한다.
+  const trialActive = Boolean(trial);
+  useEffect(() => {
+    if (!trialActive || typeof window === 'undefined') return;
+    const search = trialPlayerSearch(window.location.search, { complete: runtimeState.status === 'complete', report: isParentReport });
+    if (search === null) return;
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`);
+  }, [isParentReport, runtimeState.status, trialActive]);
 
   const showPlaybackControls =
     isPlaybackDockState && !isParentReport && Boolean(currentClip || isBranchPlaybackState);

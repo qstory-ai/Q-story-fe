@@ -61,3 +61,21 @@ export function reportWaitsForReading({
 }): boolean {
   return openReport && candidate === 'in-progress';
 }
+
+/**
+ * 체험 플레이어 주소를 지금 화면에 맞춘다(QA 12-22). 다 읽은 화면이면 resume=1, 리포트를 열었으면 report=1도 붙인다.
+ * 주소에 이 표시가 없으면 새로고침했을 때 시작 화면과 이어 듣기 창부터 다시 떴다.
+ * 바꿀 것이 없으면 null을 돌려준다.
+ */
+export function trialPlayerSearch(search: string, screen: { complete: boolean; report: boolean }): string | null {
+  if (!screen.complete) return null;
+  const params = new URLSearchParams(search);
+  const before = params.toString();
+  // 장 선택·회차·처음부터 표시가 남아 있으면 새로고침 때 다 읽은 화면 대신 그 장으로 간다.
+  for (const key of ['scene', 'readingSessionId', 'restart']) params.delete(key);
+  params.set('resume', '1');
+  if (screen.report) params.set('report', '1');
+  else params.delete('report');
+  const after = params.toString();
+  return after === before ? null : `?${after}`;
+}

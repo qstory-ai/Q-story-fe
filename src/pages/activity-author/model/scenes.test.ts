@@ -1,7 +1,7 @@
 // @ts-nocheck -- Node test runner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { groupPicture, pageQuote, sceneGroups, sceneIdea, scenePages, scenePicture, sceneTurnCount } from './scenes';
+import { groupPicture, pageQuote, sceneGroups, sceneIdea, sceneNotes, scenePages, scenePicture, sceneTurnCount } from './scenes';
 
 const turn = (child, extra = {}) => ({ child, buddy: '좋아', topic: '', inputMode: 'VOICE', ignored: false, ...extra });
 
@@ -49,4 +49,12 @@ test('그림책 쪽 인용은 그 쪽이 나온 턴의 말만 쓰고 시작 컷�
   const pages = scenePages([{ text: '시작' }, { text: '조약돌' }, { text: '집' }], [{ turn: null }, { turn: 0 }, { turn: 1 }], turns, null);
   assert.deepEqual(pages.map((page) => pageQuote(page, turns)), [undefined, '하얀 조약돌로 표시할래', '조약돌 따라 집에 돌아왔어']);
   assert.equal(pageQuote({ turn: 0 }, [turn('  ')]), undefined);
+});
+
+test('장면 2 질문에는 장면 2에서 한 말만 넘긴다(12/22 검수)', () => {
+  const turn = (child: string, ignored = false) => ({ topic: 't', question: 'q', child, buddy: 'b', inputMode: 'TEXT' as const, ignored });
+  const turns = [turn('달나라 떡'), turn('버린 말', true), turn('과자 섬 배')];
+  assert.equal(sceneNotes(turns, 2, 1).length, 2);
+  assert.deepEqual(sceneNotes(turns, 2, 2), ['t\n아이: 과자 섬 배\n대화: b']);
+  assert.deepEqual(sceneNotes(turns, 3, 2), []);
 });

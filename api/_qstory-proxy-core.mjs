@@ -221,6 +221,9 @@ const DYNAMIC_ROUTES = [
   { method: 'PUT', pattern: new RegExp(`^v1/story-completions/${UUID_SEGMENT}/teacher-note$`) },
   { method: 'POST', pattern: new RegExp(`^v1/story-completions/${UUID_SEGMENT}/analysis/retry$`) },
   { method: 'POST', pattern: new RegExp(`^v1/play-sessions/${UUID_SEGMENT}/turns$`) },
+  // 로그인하지 않은 체험 리포트의 아이 생각 분석. 넣기(POST)와 결과 보기(GET, betaSessionId 쿼리)만 연다(QA 12-22).
+  { method: 'POST', pattern: new RegExp(`^v1/play-sessions/${UUID_SEGMENT}/demo-analysis$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/play-sessions/${UUID_SEGMENT}/demo-analysis$`) },
   { method: 'GET', pattern: new RegExp(`^v1/organizations/${UUID_SEGMENT}/entitlement$`) },
   { method: 'POST', pattern: new RegExp(`^v1/organizations/${UUID_SEGMENT}/guardian-consent-ack$`) },
   { method: 'GET', pattern: new RegExp(`^v1/organizations/${UUID_SEGMENT}/usage$`) },

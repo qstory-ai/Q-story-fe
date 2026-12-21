@@ -10,7 +10,7 @@ export const EVENT_MAX_SCHEDULE = 7;
 export const EVENT_MAX_LINE = 120;
 export const EVENT_MAX_BODY = 2000;
 /** 기본 그림. 이 밖에 올린 사진 키(8자)도 쓸 수 있다. */
-export const EVENT_ICONS = [{ value: 'snow', label: '눈송이' }] as const;
+export const EVENT_ICONS = [{ value: 'snow', label: '겨울 사진 (시안)' }] as const;
 
 const SEOUL_MS = 9 * 60 * 60 * 1000;
 const URL_RE = /^https:\/\/[^\s<>"']+$/;

@@ -365,7 +365,9 @@ function WelcomeField({ field, content, onChange, showProblem, onBodyFocus }: {
     {field.kind === 'body'
       ? <textarea {...common} rows={Math.min(8, Math.max(3, (content[field.key] ?? '').split('\n').length + 1))} maxLength={WELCOME_MAX_BODY}
         onFocus={event => { if (field.photos) onBodyFocus(field, event.currentTarget); }} />
-      : <input {...common} type={field.kind === 'url' ? 'url' : field.kind === 'email' ? 'email' : 'text'} maxLength={field.kind === 'url' ? undefined : WELCOME_MAX_LINE} />}
+      : field.kind === 'title'
+        ? <textarea {...common} rows={Math.min(4, Math.max(2, (content[field.key] ?? '').split('\n').length))} maxLength={WELCOME_MAX_LINE} />
+        : <input {...common} type={field.kind === 'url' ? 'url' : field.kind === 'email' ? 'email' : 'text'} maxLength={field.kind === 'url' ? undefined : WELCOME_MAX_LINE} />}
     {(problem || field.hint) && <small id={`${id}-note`} className={problem ? 'qa-welcome-problem' : 'qa-mail-muted'}>{problem || field.hint}</small>}
     {field.photos && <PhotoMarkList text={content[field.key] ?? ''} onChange={value => onChange(field.key, value)} field={field.label} />}
   </>;
@@ -569,25 +571,25 @@ function MailEventForm({ token, id, initial, onDone, onCancel }: {
     </fieldset>
     <fieldset className="qa-welcome-section">
       <legend>안내 블록 (광고)</legend>
-      <p className="qa-mail-help">메일 가운데 파란 상자예요. 본문은 빈 줄로 문단을 나누고 **굵게**를 쓸 수 있어요. 본문, 맺음 본문, 단계 안내 문구에 [사진:키]를 쓰면 그 자리에 사진이 들어가요.</p>
+      <p className="qa-mail-help">메일 가운데 하늘색 섹션이에요. 본문은 빈 줄로 문단을 나누고 **굵게**를 쓸 수 있어요. 본문, 맺음 본문, 단계 안내 문구에 [사진:키]를 쓰면 그 자리에 사진이 들어가요.</p>
       <EventTextField id="qa-event-eyebrow" label="머리 라벨" value={draft.eyebrow} onChange={eyebrow => set({ eyebrow })} optional />
-      <EventTextField id="qa-event-title" label="제목" value={draft.title} onChange={title => set({ title })} body max={EVENT_MAX_LINE * 2} hint="줄을 바꾸면 메일에서도 줄이 바뀌어요." />
+      <EventTextField id="qa-event-title" label="제목" value={draft.title} onChange={title => set({ title })} body max={EVENT_MAX_LINE * 2} hint="한 줄이 말풍선 하나가 돼요. 왼쪽, 오른쪽 번갈아 놓여요." />
       <EventTextField id="qa-event-intro" label="본문" value={draft.intro} onChange={intro => set({ intro })} body optional />
       <p className="qa-field-label">목록 (선택, {EVENT_MAX_SCHEDULE}줄까지)</p>
       {draft.schedule.map((item, index) => <div key={index} className="qa-event-row">
         <input aria-label={`목록 ${index + 1} 이름`} className="qa-event-label" maxLength={10} value={item.label} placeholder="월" onChange={event => setItem(index, { label: event.target.value })} />
-        <input aria-label={`목록 ${index + 1} 내용`} maxLength={EVENT_MAX_LINE} value={item.text} onChange={event => setItem(index, { text: event.target.value })} />
+        <textarea aria-label={`목록 ${index + 1} 내용`} rows={2} maxLength={EVENT_MAX_LINE} value={item.text} onChange={event => setItem(index, { text: event.target.value })} />
         <button type="button" onClick={() => set({ schedule: draft.schedule.filter((_, i) => i !== index) })}>빼기</button>
       </div>)}
       {draft.schedule.length < EVENT_MAX_SCHEDULE && <button type="button" className="qa-event-add" onClick={() => set({ schedule: [...draft.schedule, { label: '', text: '' }] })}>목록 줄 더하기</button>}
-      <EventTextField id="qa-event-outro" label="맺음 본문" value={draft.outro} onChange={outro => set({ outro })} body optional />
-      <PhotoSlotSelect id="qa-event-icon" label="제목 옆 그림" value={draft.icon} onChange={icon => set({ icon })}
-        defaultLabel="없음" extra={EVENT_ICONS} allowNone={false} note="올린 사진은 56px 정사각형 칸에 맞춰 줄어들어요." />
+      <EventTextField id="qa-event-outro" label="맺음 본문" value={draft.outro} onChange={outro => set({ outro })} body optional hint="첫 문단은 목록 아래 안내 글이 되고, 나머지는 큐돌이 그림 아래 흰 카드에 들어가요. 카드의 첫 문단은 크게 나와요." />
+      <PhotoSlotSelect id="qa-event-icon" label="제목 아래 사진" value={draft.icon} onChange={icon => set({ icon })}
+        defaultLabel="없음" extra={EVENT_ICONS} allowNone={false} note="올린 사진은 흰 액자에 넣어 가로 420px까지 보여요." />
       <PhotoShelf title="블록 본문에 사진 넣기" />
     </fieldset>
     <fieldset className="qa-welcome-section">
       <legend>단계</legend>
-      <p className="qa-mail-help">시작 시각 순서로 써요. 끝을 비우면 다음 단계 시작(마지막 단계면 이벤트 끝)까지예요. 버튼 글자와 링크를 비우면 버튼 없이 나가요.</p>
+      <p className="qa-mail-help">시작 시각 순서로 써요. 끝을 비우면 다음 단계 시작(마지막 단계면 이벤트 끝)까지예요. 버튼 글자와 링크를 비우면 버튼 없이 나가요. 안내 문구의 첫 문단은 보라 티켓 제목이 되고, 나머지는 점선 아래 작은 글이 돼요.</p>
       <div className="qa-table-wrap"><table className="qa-accounts-table qa-event-phases">
         <thead><tr><th scope="col">#</th><th scope="col">이름</th><th scope="col">시작 / 끝 (서울)</th><th scope="col">안내 문구</th><th scope="col">버튼 글자 / 링크</th><th scope="col"><span className="qa-sr-only">빼기</span></th></tr></thead>
         <tbody>{draft.phases.map((phase, index) => <tr key={index}>

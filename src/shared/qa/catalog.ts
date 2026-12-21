@@ -143,7 +143,7 @@ export const QA_TRIAL_ACTIVITY: QaAppActivity = {
 
     { id: 'rev01', group: '1분 후기', label: 'REV-01 후기 · 체험자 선택', url: '/qa-preview/survey?story=:story', hint: '리포트 없이 바로 여는 예시 화면이에요. 제출해도 저장하지 않아요.' },
     { id: 'rev02', group: '1분 후기', label: 'REV-02~04 후기 설문 · 추천 · 연락처', url: '/qa-preview/survey?story=:story&qaSurvey=form', hint: 'REV-03·04는 같은 화면을 내려서 봐요. 인터뷰에 "네"를 고르면 연락처 칸이 펼쳐져요. 제출해도 저장하지 않아요.' },
-    { id: 'rev05', group: '1분 후기', label: 'REV-05 가입 유도 · 기록 저장 안내', url: '/qa-preview/survey?story=:story&qaSurvey=saved', hint: '후기를 보낸 뒤의 화면이에요. 가입 버튼은 COM-05로 가요.' },
+    { id: 'rev05', group: '1분 후기', label: 'REV-05 가입 유도 · 동화 한 편 더 선물', url: '/qa-preview/survey?story=:story&qaSurvey=saved', hint: '후기를 보낸 뒤의 화면이에요. 가입 버튼은 COM-05로 가요. 인터뷰를 신청한 경우 문구는 주소 끝에 &qaInterview=1을 붙여 봐요.' },
 
     { id: 'psu01', group: '보호자 회원가입', label: 'PSU-01 기본 정보 · 인증 코드 받기', url: `${PARENT_SIGNUP}&qaSample=empty`, hint: '빈 폼이에요. 인증 코드를 받으면 메일이 실제로 가요. 가입 완료를 누르면 새 계정 대신 보호자 테스트 계정으로 들어가요.' },
     { id: 'psu02', group: '보호자 회원가입', label: 'PSU-02 기본 정보 · 인증 코드 입력', url: `${PARENT_SIGNUP}&qaSample=code`, hint: SAMPLE_HINT },

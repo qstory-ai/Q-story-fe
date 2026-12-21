@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { entryAction, reportWaitsForReading, showsParentReportInPlayer, wantsReportOnEntry } from './report-placement';
+import { entryAction, reportWaitsForReading, trialPlayerSearch, showsParentReportInPlayer, wantsReportOnEntry } from './report-placement';
 
 const member = (role) => ({ status: 'authenticated', token: 't', user: { role } });
 const plain = { isClassLesson: false, isKiosk: false };
@@ -50,4 +50,13 @@ test('리포트 주소로 왔는데 끝까지 읽지 않은 기록만 있으면 
   assert.equal(reportWaitsForReading({ openReport: true, candidate: 'complete' }), false);
   assert.equal(reportWaitsForReading({ openReport: true, candidate: 'none' }), false);
   assert.equal(reportWaitsForReading({ openReport: false, candidate: 'in-progress' }), false);
+});
+
+test('체험 플레이어는 다 읽은 화면과 리포트를 주소에 남겨 새로고침해도 그 화면으로 돌아온다', () => {
+  assert.equal(trialPlayerSearch('', { complete: false, report: false }), null);
+  assert.equal(trialPlayerSearch('?from=detail', { complete: true, report: false }), '?from=detail&resume=1');
+  assert.equal(trialPlayerSearch('?resume=1', { complete: true, report: true }), '?resume=1&report=1');
+  assert.equal(trialPlayerSearch('?resume=1&report=1', { complete: true, report: false }), '?resume=1');
+  assert.equal(trialPlayerSearch('?resume=1&report=1', { complete: true, report: true }), null);
+  assert.equal(trialPlayerSearch('?scene=SLEEP-F02&restart=1', { complete: true, report: false }), '?resume=1');
 });

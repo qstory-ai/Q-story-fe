@@ -9,14 +9,14 @@ import type { Activity } from '../model/script';
  * 체크 배지 75.6이 붙는다. 고르지 않은 카드는 Neutral/50 바탕에 글을 Neutral/400으로 흐리게 쓴다.
  * 폭은 줄어들 수 있게 두고 삽화는 443.7:234 비율로 따라가게 했다.
  */
-export function ActivityCard({ activity, selected, onPress, stacked = false, dimmed = false }: { activity: Activity; selected: boolean; onPress: () => void; stacked?: boolean; /** 다른 카드를 골랐을 때 글을 흐리게(2차 시안) */ dimmed?: boolean }) {
+export function ActivityCard({ activity, selected, onPress, stacked = false, dimmed = false, done = false }: { activity: Activity; selected: boolean; onPress: () => void; stacked?: boolean; /** 다른 카드를 골랐을 때 글을 흐리게(2차 시안) */ dimmed?: boolean; /** 이미 끝낸 활동(QA 12-22). 그림 위에 「완료했어요」 표시를 붙인다. 다시 고를 수는 있다. */ done?: boolean }) {
   const { k, border } = useKidScale();
   const borderWidth = border(2);
   const dim = dimmed ? { color: kidColor.neutral400 } : null;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${activity.title}. ${activity.lines.join(' ')}`}
+      accessibilityLabel={`${activity.title}. ${done ? `${DONE_LABEL}. ` : ''}${activity.lines.join(' ')}`}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [
@@ -39,6 +39,16 @@ export function ActivityCard({ activity, selected, onPress, stacked = false, dim
     >
       <View style={[styles.illustration, { borderRadius: k(32) }]}>
         <Image source={{ uri: kidAsset(activity.illustration) }} style={styles.fill} resizeMode="cover" />
+        {done ? (
+          <View
+            style={[
+              styles.doneChip,
+              { backgroundColor: activity.accent, top: stacked ? 8 : k(16), left: stacked ? 8 : k(16), paddingHorizontal: stacked ? 10 : Math.max(10, k(18)), paddingVertical: stacked ? 4 : Math.max(4, k(8)), borderRadius: 999 },
+            ]}
+          >
+            <Text style={[styles.doneText, { fontSize: stacked ? 14 : Math.max(13, k(22)), lineHeight: stacked ? 20 : Math.max(18, k(30)) }]}>✓ {DONE_LABEL}</Text>
+          </View>
+        ) : null}
       </View>
       <View style={[styles.texts, { gap: k(8) }]}>
         <Text
@@ -62,7 +72,11 @@ export function ActivityCard({ activity, selected, onPress, stacked = false, dim
   );
 }
 
+const DONE_LABEL = '완료했어요';
+
 const styles = StyleSheet.create({
+  doneChip: { position: 'absolute' },
+  doneText: { fontWeight: '700', color: kidColor.white },
   card: { flex: 1, alignItems: 'center' },
   pressed: { opacity: 0.92 },
   illustration: { width: '100%', aspectRatio: 443.7 / 234, overflow: 'hidden', backgroundColor: kidWebColor.neutral50 },

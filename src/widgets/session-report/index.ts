@@ -13,6 +13,7 @@ export {
 export { LessonReportDocument, type LessonReportDocumentProps } from './ui/lesson-report-document';
 export { TeacherNoteEditor } from './ui/teacher-note-editor';
 export { useCompletionDetail } from './model/use-completion-detail';
+export { useDemoAnalysis } from './model/use-demo-analysis';
 export { useReportTracking } from './model/use-report-tracking';
 export { readAgainChoice } from './lib/session-report';
 export { reportViewSourceFrom, type ReportViewSource } from './lib/report-tracking';

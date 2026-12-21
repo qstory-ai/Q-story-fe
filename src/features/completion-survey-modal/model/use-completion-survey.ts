@@ -31,6 +31,7 @@ export function useCompletionSurvey(storyId: string, knownAgeBand?: string, prev
       // 인터뷰를 "네"에서 바꾸면 적어 둔 번호와 동의를 지운다.
       if (key === 'interviewParticipation' && value !== 'YES') {
         next.interviewPhone = '';
+        next.interviewName = '';
         next.interviewContactConsent = false;
       }
       return next;

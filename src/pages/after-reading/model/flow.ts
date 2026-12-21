@@ -76,3 +76,9 @@ export function ctaLabel(
 export function activityPath(storyId: string, id: ActivityId, search = ''): string {
   return `/stories/${storyId}/activities/${id}${search}`;
 }
+
+const ACTIVITY_BY_RESULT: Record<string, ActivityId> = { REPORTER: 'reporter', AUTHOR: 'author', ROBOT: 'robot' };
+/** 결과물이 남은 활동(체험 기록의 results). 활동 고르기 카드에 완료 표시를 붙인다(QA 12-22). */
+export function completedActivities(results: readonly { activityType: string }[]): ActivityId[] {
+  return [...new Set(results.map(result => ACTIVITY_BY_RESULT[result.activityType]).filter((id): id is ActivityId => Boolean(id)))];
+}

@@ -11,8 +11,9 @@ import { primeResponseAudio } from '@/shared/lib';
 
 import { STORY_IMAGE_ASSETS_BY_ID, afterReadingKinds, loadStoryPackage, useStoryEntryQuietly } from '@/entities/story';
 import { pickCopy, useActivityContent, useActivityGuideVoice } from '@/entities/story-activity';
+import { useTrialSession } from '@/entities/trial-session';
 
-import { activityPath, activityToStart, afterReadingReducer, ctaLabel, visibleActivities } from '../model/flow';
+import { activityPath, activityToStart, afterReadingReducer, completedActivities, ctaLabel, visibleActivities } from '../model/flow';
 import { afterReadingQaState } from '../model/qa';
 import { COPY, activitiesFor, activityById, doneHomeLabel, doneVoiceLine } from '../model/script';
 import { lastGeneratedArt, lastSceneArt } from '../model/scene-art';
@@ -50,6 +51,9 @@ export function AfterReadingPage() {
   const allActivities = useMemo(() => activitiesFor(copy), [copy]);
   const activities = visibleActivities(allActivities, allowed);
   const target = activityToStart(state, allowed);
+  // 체험에서 이미 끝낸 활동(결과물이 남은 것)은 카드에 완료 표시를 붙인다. 활동을 마치고 돌아오면 이 화면이 새로 열려 다시 센다.
+  const trial = useTrialSession();
+  const done = useMemo(() => new Set(completedActivities(trial?.results() ?? [])), [trial]);
   // 고른 뒤에 목록이 도착해 그 활동이 닫힌 것으로 드러나면 바탕색도 되돌린다.
   const selected = state.selected && (!allowed || allowed.includes(state.selected)) ? activityById(state.selected, allActivities) : null;
 
@@ -194,6 +198,7 @@ export function AfterReadingPage() {
                 activity={activity}
                 stacked={narrow}
                 selected={selected?.id === activity.id}
+                done={done.has(activity.id)}
                 dimmed={Boolean(selected) && selected?.id !== activity.id}
                 onPress={() => { primeResponseAudio(); dispatch({ type: 'select', id: activity.id }); }}
               />

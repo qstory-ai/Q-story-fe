@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { activityPath, activityToStart, afterReadingReducer, ctaLabel, initialAfterReadingState, visibleActivities } from './flow';
+import { activityPath, activityToStart, afterReadingReducer, completedActivities, ctaLabel, initialAfterReadingState, visibleActivities } from './flow';
 import { doneVoiceLine } from './script';
 
 const run = (actions, from = initialAfterReadingState) => actions.reduce(afterReadingReducer, from);
@@ -87,4 +87,9 @@ test('완료 인사는 이름 받침에 맞춰 부르고, 이름이 없으면 �
   assert.equal(doneVoiceLine('지민'), '지민이가 오늘 책 읽기를 완료했구나! 그럼 재밌는 독후활동을 해볼까?');
   assert.equal(doneVoiceLine('하나'), '하나가 오늘 책 읽기를 완료했구나! 그럼 재밌는 독후활동을 해볼까?');
   assert.equal(doneVoiceLine(null), '오늘 책 읽기를 완료했구나! 그럼 재밌는 독후활동을 해볼까?');
+});
+
+test('결과물이 남은 체험 활동만 완료로 친다', () => {
+  assert.deepEqual(completedActivities([]), []);
+  assert.deepEqual(completedActivities([{ activityType: 'ROBOT' }, { activityType: 'PRE_READING' }, { activityType: 'ROBOT' }, { activityType: 'REPORTER' }]), ['robot', 'reporter']);
 });

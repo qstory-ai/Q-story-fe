@@ -1,3 +1,4 @@
+import { rememberFirstTouch } from './acquisition';
 import { trackBetaEvent, type BetaMetadataInput } from './beta-events';
 
 /** 앱을 처음 연 경로 - UT에서 어떤 경로의 방문자가 가입·연결·사용으로 이어지는지 본다(Q-40). */
@@ -44,6 +45,8 @@ let sentInMemory = false;
 export function trackAppEntryOnce() {
   if (typeof window === 'undefined' || sentInMemory) return;
   sentInMemory = true;
+  // 가입 때 보낼 첫 유입 경로 - 탭마다 다시 와도 처음 값만 남는다(acquisition.ts).
+  rememberFirstTouch(window.location.href);
   try {
     if (globalThis.sessionStorage?.getItem(ENTRY_GUARD_KEY)) return;
     globalThis.sessionStorage?.setItem(ENTRY_GUARD_KEY, '1');

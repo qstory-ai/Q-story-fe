@@ -392,6 +392,16 @@ export function useOneStoryRuntime(
       if (chapterSessionId && saved?.sessionId === chapterSessionId && saved.storyId === storyPackage.storyId) return saved;
       return kiosk ? null : resumableProgressFor(saved, storyPackage.storyId, selectedChild?.id);
     });
+  // restart=1은 처음 열 때 한 번만 쓴다. 주소에 남겨 두면 읽는 도중 새로고침할 때 또 1장으로 돌아간다.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('restart') !== '1') return;
+    params.delete('restart');
+    const search = params.toString();
+    navigate({ pathname: location.pathname, search: search ? `?${search}` : '' }, { replace: true, state: location.state });
+    // 처음 한 번만 실행한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [homeMenuVisible, setHomeMenuVisible] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
   const parentReport = useMemo(

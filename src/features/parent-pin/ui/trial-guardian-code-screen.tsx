@@ -1,5 +1,6 @@
 import type { TrialStore } from '@/entities/trial-session';
 import { trialGuardianCodeRequired, verifyTrialGuardianCode } from '@/entities/trial-session';
+import { qaSandboxParam } from '@/shared/qa';
 
 import { isPinUnlocked, rememberPinUnlock } from '../model/pin-unlock';
 import { PinKeypadScreen } from './pin-keypad-screen';
@@ -31,6 +32,8 @@ export async function trialReportNeedsCode(trial: TrialStore): Promise<boolean> 
  * 코드는 서버에서만 비교한다. 맞으면 리포트로 가고, 틀리면 점을 채운 채 아래에 분홍 글로 알려 준다.
  */
 export function TrialGuardianCodeScreen({ trial, onBack, onVerified }: { trial: TrialStore; onBack: () => void; onVerified: () => void }) {
+  // 유저 플로우 QA iframe의 qaCode=wrong은 코드를 틀린 뒤의 화면(TR-05 오류)을 바로 보여 준다.
+  const initialError = qaSandboxParam('qaCode') === 'wrong' ? TRIAL_CODE_COPY.wrong : '';
   return (
     <PinKeypadScreen
       chip={TRIAL_CODE_COPY.guardianOnly}
@@ -39,6 +42,7 @@ export function TrialGuardianCodeScreen({ trial, onBack, onVerified }: { trial: 
       submitLabel={TRIAL_CODE_COPY.openReport}
       fieldName="보호자 코드"
       back={{ label: TRIAL_CODE_COPY.back, onPress: onBack }}
+      initialError={initialError}
       onSubmit={async (code) => {
         try {
           const result = await verifyTrialGuardianCode(trial, code);

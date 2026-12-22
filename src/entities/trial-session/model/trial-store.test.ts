@@ -176,3 +176,17 @@ test('a finished trial restarts fresh except on the finish screen and the report
     else delete globalThis.localStorage;
   }
 });
+test('a QA sample trial checks the guardian code locally without calling the server', async () => {
+  const { trialGuardianCodeRequired, verifyTrialGuardianCode, QA_SAMPLE_GUARDIAN_CODE } = await import('./trial-store');
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => { throw Error('no server for QA samples'); };
+  try {
+    const { store, local } = fixture();
+    local.qaSample = true;
+    assert.equal(await trialGuardianCodeRequired(store), false);
+    local.guardianCodeSet = true;
+    assert.equal(await trialGuardianCodeRequired(store), true);
+    assert.deepEqual(await verifyTrialGuardianCode(store, QA_SAMPLE_GUARDIAN_CODE), { verified: true });
+    assert.equal((await verifyTrialGuardianCode(store, '000000')).verified, false);
+  } finally { globalThis.fetch = original; }
+});

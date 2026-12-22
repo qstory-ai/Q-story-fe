@@ -4,8 +4,10 @@ import { Text, View } from 'react-native';
 import { useAuth } from '@/entities/auth';
 import { getBetaSessionId } from '@/entities/analytics';
 import { openTrial, TrialContext, type TrialStore } from '@/entities/trial-session';
+import { loadStoryPackage } from '@/entities/story';
 import { setTrialRequestToken } from '@/shared/api';
 import { ActionButton } from '@/shared/ui';
+import { openQaSampleTrial, qaSampleTrialFor } from '../model/qa-sample-trial';
 
 export function TrialSessionGate({ children, defaultStoryId }: { children: ReactNode; defaultStoryId?: string }) {
   const { state } = useAuth();
@@ -27,7 +29,13 @@ function AnonymousTrial({ storyId, children }: { storyId: string; children: Reac
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    void Promise.resolve().then(() => openTrial(storyId, getBetaSessionId(), keepFinished)).then(value => { if (active) setTrial(value); }).catch(() => { if (active) setError('체험 기록을 준비하지 못했어요. 연결을 확인하고 다시 시도해 주세요.'); });
+    // 유저 플로우 QA iframe에서 qaTrial로 열면 서버 회차 대신 예시 체험을 쓴다(체험 종료·보호자 리포트 화면을 바로 보려고).
+    const sample = qaSampleTrialFor(storyId);
+    const open = () => sample
+      ? openQaSampleTrial(storyId, sample, () => loadStoryPackage(storyId).then(story => ({
+        sceneIds: story.presentation.scenes.map(scene => scene.id), endingSceneId: story.manifest.endingSceneId ?? null })))
+      : openTrial(storyId, getBetaSessionId(), keepFinished);
+    void Promise.resolve().then(open).then(value => { if (active) setTrial(value); }).catch(() => { if (active) setError('체험 기록을 준비하지 못했어요. 연결을 확인하고 다시 시도해 주세요.'); });
     return () => { active = false; };
   }, [storyId, attempt, keepFinished]);
   useLayoutEffect(() => { setTrialRequestToken(trial?.local.token ?? null); return () => setTrialRequestToken(null); }, [trial]);

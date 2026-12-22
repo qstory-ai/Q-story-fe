@@ -75,7 +75,8 @@ export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName,
 
   return (
     <KidScope style={styles.root}>
-      <View style={[styles.column, { paddingTop: k(153.6), paddingBottom: k(33.2), paddingHorizontal: 16 }]}>
+      {/* 좁은 휴대폰에서는 k가 작아져 뒤로 버튼(높이 고정)이 배지를 덮는다. 버튼 아래로 칸을 내린다. */}
+      <View style={[styles.column, { paddingTop: back ? Math.max(k(153.6), k(70) + 56) : k(153.6), paddingBottom: k(33.2), paddingHorizontal: 16 }]}>
         <View style={[styles.chip, { paddingHorizontal: k(16), paddingVertical: k(4) }]}>
           <Text style={[styles.chipText, { fontSize: Math.max(12, k(20)), lineHeight: Math.max(18, k(30)) }]}>{chip}</Text>
         </View>

@@ -22,6 +22,7 @@ import {
   useAuth,
 } from '@/entities/auth';
 import { messageForError } from '@/shared/api';
+import { qaSandboxParam } from '@/shared/qa';
 
 /**
  * `token` 쿼리 파라미터로 갈리는 두 단계. 토큰이 없으면 "재설정 요청" 단계(loginId를 받아 항상 성공
@@ -101,7 +102,8 @@ function RequestStep() {
   const initialLoginId = (location.state as { loginId?: string } | null)?.loginId ?? '';
   const [loginId, setLoginId] = useState(initialLoginId);
   const [submitting, setSubmitting] = useState(false);
-  const [sent, setSent] = useState(false);
+  // 유저 플로우 QA iframe의 qaSample=sent는 메일을 보내지 않고 발송 완료 화면을 바로 연다.
+  const [sent, setSent] = useState(() => qaSandboxParam('qaSample') === 'sent');
 
   const onSubmit = useCallback(async () => {
     if (!loginId.trim()) return;

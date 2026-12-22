@@ -7,7 +7,7 @@ export type Snapshot = Record<string, unknown>;
 export type TrialResult = { id: string; activityType: Exclude<TrialActivity, 'READING'>; createdAt: string; payload: Snapshot };
 type Part = { id: string; activity: TrialActivity; revision: number; snapshot: Snapshot };
 type Reply = { id: string; storyId: string; readingSessionId: string; reading: Snapshot; readingRevision: number; activities: Part[]; turns: unknown[]; results: TrialResult[] };
-export type TrialLocal = { id: string; token: string; betaSessionId: string; storyId: string; archived?: boolean; finished?: boolean; parts: Partial<Record<TrialActivity, Part>>; pending: TrialActivity[]; results?: TrialResult[]; guardianCodeSet?: boolean };
+export type TrialLocal = { id: string; token: string; betaSessionId: string; storyId: string; archived?: boolean; finished?: boolean; parts: Partial<Record<TrialActivity, Part>>; pending: TrialActivity[]; results?: TrialResult[]; guardianCodeSet?: boolean; qaSample?: boolean };
 const KEY = 'qstory.trials.v1';
 const claimedIds = new Set<string>();
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
@@ -198,14 +198,22 @@ export function isGuardianCode(code: string): boolean {
   return new RegExp(`^[0-9]{${GUARDIAN_CODE_LENGTH}}$`).test(code);
 }
 
+/**
+ * 유저 플로우 QA의 예시 체험(qaSample)은 서버에 회차가 없다. 보호자 코드도 서버 대신 이 값과 비교한다.
+ * 예시 체험은 QA iframe에서만 만들어지므로 실제 체험에는 쓰이지 않는다.
+ */
+export const QA_SAMPLE_GUARDIAN_CODE = '123456';
+
 export async function setTrialGuardianCode(trial: TrialStore, code: string): Promise<boolean> {
   if (!isGuardianCode(code)) return false;
+  if (trial.local.qaSample) { trial.markGuardianCodeSet(); return true; }
   try { await trialRequest(`${trial.local.id}/guardian-code`, { token: trial.local.token, code }); } catch { return false; }
   trial.markGuardianCodeSet();
   return true;
 }
 
 export async function trialGuardianCodeRequired(trial: TrialStore): Promise<boolean> {
+  if (trial.local.qaSample) return trial.local.guardianCodeSet === true;
   try {
     const reply = await trialRequest<{ required?: unknown }>(`${trial.local.id}/guardian-code/status`, { token: trial.local.token });
     return reply.required === true || trial.local.guardianCodeSet === true;
@@ -213,6 +221,7 @@ export async function trialGuardianCodeRequired(trial: TrialStore): Promise<bool
 }
 
 export async function verifyTrialGuardianCode(trial: TrialStore, code: string): Promise<GuardianCodeCheck> {
+  if (trial.local.qaSample) return code === QA_SAMPLE_GUARDIAN_CODE ? { verified: true } : { verified: false, remaining: 4 };
   const response = await fetch(`${apiBaseUrl}/v1/trial-sessions/${trial.local.id}/guardian-code/verify`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...authorizationHeader() },

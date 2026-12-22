@@ -28,7 +28,17 @@ export function isInternalRole(role: string | null | undefined) {
   return role === 'QA' || role === 'STAFF';
 }
 
-/** 공개 베타로 판정된 접속도 내부 계정이면 qa로 센다. */
-export function withInternalAccount(type: TrafficType): TrafficType {
-  return type === 'beta' && internalAccount ? 'qa' : type;
+/**
+ * 자동화 도구가 움직이는 브라우저인지(Playwright·Puppeteer·Selenium은 navigator.webdriver가 true).
+ * 팀의 운영 확인·녹화 스크립트가 공개 주소에서 돌아도 실제 이용자로 세지 않으려고 쓴다.
+ */
+export function isAutomatedBrowser(nav: { webdriver?: boolean } | undefined = typeof navigator === 'undefined' ? undefined : navigator): boolean {
+  return nav?.webdriver === true;
+}
+
+/** 공개 베타로 판정된 접속도 자동화 브라우저면 dev, 내부 계정이면 qa로 센다. */
+export function withInternalAccount(type: TrafficType, automated: boolean = isAutomatedBrowser()): TrafficType {
+  if (type !== 'beta') return type;
+  if (automated) return 'dev';
+  return internalAccount ? 'qa' : type;
 }

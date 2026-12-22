@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { QA_ACTIVITIES, isAdminHost, qaActivityEnabled, qaCheckpointEnabled, qaHostAllowed, qaPath, qaSelection } from './catalog';
+import { QA_ACTIVITIES, QA_TRIAL_ACTIVITY, isAdminHost, qaActivityEnabled, qaCheckpointEnabled, qaHostAllowed, qaPath, qaSelection } from './catalog';
 
 test('every QA checkpoint has a stable, unambiguous deep link', () => {
   const paths = QA_ACTIVITIES.flatMap(group => group.checkpoints.map(checkpoint => {
@@ -32,4 +32,23 @@ test('QA is restricted to explicit development hosts', () => {
   for (const host of ['admin.qstory.ai.kr', 'qa.qstory.ai.kr', 'dev.qstory.ai.kr', 'localhost', '127.0.0.1']) assert.ok(qaHostAllowed(host));
   for (const host of ['demo.qstory.ai.kr', 'app.qstory.ai.kr', 'admin.qstory.ai.kr.evil.test', 'evil-admin.qstory.ai.kr']) assert.equal(qaHostAllowed(host), false);
   assert.equal(isAdminHost('dev.qstory.ai.kr'), false);
+});
+
+test('user-flow steps keep valid unique ids and open sample screens with known presets', () => {
+  const ids = QA_TRIAL_ACTIVITY.checkpoints.map(checkpoint => checkpoint.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) assert.match(id, /^[A-Za-z0-9_-]{1,40}$/);
+  for (const checkpoint of QA_TRIAL_ACTIVITY.checkpoints) {
+    const params = new URL(checkpoint.url.replaceAll(':story', 'SLEEP'), 'https://admin.qstory.ai.kr').searchParams;
+    const preset = params.get('qaTrial');
+    if (preset) assert.ok(['done', 'report'].includes(preset), checkpoint.id);
+    const finish = params.get('qaFinish');
+    if (finish) assert.ok(['bye', 'code'].includes(finish), checkpoint.id);
+  }
+  // 피그마 2-8 순서: TRY-01, TRY-02, TR-07, TR-05, TR-05 오류, TRY-03
+  const order = ['try01', 'try02', 'tr07', 'tr05', 'tr05wrong', 'try03'].map(id => ids.indexOf(id));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  assert.ok(order.every(index => index >= 0));
+  // TRY-03 리포트는 끝까지 읽은 예시 체험으로 바로 연다(12-23 기획 요청).
+  assert.match(QA_TRIAL_ACTIVITY.checkpoints.find(checkpoint => checkpoint.id === 'try03')?.url ?? '', /qaTrial=report/);
 });

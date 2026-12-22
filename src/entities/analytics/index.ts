@@ -10,6 +10,7 @@ export * from './model/voice-research';
 export * from './api/voice-research-consent-api';
 export * from './model/app-entry';
 export * from './model/acquisition';
+export * from './model/winter-entry';
 export * from './model/landing-events';
 export * from './model/interaction-shapes';
 export * from './model/interaction-tracker';

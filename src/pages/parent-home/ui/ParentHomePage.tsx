@@ -13,7 +13,7 @@ import { resumeStart, startStoryFromHome, storyPlayPath, type StartDecision } fr
 import { ChildPickerModal, ChildSelector } from '@/features/child-selector';
 import { AGE_BAND_CATEGORY_HINTS, useChildren, type AgeBand } from '@/entities/child';
 import { hasKoreanBatchim } from '@/entities/narration';
-import { loadLocalStoryProgress, progressForSelectedChild } from '@/entities/analytics';
+import { loadLocalStoryProgress, progressForSelectedChild, winterProgramHref } from '@/entities/analytics';
 import { clearTrialSavedNote, readTrialSavedNote } from '@/entities/trial-session';
 import { isExitedSession, listStoryCompletions, type StoryCompletionSummary } from '@/entities/story-completion';
 import { listParentTutorReports, type TutorReportSummary } from '@/entities/tutor';
@@ -414,8 +414,11 @@ const WINTER_BANNER_UNTIL = new Date(2027, 1, 1);
 function isWinterBannerOn(now = new Date()): boolean {
   return now < WINTER_BANNER_UNTIL;
 }
-/** 캠프 화면(HOME-07)이 아직 없어서 랜딩으로 보낸다. 랜딩 첫 슬라이드가 겨울 프로그램 안내다. */
-const WINTER_PROGRAM_URL = 'https://qstory.ai.kr';
+/**
+ * 캠프 화면(HOME-07)이 아직 없어서 랜딩으로 보낸다. 랜딩 첫 슬라이드가 겨울 프로그램 안내다.
+ * from=home_banner는 사전신청 경로 통계용이다(winter-entry.ts). 랜딩이 읽어 사전신청 이벤트에 싣는다.
+ */
+const WINTER_PROGRAM_URL = winterProgramHref('https://qstory.ai.kr', 'home_banner');
 
 /** HOME-00 겨울방학 모험대 안내(2795:1491) - 하늘색 그라데이션 띠, 문구, 기울인 그림책 사진. */
 function WinterAdventureBanner({ compact }: { compact: boolean }) {

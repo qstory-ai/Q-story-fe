@@ -279,9 +279,13 @@ export const styles = StyleSheet.create({
     maxWidth: 680,
     backgroundColor: storybookTheme.color.storybookCard,
   },
+  // 리포트는 폭이 1080 이상일 때 사이드바와 본문 2단이 된다(TRY-03). 카드를 1080으로 묶으면 넓은 화면에서도
+  // 한 줄로 쌓여서 리포트 문서 폭(1640)에 맞춘다. readerCardWide의 좌우 여백이 padding보다 앞서므로 따로 0으로 둔다.
   reportReaderCard: {
-    maxWidth: 1080,
+    maxWidth: 1640,
     padding: 0,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
     gap: 0,
     borderWidth: 0,
     borderRadius: 0,

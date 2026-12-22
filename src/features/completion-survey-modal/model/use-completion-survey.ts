@@ -16,7 +16,7 @@ export { OTHER_CHOICE } from './short-survey';
  * preview(유저 플로우 QA)가 form·saved면 "아이가 직접 이용했어요"를 고른 채 시작한다. preview면 제출해도 서버에 보내지 않고 보낸 것으로만 둔다.
  */
 export function useCompletionSurvey(storyId: string, knownAgeBand?: string, preview: 'intro' | 'form' | 'saved' | null = null) {
-  // 첫 화면 예시(REV-01)는 시안처럼 아무것도 고르지 않은 1 / 7로 둔다.
+  // 첫 화면 예시(REV-01)는 아무것도 고르지 않은 1번째 단계로 둔다.
   const [answers, setAnswers] = useState<ShortSurveyAnswers>(() => (preview && preview !== 'intro' ? withExperiencedBy(EMPTY_ANSWERS, 'CHILD') : EMPTY_ANSWERS));
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -31,7 +31,6 @@ export function useCompletionSurvey(storyId: string, knownAgeBand?: string, prev
       // 인터뷰를 "네"에서 바꾸면 적어 둔 번호와 동의를 지운다.
       if (key === 'interviewParticipation' && value !== 'YES') {
         next.interviewPhone = '';
-        next.interviewName = '';
         next.interviewContactConsent = false;
       }
       return next;
@@ -69,5 +68,5 @@ export function useCompletionSurvey(storyId: string, knownAgeBand?: string, prev
     }
   }, [storyId, answers, knownAgeBand, preview, trial]);
 
-  return { answers, set, setExperiencedBy, canSubmit: canSubmitSurvey(answers), error, submitting, submitted, submit, reset };
+  return { answers, set, setExperiencedBy, canSubmit: canSubmitSurvey(answers, Boolean(knownAgeBand)), error, submitting, submitted, submit, reset };
 }

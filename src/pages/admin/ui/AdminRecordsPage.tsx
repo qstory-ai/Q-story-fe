@@ -14,11 +14,12 @@ import { QA_SERVERS, qaServerForHost } from '@/shared/qa';
  * 서버가 그라파나와 같은 운영 DB 뷰(grafana.*)를 읽기만 하므로 여기서 바뀌는 데이터는 없다.
  */
 type Tab = { kind: RecordKind; label: string; help: string; contacts?: string };
+// 칸은 서버(BE AdminRecordsService)가 정한다. 가입·1분 후기 양식이 바뀌면 BE ADR 2026-12-22-기록-열람-가입-후기-칸-맞추기의 목록을 같이 본다.
+// 12-22: "출시 알림" 탭을 뺐다. 무료체험 앞 신청서와 같은 표라 무료체험 신청 탭에서 아이 나이·알게 된 경로까지 본다. API는 남아 있다.
 const TABS: Tab[] = [
-  { kind: 'SIGNUPS', label: '가입자', help: '회원 가입한 사람. 기본은 마케팅 수신 동의한 사람만 보여요.', contacts: '마케팅 수신 동의 안 한 사람도 보기' },
-  { kind: 'SURVEYS', label: '1분 후기', help: '체험 끝에 남긴 1분 후기와 연락처.', contacts: '연락 동의 안 한 사람도 보기' },
-  { kind: 'TRIAL_SIGNUPS', label: '체험 신청', help: '체험 신청서. 기본은 연락을 원했거나 회원으로 이어진 사람만 보여요.', contacts: '연락 원하지 않은 사람도 보기' },
-  { kind: 'LAUNCH_REQUESTS', label: '출시 알림', help: '출시 알림을 신청한 사람.', contacts: '연락 원하지 않은 사람도 보기' },
+  { kind: 'SIGNUPS', label: '회원가입', help: '회원 가입한 계정. 가입 방식, 보호자가 등록한 아이 출생 연월, 유입 경로까지 보여요. 기본은 마케팅 수신 동의한 사람만 보여요.', contacts: '마케팅 수신 동의 안 한 사람도 보기' },
+  { kind: 'SURVEYS', label: '1분 후기', help: '체험 끝에 남긴 1분 후기. 칸은 문항 순서예요. 즐거움·도움은 아이와 함께 한 경우만 있어요.', contacts: '연락 동의 안 한 사람도 보기' },
+  { kind: 'TRIAL_SIGNUPS', label: '무료체험 신청', help: '무료체험 시작 전에 받는 신청서. 기본은 소식 받기를 켰거나 회원으로 이어진 사람만 보여요.', contacts: '소식 받기 안 켠 사람도 보기' },
   { kind: 'PARTNERSHIPS', label: '협업 문의', help: '기관·기업 협업 문의.' },
   { kind: 'REVIEWS', label: '한 줄 후기', help: '설문에서 한 줄 후기를 쓴 응답만 모았어요.' },
   { kind: 'RESPONSES', label: '최근 응답', help: '설문, 신청, 문의를 가리지 않고 최근 응답 전체.' },

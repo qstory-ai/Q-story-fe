@@ -12,7 +12,17 @@ export type LaunchNotificationFormValues = {
 export const CHILD_AGE_OPTIONS = ['3세 이하', '4세', '5세', '6세', '7세', '8세 이상'] as const;
 
 /** 알게 된 경로도 칩으로 고른다. "기타"를 고르면 직접 적는 칸이 열린다. */
-export const DISCOVERY_OPTIONS = ['인스타그램', '지인 추천', '검색', '어린이집·유치원', '기타'] as const;
+export const DISCOVERY_OPTIONS = [
+  '인스타그램',
+  '스레드',
+  '지인 추천',
+  '맘카페',
+  '카카오 오픈채팅',
+  '당근',
+  '검색',
+  '어린이집·유치원',
+  '기타',
+] as const;
 export const DISCOVERY_OTHER = '기타';
 
 /** "기타"면 직접 적은 글을, 아니면 고른 칩 이름을 서버에 보낼 값으로 쓴다. */

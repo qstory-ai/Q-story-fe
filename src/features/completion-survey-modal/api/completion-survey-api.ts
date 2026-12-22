@@ -12,8 +12,10 @@ export type CompletionSurveySubmission = {
   surveySchema: 'SHORT_V1';
   storyId: string;
   experiencedBy: SurveyExperiencedBy;
-  /** 선택 문항. 이미 아는 아이 나이면 묻지 않고 그 값을 보낸다. 보호자만 둘러봤으면 null. */
+  /** 두 갈래 공통(12-22 시안 2921:2418). 이미 아는 아이 나이면 묻지 않고 그 값을 보낸다. be 179 전 서버는 보호자 갈래 나이를 버린다. */
   childAgeBand: string | null;
+  /** 두 갈래 공통으로 받는 보호자 성함(be 179). 그 전 서버는 무시한다. */
+  guardianName?: string;
   /** 아이가 직접 이용했을 때만 보낸다. */
   childEnjoyment: string | null;
   helpNeeded: string | null;
@@ -30,7 +32,7 @@ export type CompletionSurveySubmission = {
   reviewUsageConsent?: string;
   interviewParticipation: 'YES' | 'NO' | 'SKIPPED';
   interviewPhone?: string;
-  /** 인터뷰를 신청한 보호자 성함(be 178). 그 전 서버는 무시한다. */
+  /** 인터뷰를 신청했을 때 guardianName과 같은 값(be 178 칸). be 179 전 서버도 신청자 이름을 남기게 같이 보낸다. */
   interviewName?: string;
   interviewContactConsent: boolean;
   /** 접속 구분(beta/qa/dev). QA 주소나 QA·STAFF 계정의 후기는 통계에서 뺀다. */

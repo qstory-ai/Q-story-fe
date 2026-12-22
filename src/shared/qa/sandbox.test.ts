@@ -41,12 +41,15 @@ test('app page checkpoints are unique simple names with same-origin urls', () =>
 test('trial checkpoints follow the Figma user flow and open on any book', () => {
   const ids = QA_TRIAL_ACTIVITY.checkpoints.map(item => item.id);
   assert.equal(new Set(ids).size, ids.length);
-  // 피그마 유저 플로우(2222:7268)의 구역 순서: 로그인 → 체험 → 후기 → 보호자 가입 → 리포트 → 선생님 → 기관.
+  // 피그마 유저 플로우(2573:4517)의 구역 순서: 2 체험과 후기 → 3 로그인·가입(보호자 → 선생님 → 기관) → 4 가입 후 리포트.
   const sections = ids.map(id => id.replace(/\d+$/, '')).filter(id => /^(log|try|com|rev|psu|rpt|tsu|org)$/.test(id));
-  assert.deepEqual([...new Set(sections)], ['log', 'try', 'com', 'rev', 'psu', 'rpt', 'tsu', 'org']);
+  assert.deepEqual([...new Set(sections)], ['try', 'rev', 'log', 'com', 'psu', 'tsu', 'org', 'rpt']);
+  // 피그마에서 화면 번호가 바뀐 단계. id는 QA 링크와 즐겨찾기에 남아 있어 그대로 둔다.
+  const renamed: Record<string, string> = { log04: 'HOME-01', psu09: 'LIB-01', rpt06: 'RPT-07A' };
   for (const checkpoint of QA_TRIAL_ACTIVITY.checkpoints.filter(item => /^[a-z]{3}\d{2}$/.test(item.id))) {
     // 라벨은 피그마 화면 번호로 시작한다(예: psu02 → "PSU-02 ...").
-    assert.ok(checkpoint.label.startsWith(`${checkpoint.id.slice(0, 3).toUpperCase()}-${checkpoint.id.slice(3)}`), checkpoint.label);
+    const code = renamed[checkpoint.id] ?? `${checkpoint.id.slice(0, 3).toUpperCase()}-${checkpoint.id.slice(3)}`;
+    assert.ok(checkpoint.label.startsWith(code), checkpoint.label);
   }
   for (const checkpoint of QA_TRIAL_ACTIVITY.checkpoints) {
     assert.match(checkpoint.id, /^[A-Za-z][A-Za-z0-9]{0,39}$/);

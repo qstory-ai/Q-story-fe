@@ -209,11 +209,14 @@ export function useOneStoryRuntime(
       {
         initialTurns: trial?.turns as PlayTurn[] | undefined,
         onRecord: turns => trial?.patch('READING', { turns }),
-        send: createTurnSender({
-          getToken: () => turnTokenRef.current,
-          getBetaSessionId,
-          append: appendPlaySessionTurns,
-        }),
+        // QA 예시 체험(qaSample)은 서버에 회차가 없다. 대화 줄은 iframe 메모리에만 두고 보내지 않는다.
+        send: trial?.local.qaSample
+          ? () => Promise.resolve()
+          : createTurnSender({
+            getToken: () => turnTokenRef.current,
+            getBetaSessionId,
+            append: appendPlaySessionTurns,
+          }),
       },
     );
     return turnRecorderRef.current;

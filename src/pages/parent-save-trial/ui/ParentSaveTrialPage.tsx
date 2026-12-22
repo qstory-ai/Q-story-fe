@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { WebCard, WebPillButton, useWebScale } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { safeNextPath } from '@/shared/lib';
+import { qaSandboxParam } from '@/shared/qa';
 import { useAuth, useRoleGuard } from '@/entities/auth';
 import { useChildren, type Child } from '@/entities/child';
 import { deferTrialClaim, loadTrials } from '@/entities/trial-session';
@@ -28,7 +29,9 @@ export function ParentSaveTrialPage() {
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const next = safeNextPath(new URLSearchParams(search).get('next')) ?? '/parent';
-  const hasTrials = loadTrials().length > 0;
+  // 유저 플로우 QA iframe의 qaPreview=1은 옮길 체험 기록이 없어도 이 화면을 연다. 아이를 골라도 기록을 옮기지 않고 보호자 홈으로 간다.
+  const [preview] = useState(() => qaSandboxParam('qaPreview') === '1');
+  const hasTrials = preview || loadTrials().length > 0;
 
   useRoleGuard(navigate, ['PARENT']);
   // 옮길 기록이 없으면(다른 탭에서 이미 옮김) 원래 가려던 곳으로 보낸다.
@@ -40,6 +43,7 @@ export function ParentSaveTrialPage() {
 
   const save = async (child: Child) => {
     if (busyId) return;
+    if (preview) { navigate(next, { replace: true }); return; }
     setBusyId(child.id);
     setError(null);
     try {

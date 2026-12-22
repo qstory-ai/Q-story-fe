@@ -6,8 +6,11 @@
  * 서버 기록(Grafana Cloud Loki)은 AWS 도쿄(ap-northeast-1), 웹 프록시(Vercel)는 icn1(서울).
  *
  * 2026-11-09 서버를 국내 (주)가비아로 옮겼다. 2026-12-19 Railway 행을 지웠다. 이전 범위가 줄어드는 변경이라 약관 버전은
- * 올리지 않았다. 메일 발송(AWS SES, 호주 시드니)과 AI 응답 예비 경로(Anthropic)는 처리방침 본문 제5조에만 적었다(ADR
- * 2026-12-19-약관-문서-앱-안에-공개). 이 표에 넣으면 필수 동의 범위가 넓어져 재동의가 필요하다.
+ * 올리지 않았다.
+ *
+ * 2026-12-22 처리방침 제5조와 같게 맞췄다. 그림 생성(Higgsfield), AI 응답 예비 경로(Anthropic), 메일 발송(AWS SES)을 더하고
+ * OpenRouter·Gemini 행을 본문과 같은 문구로 고쳤다. 범위가 넓어져 CONSENT_VERSION을 2026-12-v4로 올렸다. 새 가입자부터
+ * v4로 기록하고, 기존 회원에게 다시 동의를 받지는 않는다(처리방침 시행일 30일 공지로 갈음, ADR 2026-12-22-처리방침-그림-업체-추가).
  *
  * 2026-10-14 Google Analytics 행 추가 - 약관 버전은 올리지 않았다. 이 행은 필수 동의의 범위를 넓히지 않는 알림이다:
  * "화면 이용 기록 수집"을 끄면 GA를 불러오지 않고(entities/analytics google-analytics.ts), 이름·계정·아이 id·발화 같은
@@ -27,22 +30,36 @@ export type OverseasTransferRecipient = {
 export const OVERSEAS_TRANSFER_LABEL = '[필수] 개인정보 국외 이전 동의';
 
 export const OVERSEAS_TRANSFER_SUMMARY =
-  '질문에 답하고 캐릭터 목소리를 만드는 AI 업체 등 해외 업체로 서비스 이용 중 정보가 전송돼요.';
+  '질문에 답하고 캐릭터 목소리와 그림을 만드는 AI 업체 등 해외 업체로 서비스 이용 중 정보가 전송돼요.';
 
 export const OVERSEAS_TRANSFER_RECIPIENTS: readonly OverseasTransferRecipient[] = [
   {
     recipient: 'OpenRouter, Inc.',
     country: '미국',
-    items: '질문 문장, 이야기 맥락',
-    purpose: 'AI 응답 생성',
+    items: '질문 문장, 이야기 맥락, 활동에서 아이가 말한 내용',
+    purpose: 'AI 응답·그림 생성',
     retention: '응답을 만든 뒤 업체 정책에 따라 삭제',
   },
   {
-    recipient: 'Google LLC (Gemini)',
+    recipient: 'Anthropic, PBC',
     country: '미국',
+    items: '질문 문장, 이야기 맥락',
+    purpose: '기본 모델 장애 때 AI 응답 생성(OpenRouter를 거침)',
+    retention: '응답을 만든 뒤 업체 정책에 따라 삭제',
+  },
+  {
+    recipient: 'Google LLC (Gemini API, Vertex AI)',
+    country: '미국 등 Google 데이터센터',
     items: '낭독 문장(아이 이름이 들어갈 수 있음), 질문 문장',
     purpose: '캐릭터 음성 합성, AI 응답 생성',
     retention: '처리한 뒤 업체 정책에 따라 삭제',
+  },
+  {
+    recipient: 'Higgsfield AI, Inc.',
+    country: '미국',
+    items: '그림 설명 문장(아이가 말한 이야기·활동 내용이 들어갈 수 있음), 이야기 맥락, 동화 인물 참고 그림',
+    purpose: '이야기·활동 그림 생성',
+    retention: '만든 그림은 팀 저장소로 옮기고, 업체에 남은 정보는 업체 정책에 따라 삭제',
   },
   {
     recipient: 'Google LLC (Firebase 푸시 알림)',
@@ -57,6 +74,13 @@ export const OVERSEAS_TRANSFER_RECIPIENTS: readonly OverseasTransferRecipient[] 
     items: '서버 기록(요청·오류 기록)',
     purpose: '서버 기록 보관·분석',
     retention: '서버 기록은 보관 설정 기간 동안',
+  },
+  {
+    recipient: 'Amazon Web Services, Inc. (Amazon SES)',
+    country: '호주(시드니)',
+    items: '받는 사람 이메일, 메일 내용(인증 코드, 아이 이름과 말이 담긴 꼬마 기자단 기사 등)',
+    purpose: '메일 발송',
+    retention: '발송 후 업체 정책에 따라 삭제',
   },
   {
     recipient: 'Google LLC (Google Analytics)',

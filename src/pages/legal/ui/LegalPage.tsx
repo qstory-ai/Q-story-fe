@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { LEGAL_DOCS, LEGAL_EFFECTIVE_DATE, LegalDocumentBody, legalDocForPath, type LegalDocKind } from '@/entities/legal';
+import { LEGAL_DOCS, LegalDocumentBody, legalDocForPath, type LegalDocKind } from '@/entities/legal';
 import { AuthLink, AuthPage, authColors, useAuthScale } from '@/shared/ui';
 
 const OTHER_DOCS: Record<LegalDocKind, LegalDocKind[]> = {
@@ -30,7 +30,7 @@ export function LegalPage() {
         >
           {doc.title}
         </Text>
-        <Text style={styles.meta}>시행일 {LEGAL_EFFECTIVE_DATE}</Text>
+        <Text style={styles.meta}>시행일 {doc.effectiveDate}</Text>
         <View style={styles.body}>
           <LegalDocumentBody doc={doc} />
         </View>

@@ -9,6 +9,7 @@ import { BookmarksProvider } from '@/entities/bookmark';
 import { ChildrenProvider } from '@/entities/child';
 import { PushNotificationsBridge } from '@/features/push-notifications';
 import { ParentPinGate } from '@/features/parent-pin';
+import { PolicyChangeNotice } from '@/features/policy-change-notice';
 import { PwaInstallPrompt } from '@/features/pwa-install';
 import { ReconsentGate } from '@/features/reconsent';
 import { SyncDemoCompletionOnAuth } from '@/features/sync-demo-completion';
@@ -178,6 +179,8 @@ export function App() {
           <UsageTracking />
           <PushNotificationsBridge />
           <PwaInstallPrompt />
+          {/* 처리방침을 바꾸기 30일 전부터 고객 계정에 알린다(처리방침 제13조). */}
+          <PolicyChangeNotice />
           <RoleNavAccount>
         <Suspense fallback={<RouteLoadingFallback />}>
           {/* 새 필수 동의(약관 2026-10-v2)를 받지 않은 계정은 화면 대신 다시 동의 화면을 먼저 본다. */}

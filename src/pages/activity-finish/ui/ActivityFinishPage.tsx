@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTrialSession } from '@/entities/trial-session';
 import { TrialGuardianCodeScreen, trialReportNeedsCode } from '@/features/parent-pin';
 import { trialReportPath, useActivityExit, useGoHome } from '@/features/reading-flow';
+import { qaSandboxParam } from '@/shared/qa';
 import {
   KID_BUDDY_NAME,
   KidChoiceButton,
@@ -38,7 +39,11 @@ export function ActivityFinishPage() {
   const trial = useTrialSession();
   const exit = useActivityExit();
   const goHome = useGoHome(exit.home);
-  const [step, setStep] = useState<FinishStep>('done');
+  // 유저 플로우 QA iframe은 qaFinish로 체험 종료(TR-07)나 보호자 코드(TR-05) 화면을 바로 연다.
+  const [step, setStep] = useState<FinishStep>(() => {
+    const qaFinish = qaSandboxParam('qaFinish');
+    return qaFinish === 'bye' || qaFinish === 'code' ? qaFinish : 'done';
+  });
   const [paused, setPaused] = useState(false);
   // 코드가 필요한지는 화면이 뜰 때 미리 물어 둔다. 답이 오기 전에 누르면 그때 다시 묻는다.
   const [codeRequired, setCodeRequired] = useState<boolean | null>(null);

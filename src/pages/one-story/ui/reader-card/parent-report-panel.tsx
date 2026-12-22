@@ -29,6 +29,7 @@ import {
 import type { OneStoryRuntime } from '../../model';
 import { styles } from '../styles';
 import { hasSubmittedSurvey } from '@/features/completion-survey-modal';
+import { QA_SAMPLE_ANALYSIS } from '@/features/trial-session';
 import { StoryEndMarketingOptIn } from '@/features/marketing-optin';
 import { ReportFeedbackActions } from './report-feedback-actions';
 import { ReportQuickSurvey } from './report-quick-survey';
@@ -71,8 +72,10 @@ export function ParentReportPanel({
   const savedActivities = useReadingActivitiesState(token, authState.status === 'authenticated' ? authState.user.role : null, detail);
   const activities = trial ? trialActivities : savedActivities.activities;
   // 로그인하지 않은 체험 회차는 완주 기록이 없으니 회차 id와 통계 세션 id로 서버 분석을 따로 받는다(12/22 검수).
-  const demo = useDemoAnalysis(token ? null : sessionId, token ? null : getBetaSessionId());
-  const analysis = token ? (detail?.analysis ?? null) : demo.analysis;
+  // 유저 플로우 QA의 예시 체험은 서버에 회차가 없어 분석을 요청하지 않고 예시 분석을 그린다.
+  const qaSample = trial?.local.qaSample === true;
+  const demo = useDemoAnalysis(token || qaSample ? null : sessionId, token || qaSample ? null : getBetaSessionId());
+  const analysis = token ? (detail?.analysis ?? null) : qaSample ? QA_SAMPLE_ANALYSIS : demo.analysis;
   const retryAnalysis = token ? () => void retry() : demo.retry;
   const isTutor = authState.status === 'authenticated' && authState.user.role === 'TUTOR';
   // 로그인 회차는 기록이 저장돼 id가 생긴 뒤에 열람을 남긴다(기록 id로 회차와 잇기 위해).

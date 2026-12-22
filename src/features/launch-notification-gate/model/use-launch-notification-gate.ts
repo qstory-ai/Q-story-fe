@@ -4,6 +4,7 @@ import { trackGaEvent } from '@/entities/analytics';
 import { useTrialSession } from '@/entities/trial-session';
 import { rememberDemoChildAge } from '@/extensions/qstory-learning/learning-session';
 import { messageForError } from '@/shared/api';
+import { authStorages } from '@/shared/qa';
 
 import {
   canSubmitLaunchNotification,
@@ -18,10 +19,12 @@ import { submitLaunchNotification, type ChildGender, } from '../api/launch-notif
  * 공통 키와 함께 저장됐으므로 이 키 하나만 보면 된다.
  */
 const STORAGE_KEY = 'qstory-launch-notification-submitted';
+// 유저 플로우 QA iframe에서는 QA 칸 메모리에 둔다. 처음부터 다시를 누르면 데모 정보 입력(01)부터 다시 보인다.
+const passedStorage = () => authStorages().local();
 
 function readPassed(): boolean {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === '1';
+    return passedStorage()?.getItem(STORAGE_KEY) === '1';
   } catch {
     return false;
   }
@@ -29,7 +32,7 @@ function readPassed(): boolean {
 
 function writePassed() {
   try {
-    window.localStorage.setItem(STORAGE_KEY, '1');
+    passedStorage()?.setItem(STORAGE_KEY, '1');
   } catch {
     // localStorage를 못 쓰는 환경(사파리 프라이빗 모드 등)이면 이번 방문에서만 통과 상태를 유지한다.
   }

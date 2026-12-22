@@ -38,7 +38,10 @@ export type BetaEventName =
   | 'consent_saved'
   | 'playback_control'
   | 'report_viewed'
-  | 'report_action';
+  | 'report_action'
+  // 겨울방학 사전신청 페이지 진입·신청 완료와 들어온 경로(winter-entry.ts).
+  | 'winter_prereg_view'
+  | 'winter_prereg_submitted';
 
 /** 서버 EventName의 source - 앱 화면 이벤트는 APP, 이야기 플레이어 안 이벤트는 PLAYER. */
 const APP_SOURCE_EVENTS: ReadonlySet<BetaEventName> = new Set<BetaEventName>([
@@ -50,6 +53,8 @@ const APP_SOURCE_EVENTS: ReadonlySet<BetaEventName> = new Set<BetaEventName>([
   'consent_saved',
   'report_viewed',
   'report_action',
+  'winter_prereg_view',
+  'winter_prereg_submitted',
 ]);
 
 const LANDING_SOURCE_EVENTS: ReadonlySet<BetaEventName> = new Set<BetaEventName>(['landing_view', 'landing_cta_click']);

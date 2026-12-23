@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
-import { installInteractionTracking, isInternalRole, setGaEntryHref, setGoogleAnalyticsEnabled, setInteractionTrackingEnabled, setInternalAnalyticsAccount, trackGaPageView, trackScreenChange } from '@/entities/analytics';
+import { installInteractionTracking, isAutomatedBrowser, isInternalRole, setGaEntryHref, setGoogleAnalyticsEnabled, setInteractionTrackingEnabled, setInternalAnalyticsAccount, trackGaPageView, trackScreenChange } from '@/entities/analytics';
 import { recordingConsentStore, setSessionRecordingPermitted, startSessionRecording, stopSessionRecording, useRecordingConsent } from '@/entities/session-recording';
 import { useAuth } from '@/entities/auth';
 
@@ -37,6 +37,7 @@ export function UsageTracking() {
   }, [authLoading, token]);
 
   // QA·STAFF 계정의 이용은 통계에서 뺀다. 자체 이벤트는 traffic_type을 qa로 보내고, GA는 아예 보내지 않는다.
+  // 자동화 브라우저(navigator.webdriver)도 같다. 자체 이벤트는 dev로 보내고 GA는 불러오지 않는다.
   useEffect(() => {
     setInternalAnalyticsAccount(internalAccount);
   }, [internalAccount]);
@@ -47,7 +48,7 @@ export function UsageTracking() {
 
   // Google Analytics도 같은 "화면 이용 기록 수집" 설정을 따른다 - 설정이 정해지기 전에는 gtag.js를 불러오지 않는다.
   useEffect(() => {
-    if (trackingResolved) setGoogleAnalyticsEnabled(trackingEnabled && !internalAccount && !isInternalPath(pathname));
+    if (trackingResolved) setGoogleAnalyticsEnabled(trackingEnabled && !internalAccount && !isAutomatedBrowser() && !isInternalPath(pathname));
   }, [trackingEnabled, trackingResolved, pathname, internalAccount]);
 
   useEffect(() => {

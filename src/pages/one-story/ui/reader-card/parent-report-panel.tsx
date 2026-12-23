@@ -159,6 +159,7 @@ export function ParentReportPanel({
     readFromSceneId: detail?.readFromSceneId ?? storyPackage.presentation.scenes[0]?.id,
     readThroughSceneId: detail?.readThroughSceneId ?? storyPackage.manifest.endingSceneId,
     turns,
+    activityTurns: detail?.activityTurns ?? null,
     outcomes: detail?.outcomes ?? questionOutcomes,
     turnsAvailable: detail?.turnsAvailable ?? true,
     analysis,

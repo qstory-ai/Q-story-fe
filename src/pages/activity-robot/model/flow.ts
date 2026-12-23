@@ -76,7 +76,8 @@ export function robotReducer(state: RobotState, action: RobotAction): RobotState
       return state.stage === 'review' && action.prompt.trim()
         ? { ...state, stage: 'ask', prompt: action.prompt.trim(), replacing: false, wantsToEnd: false, noteOpen: false, draft: '', error: null, adding: true } : state;
     case 'viewSaved': return { ...state, stage: 'saved' };
-    case 'build': return state.stage === 'review' && hasRobotIdeas(state) ? { ...state, stage: 'sheet' } : state;
+    // 세 칸이 다 차야 만든다. 하나라도 비면 설계도에 빈 칸이 생겼다(QA 12-23).
+    case 'build': return state.stage === 'review' && isNoteComplete(state) ? { ...state, stage: 'sheet' } : state;
     case 'sheetDone': return state.stage === 'sheet' ? { ...state, stage: 'confirm' } : state;
     case 'keep': return state.stage === 'confirm' ? { ...state, stage: 'certificate' } : state;
     case 'fix': return state.stage === 'confirm' ? { ...state, stage: 'review' } : state;
@@ -112,8 +113,9 @@ export function moreTalkPrompt(state: Pick<RobotState, 'turns' | 'question'>, co
   const short = said.length > 30 ? `${said.slice(0, 30).trimEnd()}…` : said;
   return `"${short}"라고 했지? 여기에 더 보태고 싶은 생각이 있으면 들려줘!`;
 }
-export const hasRobotIdeas = (state: Pick<RobotState, 'turns'>) => robotAnswers(state).some(Boolean);
 export const isNoteComplete = (state: Pick<RobotState, 'turns'>) => robotAnswers(state).every(Boolean);
+/** 아직 답이 없는 첫 질문 번호. 다 찼으면 -1이다. */
+export const firstEmptyQuestion = (state: Pick<RobotState, 'turns'>) => robotAnswers(state).findIndex(answer => !answer);
 export const activityPath = (storyId: string, id: ActivityId, search = '') => `/stories/${storyId}/activities/${id}${search}`;
 /**
  * 저장할 로봇 활동 기록. theme·activityTitle은 리포트가 읽는다(QA 12-18).

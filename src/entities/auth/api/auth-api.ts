@@ -36,6 +36,8 @@ export type UserSummary = {
    * 보내지 않는다.
    */
   freeAccess?: boolean;
+  /** 가입 시각(ISO). 처리방침 변경 안내를 그 전에 가입한 회원에게만 띄운다. 예전 서버는 보내지 않는다. */
+  joinedAt?: string | null;
 };
 
 export type AuthResponse = {

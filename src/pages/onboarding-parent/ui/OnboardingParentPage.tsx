@@ -14,7 +14,7 @@ import {
 import { messageForError } from '@/shared/api';
 import { qaSetupPreview } from '@/shared/qa';
 import { loadTrials, rememberTrialChild } from '@/entities/trial-session';
-import { afterOnboardingPath } from '../model/after-onboarding';
+import { afterOnboardingPath, trialChildNameForSignup } from '../model/after-onboarding';
 import {
   CONSENT_VERSION,
   hasCompletedOnboarding,
@@ -68,7 +68,7 @@ export function OnboardingParentPage() {
 
   // QA iframe에서는 미리보기로 연다. 칸을 예시 값으로 채우고, 버튼을 눌러도 아이·동의를 저장하지 않고 홈으로 넘어간다.
   const [preview] = useState(() => qaSetupPreview());
-  const [name, setName] = useState(preview ? '김하늘' : '');
+  const [name, setName] = useState(() => preview ? '김하늘' : trialChildNameForSignup());
   const [birthYear, setBirthYear] = useState<number | null>(preview ? 2020 : null);
   const [birthMonth, setBirthMonth] = useState<number | null>(preview ? 5 : null);
   const [avatarKey, setAvatarKey] = useState<ChildAvatarKey>(SELECTABLE_CHILD_AVATARS[0].key);

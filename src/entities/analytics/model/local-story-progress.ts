@@ -182,6 +182,37 @@ export function clearAnonymousLocalStoryProgress(storage: StorageLike | null = b
   clearLocalStoryProgress(storage, progressStorageKey(null));
 }
 
+const DISCARDED_CHILD_NAME_KEY = 'qstory.hg.discarded-child-name.v1';
+
+/**
+ * 읽다 만 익명 기록을 버릴 때 아이 이름만 남겨 둔다. 체험하다 가입하면 아이 목록을 불러오면서 기록이 먼저 지워져
+ * 아이 등록 칸에 이름을 채우지 못했다(QA 12-23). 이름 말고는 남기지 않는다.
+ */
+function rememberDiscardedChildName(progress: LocalStoryProgress | null, storage: StorageLike) {
+  const name = progress?.childName.trim();
+  if (name) storage.setItem(DISCARDED_CHILD_NAME_KEY, name);
+}
+
+/** 아이를 등록했으면 남겨 둔 이름을 지운다. 같은 기기에서 다음에 가입하는 사람 칸에 뜨지 않게. */
+export function clearDiscardedChildName(storage: StorageLike | null = browserStorage()) {
+  try {
+    storage?.removeItem(DISCARDED_CHILD_NAME_KEY);
+  } catch {
+    // 저장소 오류는 등록을 막지 않는다.
+  }
+}
+
+/** 익명 기록에서 쓴 아이 이름. 기록이 남아 있으면 그 이름, 정리하며 버렸으면 남겨 둔 이름. */
+export function anonymousChildName(storage: StorageLike | null = browserStorage()): string | undefined {
+  const live = loadAnonymousLocalStoryProgress(storage)?.childName.trim();
+  if (live) return live;
+  try {
+    return storage?.getItem(DISCARDED_CHILD_NAME_KEY)?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export type LegacyProgressDecision = 'move' | 'discard' | 'keep';
 
 /**
@@ -206,6 +237,7 @@ export function migrateLegacyProgress(
   const decision = decideLegacyProgressMigration(loadLocalStoryProgress(storage, legacyKey), childIds);
   if (!storage || decision === 'keep') return decision;
   try {
+    if (decision === 'discard') rememberDiscardedChildName(loadLocalStoryProgress(storage, legacyKey), storage);
     if (decision === 'move') {
       const raw = storage.getItem(legacyKey);
       const userKey = progressStorageKey(userId);

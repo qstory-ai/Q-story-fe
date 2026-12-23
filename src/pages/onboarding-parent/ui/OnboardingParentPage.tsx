@@ -14,7 +14,7 @@ import {
 import { messageForError } from '@/shared/api';
 import { qaSetupPreview } from '@/shared/qa';
 import { loadTrials, rememberTrialChild } from '@/entities/trial-session';
-import { afterOnboardingPath } from '../model/after-onboarding';
+import { afterOnboardingPath, trialChildNameForSignup } from '../model/after-onboarding';
 import {
   CONSENT_VERSION,
   hasCompletedOnboarding,
@@ -23,7 +23,7 @@ import {
   recordConsents,
   useAuth,
 } from '@/entities/auth';
-import { ageYearsFromBirthYear, grantVoiceResearchAccountConsent, trackBetaEvent } from '@/entities/analytics';
+import { ageYearsFromBirthYear, clearDiscardedChildName, grantVoiceResearchAccountConsent, trackBetaEvent } from '@/entities/analytics';
 import {
   ageBandFromBirthYear,
   BirthWheelSelect,
@@ -68,7 +68,7 @@ export function OnboardingParentPage() {
 
   // QA iframe에서는 미리보기로 연다. 칸을 예시 값으로 채우고, 버튼을 눌러도 아이·동의를 저장하지 않고 홈으로 넘어간다.
   const [preview] = useState(() => qaSetupPreview());
-  const [name, setName] = useState(preview ? '김하늘' : '');
+  const [name, setName] = useState(() => preview ? '김하늘' : trialChildNameForSignup());
   const [birthYear, setBirthYear] = useState<number | null>(preview ? 2020 : null);
   const [birthMonth, setBirthMonth] = useState<number | null>(preview ? 5 : null);
   const [avatarKey, setAvatarKey] = useState<ChildAvatarKey>(SELECTABLE_CHILD_AVATARS[0].key);
@@ -151,6 +151,7 @@ export function OnboardingParentPage() {
       const input = { name: name.trim(), birthYear, birthMonth, ageBand, avatarKey };
       const created = createdChild ? await editChild(createdChild.id, input) : await addChild(input);
       setCreatedChild(created);
+      clearDiscardedChildName();
       // 로그인 전에 한 체험 기록이 있으면 방금 만든 아이 기록으로 옮기라고 남긴다(sync-demo-completion이 읽는다).
       if (loadTrials().length) rememberTrialChild(created.id);
       if (!createdChild) void trackBetaEvent('child_registered', { age_years: ageYearsFromBirthYear(birthYear), age_band: ageBand });

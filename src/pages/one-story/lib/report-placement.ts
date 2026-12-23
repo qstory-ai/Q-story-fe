@@ -3,23 +3,25 @@ import type { AuthState } from '@/entities/auth';
 /**
  * 이야기를 다 읽은 뒤 보호자 리포트를 플레이어 안에서 보여 줄지 정한다.
  *
- * 로그인한 보호자 계정은 아이가 쓰는 플레이어에서 리포트를 열지 않는다. 리포트는 보호자만 보는 것이라
- * '리포트' 탭에서만 본다. 플레이어에는 도착 안내만 띄운다.
- * 로그인하지 않은 첫 체험은 리포트와 가입 안내를 바로 보여 준다. 여기서 가입을 권한다.
- * 선생님 세션, 반 수업, 체험 모드(kiosk)는 예전처럼 플레이어 안에서 수업 기록을 연다.
+ * 웹에서는 로그인 여부와 상관없이 다 읽은 뒤 같은 리포트 화면(TRY-03)을 연다(12-23).
+ * 로그인한 보호자가 웹에서 읽으면 보호자가 옆에 있는 경우라 리포트 탭까지 가지 않게 한다.
+ * 태블릿 앱(isNativeApp)은 아이가 혼자 쓰는 기기라 로그인한 보호자 계정이면 리포트를 열지 않는다.
+ * 리포트는 '리포트' 탭에서 보고 플레이어에는 도착 안내만 띄운다.
+ * 선생님 세션, 반 수업, 체험 모드(kiosk)는 어디서든 플레이어 안에서 수업 기록을 연다.
  */
 export function showsParentReportInPlayer({
   authState,
   isClassLesson,
   isKiosk,
+  isNativeApp,
 }: {
   authState: AuthState;
   isClassLesson: boolean;
   isKiosk: boolean;
+  isNativeApp: boolean;
 }): boolean {
-  if (authState.status !== 'authenticated') return true;
-  if (isClassLesson || isKiosk) return true;
-  return authState.user.role === 'TUTOR';
+  if (authState.status !== 'authenticated' || isClassLesson || isKiosk) return true;
+  return authState.user.role === 'TUTOR' || !isNativeApp;
 }
 
 /** 체험 뒤 독서 후 활동에서 돌아와 리포트를 바로 여는 주소인지(report=1). 이어 듣기(resume=1)와 함께 쓴다. */

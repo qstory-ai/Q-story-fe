@@ -23,7 +23,7 @@ import {
   recordConsents,
   useAuth,
 } from '@/entities/auth';
-import { ageYearsFromBirthYear, grantVoiceResearchAccountConsent, trackBetaEvent } from '@/entities/analytics';
+import { ageYearsFromBirthYear, clearDiscardedChildName, grantVoiceResearchAccountConsent, trackBetaEvent } from '@/entities/analytics';
 import {
   ageBandFromBirthYear,
   BirthWheelSelect,
@@ -151,6 +151,7 @@ export function OnboardingParentPage() {
       const input = { name: name.trim(), birthYear, birthMonth, ageBand, avatarKey };
       const created = createdChild ? await editChild(createdChild.id, input) : await addChild(input);
       setCreatedChild(created);
+      clearDiscardedChildName();
       // 로그인 전에 한 체험 기록이 있으면 방금 만든 아이 기록으로 옮기라고 남긴다(sync-demo-completion이 읽는다).
       if (loadTrials().length) rememberTrialChild(created.id);
       if (!createdChild) void trackBetaEvent('child_registered', { age_years: ageYearsFromBirthYear(birthYear), age_band: ageBand });

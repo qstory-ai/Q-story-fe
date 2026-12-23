@@ -72,6 +72,8 @@ export type ReportSceneTalk = {
 
 export type ReportAnalysis = {
   status: 'PENDING' | 'READY' | 'FAILED' | 'SKIPPED';
+  /** 읽기 전후 활동(기자·작가·로봇·읽기 전 대화)에서 오간 말. seq는 100001부터라 turns와 겹치지 않는다(be 12-23). */
+  activityTurns?: PlayTurn[] | null;
   modelId?: string | null;
   promptVersion?: string | null;
   observations: ReportObservation[];
@@ -138,6 +140,8 @@ export type StoryCompletionDetail = StoryCompletionSummary & {
   readThroughSceneId?: string | null;
   /** 그 회차 대화 전부(seq 순). 반 수업을 부모가 보면 아이 말 text는 비어 온다. */
   turns?: PlayTurn[] | null;
+  /** 읽기 전후 활동(기자·작가·로봇·읽기 전 대화)에서 오간 말. seq는 100001부터라 turns와 겹치지 않는다(be 12-23). */
+  activityTurns?: PlayTurn[] | null;
   /** false면 보관 기간이 지나 대화 원문이 지워진 기록 - outcomes 요약으로만 보여 준다. */
   turnsAvailable?: boolean | null;
   teacherNote?: TeacherNote | null;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  anonymousChildName,
   clearLocalStoryProgress,
   decideLegacyProgressMigration,
   migrateLegacyProgress,
@@ -224,4 +225,14 @@ test('migrateLegacyProgress moves, discards, and does not overwrite', () => {
   assert.equal(migrateLegacyProgress('u2', ['c9'], storage), 'discard');
   assert.equal(loadLocalStoryProgress(storage, progressStorageKey(null)), null);
   assert.equal(loadLocalStoryProgress(storage, progressStorageKey('u2')), null);
+});
+
+test('discarded anonymous progress keeps only the child name for signup', () => {
+  const storage = memoryStorage();
+  assert.equal(anonymousChildName(storage), undefined);
+  save(storage, { childName: '구름' });
+  assert.equal(anonymousChildName(storage), '구름');
+  assert.equal(migrateLegacyProgress('u1', [], storage), 'discard');
+  assert.equal(loadLocalStoryProgress(storage, progressStorageKey(null)), null);
+  assert.equal(anonymousChildName(storage), '구름');
 });

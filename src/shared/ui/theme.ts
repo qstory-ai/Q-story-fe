@@ -147,6 +147,8 @@ export const storybookTheme = {
     readerBodyMuted: '#746987',   // 리포트 hero body/panel description 등 보조 본문
     readerShadow: '#2E1948',      // 리포트 카드/topBar 전용 그림자 (전역 shadow #12091F보다 밝음)
     readerCard: '#FFF7E9',        // 리포트 카드 배경 (surfaceCardOpaque #FFFCF5보다 따뜻한 크림)
+    /** 플레이어 리포트(TRY-03) 상단 바 아래 줄. 피그마 COM/Top Bar의 Neutral/200. */
+    reportBarBorder: p.neutral[200],
     /**
      * 캘린더 주말 글자 - 국내 캘린더 관행. 흰 카드 위 일요일 Pink 700 5.47:1, 토요일 Skyblue 700 4.53:1(흰 바탕 전용 -
      * Neutral 50 위는 4.3이라 캘린더는 흰 카드에 둔다). *Soft는 요일 칩 테두리.

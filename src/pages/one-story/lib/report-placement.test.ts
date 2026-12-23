@@ -5,23 +5,33 @@ import test from 'node:test';
 import { entryAction, reportWaitsForReading, trialPlayerSearch, showsParentReportInPlayer, wantsReportOnEntry } from './report-placement';
 
 const member = (role) => ({ status: 'authenticated', token: 't', user: { role } });
-const plain = { isClassLesson: false, isKiosk: false };
+const plain = { isClassLesson: false, isKiosk: false, isNativeApp: false };
+const app = { ...plain, isNativeApp: true };
 
 test('로그인하지 않은 체험은 플레이어에서 보호자 리포트를 본다', () => {
   assert.equal(showsParentReportInPlayer({ authState: { status: 'anonymous' }, ...plain }), true);
   assert.equal(showsParentReportInPlayer({ authState: { status: 'loading' }, ...plain }), true);
 });
 
-test('로그인한 보호자 계정은 플레이어에서 리포트를 열지 않는다', () => {
+test('웹에서는 로그인한 보호자 계정도 체험과 같이 플레이어에서 리포트를 본다', () => {
   for (const role of ['PARENT', 'DIRECTOR', 'STAFF']) {
-    assert.equal(showsParentReportInPlayer({ authState: member(role), ...plain }), false, role);
+    assert.equal(showsParentReportInPlayer({ authState: member(role), ...plain }), true, role);
   }
+});
+
+test('태블릿 앱의 로그인한 보호자 계정은 플레이어에서 리포트를 열지 않는다', () => {
+  for (const role of ['PARENT', 'DIRECTOR', 'STAFF']) {
+    assert.equal(showsParentReportInPlayer({ authState: member(role), ...app }), false, role);
+  }
+  assert.equal(showsParentReportInPlayer({ authState: { status: 'anonymous' }, ...app }), true);
+  assert.equal(showsParentReportInPlayer({ authState: member('TUTOR'), ...app }), true);
+  assert.equal(showsParentReportInPlayer({ authState: member('PARENT'), ...app, isKiosk: true }), true);
 });
 
 test('선생님, 반 수업, 체험 모드는 예전처럼 플레이어에서 기록을 연다', () => {
   assert.equal(showsParentReportInPlayer({ authState: member('TUTOR'), ...plain }), true);
-  assert.equal(showsParentReportInPlayer({ authState: member('PARENT'), isClassLesson: true, isKiosk: false }), true);
-  assert.equal(showsParentReportInPlayer({ authState: member('PARENT'), isClassLesson: false, isKiosk: true }), true);
+  assert.equal(showsParentReportInPlayer({ authState: member('PARENT'), isClassLesson: true, isKiosk: false, isNativeApp: false }), true);
+  assert.equal(showsParentReportInPlayer({ authState: member('PARENT'), isClassLesson: false, isKiosk: true, isNativeApp: false }), true);
 });
 
 test('report=1 주소만 리포트로 돌아온 것으로 본다', () => {

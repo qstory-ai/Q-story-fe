@@ -21,6 +21,7 @@ import { AttemptPictures } from './attempt-pictures';
 import { ActivityCard } from './reading-activities';
 import { RP, RT, reportAsset, webOnly } from './report-palette';
 import { ReportJourney } from './report-journey';
+import { ReportMask } from './report-mask';
 import { RobotBlueprint } from './robot-blueprint';
 import { AnalysisState, FOLLOW_UP_LABEL, SavedQuestions, type SessionReportData } from './session-report';
 
@@ -56,6 +57,11 @@ export type ReportDocumentProps = {
   onRetryAnalysis?: () => void;
   /** 가입 전 체험 잠금 - 03·04 자리에 이 안내를 넣고 대화는 미리보기만 한다. */
   lockedSlot?: ReactNode;
+  /**
+   * 가입 전 체험 가림막 안내(12-23). 있으면 03은 관찰 제목만, 04는 첫 대화 카드의 첫 줄만 또렷하게 두고
+   * 나머지는 흐리게 가린 뒤 이 글을 띄운다. lockedSlot(전체 잠금)이 있으면 그쪽이 먼저다.
+   */
+  maskLabel?: string | null;
   /** 사이드바 마지막 상자(체험 안내·보관 안내). */
   sideBox?: ReactNode;
   /** 본문 위 줄(리포트 목록으로 · 경로). */
@@ -303,7 +309,7 @@ export function Metric({
 type Personal = NonNullable<NonNullable<SessionReportData['analysis']>['personal']> | null;
 
 /** 03 큐돌이가 발견한 아이의 생각 - 관찰마다 번호, 설명, 근거가 된 아이 말. */
-function Thoughts({ data, locked, lockedSlot, personal, onRetryAnalysis, onAction }: ReportDocumentProps & { locked: boolean; personal: Personal }) {
+function Thoughts({ data, locked, lockedSlot, maskLabel, personal, onRetryAnalysis, onAction }: ReportDocumentProps & { locked: boolean; personal: Personal }) {
   if (locked) return <>{lockedSlot}</>;
   if (data.turnsAvailable === false) {
     return <Text style={s.empty}>대화 원문이 보관되어 있지 않아 이번에는 관심을 추측하지 않았어요.</Text>;
@@ -339,6 +345,7 @@ function Thoughts({ data, locked, lockedSlot, personal, onRetryAnalysis, onActio
             </View>
             <View style={s.obsBody}>
               <Text style={s.obsTitle}>{observation.observation}</Text>
+              <ReportMask label={maskLabel}>
               {explanation ? <Text style={s.obsText}>{explanation}</Text> : null}
               {evidence.length > 0 ? (
                 <View style={s.evidence}>
@@ -352,6 +359,7 @@ function Thoughts({ data, locked, lockedSlot, personal, onRetryAnalysis, onActio
                   </View>
                 </View>
               ) : null}
+              </ReportMask>
             </View>
           </View>
         );
@@ -359,7 +367,9 @@ function Thoughts({ data, locked, lockedSlot, personal, onRetryAnalysis, onActio
       {extra.map((item) => (
         <View key={item.label} style={s.extraLine}>
           <Text style={s.extraLabel}>{item.label}</Text>
-          <Text style={s.body}>{item.text}</Text>
+          <ReportMask label={maskLabel}>
+            <Text style={s.body}>{item.text}</Text>
+          </ReportMask>
         </View>
       ))}
       {observations.length > 0 ? (
@@ -382,6 +392,7 @@ function TalkTopics({
   storyPackage,
   summary,
   locked,
+  maskLabel,
   personal,
   narrow,
   onRetryAnalysis,
@@ -448,23 +459,42 @@ function TalkTopics({
       ) : null}
       {topics.length > 0 ? (
         <View style={s.topics}>
-          {topics.map((topic) => (
-            <View key={topic.key} style={[s.topic, narrow && s.topicNarrow]}>
-              <View style={s.topicChip}>
-                <Text style={s.topicChipText}>{topic.chip}</Text>
-              </View>
-              <Text style={s.topicText}>{`“${topic.text}”`}</Text>
-              <Text style={s.topicSub}>{topic.sub}</Text>
-              {topic.followUps.length > 0 ? (
-                <View style={s.followUps}>
-                  <Text style={s.followUpsLabel}>아이 반응에 따라 이어서</Text>
-                  {topic.followUps.map((followUp) => (
-                    <Text key={followUp.text} style={s.followUp}>{`· ${followUp.text}`}</Text>
-                  ))}
+          {topics.map((topic, index) => {
+            const body = (
+              <>
+                <Text style={s.topicSub}>{topic.sub}</Text>
+                {topic.followUps.length > 0 ? (
+                  <View style={s.followUps}>
+                    <Text style={s.followUpsLabel}>아이 반응에 따라 이어서</Text>
+                    {topic.followUps.map((followUp) => (
+                      <Text key={followUp.text} style={s.followUp}>{`· ${followUp.text}`}</Text>
+                    ))}
+                  </View>
+                ) : null}
+              </>
+            );
+            const head = (
+              <>
+                <View style={s.topicChip}>
+                  <Text style={s.topicChipText}>{topic.chip}</Text>
                 </View>
-              ) : null}
-            </View>
-          ))}
+                <Text style={s.topicText}>{`“${topic.text}”`}</Text>
+              </>
+            );
+            // 가림막: 첫 카드는 질문 한 줄까지 보이고 나머지 카드는 통째로 가린다.
+            return (
+              <View key={topic.key} style={[s.topic, narrow && s.topicNarrow]}>
+                {maskLabel && index > 0 ? (
+                  <ReportMask label={maskLabel}>{head}{body}</ReportMask>
+                ) : (
+                  <>
+                    {head}
+                    <ReportMask label={maskLabel}>{body}</ReportMask>
+                  </>
+                )}
+              </View>
+            );
+          })}
         </View>
       ) : null}
       {togetherBox}

@@ -122,3 +122,14 @@ test('the QA window lends its test login to the frame and takes it back', () => 
   release();
   assert.equal((host as unknown as Record<string, unknown>).__qstoryQaTestLogin, undefined);
 });
+
+test('user flow also lists app pages that the flow does not cover, so the sidebar needs one entry', () => {
+  const ids = QA_TRIAL_ACTIVITY.checkpoints.map(item => item.id);
+  assert.equal(new Set(ids).size, ids.length);
+  const paths = new Set(QA_TRIAL_ACTIVITY.checkpoints.map(item => item.url.split('?')[0]));
+  for (const checkpoint of [...QA_ACCOUNT_ACTIVITY.checkpoints, ...QA_PAGES_ACTIVITY.checkpoints]) assert.ok(paths.has(checkpoint.url.split('?')[0]), checkpoint.url);
+  const extra = QA_TRIAL_ACTIVITY.checkpoints.find(item => item.id === 'appMypageClasses');
+  assert.equal(extra?.group, '5 앱 화면 둘러보기 · 마이페이지');
+  assert.equal(extra?.login, '선생님');
+  assert.equal(qaSelection('pages', 'mypageClasses')?.checkpoint.id, 'mypageClasses');
+});

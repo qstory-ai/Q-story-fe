@@ -109,7 +109,12 @@ export function BirthWheelSelect({
 function measureMenuRect(trigger: ComponentRef<typeof Pressable> | null): MenuRect | null {
   const node = trigger as unknown as HTMLElement | null;
   if (!node?.getBoundingClientRect || typeof window === 'undefined') return null;
-  const rect = node.getBoundingClientRect();
+  let rect = node.getBoundingClientRect();
+  // 아래 자리가 모자라면 먼저 칸을 화면 가운데로 올려 본다. 위로 열면 바로 위 이름 칸을 가렸다(QA 12-23).
+  if (window.innerHeight - rect.bottom < WHEEL_HEIGHT + GAP && typeof node.scrollIntoView === 'function') {
+    node.scrollIntoView({ block: 'center' });
+    rect = node.getBoundingClientRect();
+  }
   const spaceBelow = window.innerHeight - rect.bottom;
   // 아래가 모자라고 위가 더 넓으면 위로 연다(화면 하단에서 휠이 잘리지 않게).
   if (spaceBelow < WHEEL_HEIGHT + GAP && rect.top > spaceBelow) {

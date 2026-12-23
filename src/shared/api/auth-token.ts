@@ -6,6 +6,10 @@
 let requestAuthToken: string | null = null;
 let trialRequestToken: string | null = null;
 export function setTrialRequestToken(token: string | null) { trialRequestToken = token; }
+/** 무료체험 토큰 헤더. 로그인 토큰과 따로 실어야 하는 요청(체험 분석)이 쓴다. */
+export function trialTokenHeader(): Record<string, string> {
+  return trialRequestToken ? { 'x-qstory-trial-token': trialRequestToken } : {};
+}
 
 export function setRequestAuthToken(token: string | null) {
   requestAuthToken = token;

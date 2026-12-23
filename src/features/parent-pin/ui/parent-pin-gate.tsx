@@ -121,6 +121,7 @@ export function ParentPinGate({ children }: { children: ReactNode }) {
         initialError={step.notice}
         back={back}
         onSubmit={async (pin) => { setStep({ kind: 'confirm', pin }); return null; }}
+        footer={<TrialCodeNote />}
       />
     );
   }
@@ -152,6 +153,15 @@ export function ParentPinGate({ children }: { children: ReactNode }) {
   }
 
   return <ForgotPin token={parent.token} onCancel={() => setStep({ kind: 'lock' })} onCleared={() => setStep({ kind: 'create', notice: '새 비밀번호를 정해 주세요.' })} />;
+}
+
+/** 무료체험 보호자 코드는 가입 뒤로 이어지지 않는다. 처음 정할 때 그걸 알려 준다(QA 12-23). */
+export const TRIAL_CODE_NOTE = '무료체험 때 정한 보호자 코드는 이어지지 않아요. 같은 숫자로 다시 정해도 괜찮아요.';
+function TrialCodeNote() {
+  const { k } = useKidScale();
+  return (
+    <Text style={[styles.note, { marginTop: k(8), fontSize: Math.max(13, k(18)), lineHeight: Math.max(18, k(26)) }]}>{TRIAL_CODE_NOTE}</Text>
+  );
 }
 
 function ForgotLink({ onPress }: { onPress: () => void }) {
@@ -209,6 +219,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24, backgroundColor: kidColor.purple100 },
   message: { textAlign: 'center', color: kidColor.neutral700, fontSize: 16, lineHeight: 24 },
   link: { fontWeight: '700', color: kidWebColor.purple600, textDecorationLine: 'underline' },
+  note: { maxWidth: 420, fontWeight: '600', textAlign: 'center', color: kidColor.neutral700 },
   card: { width: '100%', maxWidth: 480, gap: 16, padding: 28, borderRadius: 32, backgroundColor: kidColor.white },
   cardTitle: { fontSize: 22, lineHeight: 30, fontWeight: '700', textAlign: 'center', color: kidColor.neutral900 },
   actions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },

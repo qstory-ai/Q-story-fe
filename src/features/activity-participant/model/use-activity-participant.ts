@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { loadAnonymousLocalStoryProgress } from '@/entities/analytics';
 import { useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { getTutorStudent } from '@/entities/tutor';
@@ -30,7 +31,9 @@ export function useActivityParticipant(search: string) {
   const child = childId ? children.find((candidate) => candidate.id === childId) : selectedChild;
   const name = isGroup ? null : studentId
     ? (token && student?.token === token && student.id === studentId ? student.name : null)
-    : auth.status === 'authenticated' && auth.user.role === 'PARENT' ? (child?.name ?? null) : null;
+    : auth.status === 'authenticated' && auth.user.role === 'PARENT' ? (child?.name ?? null)
+      // 로그인하지 않은 무료체험은 동화를 시작할 때 적은 이름을 쓴다. 없으면 자격증이 "나"로 나왔다(QA 12-23).
+      : auth.status === 'anonymous' ? (loadAnonymousLocalStoryProgress()?.childName.trim() || null) : null;
   // 활동 화면 문구(기자증 · 인사)는 아이를 이름만으로 부른다(김민서 → 민서, QA 12-15). 전체 이름은 fullName이다.
   return { name: name === null ? null : childGivenName(name) || null, fullName: name, isGroup };
 }

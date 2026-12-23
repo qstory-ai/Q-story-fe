@@ -16,6 +16,7 @@ import {
   evidenceTurns,
   groupExchanges,
   hasChildLines,
+  reportTalk,
   inputTags,
   previewExchanges,
   readRangeLabel,
@@ -47,6 +48,8 @@ export type SessionReportData = {
   readFromSceneId?: string | null;
   readThroughSceneId?: string | null;
   turns: PlayTurn[];
+  /** 읽기 전후 활동에서 아이와 캐릭터가 나눈 말. 아이의 생각 근거로만 쓴다. */
+  activityTurns?: readonly PlayTurn[] | null;
   /** 과거 기록·보관 기간 만료는 발화가 없었던 회차와 구분한다. */
   turnsAvailable?: boolean;
   outcomes: QuestionOutcome[];
@@ -244,7 +247,7 @@ export function SessionReport({
   const locked = Boolean(lockedAnalysisSlot);
   const { visible: shownExchanges, hiddenCount: hiddenExchanges } = previewExchanges(exchanges, locked);
   const openExchange = shownExchanges.find((exchange) => exchange.sceneId === openSceneId) ?? null;
-  const spoke = hasChildLines(data.turns);
+  const spoke = hasChildLines(reportTalk(data));
   const talkLine = childTalkLine(data.turns, data.durationSeconds);
   // 보고서 개편 v1 - 분석이 끝났고 새 필드가 있을 때만. 옛 분석·데모 잠금이면 아래 칸들은 그리지 않는다.
   const ready = data.analysis?.status === 'READY' && !lockedAnalysisSlot;
@@ -311,7 +314,7 @@ export function SessionReport({
                 <ObservationItem
                   key={observation.key}
                   observation={observation.observation}
-                  evidence={evidenceTurns(data.turns, observation.evidenceSeqs)}
+                  evidence={evidenceTurns(reportTalk(data), observation.evidenceSeqs)}
                   explanation={data.analysis?.cards.find((card) => card.key === observation.key)?.explanation ?? null}
                   onExpand={() => onAction?.('expand_reason')}
                 />

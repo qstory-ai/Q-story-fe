@@ -35,3 +35,9 @@ test('아이가 보는 화면과 진입·약관 화면에서는 조용히 있는
     assert.equal(isPolicyNoticeQuietPath(path), false, path);
   }
 });
+
+test('바뀐 방침에 동의하고 가입한 회원에게는 새 브라우저에서도 띄우지 않는다(QA 12-23)', () => {
+  assert.equal(shouldShowPolicyNotice({ ...base, joinedAt: '2026-12-23T03:00:00Z' }), false);
+  assert.equal(shouldShowPolicyNotice({ ...base, joinedAt: '2026-11-01T00:00:00Z' }), true);
+  assert.equal(shouldShowPolicyNotice({ ...base, joinedAt: null }), true);
+});

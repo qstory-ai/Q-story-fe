@@ -193,6 +193,15 @@ function rememberDiscardedChildName(progress: LocalStoryProgress | null, storage
   if (name) storage.setItem(DISCARDED_CHILD_NAME_KEY, name);
 }
 
+/** 아이를 등록했으면 남겨 둔 이름을 지운다. 같은 기기에서 다음에 가입하는 사람 칸에 뜨지 않게. */
+export function clearDiscardedChildName(storage: StorageLike | null = browserStorage()) {
+  try {
+    storage?.removeItem(DISCARDED_CHILD_NAME_KEY);
+  } catch {
+    // 저장소 오류는 등록을 막지 않는다.
+  }
+}
+
 /** 익명 기록에서 쓴 아이 이름. 기록이 남아 있으면 그 이름, 정리하며 버렸으면 남겨 둔 이름. */
 export function anonymousChildName(storage: StorageLike | null = browserStorage()): string | undefined {
   const live = loadAnonymousLocalStoryProgress(storage)?.childName.trim();

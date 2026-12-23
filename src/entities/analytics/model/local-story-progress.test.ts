@@ -4,6 +4,7 @@ import test from 'node:test';
 
 import {
   anonymousChildName,
+  clearDiscardedChildName,
   clearLocalStoryProgress,
   decideLegacyProgressMigration,
   migrateLegacyProgress,
@@ -235,4 +236,6 @@ test('discarded anonymous progress keeps only the child name for signup', () => 
   assert.equal(migrateLegacyProgress('u1', [], storage), 'discard');
   assert.equal(loadLocalStoryProgress(storage, progressStorageKey(null)), null);
   assert.equal(anonymousChildName(storage), '구름');
+  clearDiscardedChildName(storage);
+  assert.equal(anonymousChildName(storage), undefined);
 });

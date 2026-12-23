@@ -65,6 +65,8 @@ const ALLOWED_ROUTES = new Map([
   // 가입 안내 메일 미리보기(그림이 data URL로 든 HTML, 300KB 안팎)와 시험 메일.
   ['POST v1/admin/mail/templates/welcome/preview', true],
   ['POST v1/admin/mail/templates/welcome/test', true],
+  // 자동 메일 3종(가입 인증 코드, 비밀번호 재설정, 기사 도착) 문구. 저장·되돌리기·시험은 아래 DYNAMIC_ROUTES의 키 경로.
+  ['GET v1/admin/mail/system-templates', true],
   // 메일 이벤트(BE 174) - 목록과 만들기. 고치기와 켜고 끄기는 아래 UUID 경로.
   ['GET v1/admin/mail/events', true],
   ['POST v1/admin/mail/events', true],
@@ -175,6 +177,9 @@ const DYNAMIC_ROUTES = [
   { method: 'DELETE', pattern: new RegExp(`^v1/admin/mail/saved-templates/${UUID_SEGMENT}$`) },
   { method: 'PUT', pattern: new RegExp(`^v1/admin/mail/events/${UUID_SEGMENT}$`) },
   { method: 'PUT', pattern: new RegExp(`^v1/admin/mail/events/${UUID_SEGMENT}/enabled$`) },
+  { method: 'PUT', pattern: /^v1\/admin\/mail\/system-templates\/[a-z0-9-]{1,60}$/ },
+  { method: 'DELETE', pattern: /^v1\/admin\/mail\/system-templates\/[a-z0-9-]{1,60}$/ },
+  { method: 'POST', pattern: /^v1\/admin\/mail\/system-templates\/[a-z0-9-]{1,60}\/test$/ },
   { method: 'GET', pattern: /^v1\/admin\/mail\/photos\/[a-z0-9]{8}$/ },
   { method: 'POST', pattern: new RegExp(`^v1/admin/subscriptions/(?:PERSONAL|ORGANIZATION)/${UUID_SEGMENT}/changes$`) },
   { method: 'GET', pattern: new RegExp(`^v1/admin/records/sessions/${UT_SESSION_CODE_SEGMENT}/(?:turns|journey)$`) },

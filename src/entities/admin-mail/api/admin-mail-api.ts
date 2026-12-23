@@ -194,3 +194,39 @@ export async function fetchMailPhoto(token: string, key: string, signal?: AbortS
   if (!response.ok) throw new AdminMailApiError('사진을 불러오지 못했어요.', undefined, response.status);
   return response.blob();
 }
+
+/** 자동 메일 자리표시(BE SystemMail.Token). name은 중괄호 없이, required면 제목이나 본문에 꼭 있어야 한다. */
+export type SystemMailToken = { name: string; description: string; required: boolean; sample: string };
+/**
+ * 서버가 자동으로 보내는 글자 메일(가입 인증 코드, 비밀번호 재설정, 꼬마 기자단 기사 도착).
+ * subject·body는 지금 나가는 문구이고, customized가 false면 기본 문구와 같다.
+ */
+export type SystemMailTemplate = {
+  key: string; label: string; description: string; subject: string; body: string;
+  defaultSubject: string; defaultBody: string; tokens: SystemMailToken[]; customized: boolean; updatedAt: string | null;
+};
+
+export function listSystemMailTemplates(token: string, signal?: AbortSignal) {
+  return requestJson<SystemMailTemplate[], AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/system-templates', { method: 'GET', signal, cache: 'no-store' }, options(token));
+}
+
+/** 저장하면 다음에 나가는 메일부터 바로 바뀐다. 꼭 필요한 자리표시가 빠지거나 모르는 자리표시가 있으면 400. */
+export function saveSystemMailTemplate(token: string, key: string, input: { subject: string; body: string }) {
+  return requestJson<SystemMailTemplate, AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/system-templates/${encodeURIComponent(key)}`, {
+    method: 'PUT', body: JSON.stringify(input),
+  }, options(token));
+}
+
+/** 저장한 문구를 지우고 기본 문구로 되돌린다. */
+export function resetSystemMailTemplate(token: string, key: string) {
+  return requestJson<SystemMailTemplate, AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/system-templates/${encodeURIComponent(key)}`, {
+    method: 'DELETE',
+  }, options(token));
+}
+
+/** 저장 전 문구에 견본 값을 채워 한 통 보낸다. 제목 앞에 [시험]이 붙는다. */
+export function sendSystemMailTest(token: string, key: string, input: { subject: string; body: string; target: TestTarget }) {
+  return requestJson<{ sentTo: string }, AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/system-templates/${encodeURIComponent(key)}/test`, {
+    method: 'POST', body: JSON.stringify(input),
+  }, options(token));
+}

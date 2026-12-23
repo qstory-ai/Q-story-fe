@@ -24,6 +24,8 @@ import {
   applyPhotoDrop, insertPhoto, parseSpot, photoMarkProblem, photoUnits, type PhotoDragSource, type PhotoDropTarget, type PhotoMark,
 } from '../model/mail-photo';
 import { AppNoticePanel } from './AppNoticePanel';
+import { SystemMailPanel } from './SystemMailPanel';
+import { TestTargetPicker } from './TestTargetPicker';
 import {
   DropGap, MailPhotoProvider, PhotoControls, PhotoMarkList, PhotoShelf, PhotoSlotSelect, PreviewPhoto, dropSource, isPhotoDrag, startPhotoDrag, usePhotoDragging,
 } from './MailPhotos';
@@ -136,15 +138,6 @@ function ImagePicker({ file, onFile }: { file: File | null; onFile: (file: File 
 }
 
 /** 시험 메일 받는 곳. 팀 주소는 서버 설정에서 오고, 설정이 없으면 고르는 칸 없이 내 주소로만 보낸다. */
-function TestTargetPicker({ name, target, teamAddress, onChange }: { name: string; target: TestTarget; teamAddress: string | null; onChange: (target: TestTarget) => void }) {
-  if (!teamAddress) return null;
-  return <fieldset className="qa-mail-audience qa-mail-target">
-    <legend className="qa-field-label">시험 메일 받는 곳</legend>
-    <label><input type="radio" name={name} checked={target === 'ME'} onChange={() => onChange('ME')} />내 계정 주소</label>
-    <label><input type="radio" name={name} checked={target === 'TEAM'} onChange={() => onChange('TEAM')} />팀 메일 <strong>{teamAddress}</strong></label>
-  </fieldset>;
-}
-
 /**
  * 저장한 템플릿. 지금 쓰는 받는 사람·제목·본문을 이름 붙여 저장하고, 골라서 작성 칸에 불러온다. 이미지는 저장하지 않는다.
  * 같은 이름으로 저장하면 서버가 덮어쓰므로 그 전에 묻는다.
@@ -799,7 +792,7 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
 }
 
 function MailWorkspace({ token }: { token: string }) {
-  const [tab, setTab] = useState<'campaign' | 'welcome' | 'notice'>('campaign');
+  const [tab, setTab] = useState<'campaign' | 'welcome' | 'system' | 'notice'>('campaign');
   const [counts, setCounts] = useState<MailAudienceCounts | null>(null);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
@@ -825,12 +818,14 @@ function MailWorkspace({ token }: { token: string }) {
     <div className="qa-mail-tabs" role="group" aria-label="메일 종류">
       <button aria-pressed={tab === 'campaign'} onClick={() => setTab('campaign')}>홍보·안내 메일</button>
       <button aria-pressed={tab === 'welcome'} onClick={() => setTab('welcome')}>가입 안내 메일</button>
+      <button aria-pressed={tab === 'system'} onClick={() => setTab('system')}>자동 메일</button>
       <button aria-pressed={tab === 'notice'} onClick={() => setTab('notice')}>앱 알림</button>
     </div>
     {tab === 'notice' ? <AppNoticePanel token={token} /> : <>
     {error && <p role="alert">{error}</p>}
     {counts && !counts.mailEnabled && <p role="alert">이 서버는 메일 설정이 없어 보낼 수 없어요.</p>}
     {tab === 'welcome' ? <WelcomeEditor token={token} teamAddress={counts?.teamAddress ?? null} />
+      : tab === 'system' ? <SystemMailPanel token={token} teamAddress={counts?.teamAddress ?? null} />
       : counts && <>
         <div ref={composerRef}>
           {reuseNote && <p role="status" className="qa-mail-reuse-note">{reuseNote}</p>}

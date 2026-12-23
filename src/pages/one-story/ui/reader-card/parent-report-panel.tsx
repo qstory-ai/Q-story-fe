@@ -223,7 +223,7 @@ export function ParentReportPanel({
     );
   }
 
-  // TRY-03 수정안 - 가입 전에는 사이드바 상자에 옮겨질 기록 수와 가입 버튼만 둔다. 후기·로그인은 본문 아래 카드로 옮겼다.
+  // TRY-03 수정안 - 회원은 같은 자리에 보관 안내와 1분 후기를 둔다. 가입 전에는 사이드바 상자에 옮겨질 기록 수와 가입 버튼만 둔다. 후기·로그인은 본문 아래 카드로 옮겼다.
   const sideBox = token ? (
     <ReportSideBox title="리포트 탭에 보관했어요" body={reportsNote} saved>
       <ReportSideButton label="1분 후기 남기기" kind="outline" onPress={openCompletionSurvey} />
@@ -242,7 +242,8 @@ export function ParentReportPanel({
   return (
     <View style={[styles.parentReportContent, panel.document]}>
       <ReportDocument
-        variant={token ? 'saved' : 'trial'}
+        // 웹은 로그인 여부와 상관없이 같은 TRY-03 화면을 연다(12-23). 머리의 갈래 칩 줄은 리포트 탭 상세에만 둔다.
+        variant="trial"
         kindChip={token ? '우리 아이 리포트' : '체험 리포트'}
         heading={heading}
         data={reportData}

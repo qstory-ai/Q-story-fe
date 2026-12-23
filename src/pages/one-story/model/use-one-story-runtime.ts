@@ -1913,11 +1913,12 @@ export function useOneStoryRuntime(
     await restartStory();
   }, [restartStory]);
 
-  // 로그인한 보호자 계정은 플레이어에서 리포트를 열지 않는다(lib/report-placement).
+  // 웹은 로그인 여부와 상관없이 플레이어에서 리포트를 연다. 태블릿 앱의 보호자 계정만 리포트 탭으로 보낸다(lib/report-placement).
   const parentReportInPlayer = showsParentReportInPlayer({
     authState,
     isClassLesson: Boolean(lessonId),
     isKiosk: Boolean(kiosk),
+    isNativeApp: Capacitor.isNativePlatform(),
   });
   const openParentReport = useCallback(() => {
     if (!parentReportInPlayer) return;

@@ -602,3 +602,9 @@
 .qa-records-detail { margin: 8px 0 32px; }
 .qa-records-detail h2 { font-size: 18px; margin: 0 0 8px; }
 .qa-records-detail h3 { font-size: 15px; margin: 16px 0 8px; }
+/* 자동 메일 자리표시 안내 */
+.qa-system-mail-tokens { border: 1px solid #e3e6ef; border-radius: 10px; padding: 10px 14px; background: #fafbfd; }
+.qa-system-mail-tokens ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.qa-system-mail-tokens code { font-weight: 700; color: #5b3fd6; }
+.qa-system-mail-tokens small { color: #888; }
+.qa-system-mail-load { justify-self: start; background: none; border: none; padding: 0; color: #5b3fd6; text-decoration: underline; cursor: pointer; font-size: 13px; }

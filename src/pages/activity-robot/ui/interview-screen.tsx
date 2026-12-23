@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { KidBuddyButton, KidChoiceButton, KidIcon, KidMicButton, KidTag, kidColor, modalBackdropStyle, useKidScale } from '@/shared/ui';
 import type { useActivityQuestion } from '@/features/activity-question';
 import type { useActivityConversation } from '@/features/record-question';
-import { blueprintRobot, blueprintRows, hasRobotIdeas, canSpeak, isNoteComplete, MAX_ROBOT_TEXT, moreTalkPrompt, noteItems, robotAnswers, type RobotAction, type RobotState } from '../model/flow';
+import { blueprintRobot, blueprintRows, firstEmptyQuestion, canSpeak, isNoteComplete, MAX_ROBOT_TEXT, moreTalkPrompt, noteItems, robotAnswers, type RobotAction, type RobotState } from '../model/flow';
 import { COPY } from '../model/script';
 import { BlueprintPanel } from './blueprint-panel';
 import type { RobotHelp } from '../model/use-robot-help';
@@ -52,6 +52,7 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
     dispatch({ type: 'edit', text });
   };
   const next = () => { conversation.cancel(); dispatch({ type: 'nextQuestion' }); };
+  const emptyQuestion = firstEmptyQuestion(state);
   // 아래 줄 버튼. 05 시안 순서대로 더 말할래, 다음 질문이다.
   const main = [
     showDraft ? <KidChoiceButton key="send" label={step === 'error' ? '다시 보내기' : '보내기'} icon={robotIcon('icon-bg-send')} disabled={!state.draft.trim()} onPress={() => void conversation.submit()} /> : null,
@@ -148,7 +149,12 @@ export function InterviewScreen({ state, dispatch, conversation, onHelp, questio
           {/* 08 아래 줄. 더 말할래는 지금 질문의 답에 이어 말하고, 로봇 만들기는 활동지로 간다. */}
           {review ? <>
             <KidChoiceButton label={COPY.speakMore} icon={robotIcon('icon-bg-mic')} onPress={moreTalk} />
-            <KidChoiceButton label={copy.build} icon={robotIcon('icon-bg-robot')} disabled={!hasRobotIdeas(state)} tone="orange" onPress={() => { help.close(); dispatch({ type: 'build' }); }} />
+            {/* 빈 칸이 있으면 만들기 대신 그 칸을 말하러 간다. 빈 칸 그대로 만들면 설계도가 비었다(QA 12-23). */}
+            {emptyQuestion >= 0 ? (
+              <KidChoiceButton label={copy.questions[emptyQuestion].stepLabel + ' 말하기'} icon={robotIcon('icon-bg-mic')} tone="orange" onPress={() => { help.close(); dispatch({ type: 'editQuestion', question: emptyQuestion }); }} />
+            ) : (
+              <KidChoiceButton label={copy.build} icon={robotIcon('icon-bg-robot')} tone="orange" onPress={() => { help.close(); dispatch({ type: 'build' }); }} />
+            )}
           </> : <KidChoiceButton label="닫기" onPress={() => dispatch({ type: 'closeNote' })} />}
         </View>
       </> : null}

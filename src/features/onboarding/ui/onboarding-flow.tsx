@@ -776,6 +776,10 @@ function SignUpStep({
           <AuthButton label={SUBMIT_LABEL} arrow onPress={() => void onSubmit()} loading={submitting} disabled={!canSubmit} labelPx={22} heightPx={66} />
         )}
       </View>
+      {/* 가입 요청은 몇 초 걸린다. 버튼만 돌면 멈춘 줄 안다(QA 12-23). */}
+      {submitting ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.agreeAllNote, { fontSize: font(15, 12), lineHeight: font(22, 18) }]}>계정을 만들고 있어요. 잠시만 기다려 주세요.</Text>
+      ) : null}
       {agreeAllMode ? (
         <Text style={[styles.agreeAllNote, { fontSize: font(15, 12), lineHeight: font(22, 18) }]}>{asksRecording ? AGREE_ALL_SUBMIT_NOTE_WITH_RECORDING : AGREE_ALL_SUBMIT_NOTE}</Text>
       ) : null}

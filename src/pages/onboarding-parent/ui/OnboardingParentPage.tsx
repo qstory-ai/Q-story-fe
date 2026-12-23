@@ -14,6 +14,7 @@ import {
 import { messageForError } from '@/shared/api';
 import { qaSetupPreview } from '@/shared/qa';
 import { loadTrials, rememberTrialChild } from '@/entities/trial-session';
+import { afterOnboardingPath } from '../model/after-onboarding';
 import {
   CONSENT_VERSION,
   hasCompletedOnboarding,
@@ -38,7 +39,7 @@ import {
 
 
 /** PSU-08 가입 완료 화면. 따로 갈 곳(next)이 없을 때 온보딩을 마치면 여기서 홈으로 넘어간다. */
-export const ONBOARDING_PARENT_DONE_PATH = '/onboarding/parent/done';
+export { ONBOARDING_PARENT_DONE_PATH } from '../model/after-onboarding';
 
 /** 온보딩을 마친 뒤 갈 앱 내부 경로 - 반 코드로 가입했으면 그 반에 아이를 연결하는 화면(/join?code=). */
 function readNext(state: unknown): string | null {
@@ -112,7 +113,7 @@ export function OnboardingParentPage() {
   async function finish() {
     if (state.status !== 'authenticated' || submitting) return;
     if (preview) {
-      navigate(next ?? ONBOARDING_PARENT_DONE_PATH, { replace: true });
+      navigate(afterOnboardingPath(next), { replace: true });
       return;
     }
     setSubmitting(true);
@@ -125,14 +126,14 @@ export function OnboardingParentPage() {
       return;
     }
     markOnboardingDone('parent', state.user.id);
-    navigate(next ?? ONBOARDING_PARENT_DONE_PATH, { replace: true });
+    navigate(afterOnboardingPath(next), { replace: true });
   }
 
   async function submitChild() {
     setTriedSubmit(true);
     if (!canCreateChild || birthYear === null || birthMonth === null) return;
     if (preview) {
-      if (state.status === 'authenticated') navigate(next ?? ONBOARDING_PARENT_DONE_PATH, { replace: true });
+      if (state.status === 'authenticated') navigate(afterOnboardingPath(next), { replace: true });
       return;
     }
     setSubmitting(true);
@@ -160,7 +161,7 @@ export function OnboardingParentPage() {
     }
     if (state.status !== 'authenticated') return;
     markOnboardingDone('parent', state.user.id);
-    navigate(next ?? ONBOARDING_PARENT_DONE_PATH, { replace: true });
+    navigate(afterOnboardingPath(next), { replace: true });
   }
 
   if (state.status !== 'authenticated') return null;

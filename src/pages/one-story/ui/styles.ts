@@ -30,8 +30,9 @@ export const styles = StyleSheet.create({
     backgroundColor: storybookTheme.color.imageShade,
   },
   imageShadeNone: { backgroundColor: 'transparent' },
+  // TRY-03 시안(2738:1159)은 바탕과 상단 바가 흰색이다(12-23). 크림 바탕이면 예전 리포트처럼 보였다.
   reportPageBackground: {
-    backgroundColor: storybookTheme.color.readerCard,
+    backgroundColor: storybookTheme.color.surfaceWhite,
   },
   topBar: {
     position: 'absolute',
@@ -59,13 +60,9 @@ export const styles = StyleSheet.create({
     minHeight: 84,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    backgroundColor: storybookTheme.color.readerCard,
+    backgroundColor: storybookTheme.color.surfaceWhite,
     borderBottomWidth: 1,
-    borderBottomColor: storybookTheme.color.contentPanelBorder,
-    shadowColor: storybookTheme.color.readerShadow,
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    borderBottomColor: storybookTheme.color.reportBarBorder,
   },
   brandLockup: {
     flexDirection: 'row',
@@ -118,7 +115,8 @@ export const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
   },
-  reportStoryTitle: { color: storybookTheme.color.readerBodyMuted },
+  // 흰 상단 바 위라 그림자를 뺀다(시안에 없음).
+  reportStoryTitle: { color: storybookTheme.color.readerBodyMuted, textShadowRadius: 0, textShadowColor: 'transparent' },
   chapterTitle: {
     color: storybookTheme.color.onDarkMuted,
     fontSize: storybookTheme.type.xs,

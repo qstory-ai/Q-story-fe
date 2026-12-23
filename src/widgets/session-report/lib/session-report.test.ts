@@ -16,6 +16,9 @@ import {
   evidenceTurns,
   formatSpokenSeconds,
   groupExchanges,
+  hasChildLines,
+  reportTalk,
+  sceneTitleOf,
   inputTags,
   readAgainChoice,
   readRangeLabel,
@@ -211,4 +214,13 @@ test('가입 전 체험 리포트는 장면 대화를 앞 한 장면만 보여 �
   assert.deepEqual(previewExchanges(['a'], true), { visible: ['a'], hiddenCount: 0 });
   assert.deepEqual(previewExchanges([], true), { visible: [], hiddenCount: 0 });
   assert.deepEqual(previewExchanges(['a', 'b'], false), { visible: ['a', 'b'], hiddenCount: 0 });
+});
+
+test('활동에서 한 말도 아이 말로 센다(QA 12-23)', () => {
+  const activity = { seq: 100001, role: 'CHILD', sceneId: 'ACTIVITY_ROBOT', text: '날개 달린 로봇' };
+  assert.equal(hasChildLines(reportTalk({ turns: [] })), false);
+  assert.equal(hasChildLines(reportTalk({ turns: [], activityTurns: [activity] })), true);
+  assert.equal(hasChildLines(reportTalk({ turns: [], analysis: { activityTurns: [activity] } })), true);
+  assert.deepEqual(evidenceTurns(reportTalk({ turns: [], activityTurns: [activity] }), [100001]).map((turn) => turn.text), ['날개 달린 로봇']);
+  assert.equal(sceneTitleOf(storyPackage, 'ACTIVITY_ROBOT'), '나만의 로봇 만들기');
 });

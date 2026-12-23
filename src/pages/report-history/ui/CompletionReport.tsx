@@ -138,6 +138,7 @@ export function CompletionReport({
     readFromSceneId: detail.readFromSceneId,
     readThroughSceneId: detail.readThroughSceneId,
     turns: detail.turns ?? [],
+    activityTurns: detail.activityTurns ?? null,
     outcomes: detail.outcomes,
     analysis: detail.analysis ?? (detail.turns && detail.turnsAvailable !== false ? null : { status: 'SKIPPED' as const, observations: [], cards: [], commonScenes: [] }),
     turnsAvailable: Boolean(detail.turns) && detail.turnsAvailable !== false,

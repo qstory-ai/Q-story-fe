@@ -1,7 +1,7 @@
 // @ts-nocheck -- Node test runner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activityPath, blueprintRows, canSpeak, createRobotState, generatingRows, generatingStep, isNoteComplete, moreTalkPrompt, noteItems, robotAnswers, robotHistory, robotPayload, robotReducer } from './flow';
+import { activityPath, blueprintRows, canSpeak, createRobotState, firstEmptyQuestion, generatingRows, generatingStep, isNoteComplete, moreTalkPrompt, noteItems, robotAnswers, robotHistory, robotPayload, robotReducer } from './flow';
 import { QUESTIONS, robotDesigner, certificateFields } from './script';
 import { fitsStoryActivityPayload } from '@/entities/story-activity';
 const run = (actions, from = createRobotState()) => actions.reduce(robotReducer, from);
@@ -78,11 +78,20 @@ test('all designer labels follow the child or group and never invent a name', ()
   assert.equal(certificateFields('하늘 박사')[0].value, '하늘 박사');
 });
 
-test('a child can create from one complete idea without filling every topic', () => {
+// 한 칸만 채우고 만들면 설계도의 하는 일과 이유가 비었다(QA 12-23). 빈 칸이 남으면 그 칸부터 말하게 한다.
+test('a child fills every topic before building', () => {
   const state = run([{ type: 'start' }, { type: 'question', text: '어떤 로봇 친구를 상상했어?' }, ...say('파란 팔로 장난감을 꺼내 줘. 내가 작아서 그래.'), { type: 'stop' }, { type: 'build' }]);
-  assert.equal(state.stage, 'sheet');
-  assert.equal(robotAnswers(state)[0], '파란 팔로 장난감을 꺼내 줘. 내가 작아서 그래.');
-  assert.equal(robotAnswers(state)[1], '');
+  assert.equal(state.stage, 'review');
+  assert.equal(firstEmptyQuestion(state), 1);
+  const asking = robotReducer(state, { type: 'editQuestion', question: firstEmptyQuestion(state) });
+  assert.equal(asking.stage, 'ask'); assert.equal(asking.question, 1);
+  assert.equal(firstEmptyQuestion(complete()), -1);
+});
+test('ending the talk early still leaves empty topics to fill', () => {
+  const ended = run([{ type: 'start' }, ...say('네모 머리').slice(0, 3), { type: 'reply', text: '좋아!' }, ...say('빨간 눈').slice(0, 3), { type: 'reply', text: '다음에 또 이야기하자.', wantsToEnd: true }, { type: 'nextQuestion' }]);
+  assert.equal(ended.stage, 'review');
+  assert.equal(robotReducer(ended, { type: 'build' }).stage, 'review');
+  assert.equal(firstEmptyQuestion(ended), 1);
 });
 test('next topic clears the old live question and records only what was shown', () => {
   const state = run([{ type: 'start' }, { type: 'question', text: '무슨 모양이 떠올라?' }, ...say('별 모양'), { type: 'nextQuestion' }]);

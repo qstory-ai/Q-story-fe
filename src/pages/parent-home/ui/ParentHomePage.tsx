@@ -150,7 +150,12 @@ export function ParentHomePage() {
     };
   }, [token]);
 
-  const hero = useMemo(() => pickHero(stories ?? [], selectedAgeBand), [stories, selectedAgeBand]);
+  // 이미 끝까지 읽은 이야기는 추천에서 뺀다. 무료체험에서 읽은 것도 포함한다(QA 12-23).
+  const readStoryIds = useMemo(
+    () => new Set([...completions.filter((row) => !isExitedSession(row)).map((row) => row.storyId), ...(trialNote?.storyIds ?? [])]),
+    [completions, trialNote],
+  );
+  const hero = useMemo(() => pickHero(stories ?? [], selectedAgeBand, readStoryIds), [stories, selectedAgeBand, readStoryIds]);
   // 닫으면 seenTick을 올려 저장해 둔 시각을 다시 읽는다.
   const [seenTick, setSeenTick] = useState(0);
   const seenKey = `${ARRIVAL_SEEN_KEY}.${selectedChildId ?? 'all'}`;
@@ -462,8 +467,11 @@ function WinterAdventureBanner({ compact }: { compact: boolean }) {
  * 히어로 선정: 아이 연령대의 카테고리 힌트에 매칭되는 이야기 중 첫 번째. 매칭이 없으면
  * 카탈로그의 첫 번째 이야기(사실상 HG 대표작).
  */
-function pickHero(stories: StoryCatalogEntry[], ageBand: AgeBand | null): StoryCatalogEntry | null {
-  if (stories.length === 0) return null;
+function pickHero(all: StoryCatalogEntry[], ageBand: AgeBand | null, read: ReadonlySet<string> = new Set()): StoryCatalogEntry | null {
+  if (all.length === 0) return null;
+  // 다 읽었으면 처음 목록으로 돌아간다.
+  const unread = all.filter((story) => !read.has(story.storyId));
+  const stories = unread.length > 0 ? unread : all;
   if (!ageBand) return stories[0];
   const hints = AGE_BAND_CATEGORY_HINTS[ageBand];
   const match = stories.find((story) => story.category && hints.includes(story.category));

@@ -2,6 +2,7 @@ import type { QuestionOutcome } from '@/entities/report';
 import type { ReportQuestion, ReportQuestionCategory } from '@/entities/story-completion';
 import type { PlayTurn } from '@/entities/play-session';
 import type { StoryRuntimePackage } from '@/entities/story';
+import { ACTIVITY_LABEL } from './reading-activities';
 
 /**
  * Q-39 리포트의 순수 계산 - 저장된 대화 줄(PlayTurn)을 그대로 묶어 화면에 내보낸다. 아이 말·그레텔 답은
@@ -33,6 +34,7 @@ const isSpoken = (turn: PlayTurn) => turn.role !== 'SYSTEM';
 
 export function sceneTitleOf(storyPackage: StoryRuntimePackage, sceneId: string | null | undefined) {
   if (!sceneId) return '';
+  if (sceneId.startsWith('ACTIVITY_')) return (ACTIVITY_LABEL as Record<string, string>)[sceneId.slice('ACTIVITY_'.length)] ?? '활동';
   return storyPackage.presentation.scenes.find((scene) => scene.id === sceneId)?.title ?? '';
 }
 
@@ -253,6 +255,15 @@ export function skippedInviteScenes(storyPackage: StoryRuntimePackage, turns: re
 export function evidenceTurns(turns: readonly PlayTurn[], seqs: readonly number[]): PlayTurn[] {
   const wanted = new Set(seqs);
   return turns.filter((turn) => wanted.has(turn.seq) && turn.role === 'CHILD' && turn.text);
+}
+
+/** 아이의 생각을 찾을 때 보는 말 전부. 읽기 대화 뒤에 활동 대화를 잇는다. 무료체험은 분석 응답에 활동 대화가 온다. */
+export function reportTalk(data: {
+  turns: readonly PlayTurn[];
+  activityTurns?: readonly PlayTurn[] | null;
+  analysis?: { activityTurns?: readonly PlayTurn[] | null } | null;
+}): PlayTurn[] {
+  return [...data.turns, ...(data.activityTurns ?? data.analysis?.activityTurns ?? [])];
 }
 
 export function hasChildLines(turns: readonly PlayTurn[] | null | undefined) {

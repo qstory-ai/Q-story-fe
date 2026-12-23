@@ -15,7 +15,7 @@ import {
   reportChips,
   reportMetrics,
 } from '../lib/report-document';
-import { evidenceTurns, hasChildLines, sceneNumberOf, sceneTitleOf, storyChanges } from '../lib/session-report';
+import { evidenceTurns, hasChildLines, reportTalk, sceneNumberOf, sceneTitleOf, storyChanges } from '../lib/session-report';
 import type { SessionReportAction } from '../lib/report-tracking';
 import { AttemptPictures } from './attempt-pictures';
 import { ActivityCard } from './reading-activities';
@@ -308,7 +308,7 @@ function Thoughts({ data, locked, lockedSlot, personal, onRetryAnalysis, onActio
   if (data.turnsAvailable === false) {
     return <Text style={s.empty}>대화 원문이 보관되어 있지 않아 이번에는 관심을 추측하지 않았어요.</Text>;
   }
-  if (!hasChildLines(data.turns)) {
+  if (!hasChildLines(reportTalk(data))) {
     return <Text style={s.empty}>아이가 남긴 말이 없어 이번에는 관심을 추측하지 않았어요.</Text>;
   }
   const retry = onRetryAnalysis
@@ -330,7 +330,7 @@ function Thoughts({ data, locked, lockedSlot, personal, onRetryAnalysis, onActio
         <Text style={s.empty}>관심이나 생각을 판단할 만한 말이 없어 이번에는 개인 분석을 하지 않았어요.</Text>
       ) : null}
       {observations.map((observation, index) => {
-        const evidence = evidenceTurns(data.turns, observation.evidenceSeqs);
+        const evidence = evidenceTurns(reportTalk(data), observation.evidenceSeqs);
         const explanation = analysis?.cards.find((card) => card.key === observation.key)?.explanation?.trim();
         return (
           <View key={observation.key} style={[s.observation, index > 0 && s.observationRule]}>

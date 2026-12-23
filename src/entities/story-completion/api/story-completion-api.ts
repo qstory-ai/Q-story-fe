@@ -1,5 +1,5 @@
 import { apiBaseUrl } from '@/shared/config';
-import { requestJson, type PublicRequestOptions as RequestOptions } from '@/shared/api';
+import { requestJson, trialTokenHeader, type PublicRequestOptions as RequestOptions } from '@/shared/api';
 import type { CompanionChatSummary, QuestionOutcome } from '@/entities/report';
 import type { PlayTurn } from '@/entities/play-session';
 
@@ -310,7 +310,8 @@ export function startDemoReportAnalysis(
   return requestJson(
     StoryCompletionApiError,
     `/v1/play-sessions/${encodeURIComponent(sessionId)}/demo-analysis`,
-    { method: 'POST', body: JSON.stringify({ betaSessionId }) },
+    // 무료체험 회차는 서버가 체험 토큰을 확인한다. 빠지면 404라서 리포트가 "남긴 말이 없어"로 나왔다(QA 12-23).
+    { method: 'POST', body: JSON.stringify({ betaSessionId }), headers: trialTokenHeader() },
     { baseUrl: apiBaseUrl, ...options, token: null },
   );
 }
@@ -324,7 +325,7 @@ export function getDemoReportAnalysis(
   return requestJson(
     StoryCompletionApiError,
     `/v1/play-sessions/${encodeURIComponent(sessionId)}/demo-analysis?betaSessionId=${encodeURIComponent(betaSessionId)}`,
-    { method: 'GET' },
+    { method: 'GET', headers: trialTokenHeader() },
     { baseUrl: apiBaseUrl, ...options, token: null },
   );
 }

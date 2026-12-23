@@ -134,8 +134,7 @@ const ORG_SIGNUP = '/?flow=sign-up&role=organization';
 const SAMPLE_HINT = '예시 값이 채워진 화면이에요. 메일을 보내지 않고, 가입 완료를 누르면 새 계정 대신 테스트 계정으로 들어가요.';
 const SAMPLE_TRIAL_HINT = '예시 체험(이야기 끝까지 읽음, 꼬마 기자단·로봇 만들기 완료)으로 바로 열어요. 서버에 체험 기록을 만들지 않아요.';
 const FINISH_SAMPLE = '/stories/:story/finish?qaTrial=done';
-export const QA_TRIAL_ACTIVITY: QaAppActivity = {
-  id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '유저 플로우', label: '유저 플로우 (피그마)', description: '피그마 유저 플로우 순서대로: 무료 체험, 체험 종료와 보호자 리포트, 1분 후기, 로그인·회원가입, 가입 후 리포트', checkpoints: [
+const TRIAL_FLOW_CHECKPOINTS: QaAppCheckpoint[] = [
     { id: 'start', group: '2-1·2-2 체험 시작과 독서 전', label: '01·02 데모 정보 입력 → 05~11 책 읽기 전 활동', url: '/stories/:story/before', hint: '로그인하지 않은 상태로 시작해요. 정보를 넣고 시작하면 책 읽기 전 활동(05~11)이 이어져요. 처음부터 다시를 누르면 데모 정보 입력부터 다시 보여요. 03 홈 화면 추가 안내는 브라우저가 설치를 지원할 때만 아래에 떠요.' },
     { id: 'read', group: '2-3·2-4 독서 중', label: '12~15 읽기 준비 · 이야기 읽기 · 16~20 큐돌이와 대화', url: '/stories/:story/play?resume=1', hint: '독서 전 활동을 건너뛰고 첫 장면부터 읽어요. 이 칸에서 이미 읽던 체험이면 읽던 장면부터 이어요. 화면 녹화 동의(12)는 기기에서 처음 한 번만 물어요.' },
     { id: 'lastScene', group: '2-3·2-4 독서 중', label: '21 책 읽기 완주 (마지막 장면부터)', url: '/stories/:story/play?resume=1&scene=:lastScene', hint: '마지막 장면을 끝까지 들으면 완주 화면이 나오고 독후활동으로 넘어가요.' },
@@ -203,7 +202,22 @@ export const QA_TRIAL_ACTIVITY: QaAppActivity = {
     { id: 'rpt05', group: '4 가입 후 웹 서비스', label: 'RPT-05·05B 리포트 · 작품별', url: '/reports?qaTab=by-story', login: '보호자' },
     { id: 'rpt06', group: '4 가입 후 웹 서비스', label: 'RPT-07A·07B 리포트 · 종합 리포트', url: '/reports?qaTab=comprehensive', login: '보호자', hint: '기록이 없는 계정이면 RPT-07A "읽은 동화 없음" 화면이에요.' },
     { id: 'org06', group: '4 가입 후 웹 서비스', label: 'ORG-06 관리자 홈', url: '/organization', login: '기관', hint: '테스트 기관(QA 테스트 기관)의 관리자 홈이에요.' },
-  ],
+];
+
+/**
+ * 사이드바의 로그인·회원가입, 앱 화면 둘러보기를 유저 플로우 하나로 합쳤다(12-23 윤지 todo).
+ * 로그인·회원가입 단계는 모두 3 섹션에 이미 있다. 앱 화면 중 유저 플로우에 없는 주소만 5 섹션으로 붙인다.
+ * id는 app + 원래 id라 유저 플로우의 id와 겹치지 않는다. account·pages 활동은 예전 주소와 제보 기록을 열려고 남겨 둔다.
+ */
+const pathOf = (url: string) => url.split('?')[0];
+const TRIAL_FLOW_PATHS = new Set(TRIAL_FLOW_CHECKPOINTS.map(item => pathOf(item.url)));
+const TRIAL_EXTRA_PAGES: QaAppCheckpoint[] = QA_PAGES_ACTIVITY.checkpoints
+  .filter(item => !TRIAL_FLOW_PATHS.has(pathOf(item.url)))
+  .map(item => ({ ...item, id: `app${item.id[0].toUpperCase()}${item.id.slice(1)}`, group: `5 앱 화면 둘러보기 · ${item.group ?? '공통'}` }));
+
+export const QA_TRIAL_ACTIVITY: QaAppActivity = {
+  id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '유저 플로우', label: '유저 플로우 (피그마)', description: '피그마 유저 플로우 순서대로: 무료 체험, 체험 종료와 보호자 리포트, 1분 후기, 로그인·회원가입, 가입 후 리포트, 그 밖의 앱 화면',
+  checkpoints: [...TRIAL_FLOW_CHECKPOINTS, ...TRIAL_EXTRA_PAGES],
 };
 
 export const QA_APP_ACTIVITIES = { account: QA_ACCOUNT_ACTIVITY, pages: QA_PAGES_ACTIVITY, trial: QA_TRIAL_ACTIVITY } as const;

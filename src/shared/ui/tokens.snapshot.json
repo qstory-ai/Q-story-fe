@@ -41,6 +41,7 @@
     "color.imageShade": "rgba(18, 9, 31, 0.12)",
     "color.textShadow": "rgba(18, 9, 31, 0.6)",
     "color.recording": "#ff6685",
+    "color.reportBarBorder": "#e8e2ee",
     "color.imagePlaceholder": "#f3f0f7",
     "color.coverFallback": "#302068",
     "color.goldText": "#6340c0",

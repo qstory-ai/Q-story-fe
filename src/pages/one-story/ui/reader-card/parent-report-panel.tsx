@@ -257,6 +257,8 @@ export function ParentReportPanel({
         onAction={trackReportAction}
         onRetryAnalysis={retryAnalysis}
         lockedSlot={guestLock}
+        // 가입 전 체험은 03·04의 풀이와 나머지 카드를 흐리게 가린다(12-23). 무엇이 있는지는 보이고 내용은 가입하면 본다.
+        maskLabel={token ? null : '가입하면 볼 수 있어요'}
         sideBox={sideBox}
         footer={
           <View style={panel.footer}>

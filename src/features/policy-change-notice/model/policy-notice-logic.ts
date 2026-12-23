@@ -9,6 +9,11 @@ export const POLICY_NOTICE_ID = 'privacy-2027-01-21';
 export const POLICY_NOTICE_SEEN_KEY = `qstory.policyNoticeSeen.${POLICY_NOTICE_ID}`;
 /** 시행일 당일(한국 시간)까지 보여 주고 다음 날 0시부터 끈다. */
 export const POLICY_NOTICE_UNTIL = Date.parse('2027-01-22T00:00:00+09:00');
+/**
+ * 바뀐 처리방침은 12/22 운영에 나갔다. 그 뒤 가입한 회원은 가입할 때 새 방침에 동의했으니 안내하지 않는다.
+ * 넉넉히 12/23 0시(한국 시간)부터 가입한 회원을 뺀다. 그 사이 가입자는 한 번 더 보지만 해는 없다.
+ */
+export const POLICY_NOTICE_JOINED_BEFORE = Date.parse('2026-12-23T00:00:00+09:00');
 
 export type PolicyNoticeEnv = {
   /** 로그인하지 않았으면 null. */
@@ -16,6 +21,8 @@ export type PolicyNoticeEnv = {
   pathname: string;
   seen: boolean;
   now: number;
+  /** 서버가 주는 가입 시각(UserSummary.joinedAt). 예전 서버는 주지 않아서 없으면 전처럼 띄운다. */
+  joinedAt?: string | null;
 };
 
 /** 기존 회원에게 알리는 것이라 고객 계정만. 팀 계정(STAFF·QA)은 빼고 로그인 전 방문자도 뺀다. */
@@ -36,5 +43,8 @@ export function isPolicyNoticeQuietPath(pathname: string): boolean {
 export function shouldShowPolicyNotice(env: PolicyNoticeEnv): boolean {
   if (env.role === null || !CUSTOMER_ROLES.includes(env.role)) return false;
   if (env.seen || env.now >= POLICY_NOTICE_UNTIL) return false;
+  // 새 브라우저에서는 기기 저장값이 없어서 이미 새 방침에 동의한 회원에게도 떴다(QA 12-23).
+  const joined = env.joinedAt ? Date.parse(env.joinedAt) : NaN;
+  if (Number.isFinite(joined) && joined >= POLICY_NOTICE_JOINED_BEFORE) return false;
   return !isPolicyNoticeQuietPath(env.pathname);
 }

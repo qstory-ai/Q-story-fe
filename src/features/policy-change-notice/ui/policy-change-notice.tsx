@@ -30,7 +30,8 @@ export function PolicyChangeNotice() {
   const [now] = useState(() => Date.now());
 
   const role = state.status === 'authenticated' ? state.user.role : null;
-  if (!shouldShowPolicyNotice({ role, pathname, seen, now })) return null;
+  const joinedAt = state.status === 'authenticated' ? state.user.joinedAt : null;
+  if (!shouldShowPolicyNotice({ role, pathname, seen, now, joinedAt })) return null;
 
   const markSeen = () => {
     try {

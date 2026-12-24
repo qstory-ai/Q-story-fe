@@ -45,6 +45,8 @@ const CODE_MESSAGES: Record<string, string> = {
 
   // ---- entitlement / limits
   ENTITLEMENT_REQUIRED: '이 이야기는 이용권이 있어야 열려요.',
+  // 서버가 「1월 4일에 열려요.」처럼 날짜를 실어 보내면 그 문구가 먼저다.
+  STORY_NOT_YET_OPEN: '아직 공개 전인 이야기예요. 공개일에 다시 와 주세요.',
   RATE_LIMITED: '요청이 너무 잦아요. 잠시 후 다시 시도해 주세요.',
   COMPANION_CHAT_RATE_LIMITED: '대화가 너무 자주 이어졌어요. 잠시 쉬었다가 이어가 주세요.',
   PAYLOAD_TOO_LARGE: '보내는 데이터가 너무 커요. 좀 더 짧게 만들어 주세요.',

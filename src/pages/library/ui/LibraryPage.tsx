@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AppNavShell, ErrorState, Icon, LoadingState, WebPillButton, kidWebColor, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
-import { afterReadingKinds, fetchStoryChapters, listStories, orderedChapters, unlockStateFor, type StoryCatalogEntry, type StoryChapter } from '@/entities/story';
+import { afterReadingKinds, fetchStoryChapters, listStories, opensOnLabel, orderedChapters, unlockStateFor, type StoryCatalogEntry, type StoryChapter } from '@/entities/story';
 import { startFromLibraryCard, storyPlayPath } from '@/features/story-library';
 import { ChildPickerModal } from '@/features/child-selector';
 import { primeResponseAudio } from '@/shared/lib';
@@ -192,6 +192,12 @@ export function LibraryPage() {
   };
   const bookCardProps = (story: StoryCatalogEntry): Pick<BookCardProps, 'chips' | 'actions' | 'locked' | 'onOpen'> => {
     const storyId = story.storyId;
+    // 공개일 전인 책은 날짜 칩만 달고 상세로 보낸다. 상세가 「M월 d일에 열려요」를 보여 준다.
+    const opensOn = opensOnLabel(story);
+    if (opensOn) {
+      const toDetail = () => navigate(`/stories/${storyId}`);
+      return { chips: [{ label: opensOn, tone: 'sky' }], locked: true, onOpen: toDetail, actions: [] };
+    }
     const locked = unlockStateFor(story, auth) === 'locked';
     const stage = locked ? 'new' : bookCardStage(storyId, { readStoryIds, inProgressStoryIds });
     const chips = bookCardChips(stage, finishedActivities?.get(storyId) ?? 0);

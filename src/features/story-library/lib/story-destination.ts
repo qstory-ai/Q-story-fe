@@ -1,5 +1,5 @@
 import type { AuthState } from '@/entities/auth';
-import { DEFAULT_BETA_STORY_ID, unlockStateFor, type StoryCatalogEntry } from '@/entities/story';
+import { DEFAULT_BETA_STORY_ID, isNotYetOpen, unlockStateFor, type StoryCatalogEntry } from '@/entities/story';
 
 /**
  * 이야기 카드를 눌렀을 때의 목적지 - 홈/서재/선생님 서재/공용 그리드가 모두 이 함수를 쓴다(스펙 §2-4).
@@ -7,6 +7,8 @@ import { DEFAULT_BETA_STORY_ID, unlockStateFor, type StoryCatalogEntry } from '@
  */
 export function storyDestination(story: StoryCatalogEntry, auth: AuthState): string {
   const detail = `/stories/${story.storyId}`;
+  // 공개일 전이면 결제 화면으로 보내지 않는다. 로그인한 사람은 상세에서 「M월 d일에 열려요」를 본다.
+  if (isNotYetOpen(story) && auth.status === 'authenticated') return detail;
   const locked = unlockStateFor(story, auth) === 'locked';
   if (auth.status !== 'authenticated') {
     if (locked) return `/login?next=${encodeURIComponent(detail)}`;

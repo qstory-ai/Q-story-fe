@@ -1,0 +1,30 @@
+schemaVersion: 1
+storyId: SN
+storyTitle: 눈사람은 여름에 뭘 할까?
+completedStory: 눈사람은 여름에 뭘 할까? 한 편을 끝까지 완주했어요.
+defaultReportImageAssetId: p48-cake-together
+noQuestionCuriosityTopic: 이야기의 처음부터 결말까지 차분히 따라가기
+noQuestionFocusTopics: [이야기 완주, 기억에 남은 장면]
+defaultConversationTopic: 소중한 친구를 기억하고 마음을 전하는 방법
+defaultFollowUpQuestion: 동글이에게 한 가지 말을 해 줄 수 있다면 뭐라고 하고 싶어?
+defaultActivity:
+  title: 3분 함께하기
+  description: 종이에 내 생일에 와 줬으면 하는 친구와 함께 하고 싶은 놀이를 그려 보세요.
+anchors:
+  SN-Q-A:
+    topic: 더운 날 눈사람이 일할 곳 상상하기
+    focusTopic: 자유로운 상상
+    sceneTitle: 조금 특별한 초대장
+    reportImageAssetId: p10-truck-leaves
+    conversationTopic: 눈사람이 일할 수 있는 시원한 곳
+    followUpQuestion: 우리 집에서 눈사람이 지낼 수 있는 곳은 어디일까?
+  SN-Q-B:
+    topic: 한여름 생일에 눈놀이를 할 방법 생각하기
+    focusTopic: 문제 해결
+    sceneTitle: 한여름의 눈싸움
+    reportImageAssetId: p29-invitation-found
+    conversationTopic: 친구의 소원을 이뤄 주는 방법
+    followUpQuestion: 친구 생일에 깜짝 선물을 한다면 무엇을 해 주고 싶어?
+companionChat:
+  title: 큐돌이와 나눈 이야기
+  description: 아이가 상시 대화창에서 큐돌이에게 물어본 말과 감정을 태그로만 남겼어요 - 원문 발화는 저장하지 않아요.

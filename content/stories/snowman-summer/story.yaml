@@ -11,8 +11,8 @@ access:
   requiresEntitlement: true
   opensAt: "2027-01-04T00:00:00+09:00"
 targetAge:
-  min: 5
-  max: 8
+  min: 4
+  max: 9
 entrySceneId: SN-C01
 endingSceneId: SN-C13
 immutableEvents:

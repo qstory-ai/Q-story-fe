@@ -8,6 +8,7 @@ import { useAuth, type AuthState } from '@/entities/auth';
 import {
   StoryApiError,
   listStories,
+  opensOnLabel,
   unlockStateFor,
   type StoryCatalogEntry,
 } from '@/entities/story';
@@ -163,6 +164,7 @@ export function StoryLibraryGrid() {
         {pageStories.map((story) => {
           const unlock = unlockStateFor(story, auth);
           const locked = unlock === 'locked';
+          const opensOn = opensOnLabel(story);
           return (
             <View key={story.storyId} style={[styles.cardSlot, { width: `${100 / columns}%` }]}>
               <StoryCard
@@ -172,7 +174,8 @@ export function StoryLibraryGrid() {
                 category={story.category}
                 locked={locked}
                 lockedCaption={
-                  locked ? (auth.status === 'authenticated' ? '이용권으로 잠금 해제' : '로그인하고 잠금 해제') : undefined
+                  !locked ? undefined
+                    : opensOn ?? (auth.status === 'authenticated' ? '이용권으로 잠금 해제' : '로그인하고 잠금 해제')
                 }
                 onPress={() => navigate(storyDestination(story, auth))}
               />

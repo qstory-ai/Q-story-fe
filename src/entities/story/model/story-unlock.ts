@@ -1,6 +1,7 @@
 import type { AuthState } from '@/entities/auth';
 
 import type { StoryCatalogEntry } from '../api/story-api';
+import { isNotYetOpen } from './story-open-date';
 
 export type StoryUnlockState = 'unlocked-free' | 'unlocked-paid' | 'unlocked-class' | 'locked';
 
@@ -10,8 +11,12 @@ export type StoryUnlockState = 'unlocked-free' | 'unlocked-paid' | 'unlocked-cla
  *
  * 전체 이용권과 수업에서 받은 작품별 가정 체험권을 구분한다. 체험권은 로그인한 보호자의
  * 카탈로그 응답만 신뢰하며, 다른 작품의 잠금이나 이용권 상태에는 영향을 주지 않는다.
+ * 공개일(opensAt) 전인 이야기는 이용권이 있어도 잠긴 것으로 본다. 서버도 그때는 내용을 내주지 않는다.
  */
-export function unlockStateFor(story: StoryCatalogEntry, auth: AuthState): StoryUnlockState {
+export function unlockStateFor(story: StoryCatalogEntry, auth: AuthState, now: Date = new Date()): StoryUnlockState {
+  if (isNotYetOpen(story, now)) {
+    return 'locked';
+  }
   if (!story.requiresEntitlement) {
     return 'unlocked-free';
   }

@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 2,
+  "storyId": "SN",
+  "root": "assets/story/snowman-summer/",
+  "assets": [
+    {
+      "slug": "p01-icicle-drip",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p01-icicle-drip-s1.webp",
+      "integrity": "sha256-FhJGtxsRj7JXp2HHSBDxxxDY3SivAPM5xnuqiAwShFk="
+    },
+    {
+      "slug": "p02-carrot-slips",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p02-carrot-slips-s1.webp",
+      "integrity": "sha256-IsInhJfsPMJnEZADs7bgCKfSw1PqDBIfYTiOFQEhoNg="
+    },
+    {
+      "slug": "p03-time-to-go",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p03-time-to-go-s1.webp",
+      "integrity": "sha256-vMMoI+0SEeO/hFDAgbqyWDjxZ0JLmT7aoY/36xWfzMM="
+    },
+    {
+      "slug": "p04-white-truck",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p04-white-truck-s1.webp",
+      "integrity": "sha256-FSmKZx8u6nG7M465UQcOtemvYheAjkWV3EQrbFjODhE="
+    },
+    {
+      "slug": "p05-snowmen-commute",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p05-snowmen-commute-s1.webp",
+      "integrity": "sha256-OfKAVS11RnM/8bmU8ii8aCMIGIuA2FArkSWz0ZlDbzI="
+    },
+    {
+      "slug": "p06-scarf-on",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p06-scarf-on-s1.webp",
+      "integrity": "sha256-E3BR1PaufvE2sM+ANFPVbQ1qJZwXtntBYvyAIC7eBB8="
+    },
+    {
+      "slug": "p07-envelope",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p07-envelope-s1.webp",
+      "integrity": "sha256-wMksSFmzJ5sl88gEpU6Ik/Mc8ezIci9v+M2TiPErvYc="
+    },
+    {
+      "slug": "p08-invitation-card",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p08-invitation-card-s1.webp",
+      "integrity": "sha256-ywQeNPsIBUKPbZcy7KG6b94k8EskKE5YRzK3yQUd+2s="
+    },
+    {
+      "slug": "p09-scarf-wish",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p09-scarf-wish-s1.webp",
+      "integrity": "sha256-yA5ZoPhhQ2vGNYTu8D0iaU8FWP8dLgK2z/kwbuli1w0="
+    },
+    {
+      "slug": "p10-truck-leaves",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p10-truck-leaves-s1.webp",
+      "integrity": "sha256-IszR+UAVYjuJgU7FjZ8htEhVvzyQ7ZLMQ1igrVXPo70="
+    },
+    {
+      "slug": "p11-icecream-shop",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p11-icecream-shop-s1.webp",
+      "integrity": "sha256-gq2e+0puw6P7VPVs/c5PZk5TdeViTkSAZ0a5hEw93Cg="
+    },
+    {
+      "slug": "p12-scoop-stack",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p12-scoop-stack-s1.webp",
+      "integrity": "sha256-vtATkXFiU9IXaDnvZit4Gt5nNS9lKJxa4S3PeYkk2/E="
+    },
+    {
+      "slug": "p13-snowman-icecream",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p13-snowman-icecream-s1.webp",
+      "integrity": "sha256-xB7TmXQeA1yD9qGcsoL8InchSUHQXXUB/94jJdw6RP4="
+    },
+    {
+      "slug": "p14-lookalike",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p14-lookalike-s1.webp",
+      "integrity": "sha256-LnTIbf9VwvppfkAmuMY2pKv5IgMyYGlm7RK1XLfkk4Y="
+    },
+    {
+      "slug": "p15-bingsu-shop",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p15-bingsu-shop-s1.webp",
+      "integrity": "sha256-icYTUfpWKd9yUIOWgjsAJarwvqLw6ISduIPfWfcz4Hs="
+    },
+    {
+      "slug": "p16-busy-orders",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p16-busy-orders-s1.webp",
+      "integrity": "sha256-twVB08F3U2zN3l2s2IgxLWGcDpKLOkfneFy8YsN+VTo="
+    },
+    {
+      "slug": "p17-rice-cake-slip",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p17-rice-cake-slip-s1.webp",
+      "integrity": "sha256-7XYOG+Nn4hdpNl8M0pg3/SVQNf9Qehy1y06/6ddFIqk="
+    },
+    {
+      "slug": "p18-toppings-fly",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p18-toppings-fly-s1.webp",
+      "integrity": "sha256-gbK0ZglFvRVE2i/jo7vTs481IbrQxwNDcmOkRHFZK2Q="
+    },
+    {
+      "slug": "p19-giant-bingsu",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p19-giant-bingsu-s1.webp",
+      "integrity": "sha256-876szc2/HaZAVsvBx16VF88xqNK3q1/cwz1He8B46G4="
+    },
+    {
+      "slug": "p20-spoon-crowd",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p20-spoon-crowd-s1.webp",
+      "integrity": "sha256-qNs20hmGCe1vYEcyx8m3TGmu99hEs3iqXCv2US9YPtI="
+    },
+    {
+      "slug": "p21-im-staff",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p21-im-staff-s1.webp",
+      "integrity": "sha256-DFpBJxtpww5E8HFNfpz7J9a/TG3cWtwgN2/yofZ6HII="
+    },
+    {
+      "slug": "p22-skating-rink",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p22-skating-rink-s1.webp",
+      "integrity": "sha256-VXBZeDgVhqYWtPEuLELVyHENGVpAQOlUhXzDdwUImyg="
+    },
+    {
+      "slug": "p23-ice-sweeping",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p23-ice-sweeping-s1.webp",
+      "integrity": "sha256-WYWyd4+P9zvSZh/6zDrmQ4idapYygrGCxVWI43ycMy0="
+    },
+    {
+      "slug": "p24-snowball",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p24-snowball-s1.webp",
+      "integrity": "sha256-DkbR691iSx588fkmG2EzRJh6F21n8TRUEudZJBMp91k="
+    },
+    {
+      "slug": "p25-tiny-snowman",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p25-tiny-snowman-s1.webp",
+      "integrity": "sha256-Ri5cDaIbB5PKSblgbCjzu9vsj8hbmYwvjTJ6lEHY6x0="
+    },
+    {
+      "slug": "p26-kids-gather",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p26-kids-gather-s1.webp",
+      "integrity": "sha256-o/lBYY4ewV/rFgxDwsFyVJkxkEveOEF4oCfbveyzSl8="
+    },
+    {
+      "slug": "p27-snow-toss",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p27-snow-toss-s1.webp",
+      "integrity": "sha256-nB9RV7Lhzpr3cxubUfVGdnZK9wN4vI9WeatygUssZeA="
+    },
+    {
+      "slug": "p28-summer-snow",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p28-summer-snow-s1.webp",
+      "integrity": "sha256-oLk6Kr+fAdZY4X1zUWvAJBjlsZc7Y5/WasZX1Eh+SVE="
+    },
+    {
+      "slug": "p29-invitation-found",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p29-invitation-found-s1.webp",
+      "integrity": "sha256-GR1S6sq0WvnSNStO5wgXd6UbkhJLrdisN07cwq02pmI="
+    },
+    {
+      "slug": "p30-cooler-boxes",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p30-cooler-boxes-s1.webp",
+      "integrity": "sha256-weYVLdYqmYzsOzD84ZQFKBKzCaVXAMCPCV/qfoKjWIw="
+    },
+    {
+      "slug": "p31-shaved-ice",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p31-shaved-ice-s1.webp",
+      "integrity": "sha256-wZy4p3nTWksV2UYbgql9uIoyACEKcesVwwzXfcw/PSI="
+    },
+    {
+      "slug": "p32-truck-loading",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p32-truck-loading-s1.webp",
+      "integrity": "sha256-H46+p34APKrulFqKZgNVEoUsne17TYl64F1ieUwaRH0="
+    },
+    {
+      "slug": "p33-winter-delivery-plan",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p33-winter-delivery-plan-s1.webp",
+      "integrity": "sha256-Z7Mwk08J98K8NAoV4+WDvFugKzFst1LZxMqtMoRpjHM="
+    },
+    {
+      "slug": "p34-summer-yard",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p34-summer-yard-s1.webp",
+      "integrity": "sha256-eTH++qEy1vUI6pX95tL8m6Q0zMjT3Db1UVcdVlAitjY="
+    },
+    {
+      "slug": "p35-party-prep",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p35-party-prep-s1.webp",
+      "integrity": "sha256-kFKIOVvUgC+3yxMadzS8K/ZbFrA5TtXToQFFvtDWySQ="
+    },
+    {
+      "slug": "p36-birthday-wish",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p36-birthday-wish-s1.webp",
+      "integrity": "sha256-vP6Y2WCfnr7O0Jr0MXw30LE87Bzb03AeZ7Oo5mXc23g="
+    },
+    {
+      "slug": "p37-secret-wish",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p37-secret-wish-s1.webp",
+      "integrity": "sha256-bEC3NbkIqEIbgrw7rK9187kQQQqevKPxG1v1B0jOr/Y="
+    },
+    {
+      "slug": "p38-truck-honk",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p38-truck-honk-s1.webp",
+      "integrity": "sha256-q4JbSxTqWfsIAlRky05YYt3GMaAONBJaLYFXfhRzGdc="
+    },
+    {
+      "slug": "p39-first-snowflake",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p39-first-snowflake-s1.webp",
+      "integrity": "sha256-y2yYLG6XBVxPCnWaoGGzWBkfXKJuml61QsaLqf52viM="
+    },
+    {
+      "slug": "p40-summer-snowfall",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p40-summer-snowfall-s1.webp",
+      "integrity": "sha256-TIgL9xnZs82liXB/qVGUgBKf5JCwJlv4TYsk1S6RVKI="
+    },
+    {
+      "slug": "p41-fan-snowmen",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p41-fan-snowmen-s1.webp",
+      "integrity": "sha256-iVOWqQ8mgRudivgTl9B+jwEBajT6HVsHpiUHB9olU+U="
+    },
+    {
+      "slug": "p42-donggle-arrives",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p42-donggle-arrives-s1.webp",
+      "integrity": "sha256-aAqrxGMU6L7aEdGaj4fUgD5HsOUeXZVuG1nKRFwz2H8="
+    },
+    {
+      "slug": "p43-snow-party",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p43-snow-party-s1.webp",
+      "integrity": "sha256-bCWwa1HRTUkwfu8ecUTNZAyEt7PWIH7y+EEwi3LVPkY="
+    },
+    {
+      "slug": "p44-tube-snowmen",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p44-tube-snowmen-s1.webp",
+      "integrity": "sha256-CfKGkD5ldM24lUqt66GpSlOoAYvYwoQ1B8khS6wbcbw="
+    },
+    {
+      "slug": "p45-cake-to-truck",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p45-cake-to-truck-s1.webp",
+      "integrity": "sha256-selVl8GxDEBcPgHc24xGlfpcWmW6+idK4JGM3w4N9g0="
+    },
+    {
+      "slug": "p46-real-wish",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p46-real-wish-s1.webp",
+      "integrity": "sha256-vlmhBUy57s4fves5DLHkqBtC75YBNHhvhfvHBprevaA="
+    },
+    {
+      "slug": "p47-party-hat",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p47-party-hat-s1.webp",
+      "integrity": "sha256-9zIjplbJL7ubXL0k2V/fKfU+X65MyP0bOd5m+zVxjXo="
+    },
+    {
+      "slug": "p48-cake-together",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p48-cake-together-s1.webp",
+      "integrity": "sha256-NYGrLpbt7si4TRGU/S1wFUIXOgP1hSAnyH5qo88/6RI="
+    },
+    {
+      "slug": "p49-delivery-service",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p49-delivery-service-s1.webp",
+      "integrity": "sha256-DqtDO2tdAbSuepCeB1mPHXhVDlanBEIMpA7AUQY/V80="
+    },
+    {
+      "slug": "p50-beach-drive",
+      "category": "SCENE_ART",
+      "file": "illustrations/sn50-p50-beach-drive-s1.webp",
+      "integrity": "sha256-F79/pJ/vz94Bpn+BMZc1lLQdgLVujjeOV35JjlDqTdo="
+    }
+  ]
+}

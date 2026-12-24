@@ -1,0 +1,3152 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "package": "content/stories/snowman-summer",
+    "digest": "0931c3d00db1298ba53d2d856735d9e911b238753f54485cb0230067b58e5837"
+  },
+  "story": {
+    "id": "SN",
+    "title": "눈사람은 여름에 뭘 할까?",
+    "contentVersion": "sn50-v1"
+  },
+  "scenes": [
+    {
+      "id": "SN-C01",
+      "title": "자꾸만 떨어지는 코",
+      "visuals": [
+        {
+          "id": "SN-VIS-C01-01",
+          "assetId": "p01-icicle-drip",
+          "mode": "p01-icicle-drip",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "story-begins",
+          "requiredAction": "p01-icicle-drip",
+          "exitState": "icicle-drip",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C01-02",
+          "assetId": "p02-carrot-slips",
+          "mode": "p02-carrot-slips",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "icicle-drip",
+          "requiredAction": "p02-carrot-slips",
+          "exitState": "carrot-slips",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C01-03",
+          "assetId": "p03-time-to-go",
+          "mode": "p03-time-to-go",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "carrot-slips",
+          "requiredAction": "p03-time-to-go",
+          "exitState": "time-to-go",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C01-01",
+          "assetId": "p01-icicle-drip",
+          "mode": "p01-icicle-drip",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "story-begins",
+          "requiredAction": "p01-icicle-drip",
+          "exitState": "icicle-drip",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "지붕에 매달린 고드름 끝에서 물방울이 똑, 똑, 똑."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "하얀 눈밭 사이로 초록색 풀잎이 빼꼼 고개를 내밀었어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C01-02",
+          "assetId": "p02-carrot-slips",
+          "mode": "p02-carrot-slips",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "icicle-drip",
+          "requiredAction": "p02-carrot-slips",
+          "exitState": "carrot-slips",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이는 마당에서 눈사람 동글이와 놀고 있었지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그런데 동글이의 당근 코가 자꾸만 미끄러지는 거야."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "주르륵."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이가 얼른 주워서 꽂아 주었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "주르르륵."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C01-03",
+          "assetId": "p03-time-to-go",
+          "mode": "p03-time-to-go",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "carrot-slips",
+          "requiredAction": "p03-time-to-go",
+          "exitState": "time-to-go",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "이번에는 조금 더 깊숙이 꽂아 주었지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "주르르르륵."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 두 손으로 코를 꼭 붙잡았어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-03",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“아무래도 이제 갈 때가 됐나 봐.”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-03",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“어디 가는데?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C01-03",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“일하러!”"
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C01-END"
+        }
+      ],
+      "questionSlots": [],
+      "anchors": [],
+      "rejoins": [],
+      "checkpointId": "SN-C01-END"
+    },
+    {
+      "id": "SN-C02",
+      "title": "눈사람도 출근을 한다고?",
+      "visuals": [
+        {
+          "id": "SN-VIS-C02-01",
+          "assetId": "p04-white-truck",
+          "mode": "p04-white-truck",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE",
+            "TRUCK"
+          ],
+          "entryState": "time-to-go",
+          "requiredAction": "p04-white-truck",
+          "exitState": "white-truck",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C02-02",
+          "assetId": "p05-snowmen-commute",
+          "mode": "p05-snowmen-commute",
+          "time": "day",
+          "location": "truck-back",
+          "characters": [
+            "YEOREUM",
+            "OFFICE_SNOWMAN",
+            "GLASSES_SNOWMAN",
+            "SLEEPY_SNOWMAN"
+          ],
+          "entryState": "white-truck",
+          "requiredAction": "p05-snowmen-commute",
+          "exitState": "snowmen-commute",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C02-03",
+          "assetId": "p06-scarf-on",
+          "mode": "p06-scarf-on",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE",
+            "DRIVER"
+          ],
+          "entryState": "snowmen-commute",
+          "requiredAction": "p06-scarf-on",
+          "exitState": "scarf-on",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C02-01",
+          "assetId": "p04-white-truck",
+          "mode": "p04-white-truck",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE",
+            "TRUCK"
+          ],
+          "entryState": "time-to-go",
+          "requiredAction": "p04-white-truck",
+          "exitState": "white-truck",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-01",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“동글아, 너도 일을 해?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-01",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“그럼! 겨울 내내 실컷 놀았잖아.”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그때 집 앞에서 소리가 났어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "빵빵!"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "새하얀 트럭 한 대가 멈춰 섰어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C02-02",
+          "assetId": "p05-snowmen-commute",
+          "mode": "p05-snowmen-commute",
+          "time": "day",
+          "location": "truck-back",
+          "characters": [
+            "YEOREUM",
+            "OFFICE_SNOWMAN",
+            "GLASSES_SNOWMAN",
+            "SLEEPY_SNOWMAN"
+          ],
+          "entryState": "white-truck",
+          "requiredAction": "p05-snowmen-commute",
+          "exitState": "snowmen-commute",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "커다란 뒷문이 열리자 하얀 김이 모락모락 피어올랐지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이가 트럭 안을 들여다봤어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "넥타이를 맨 눈사람, 커다란 가방을 든 눈사람, 벌써부터 꾸벅꾸벅 조는 눈사람까지!"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C02-03",
+          "assetId": "p06-scarf-on",
+          "mode": "p06-scarf-on",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE",
+            "DRIVER"
+          ],
+          "entryState": "snowmen-commute",
+          "requiredAction": "p06-scarf-on",
+          "exitState": "scarf-on",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-03",
+          "speaker": "DRIVER",
+          "role": "DIALOGUE",
+          "text": "“동글 씨, 얼른 타세요! 지각하겠어요!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "운전석에서 누군가 외쳤어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이는 빨간 양동이 모자를 고쳐 쓰고 노란 목도리를 둘렀어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C02-03",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“그럼 여름아, 다음 겨울에 만나자!”"
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C02-END"
+        }
+      ],
+      "questionSlots": [],
+      "anchors": [],
+      "rejoins": [],
+      "checkpointId": "SN-C02-END"
+    },
+    {
+      "id": "SN-C03",
+      "title": "조금 특별한 초대장",
+      "visuals": [
+        {
+          "id": "SN-VIS-C03-01",
+          "assetId": "p07-envelope",
+          "mode": "p07-envelope",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "scarf-on",
+          "requiredAction": "p07-envelope",
+          "exitState": "envelope",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C03-02",
+          "assetId": "p08-invitation-card",
+          "mode": "p08-invitation-card",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "envelope",
+          "requiredAction": "p08-invitation-card",
+          "exitState": "invitation-card",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C03-03",
+          "assetId": "p09-scarf-wish",
+          "mode": "p09-scarf-wish",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "invitation-card",
+          "requiredAction": "p09-scarf-wish",
+          "exitState": "scarf-wish",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C03-04",
+          "assetId": "p10-truck-leaves",
+          "mode": "p10-truck-leaves",
+          "time": "day",
+          "location": "winter-alley",
+          "characters": [
+            "YEOREUM",
+            "TRUCK"
+          ],
+          "entryState": "scarf-wish",
+          "requiredAction": "p10-truck-leaves",
+          "exitState": "truck-leaves",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C03-01",
+          "assetId": "p07-envelope",
+          "mode": "p07-envelope",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "scarf-on",
+          "requiredAction": "p07-envelope",
+          "exitState": "envelope",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-01",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“잠깐만!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이가 집 안으로 쪼르르 달려갔어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "한 손에 작은 봉투를 들고 돌아왔지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-01",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“이거, 내 생일 초대장이야.”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 봉투를 열어 봤어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C03-02",
+          "assetId": "p08-invitation-card",
+          "mode": "p08-invitation-card",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "envelope",
+          "requiredAction": "p08-invitation-card",
+          "exitState": "invitation-card",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "커다란 케이크가 그려져 있고, 그 양옆에 여름이와 동글이가 나란히 서 있었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-02",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“그런데 네 생일은 한여름이잖아?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이가 고개를 끄덕였어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C03-03",
+          "assetId": "p09-scarf-wish",
+          "mode": "p09-scarf-wish",
+          "time": "day",
+          "location": "winter-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "invitation-card",
+          "requiredAction": "p09-scarf-wish",
+          "exitState": "scarf-wish",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-03",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“응. 내 생일에는 한 번도 눈이 온 적이 없어.”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이가 동글이의 목도리 끝을 만지작거렸어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-03",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“너랑 생일파티도 한번 해 보고 싶은데…….”"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C03-04",
+          "assetId": "p10-truck-leaves",
+          "mode": "p10-truck-leaves",
+          "time": "day",
+          "location": "winter-alley",
+          "characters": [
+            "YEOREUM",
+            "TRUCK"
+          ],
+          "entryState": "scarf-wish",
+          "requiredAction": "p10-truck-leaves",
+          "exitState": "truck-leaves",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "빵빵!"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "트럭이 다시 경적을 울렸어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이는 초대장을 목도리 안쪽에 소중히 넣었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "트럭이 골목을 돌아 사라질 때까지 여름이는 두 손을 흔들었지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C03-04",
+          "speaker": "GUIDE",
+          "role": "QUESTION_INVITE:A",
+          "text": "“눈사람들도 일을 하러 간대! 그런데 이렇게 더워지는 날에 눈사람은 어디서 일할 수 있을까?”"
+        },
+        {
+          "kind": "interaction",
+          "visualId": "SN-VIS-C03-04",
+          "slot": "A"
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C03-END"
+        }
+      ],
+      "questionSlots": [
+        "A"
+      ],
+      "anchors": [],
+      "rejoins": [],
+      "checkpointId": "SN-C03-END"
+    },
+    {
+      "id": "SN-C04",
+      "title": "눈사람 하나 주세요!",
+      "visuals": [
+        {
+          "id": "SN-VIS-C04-01",
+          "assetId": "p11-icecream-shop",
+          "mode": "p11-icecream-shop",
+          "time": "day",
+          "location": "icecream-shop",
+          "characters": [
+            "DONGGLE",
+            "ICECREAM_KID"
+          ],
+          "entryState": "truck-leaves",
+          "requiredAction": "p11-icecream-shop",
+          "exitState": "icecream-shop",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C04-02",
+          "assetId": "p12-scoop-stack",
+          "mode": "p12-scoop-stack",
+          "time": "day",
+          "location": "icecream-shop",
+          "characters": [
+            "DONGGLE"
+          ],
+          "entryState": "icecream-shop",
+          "requiredAction": "p12-scoop-stack",
+          "exitState": "scoop-stack",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C04-03",
+          "assetId": "p13-snowman-icecream",
+          "mode": "p13-snowman-icecream",
+          "time": "day",
+          "location": "icecream-shop",
+          "characters": [
+            "DONGGLE",
+            "ICECREAM_KID"
+          ],
+          "entryState": "scoop-stack",
+          "requiredAction": "p13-snowman-icecream",
+          "exitState": "snowman-icecream",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C04-04",
+          "assetId": "p14-lookalike",
+          "mode": "p14-lookalike",
+          "time": "day",
+          "location": "icecream-shop",
+          "characters": [
+            "DONGGLE",
+            "ICECREAM_KID",
+            "WINDOW_KIDS"
+          ],
+          "entryState": "snowman-icecream",
+          "requiredAction": "p14-lookalike",
+          "exitState": "lookalike",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "anchor",
+          "id": "SN-C04-ICECREAM-SHOP"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C04-01",
+          "assetId": "p11-icecream-shop",
+          "mode": "p11-icecream-shop",
+          "time": "day",
+          "location": "icecream-shop",
+          "characters": [
+            "DONGGLE",
+            "ICECREAM_KID"
+          ],
+          "entryState": "truck-leaves",
+          "requiredAction": "p11-icecream-shop",
+          "exitState": "icecream-shop",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 처음으로 일하게 된 곳은 아이스크림 가게였어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "시원한 냉동실에 알록달록한 아이스크림이 가득했지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "첫 번째 손님이 찾아왔어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-01",
+          "speaker": "KID",
+          "role": "DIALOGUE",
+          "text": "“초콜릿이랑 딸기랑 바닐라 하나씩 주세요!”"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C04-02",
+          "assetId": "p12-scoop-stack",
+          "mode": "p12-scoop-stack",
+          "time": "day",
+          "location": "icecream-shop",
+          "characters": [
+            "DONGGLE"
+          ],
+          "entryState": "icecream-shop",
+          "requiredAction": "p12-scoop-stack",
+          "exitState": "scoop-stack",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이는 초콜릿 아이스크림을 동그랗게 떠서 담았어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그 위에 딸기 아이스크림을 올리고, 맨 위에는 바닐라 아이스크림을 올렸지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그런데 가만 보니 뭔가 허전했어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C04-03",
+          "assetId": "p13-snowman-icecream",
+          "mode": "p13-snowman-icecream",
+          "time": "day",
+          "location": "icecream-shop",
+          "characters": [
+            "DONGGLE",
+            "ICECREAM_KID"
+          ],
+          "entryState": "scoop-stack",
+          "requiredAction": "p13-snowman-icecream",
+          "exitState": "snowman-icecream",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "초콜릿으로 눈을 콕콕."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "막대 과자로 팔을 쏙쏙."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "마지막으로 작은 고깔과자까지 씌워 주었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-03",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“다 됐습니다!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "아이가 아이스크림을 한참 들여다보더니 말했어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C04-04",
+          "assetId": "p14-lookalike",
+          "mode": "p14-lookalike",
+          "time": "day",
+          "location": "icecream-shop",
+          "characters": [
+            "DONGGLE",
+            "ICECREAM_KID",
+            "WINDOW_KIDS"
+          ],
+          "entryState": "snowman-icecream",
+          "requiredAction": "p14-lookalike",
+          "exitState": "lookalike",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-04",
+          "speaker": "KID",
+          "role": "DIALOGUE",
+          "text": "“어? 아저씨랑 똑같이 생겼어요!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 활짝 웃었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-04",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“잘생겼죠?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그날부터 가게에 찾아오는 아이들은 이렇게 주문했대."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C04-04",
+          "speaker": "KID",
+          "role": "DIALOGUE",
+          "text": "“눈사람 하나 주세요!”"
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C04-END"
+        }
+      ],
+      "questionSlots": [],
+      "anchors": [
+        "SN-C04-ICECREAM-SHOP"
+      ],
+      "rejoins": [],
+      "checkpointId": "SN-C04-END"
+    },
+    {
+      "id": "SN-C05",
+      "title": "팥빙수 세 그릇이요!",
+      "visuals": [
+        {
+          "id": "SN-VIS-C05-01",
+          "assetId": "p15-bingsu-shop",
+          "mode": "p15-bingsu-shop",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "BINGSU_STAFF",
+            "CUSTOMERS"
+          ],
+          "entryState": "lookalike",
+          "requiredAction": "p15-bingsu-shop",
+          "exitState": "bingsu-shop",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C05-02",
+          "assetId": "p16-busy-orders",
+          "mode": "p16-busy-orders",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "CUSTOMERS"
+          ],
+          "entryState": "bingsu-shop",
+          "requiredAction": "p16-busy-orders",
+          "exitState": "busy-orders",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C05-03",
+          "assetId": "p17-rice-cake-slip",
+          "mode": "p17-rice-cake-slip",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "CUSTOMERS"
+          ],
+          "entryState": "busy-orders",
+          "requiredAction": "p17-rice-cake-slip",
+          "exitState": "rice-cake-slip",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C05-04",
+          "assetId": "p18-toppings-fly",
+          "mode": "p18-toppings-fly",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE"
+          ],
+          "entryState": "rice-cake-slip",
+          "requiredAction": "p18-toppings-fly",
+          "exitState": "toppings-fly",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C05-01",
+          "assetId": "p15-bingsu-shop",
+          "mode": "p15-bingsu-shop",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "BINGSU_STAFF",
+            "CUSTOMERS"
+          ],
+          "entryState": "lookalike",
+          "requiredAction": "p15-bingsu-shop",
+          "exitState": "bingsu-shop",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "며칠 뒤에는 빙수 가게에서 동글이를 불렀어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-01",
+          "speaker": "STAFF",
+          "role": "DIALOGUE",
+          "text": "“날씨가 더워져서 손님이 너무 많아요. 좀 도와줄래요?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-01",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“그럼요!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이는 커다란 얼음을 곱게 갈았어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "사각사각, 사각사각."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C05-02",
+          "assetId": "p16-busy-orders",
+          "mode": "p16-busy-orders",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "CUSTOMERS"
+          ],
+          "entryState": "bingsu-shop",
+          "requiredAction": "p16-busy-orders",
+          "exitState": "busy-orders",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "하얀 얼음이 그릇 위에 산처럼 쌓였지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-02",
+          "speaker": "CUSTOMER",
+          "role": "DIALOGUE",
+          "text": "“팥빙수 세 그릇이요!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-02",
+          "speaker": "CUSTOMER",
+          "role": "DIALOGUE",
+          "text": "“딸기빙수 두 그릇도요!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-02",
+          "speaker": "CUSTOMER",
+          "role": "DIALOGUE",
+          "text": "“저희는 망고빙수요!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이는 이리저리 바쁘게 움직였어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C05-03",
+          "assetId": "p17-rice-cake-slip",
+          "mode": "p17-rice-cake-slip",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "CUSTOMERS"
+          ],
+          "entryState": "busy-orders",
+          "requiredAction": "p17-rice-cake-slip",
+          "exitState": "rice-cake-slip",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그러다 그만 바닥에 떨어진 떡 한 조각을 밟고 말았지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "미끄덩!"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C05-04",
+          "assetId": "p18-toppings-fly",
+          "mode": "p18-toppings-fly",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE"
+          ],
+          "entryState": "rice-cake-slip",
+          "requiredAction": "p18-toppings-fly",
+          "exitState": "toppings-fly",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "두 손에 들고 있던 팥이며, 딸기며, 쫄깃쫄깃한 떡이 모두 하늘로 날아올랐어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C05-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그리고……."
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C05-END"
+        }
+      ],
+      "questionSlots": [],
+      "anchors": [],
+      "rejoins": [],
+      "checkpointId": "SN-C05-END"
+    },
+    {
+      "id": "SN-C06",
+      "title": "저거 먹을래요!",
+      "visuals": [
+        {
+          "id": "SN-VIS-C06-01",
+          "assetId": "p19-giant-bingsu",
+          "mode": "p19-giant-bingsu",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "BINGSU_KID",
+            "BINGSU_MOM"
+          ],
+          "entryState": "toppings-fly",
+          "requiredAction": "p19-giant-bingsu",
+          "exitState": "giant-bingsu",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C06-02",
+          "assetId": "p20-spoon-crowd",
+          "mode": "p20-spoon-crowd",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "CUSTOMERS"
+          ],
+          "entryState": "giant-bingsu",
+          "requiredAction": "p20-spoon-crowd",
+          "exitState": "spoon-crowd",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C06-03",
+          "assetId": "p21-im-staff",
+          "mode": "p21-im-staff",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "BINGSU_KID",
+            "BINGSU_MOM",
+            "BINGSU_STAFF"
+          ],
+          "entryState": "spoon-crowd",
+          "requiredAction": "p21-im-staff",
+          "exitState": "im-staff",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C06-01",
+          "assetId": "p19-giant-bingsu",
+          "mode": "p19-giant-bingsu",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "BINGSU_KID",
+            "BINGSU_MOM"
+          ],
+          "entryState": "toppings-fly",
+          "requiredAction": "p19-giant-bingsu",
+          "exitState": "giant-bingsu",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-01",
+          "speaker": "KID",
+          "role": "DIALOGUE",
+          "text": "“엄마! 나 저거 먹을래!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "한 아이가 손가락으로 가리켰어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "팥이 듬뿍."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "딸기가 소복."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "맨 위에는 빨간 양동이까지 얹힌 세상에서 가장 커다란 빙수!"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C06-02",
+          "assetId": "p20-spoon-crowd",
+          "mode": "p20-spoon-crowd",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "CUSTOMERS"
+          ],
+          "entryState": "giant-bingsu",
+          "requiredAction": "p20-spoon-crowd",
+          "exitState": "spoon-crowd",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "손님들이 하나둘 모여들었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-02",
+          "speaker": "CUSTOMER",
+          "role": "DIALOGUE",
+          "text": "“우와, 저건 몇 명이 먹어야 해요?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-02",
+          "speaker": "CUSTOMER",
+          "role": "DIALOGUE",
+          "text": "“숟가락 하나만 더 주세요!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "커다란 숟가락이 동글이의 배 가까이 다가왔어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C06-03",
+          "assetId": "p21-im-staff",
+          "mode": "p21-im-staff",
+          "time": "day",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "BINGSU_KID",
+            "BINGSU_MOM",
+            "BINGSU_STAFF"
+          ],
+          "entryState": "spoon-crowd",
+          "requiredAction": "p21-im-staff",
+          "exitState": "im-staff",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 벌떡 일어났어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-03",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“잠깐만요!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C06-03",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“저는 빙수가 아니라 직원인데요!”"
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C06-END"
+        }
+      ],
+      "questionSlots": [],
+      "anchors": [],
+      "rejoins": [],
+      "checkpointId": "SN-C06-END"
+    },
+    {
+      "id": "SN-C07",
+      "title": "동글이에게 딱 맞는 일",
+      "visuals": [
+        {
+          "id": "SN-VIS-C07-01",
+          "assetId": "p22-skating-rink",
+          "mode": "p22-skating-rink",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_STAFF",
+            "RINK_KIDS"
+          ],
+          "entryState": "im-staff",
+          "requiredAction": "p22-skating-rink",
+          "exitState": "skating-rink",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C07-02",
+          "assetId": "p23-ice-sweeping",
+          "mode": "p23-ice-sweeping",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_KIDS"
+          ],
+          "entryState": "skating-rink",
+          "requiredAction": "p23-ice-sweeping",
+          "exitState": "ice-sweeping",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C07-03",
+          "assetId": "p24-snowball",
+          "mode": "p24-snowball",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE"
+          ],
+          "entryState": "ice-sweeping",
+          "requiredAction": "p24-snowball",
+          "exitState": "snowball",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C07-01",
+          "assetId": "p22-skating-rink",
+          "mode": "p22-skating-rink",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_STAFF",
+            "RINK_KIDS"
+          ],
+          "entryState": "im-staff",
+          "requiredAction": "p22-skating-rink",
+          "exitState": "skating-rink",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "이번에는 스케이트장에서 일하게 됐어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-01",
+          "speaker": "STAFF",
+          "role": "DIALOGUE",
+          "text": "“빙판에 쌓인 얼음 가루를 모아 주시면 돼요.”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 기다란 밀대를 잡았어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C07-02",
+          "assetId": "p23-ice-sweeping",
+          "mode": "p23-ice-sweeping",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_KIDS"
+          ],
+          "entryState": "skating-rink",
+          "requiredAction": "p23-ice-sweeping",
+          "exitState": "ice-sweeping",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "스케이트가 지나간 자리마다 보드라운 얼음 가루가 쌓여 있었지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "스윽스윽, 한 바퀴."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "스윽스윽, 두 바퀴."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "어느새 동글이 앞에 새하얀 얼음 가루가 수북이 쌓였어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C07-03",
+          "assetId": "p24-snowball",
+          "mode": "p24-snowball",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE"
+          ],
+          "entryState": "ice-sweeping",
+          "requiredAction": "p24-snowball",
+          "exitState": "snowball",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이는 밀대를 내려놓고 얼음 가루를 한 움큼 집어 봤어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "차갑고, 보드랍고."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "두 손으로 꾹꾹 뭉치니 동그란 공이 되었지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 눈을 동그랗게 떴어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C07-03",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“어라? 이거 꼭 눈 같잖아!”"
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C07-END"
+        }
+      ],
+      "questionSlots": [],
+      "anchors": [],
+      "rejoins": [],
+      "checkpointId": "SN-C07-END"
+    },
+    {
+      "id": "SN-C08",
+      "title": "한여름의 눈싸움",
+      "visuals": [
+        {
+          "id": "SN-VIS-C08-01",
+          "assetId": "p25-tiny-snowman",
+          "mode": "p25-tiny-snowman",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE"
+          ],
+          "entryState": "snowball",
+          "requiredAction": "p25-tiny-snowman",
+          "exitState": "tiny-snowman",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C08-02",
+          "assetId": "p26-kids-gather",
+          "mode": "p26-kids-gather",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_KIDS"
+          ],
+          "entryState": "tiny-snowman",
+          "requiredAction": "p26-kids-gather",
+          "exitState": "kids-gather",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C08-03",
+          "assetId": "p27-snow-toss",
+          "mode": "p27-snow-toss",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_KIDS"
+          ],
+          "entryState": "kids-gather",
+          "requiredAction": "p27-snow-toss",
+          "exitState": "snow-toss",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C08-04",
+          "assetId": "p28-summer-snow",
+          "mode": "p28-summer-snow",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_KIDS"
+          ],
+          "entryState": "snow-toss",
+          "requiredAction": "p28-summer-snow",
+          "exitState": "summer-snow",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C08-05",
+          "assetId": "p29-invitation-found",
+          "mode": "p29-invitation-found",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_KIDS"
+          ],
+          "entryState": "summer-snow",
+          "requiredAction": "p29-invitation-found",
+          "exitState": "invitation-found",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C08-01",
+          "assetId": "p25-tiny-snowman",
+          "mode": "p25-tiny-snowman",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE"
+          ],
+          "entryState": "snowball",
+          "requiredAction": "p25-tiny-snowman",
+          "exitState": "tiny-snowman",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이는 얼음 가루를 조금 더 모았어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "커다란 눈덩이 하나."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "조금 작은 눈덩이 하나."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그 위에 조그마한 눈덩이 하나."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C08-02",
+          "assetId": "p26-kids-gather",
+          "mode": "p26-kids-gather",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_KIDS"
+          ],
+          "entryState": "tiny-snowman",
+          "requiredAction": "p26-kids-gather",
+          "exitState": "kids-gather",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-02",
+          "speaker": "KID",
+          "role": "DIALOGUE",
+          "text": "“아저씨, 뭐 해요?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "스케이트를 벗던 아이가 다가왔어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-02",
+          "speaker": "KID",
+          "role": "DIALOGUE",
+          "text": "“나도 만들래요!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "다른 아이들도 우르르 몰려왔지."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C08-03",
+          "assetId": "p27-snow-toss",
+          "mode": "p27-snow-toss",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_KIDS"
+          ],
+          "entryState": "kids-gather",
+          "requiredAction": "p27-snow-toss",
+          "exitState": "snow-toss",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "누군가는 꼬마 눈사람을 만들고, 누군가는 조그만 눈 오리를 만들었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "한 아이가 얼음 가루를 두 손 가득 떠서 하늘로 뿌렸어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-03",
+          "speaker": "KID",
+          "role": "DIALOGUE",
+          "text": "“눈이다!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이도 신이 나서 두 팔을 활짝 벌렸어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C08-04",
+          "assetId": "p28-summer-snow",
+          "mode": "p28-summer-snow",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_KIDS"
+          ],
+          "entryState": "snow-toss",
+          "requiredAction": "p28-summer-snow",
+          "exitState": "summer-snow",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "아이들의 머리 위로 새하얀 눈이 폴폴 날렸지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-04",
+          "speaker": "KID",
+          "role": "DIALOGUE",
+          "text": "“한여름에 눈이 오니까 진짜 좋다!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-04",
+          "speaker": "KID",
+          "role": "DIALOGUE",
+          "text": "“내 생일에도 눈이 왔으면 좋겠다!”"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C08-05",
+          "assetId": "p29-invitation-found",
+          "mode": "p29-invitation-found",
+          "time": "day",
+          "location": "skating-rink",
+          "characters": [
+            "DONGGLE",
+            "RINK_KIDS"
+          ],
+          "entryState": "summer-snow",
+          "requiredAction": "p29-invitation-found",
+          "exitState": "invitation-found",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-05",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그 말을 들은 동글이가 멈칫했어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-05",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“생일……?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-05",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 노란 목도리 안쪽을 뒤적였어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-05",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "조금 구겨진 초대장 한 장이 나왔지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C08-05",
+          "speaker": "GUIDE",
+          "role": "QUESTION_INVITE:B",
+          "text": "“여름이는 생일에 동글이랑 눈놀이를 해 보고 싶다고 했잖아. 그런데 생일은 한여름이래. 어떻게 하면 둘이 같이 눈놀이를 할 수 있을까?”"
+        },
+        {
+          "kind": "interaction",
+          "visualId": "SN-VIS-C08-05",
+          "slot": "B"
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C08-END"
+        }
+      ],
+      "questionSlots": [
+        "B"
+      ],
+      "anchors": [],
+      "rejoins": [],
+      "checkpointId": "SN-C08-END"
+    },
+    {
+      "id": "SN-C09",
+      "title": "아주 특별한 배달",
+      "visuals": [
+        {
+          "id": "SN-VIS-C09-01",
+          "assetId": "p30-cooler-boxes",
+          "mode": "p30-cooler-boxes",
+          "time": "evening",
+          "location": "icecream-shop",
+          "characters": [
+            "DONGGLE",
+            "OFFICE_SNOWMAN"
+          ],
+          "entryState": "invitation-found",
+          "requiredAction": "p30-cooler-boxes",
+          "exitState": "cooler-boxes",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C09-02",
+          "assetId": "p31-shaved-ice",
+          "mode": "p31-shaved-ice",
+          "time": "evening",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "CHEF_SNOWMAN"
+          ],
+          "entryState": "cooler-boxes",
+          "requiredAction": "p31-shaved-ice",
+          "exitState": "shaved-ice",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C09-03",
+          "assetId": "p32-truck-loading",
+          "mode": "p32-truck-loading",
+          "time": "night",
+          "location": "truck-back",
+          "characters": [
+            "DRIVER",
+            "SNOWMAN_FRIENDS"
+          ],
+          "entryState": "shaved-ice",
+          "requiredAction": "p32-truck-loading",
+          "exitState": "truck-loading",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C09-04",
+          "assetId": "p33-winter-delivery-plan",
+          "mode": "p33-winter-delivery-plan",
+          "time": "night",
+          "location": "truck-back",
+          "characters": [
+            "DONGGLE",
+            "DRIVER"
+          ],
+          "entryState": "truck-loading",
+          "requiredAction": "p33-winter-delivery-plan",
+          "exitState": "winter-delivery-plan",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "anchor",
+          "id": "SN-C09-SPECIAL-DELIVERY"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C09-01",
+          "assetId": "p30-cooler-boxes",
+          "mode": "p30-cooler-boxes",
+          "time": "evening",
+          "location": "icecream-shop",
+          "characters": [
+            "DONGGLE",
+            "OFFICE_SNOWMAN"
+          ],
+          "entryState": "invitation-found",
+          "requiredAction": "p30-cooler-boxes",
+          "exitState": "cooler-boxes",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그날 저녁, 동글이는 눈사람 친구들을 찾아갔어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "아이스크림 가게에서는 아무리 더워도 안이 시원한 커다란 상자를 빌렸어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C09-02",
+          "assetId": "p31-shaved-ice",
+          "mode": "p31-shaved-ice",
+          "time": "evening",
+          "location": "bingsu-shop",
+          "characters": [
+            "DONGGLE",
+            "CHEF_SNOWMAN"
+          ],
+          "entryState": "cooler-boxes",
+          "requiredAction": "p31-shaved-ice",
+          "exitState": "shaved-ice",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "빙수 가게에서는 깨끗한 얼음을 보드랍게 갈았지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "사각사각, 사각사각."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C09-03",
+          "assetId": "p32-truck-loading",
+          "mode": "p32-truck-loading",
+          "time": "night",
+          "location": "truck-back",
+          "characters": [
+            "DRIVER",
+            "SNOWMAN_FRIENDS"
+          ],
+          "entryState": "shaved-ice",
+          "requiredAction": "p32-truck-loading",
+          "exitState": "truck-loading",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "스케이트장 친구들과 함께 상자마다 새하얀 얼음 가루를 꾹꾹 눌러 담았어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "하나, 둘, 셋, 넷……."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "트럭 한 대가 가득 찰 만큼!"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C09-04",
+          "assetId": "p33-winter-delivery-plan",
+          "mode": "p33-winter-delivery-plan",
+          "time": "night",
+          "location": "truck-back",
+          "characters": [
+            "DONGGLE",
+            "DRIVER"
+          ],
+          "entryState": "truck-loading",
+          "requiredAction": "p33-winter-delivery-plan",
+          "exitState": "winter-delivery-plan",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "마지막으로 동글이가 운전사 아저씨에게 물었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-04",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“아저씨, 내일 특별한 배달을 하나 해도 될까요?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-04",
+          "speaker": "DRIVER",
+          "role": "DIALOGUE",
+          "text": "“이렇게 많이? 대체 뭘 배달하는데요?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 씩 웃었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C09-04",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“겨울이요!”"
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C09-END"
+        }
+      ],
+      "questionSlots": [],
+      "anchors": [
+        "SN-C09-SPECIAL-DELIVERY"
+      ],
+      "rejoins": [],
+      "checkpointId": "SN-C09-END"
+    },
+    {
+      "id": "SN-C10",
+      "title": "여름이의 생일",
+      "visuals": [
+        {
+          "id": "SN-VIS-C10-01",
+          "assetId": "p34-summer-yard",
+          "mode": "p34-summer-yard",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM"
+          ],
+          "entryState": "winter-delivery-plan",
+          "requiredAction": "p34-summer-yard",
+          "exitState": "summer-yard",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C10-02",
+          "assetId": "p35-party-prep",
+          "mode": "p35-party-prep",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "FRIENDS"
+          ],
+          "entryState": "summer-yard",
+          "requiredAction": "p35-party-prep",
+          "exitState": "party-prep",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C10-03",
+          "assetId": "p36-birthday-wish",
+          "mode": "p36-birthday-wish",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "FRIENDS",
+            "MOM"
+          ],
+          "entryState": "party-prep",
+          "requiredAction": "p36-birthday-wish",
+          "exitState": "birthday-wish",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C10-04",
+          "assetId": "p37-secret-wish",
+          "mode": "p37-secret-wish",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "MOM"
+          ],
+          "entryState": "birthday-wish",
+          "requiredAction": "p37-secret-wish",
+          "exitState": "secret-wish",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C10-05",
+          "assetId": "p38-truck-honk",
+          "mode": "p38-truck-honk",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "MOM"
+          ],
+          "entryState": "secret-wish",
+          "requiredAction": "p38-truck-honk",
+          "exitState": "truck-honk",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C10-01",
+          "assetId": "p34-summer-yard",
+          "mode": "p34-summer-yard",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM"
+          ],
+          "entryState": "winter-delivery-plan",
+          "requiredAction": "p34-summer-yard",
+          "exitState": "summer-yard",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "쨍쨍 내리쬐는 햇볕 아래 매미가 맴맴 울었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이네 마당에는 알록달록한 풍선이 가득했지."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C10-02",
+          "assetId": "p35-party-prep",
+          "mode": "p35-party-prep",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "FRIENDS"
+          ],
+          "entryState": "summer-yard",
+          "requiredAction": "p35-party-prep",
+          "exitState": "party-prep",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "친구들은 물총을 들고 뛰어다녔어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "커다란 대야에는 빨간 수박이 둥둥 떠 있었고, 탁자 위에는 딸기 케이크가 놓여 있었어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C10-03",
+          "assetId": "p36-birthday-wish",
+          "mode": "p36-birthday-wish",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "FRIENDS",
+            "MOM"
+          ],
+          "entryState": "party-prep",
+          "requiredAction": "p36-birthday-wish",
+          "exitState": "birthday-wish",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-03",
+          "speaker": "KID",
+          "role": "DIALOGUE",
+          "text": "“여름아, 생일 축하해!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "친구들이 노래를 부르고 박수를 쳤어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이가 두 눈을 꼭 감고 소원을 빌었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "후우우!"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "촛불이 꺼졌지."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C10-04",
+          "assetId": "p37-secret-wish",
+          "mode": "p37-secret-wish",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "MOM"
+          ],
+          "entryState": "birthday-wish",
+          "requiredAction": "p37-secret-wish",
+          "exitState": "secret-wish",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-04",
+          "speaker": "MOM",
+          "role": "DIALOGUE",
+          "text": "“여름아, 무슨 소원 빌었어?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "엄마가 물어봤어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이가 입술에 손가락을 댔어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-04",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“비밀이에요. 말하면 안 이루어진대요.”"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C10-05",
+          "assetId": "p38-truck-honk",
+          "mode": "p38-truck-honk",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "MOM"
+          ],
+          "entryState": "secret-wish",
+          "requiredAction": "p38-truck-honk",
+          "exitState": "truck-honk",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-05",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "바로 그때였어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-05",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "어디선가 아주 익숙한 소리가 들렸어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C10-05",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "빵빵!"
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C10-END"
+        }
+      ],
+      "questionSlots": [],
+      "anchors": [],
+      "rejoins": [],
+      "checkpointId": "SN-C10-END"
+    },
+    {
+      "id": "SN-C11",
+      "title": "여름아, 겨울이 왔어!",
+      "visuals": [
+        {
+          "id": "SN-VIS-C11-01",
+          "assetId": "p39-first-snowflake",
+          "mode": "p39-first-snowflake",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM"
+          ],
+          "entryState": "truck-honk",
+          "requiredAction": "p39-first-snowflake",
+          "exitState": "first-snowflake",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C11-02",
+          "assetId": "p40-summer-snowfall",
+          "mode": "p40-summer-snowfall",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "FRIENDS"
+          ],
+          "entryState": "first-snowflake",
+          "requiredAction": "p40-summer-snowfall",
+          "exitState": "summer-snowfall",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C11-03",
+          "assetId": "p41-fan-snowmen",
+          "mode": "p41-fan-snowmen",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "TRUCK",
+            "SNOWMAN_FRIENDS",
+            "DRIVER"
+          ],
+          "entryState": "summer-snowfall",
+          "requiredAction": "p41-fan-snowmen",
+          "exitState": "fan-snowmen",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C11-04",
+          "assetId": "p42-donggle-arrives",
+          "mode": "p42-donggle-arrives",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "DONGGLE",
+            "YEOREUM",
+            "SNOWMAN_FRIENDS"
+          ],
+          "entryState": "fan-snowmen",
+          "requiredAction": "p42-donggle-arrives",
+          "exitState": "donggle-arrives",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C11-01",
+          "assetId": "p39-first-snowflake",
+          "mode": "p39-first-snowflake",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM"
+          ],
+          "entryState": "truck-honk",
+          "requiredAction": "p39-first-snowflake",
+          "exitState": "first-snowflake",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이의 코끝에 차가운 무언가가 살포시 내려앉았어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "한 송이."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "두 송이."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "세 송이."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이가 손바닥을 펼쳤어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "새하얀 눈송이가 사르르 녹았지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-01",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“어……?”"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C11-02",
+          "assetId": "p40-summer-snowfall",
+          "mode": "p40-summer-snowfall",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "FRIENDS"
+          ],
+          "entryState": "first-snowflake",
+          "requiredAction": "p40-summer-snowfall",
+          "exitState": "summer-snowfall",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "고개를 들자 파란 하늘 가득 눈이 날리고 있었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "초록색 나뭇잎 위에도."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "노란 해바라기 위에도."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "빨간 수박 위에도!"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C11-03",
+          "assetId": "p41-fan-snowmen",
+          "mode": "p41-fan-snowmen",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "TRUCK",
+            "SNOWMAN_FRIENDS",
+            "DRIVER"
+          ],
+          "entryState": "summer-snowfall",
+          "requiredAction": "p41-fan-snowmen",
+          "exitState": "fan-snowmen",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "마당 앞에는 새하얀 트럭 한 대가 서 있었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "활짝 열린 트럭 안에서 눈사람 친구들이 커다란 부채를 힘껏 부치고 있었지."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C11-04",
+          "assetId": "p42-donggle-arrives",
+          "mode": "p42-donggle-arrives",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "DONGGLE",
+            "YEOREUM",
+            "SNOWMAN_FRIENDS"
+          ],
+          "entryState": "fan-snowmen",
+          "requiredAction": "p42-donggle-arrives",
+          "exitState": "donggle-arrives",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그 한가운데 빨간 양동이 모자와 노란 목도리가 보였어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-04",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“동글아!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 두 팔을 활짝 벌렸어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-04",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“생일 축하해, 여름아!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C11-04",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“겨울 배달 왔습니다!”"
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C11-END"
+        }
+      ],
+      "questionSlots": [],
+      "anchors": [],
+      "rejoins": [],
+      "checkpointId": "SN-C11-END"
+    },
+    {
+      "id": "SN-C12",
+      "title": "여름이의 진짜 소원",
+      "visuals": [
+        {
+          "id": "SN-VIS-C12-01",
+          "assetId": "p43-snow-party",
+          "mode": "p43-snow-party",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "FRIENDS",
+            "SNOWMAN_FRIENDS"
+          ],
+          "entryState": "donggle-arrives",
+          "requiredAction": "p43-snow-party",
+          "exitState": "snow-party",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C12-02",
+          "assetId": "p44-tube-snowmen",
+          "mode": "p44-tube-snowmen",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "snow-party",
+          "requiredAction": "p44-tube-snowmen",
+          "exitState": "tube-snowmen",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C12-03",
+          "assetId": "p45-cake-to-truck",
+          "mode": "p45-cake-to-truck",
+          "time": "day",
+          "location": "truck-back",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "tube-snowmen",
+          "requiredAction": "p45-cake-to-truck",
+          "exitState": "cake-to-truck",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C12-04",
+          "assetId": "p46-real-wish",
+          "mode": "p46-real-wish",
+          "time": "day",
+          "location": "truck-back",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "cake-to-truck",
+          "requiredAction": "p46-real-wish",
+          "exitState": "real-wish",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C12-05",
+          "assetId": "p47-party-hat",
+          "mode": "p47-party-hat",
+          "time": "day",
+          "location": "truck-back",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "real-wish",
+          "requiredAction": "p47-party-hat",
+          "exitState": "party-hat",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C12-06",
+          "assetId": "p48-cake-together",
+          "mode": "p48-cake-together",
+          "time": "day",
+          "location": "truck-back",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "party-hat",
+          "requiredAction": "p48-cake-together",
+          "exitState": "cake-together",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C12-01",
+          "assetId": "p43-snow-party",
+          "mode": "p43-snow-party",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "FRIENDS",
+            "SNOWMAN_FRIENDS"
+          ],
+          "entryState": "donggle-arrives",
+          "requiredAction": "p43-snow-party",
+          "exitState": "snow-party",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그날 여름이네 마당에서는 아주 이상한 생일파티가 열렸어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "반소매를 입은 아이들이 눈싸움을 하고, 물안경을 쓴 친구가 눈사람을 만들었어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C12-02",
+          "assetId": "p44-tube-snowmen",
+          "mode": "p44-tube-snowmen",
+          "time": "day",
+          "location": "summer-yard",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "snow-party",
+          "requiredAction": "p44-tube-snowmen",
+          "exitState": "tube-snowmen",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "노란 튜브 위에는 꼬마 눈사람 세 마리가 나란히 앉아 있었지."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C12-03",
+          "assetId": "p45-cake-to-truck",
+          "mode": "p45-cake-to-truck",
+          "time": "day",
+          "location": "truck-back",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "tube-snowmen",
+          "requiredAction": "p45-cake-to-truck",
+          "exitState": "cake-to-truck",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "한참을 뛰어놀던 여름이가 딸기 케이크 한 조각을 들고 트럭으로 올라왔어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-03",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 물었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-03",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“어때? 드디어 소원이 이루어졌지?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-03",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“응!”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-03",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“네 생일에 눈이 이렇게 많이 왔잖아!”"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C12-04",
+          "assetId": "p46-real-wish",
+          "mode": "p46-real-wish",
+          "time": "day",
+          "location": "truck-back",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "cake-to-truck",
+          "requiredAction": "p46-real-wish",
+          "exitState": "real-wish",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-04",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이가 고개를 갸웃했어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-04",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“그런데 동글아, 내가 빈 소원은 눈이 아니었어.”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-04",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“그럼?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-04",
+          "speaker": "YEOREUM",
+          "role": "DIALOGUE",
+          "text": "“네가 내 생일에 와 주는 거였어.”"
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C12-05",
+          "assetId": "p47-party-hat",
+          "mode": "p47-party-hat",
+          "time": "day",
+          "location": "truck-back",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "real-wish",
+          "requiredAction": "p47-party-hat",
+          "exitState": "party-hat",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-05",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 눈을 깜빡였어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-05",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "한 번, 두 번."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-05",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "여름이가 동글이 머리 위에 있던 빨간 양동이를 벗기고 알록달록한 고깔모자를 씌워 주었어."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C12-06",
+          "assetId": "p48-cake-together",
+          "mode": "p48-cake-together",
+          "time": "day",
+          "location": "truck-back",
+          "characters": [
+            "YEOREUM",
+            "DONGGLE"
+          ],
+          "entryState": "party-hat",
+          "requiredAction": "p48-cake-together",
+          "exitState": "cake-together",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-06",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그리고 케이크를 내밀었지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-06",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이가 조심스럽게 물었어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-06",
+          "speaker": "DONGGLE",
+          "role": "DIALOGUE",
+          "text": "“이건…… 내가 먹어도 되는 거지?”"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C12-06",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "둘은 얼굴을 마주 보고 깔깔 웃었어."
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C12-END"
+        }
+      ],
+      "questionSlots": [],
+      "anchors": [],
+      "rejoins": [],
+      "checkpointId": "SN-C12-END"
+    },
+    {
+      "id": "SN-C13",
+      "title": "동글이의 겨울 배달소",
+      "visuals": [
+        {
+          "id": "SN-VIS-C13-01",
+          "assetId": "p49-delivery-service",
+          "mode": "p49-delivery-service",
+          "time": "day",
+          "location": "summer-town",
+          "characters": [
+            "TRUCK"
+          ],
+          "entryState": "cake-together",
+          "requiredAction": "p49-delivery-service",
+          "exitState": "delivery-service",
+          "exception": null
+        },
+        {
+          "id": "SN-VIS-C13-02",
+          "assetId": "p50-beach-drive",
+          "mode": "p50-beach-drive",
+          "time": "day",
+          "location": "beach-road",
+          "characters": [
+            "DONGGLE",
+            "DRIVER",
+            "BEACH_KIDS"
+          ],
+          "entryState": "delivery-service",
+          "requiredAction": "p50-beach-drive",
+          "exitState": "beach-drive",
+          "exception": null
+        }
+      ],
+      "segments": [
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C13-01",
+          "assetId": "p49-delivery-service",
+          "mode": "p49-delivery-service",
+          "time": "day",
+          "location": "summer-town",
+          "characters": [
+            "TRUCK"
+          ],
+          "entryState": "cake-together",
+          "requiredAction": "p49-delivery-service",
+          "exitState": "delivery-service",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C13-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "그날 이후, 동글이에게 아주 잘 어울리는 일이 생겼어."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C13-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "눈이 보고 싶은 아이에게도,"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C13-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "처음으로 눈사람을 만들어 보고 싶은 친구에게도,"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C13-01",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "한여름에 눈싸움을 하고 싶은 가족에게도."
+        },
+        {
+          "kind": "visual",
+          "id": "SN-VIS-C13-02",
+          "assetId": "p50-beach-drive",
+          "mode": "p50-beach-drive",
+          "time": "day",
+          "location": "beach-road",
+          "characters": [
+            "DONGGLE",
+            "DRIVER",
+            "BEACH_KIDS"
+          ],
+          "entryState": "delivery-service",
+          "requiredAction": "p50-beach-drive",
+          "exitState": "beach-drive",
+          "exception": null
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C13-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이는 오늘도 새하얀 트럭을 타고 겨울을 배달해."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C13-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "빵빵!"
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C13-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "트럭 옆에는 커다란 글씨가 적혀 있지."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C13-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "동글이의 겨울 배달소."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C13-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "한여름에도 겨울을 배달해 드립니다."
+        },
+        {
+          "kind": "utterance",
+          "visualId": "SN-VIS-C13-02",
+          "speaker": "NARRATOR",
+          "role": "FIXED",
+          "text": "끝."
+        },
+        {
+          "kind": "checkpoint",
+          "id": "SN-C13-END"
+        }
+      ],
+      "questionSlots": [],
+      "anchors": [],
+      "rejoins": [],
+      "checkpointId": "SN-C13-END"
+    }
+  ],
+  "fallbacks": []
+}

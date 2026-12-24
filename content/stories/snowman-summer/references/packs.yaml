@@ -1,0 +1,9 @@
+schemaVersion: 1
+storyId: SN
+# SN 삽화 기준은 민재의 장면표 v4와 에셋 원본(캐릭터·배경·소품)이다. 생성 스크립트는 scripts/illustrations/staging-snowman-summer.mjs.
+sourceModule: scripts/illustrations/staging-snowman-summer.mjs
+packs:
+  style: [SN-STYLE-CRAYON-V1]
+  characters: [SN-CHAR-DONGGLE-V1, SN-CHAR-YEOREUM-V1, SN-CHAR-DRIVER-V1, SN-CHAR-SNOWMEN-V1]
+  locations: [SN-LOC-WINTER-YARD-V1, SN-LOC-ICECREAM-V1, SN-LOC-BINGSU-V1, SN-LOC-RINK-V1, SN-LOC-SUMMER-YARD-V1, SN-LOC-BEACH-V1]
+  props: [SN-PROP-TRUCK-V1, SN-PROP-INVITATION-V1, SN-PROP-SCARF-V1, SN-PROP-BUCKET-V1]

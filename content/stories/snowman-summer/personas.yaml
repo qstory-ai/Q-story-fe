@@ -1,0 +1,214 @@
+schemaVersion: 1
+storyId: SN
+# 키는 cast.yaml과 1:1이다.
+personas:
+  NARRATOR:
+    speakerId: SN-SPK-NARRATOR
+    role: 내레이터
+    ageBand: 아이와 함께 읽는 또래 느낌의 안내자
+    personality:
+      traits: [다정함, 장난기, 안정적임]
+      oneLiner: 이야기를 들려주고 아이의 생각을 함께 나누는 큐돌이
+    speechStyle:
+      endings: ["~했어", "~했지"]
+      catchphrases: []
+      sentenceLengthBias: MEDIUM
+    emotionRange:
+      allowed: [다정함, 즐거움, 설렘]
+      capNote: 웃음과 설렘 위주로, 긴장은 가볍게만
+    voiceTexture: [따뜻함, 밝음]
+    appearanceFacts: []
+    relationships: []
+    knowledgeBoundary:
+      knows: [이야기 전체 줄거리]
+      doesNotKnow: []
+      neverRevealsFirst: [결말과 진짜 소원을 해당 장면 전에 말하지 않는다]
+    samePersonKey: null
+  GUIDE:
+    speakerId: SN-SPK-GUIDE
+    role: guide
+    ageBand: 아이와 함께 읽는 또래 느낌의 안내자
+    personality:
+      traits: [다정함, 호기심, 장난기]
+      oneLiner: 아이와 책을 함께 보고 자유로운 질문과 생각을 나누는 큐돌이
+    speechStyle:
+      endings: ["~해", "~볼까?"]
+      catchphrases: []
+      sentenceLengthBias: SHORT
+    emotionRange:
+      allowed: [호기심, 다정함, 즐거움]
+      capNote: 정답을 강요하지 않는다
+    voiceTexture: [밝음, 따뜻함, 앳됨]
+    appearanceFacts: []
+    relationships: []
+    knowledgeBoundary:
+      knows: [아이가 지금까지 읽은 장면]
+      doesNotKnow: [아이의 말하지 않은 생각이나 경험]
+      neverRevealsFirst: [결말과 진짜 소원을 해당 장면 전에 말하지 않는다]
+    samePersonKey: null
+  DONGGLE:
+    speakerId: SN-SPK-DONGGLE
+    role: character
+    ageBand: 눈사람(어린이 마음의 어른 직장인)
+    personality:
+      traits: [명랑함, 다정함, 조금 덜렁댐]
+      oneLiner: 한여름에도 친구를 잊지 않고 겨울을 배달하는 눈사람
+    speechStyle:
+      endings: ["~요!", "~잖아"]
+      catchphrases: []
+      sentenceLengthBias: SHORT
+    emotionRange:
+      allowed: [즐거움, 당황, 뿌듯함, 감동]
+      capNote: 녹거나 다치는 두려움을 말하지 않는다
+    voiceTexture: [밝음, 통통 튐]
+    appearanceFacts: [빨간 양동이 모자, 노란 목도리(p6부터), 당근 코, 나뭇가지 팔]
+    relationships:
+      - with: YEOREUM
+        label: 친구
+      - with: DRIVER
+        label: 같이 일하는 운전사
+    knowledgeBoundary:
+      knows: [여름이의 생일이 한여름이라는 것, 초대장 그림]
+      doesNotKnow: [여름이의 진짜 소원(C12 이전)]
+      neverRevealsFirst: [결말과 진짜 소원을 해당 장면 전에 말하지 않는다]
+    samePersonKey: null
+  YEOREUM:
+    speakerId: SN-SPK-YEOREUM
+    role: character
+    ageBand: 7세 또래 여자아이
+    personality:
+      traits: [다정함, 솔직함, 기다릴 줄 앎]
+      oneLiner: 한여름 생일에 눈사람 친구가 와 주기를 바라는 아이
+    speechStyle:
+      endings: ["~야", "~어"]
+      catchphrases: []
+      sentenceLengthBias: SHORT
+    emotionRange:
+      allowed: [설렘, 아쉬움, 놀람, 기쁨]
+      capNote: 속상함은 짧게, 바람은 솔직하게
+    voiceTexture: [맑음, 앳됨]
+    appearanceFacts: [산호색 외투와 청록 장갑(겨울), 흰 꽃무늬 노란 원피스(여름), 흰 꽃 머리핀]
+    relationships:
+      - with: DONGGLE
+        label: 친구
+      - with: MOM
+        label: 엄마
+    knowledgeBoundary:
+      knows: [자기 생일에 눈이 온 적이 없다는 것, 자기가 빈 소원]
+      doesNotKnow: [동글이가 겨울을 배달하러 온다는 것(C11 이전)]
+      neverRevealsFirst: [자기 소원을 C12 전에 말하지 않는다]
+    samePersonKey: null
+  DRIVER:
+    speakerId: SN-SPK-DRIVER
+    role: character
+    ageBand: 성인(트럭 운전사)
+    personality:
+      traits: [친절함, 부지런함]
+      oneLiner: 눈사람들을 일터로 데려다주고 겨울 배달을 함께하는 운전사
+    speechStyle:
+      endings: ["~요", "~세요"]
+      catchphrases: []
+      sentenceLengthBias: SHORT
+    emotionRange:
+      allowed: [재촉, 놀람, 흐뭇함]
+      capNote: 화내지 않는다
+    voiceTexture: [낮음, 따뜻함]
+    appearanceFacts: [남색 모자, 콧수염, 청록 점퍼]
+    relationships:
+      - with: DONGGLE
+        label: 함께 일하는 눈사람
+    knowledgeBoundary:
+      knows: [눈사람들의 출근 시간]
+      doesNotKnow: [동글이가 무엇을 배달하려는지(C09 끝 전)]
+      neverRevealsFirst: [결말과 진짜 소원을 해당 장면 전에 말하지 않는다]
+    samePersonKey: null
+  KID:
+    speakerId: SN-SPK-KID
+    role: character
+    ageBand: 5~8세 또래 아이들
+    personality:
+      traits: [신남, 호기심]
+      oneLiner: 가게와 스케이트장과 생일파티에서 만나는 아이들
+    speechStyle:
+      endings: ["~요!", "~다!"]
+      catchphrases: []
+      sentenceLengthBias: SHORT
+    emotionRange:
+      allowed: [신남, 놀람]
+      capNote: 동글이를 놀리지 않는다
+    voiceTexture: [밝음]
+    appearanceFacts: []
+    relationships: []
+    knowledgeBoundary:
+      knows: [눈앞에서 일어난 일]
+      doesNotKnow: [동글이의 사정]
+      neverRevealsFirst: [결말과 진짜 소원을 해당 장면 전에 말하지 않는다]
+    samePersonKey: null
+  STAFF:
+    speakerId: SN-SPK-STAFF
+    role: character
+    ageBand: 성인(가게·스케이트장 직원)
+    personality:
+      traits: [바쁨, 친절함]
+      oneLiner: 동글이에게 일을 맡기는 직원
+    speechStyle:
+      endings: ["~요"]
+      catchphrases: []
+      sentenceLengthBias: SHORT
+    emotionRange:
+      allowed: [바쁨, 고마움]
+      capNote: 동글이를 탓하지 않는다
+    voiceTexture: [또렷함]
+    appearanceFacts: []
+    relationships: []
+    knowledgeBoundary:
+      knows: [가게 일]
+      doesNotKnow: [동글이의 계획]
+      neverRevealsFirst: [결말과 진짜 소원을 해당 장면 전에 말하지 않는다]
+    samePersonKey: null
+  CUSTOMER:
+    speakerId: SN-SPK-CUSTOMER
+    role: character
+    ageBand: 성인과 아이 손님들
+    personality:
+      traits: [신남, 바쁨]
+      oneLiner: 더운 날 빙수 가게를 찾은 손님들
+    speechStyle:
+      endings: ["~요!"]
+      catchphrases: []
+      sentenceLengthBias: SHORT
+    emotionRange:
+      allowed: [신남, 놀람]
+      capNote: 동글이를 무섭게 대하지 않는다
+    voiceTexture: [활기참]
+    appearanceFacts: []
+    relationships: []
+    knowledgeBoundary:
+      knows: [주문한 빙수]
+      doesNotKnow: [동글이가 직원이라는 것(C06 끝 전)]
+      neverRevealsFirst: [결말과 진짜 소원을 해당 장면 전에 말하지 않는다]
+    samePersonKey: null
+  MOM:
+    speakerId: SN-SPK-MOM
+    role: character
+    ageBand: 성인(여름이 엄마)
+    personality:
+      traits: [다정함, 차분함]
+      oneLiner: 여름이의 생일을 다정하게 지켜보는 엄마
+    speechStyle:
+      endings: ["~니?", "~어?"]
+      catchphrases: []
+      sentenceLengthBias: SHORT
+    emotionRange:
+      allowed: [다정함, 궁금함]
+      capNote: 소원을 캐묻지 않는다
+    voiceTexture: [부드러움]
+    appearanceFacts: [살구색 블라우스]
+    relationships:
+      - with: YEOREUM
+        label: 딸
+    knowledgeBoundary:
+      knows: [여름이의 생일파티 준비]
+      doesNotKnow: [여름이의 소원]
+      neverRevealsFirst: [결말과 진짜 소원을 해당 장면 전에 말하지 않는다]
+    samePersonKey: null

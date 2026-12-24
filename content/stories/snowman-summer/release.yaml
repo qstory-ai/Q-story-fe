@@ -1,0 +1,11 @@
+schemaVersion: 1
+storyId: SN
+availability: BETA
+approvals:
+  automated: true
+  editorial: true
+  safety: true
+  visual: false
+  audio: false
+  device: false
+notes: 50쪽판(sn50-v1). 글은 노션 1주차 원고와 장면표 v4 그대로다(편집·안전 검토는 기획 문서 기준). 삽화와 낭독은 아직 없다. 겨울방학 이용권 전용으로 requires_entitlement를 켜서 가져온다.

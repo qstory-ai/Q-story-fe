@@ -17,6 +17,9 @@ import {
   type StaleLine,
 } from '@/entities/story-admin';
 
+import { PageTablePanel } from './PageTablePanel';
+import { StoryAccessPanel } from './StoryAccessPanel';
+
 type LoadState =
   | { status: 'loading' }
   | { status: 'ready'; revision: number; scenes: SceneView[]; stale: StaleLine[]; revisions: RevisionView[] }
@@ -134,6 +137,9 @@ export function StaffStoryPage() {
         {load.status === 'error' && <Text style={styles.error}>{load.message}</Text>}
         {actionError && <Text style={styles.error}>{actionError}</Text>}
 
+        <StoryAccessPanel key={`access-${storyId}`} token={state.token} storyId={storyId} />
+        <PageTablePanel key={`pages-${storyId}`} token={state.token} storyId={storyId} />
+
         {load.status === 'ready' && (
           <>
             <Text style={styles.sectionLabel}>장면 ({load.scenes.length})</Text>
@@ -221,7 +227,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 20,
     paddingBottom: 32,
-    maxWidth: 560,
+    maxWidth: 760,
     width: '100%',
     alignSelf: 'center',
   },

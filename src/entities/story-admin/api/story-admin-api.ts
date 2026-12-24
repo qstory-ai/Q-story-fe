@@ -132,3 +132,29 @@ export function rerenderNarration(
     options,
   );
 }
+
+/** 이야기 공개 설정. opensAt은 ISO-8601(오프셋 포함)이고 null이면 지금 바로 열려 있다. */
+export type StoryAccessView = {
+  storyId: string;
+  requiresEntitlement: boolean;
+  opensAt: string | null;
+};
+
+export function getStoryAccess(token: string, storyId: string, options?: RequestOptions): Promise<StoryAccessView> {
+  return request(`/v1/admin/stories/${storyId}/access`, { method: 'GET' }, token, options);
+}
+
+/** 이용권 잠금과 공개일을 함께 바꾼다. story.yaml에 access 블록이 있는 채로 다시 임포트하면 이 값은 덮어써진다. */
+export function updateStoryAccess(
+  token: string,
+  storyId: string,
+  input: { requiresEntitlement: boolean; opensAt: string | null },
+  options?: RequestOptions,
+): Promise<StoryAccessView> {
+  return request(
+    `/v1/admin/stories/${storyId}/access`,
+    { method: 'PATCH', body: JSON.stringify(input) },
+    token,
+    options,
+  );
+}

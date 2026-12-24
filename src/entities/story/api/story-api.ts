@@ -28,6 +28,8 @@ export type StoryCatalogEntry = {
   popularity?: number | null;
   /** 서재 최신순. 서재에 처음 올라온 때(ISO 시각). 옛 서버에는 없다. */
   publishedAt?: string | null;
+  /** 내용이 열리는 때(ISO 시각, BE db/schema/185). 이 전에는 목록에만 보이고 내용은 403이다. 없으면 이미 열려 있다. */
+  opensAt?: string | null;
 };
 
 export type StoryActivityKind = 'reporter' | 'author' | 'robot';

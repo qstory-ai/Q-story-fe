@@ -1,0 +1,9 @@
+schemaVersion: 1
+storyId: SN
+audio:
+  minDurationSeconds: 0.35
+  minRmsDb: -42
+  maxPeakDb: 1
+  maxPeakSampleRatio: 0.002
+  maxSilenceRatio: 0.45
+families: {}

@@ -1,0 +1,576 @@
+[SCENE | SN-C01 | title=자꾸만 떨어지는 코]
+
+[VISUAL | SN-VIS-C01-01 | asset=p01-icicle-drip | mode=p01-icicle-drip | time=day | location=winter-yard | characters=YEOREUM,DONGGLE | entry=story-begins | action=p01-icicle-drip | exit=icicle-drip]
+
+[NARRATOR | FIXED]
+지붕에 매달린 고드름 끝에서 물방울이 똑, 똑, 똑.
+하얀 눈밭 사이로 초록색 풀잎이 빼꼼 고개를 내밀었어.
+
+[VISUAL | SN-VIS-C01-02 | asset=p02-carrot-slips | mode=p02-carrot-slips | time=day | location=winter-yard | characters=YEOREUM,DONGGLE | entry=icicle-drip | action=p02-carrot-slips | exit=carrot-slips]
+
+[NARRATOR | FIXED]
+여름이는 마당에서 눈사람 동글이와 놀고 있었지.
+그런데 동글이의 당근 코가 자꾸만 미끄러지는 거야.
+주르륵.
+여름이가 얼른 주워서 꽂아 주었어.
+주르르륵.
+
+[VISUAL | SN-VIS-C01-03 | asset=p03-time-to-go | mode=p03-time-to-go | time=day | location=winter-yard | characters=YEOREUM,DONGGLE | entry=carrot-slips | action=p03-time-to-go | exit=time-to-go]
+
+[NARRATOR | FIXED]
+이번에는 조금 더 깊숙이 꽂아 주었지.
+주르르르륵.
+동글이가 두 손으로 코를 꼭 붙잡았어.
+
+[DONGGLE | DIALOGUE]
+“아무래도 이제 갈 때가 됐나 봐.”
+
+[YEOREUM | DIALOGUE]
+“어디 가는데?”
+
+[DONGGLE | DIALOGUE]
+“일하러!”
+
+[SYSTEM | CHECKPOINT | SN-C01-END]
+
+[SCENE | SN-C02 | title=눈사람도 출근을 한다고?]
+
+[VISUAL | SN-VIS-C02-01 | asset=p04-white-truck | mode=p04-white-truck | time=day | location=winter-yard | characters=YEOREUM,DONGGLE,TRUCK | entry=time-to-go | action=p04-white-truck | exit=white-truck]
+
+[YEOREUM | DIALOGUE]
+“동글아, 너도 일을 해?”
+
+[DONGGLE | DIALOGUE]
+“그럼! 겨울 내내 실컷 놀았잖아.”
+
+[NARRATOR | FIXED]
+그때 집 앞에서 소리가 났어.
+빵빵!
+새하얀 트럭 한 대가 멈춰 섰어.
+
+[VISUAL | SN-VIS-C02-02 | asset=p05-snowmen-commute | mode=p05-snowmen-commute | time=day | location=truck-back | characters=YEOREUM,OFFICE_SNOWMAN,GLASSES_SNOWMAN,SLEEPY_SNOWMAN | entry=white-truck | action=p05-snowmen-commute | exit=snowmen-commute]
+
+[NARRATOR | FIXED]
+커다란 뒷문이 열리자 하얀 김이 모락모락 피어올랐지.
+여름이가 트럭 안을 들여다봤어.
+넥타이를 맨 눈사람, 커다란 가방을 든 눈사람, 벌써부터 꾸벅꾸벅 조는 눈사람까지!
+
+[VISUAL | SN-VIS-C02-03 | asset=p06-scarf-on | mode=p06-scarf-on | time=day | location=winter-yard | characters=YEOREUM,DONGGLE,DRIVER | entry=snowmen-commute | action=p06-scarf-on | exit=scarf-on]
+
+[DRIVER | DIALOGUE]
+“동글 씨, 얼른 타세요! 지각하겠어요!”
+
+[NARRATOR | FIXED]
+운전석에서 누군가 외쳤어.
+동글이는 빨간 양동이 모자를 고쳐 쓰고 노란 목도리를 둘렀어.
+
+[DONGGLE | DIALOGUE]
+“그럼 여름아, 다음 겨울에 만나자!”
+
+[SYSTEM | CHECKPOINT | SN-C02-END]
+
+[SCENE | SN-C03 | title=조금 특별한 초대장]
+
+[VISUAL | SN-VIS-C03-01 | asset=p07-envelope | mode=p07-envelope | time=day | location=winter-yard | characters=YEOREUM,DONGGLE | entry=scarf-on | action=p07-envelope | exit=envelope]
+
+[YEOREUM | DIALOGUE]
+“잠깐만!”
+
+[NARRATOR | FIXED]
+여름이가 집 안으로 쪼르르 달려갔어.
+한 손에 작은 봉투를 들고 돌아왔지.
+
+[YEOREUM | DIALOGUE]
+“이거, 내 생일 초대장이야.”
+
+[NARRATOR | FIXED]
+동글이가 봉투를 열어 봤어.
+
+[VISUAL | SN-VIS-C03-02 | asset=p08-invitation-card | mode=p08-invitation-card | time=day | location=winter-yard | characters=YEOREUM,DONGGLE | entry=envelope | action=p08-invitation-card | exit=invitation-card]
+
+[NARRATOR | FIXED]
+커다란 케이크가 그려져 있고, 그 양옆에 여름이와 동글이가 나란히 서 있었어.
+
+[DONGGLE | DIALOGUE]
+“그런데 네 생일은 한여름이잖아?”
+
+[NARRATOR | FIXED]
+여름이가 고개를 끄덕였어.
+
+[VISUAL | SN-VIS-C03-03 | asset=p09-scarf-wish | mode=p09-scarf-wish | time=day | location=winter-yard | characters=YEOREUM,DONGGLE | entry=invitation-card | action=p09-scarf-wish | exit=scarf-wish]
+
+[YEOREUM | DIALOGUE]
+“응. 내 생일에는 한 번도 눈이 온 적이 없어.”
+
+[NARRATOR | FIXED]
+여름이가 동글이의 목도리 끝을 만지작거렸어.
+
+[YEOREUM | DIALOGUE]
+“너랑 생일파티도 한번 해 보고 싶은데…….”
+
+[VISUAL | SN-VIS-C03-04 | asset=p10-truck-leaves | mode=p10-truck-leaves | time=day | location=winter-alley | characters=YEOREUM,TRUCK | entry=scarf-wish | action=p10-truck-leaves | exit=truck-leaves]
+
+[NARRATOR | FIXED]
+빵빵!
+트럭이 다시 경적을 울렸어.
+동글이는 초대장을 목도리 안쪽에 소중히 넣었어.
+트럭이 골목을 돌아 사라질 때까지 여름이는 두 손을 흔들었지.
+
+[GUIDE | QUESTION_INVITE:A]
+“눈사람들도 일을 하러 간대! 그런데 이렇게 더워지는 날에 눈사람은 어디서 일할 수 있을까?”
+
+[SYSTEM | INTERACTION:A]
+아이의 말이나 글 답, 또는 건너뛰기를 기다린다. 대화만 하고 행동 분기는 없다.
+
+[SYSTEM | CHECKPOINT | SN-C03-END]
+
+[SCENE | SN-C04 | title=눈사람 하나 주세요!]
+
+[SYSTEM | ANCHOR | id=SN-C04-ICECREAM-SHOP]
+
+[VISUAL | SN-VIS-C04-01 | asset=p11-icecream-shop | mode=p11-icecream-shop | time=day | location=icecream-shop | characters=DONGGLE,ICECREAM_KID | entry=truck-leaves | action=p11-icecream-shop | exit=icecream-shop]
+
+[NARRATOR | FIXED]
+동글이가 처음으로 일하게 된 곳은 아이스크림 가게였어.
+시원한 냉동실에 알록달록한 아이스크림이 가득했지.
+첫 번째 손님이 찾아왔어.
+
+[KID | DIALOGUE]
+“초콜릿이랑 딸기랑 바닐라 하나씩 주세요!”
+
+[VISUAL | SN-VIS-C04-02 | asset=p12-scoop-stack | mode=p12-scoop-stack | time=day | location=icecream-shop | characters=DONGGLE | entry=icecream-shop | action=p12-scoop-stack | exit=scoop-stack]
+
+[NARRATOR | FIXED]
+동글이는 초콜릿 아이스크림을 동그랗게 떠서 담았어.
+그 위에 딸기 아이스크림을 올리고, 맨 위에는 바닐라 아이스크림을 올렸지.
+그런데 가만 보니 뭔가 허전했어.
+
+[VISUAL | SN-VIS-C04-03 | asset=p13-snowman-icecream | mode=p13-snowman-icecream | time=day | location=icecream-shop | characters=DONGGLE,ICECREAM_KID | entry=scoop-stack | action=p13-snowman-icecream | exit=snowman-icecream]
+
+[NARRATOR | FIXED]
+초콜릿으로 눈을 콕콕.
+막대 과자로 팔을 쏙쏙.
+마지막으로 작은 고깔과자까지 씌워 주었어.
+
+[DONGGLE | DIALOGUE]
+“다 됐습니다!”
+
+[NARRATOR | FIXED]
+아이가 아이스크림을 한참 들여다보더니 말했어.
+
+[VISUAL | SN-VIS-C04-04 | asset=p14-lookalike | mode=p14-lookalike | time=day | location=icecream-shop | characters=DONGGLE,ICECREAM_KID,WINDOW_KIDS | entry=snowman-icecream | action=p14-lookalike | exit=lookalike]
+
+[KID | DIALOGUE]
+“어? 아저씨랑 똑같이 생겼어요!”
+
+[NARRATOR | FIXED]
+동글이가 활짝 웃었어.
+
+[DONGGLE | DIALOGUE]
+“잘생겼죠?”
+
+[NARRATOR | FIXED]
+그날부터 가게에 찾아오는 아이들은 이렇게 주문했대.
+
+[KID | DIALOGUE]
+“눈사람 하나 주세요!”
+
+[SYSTEM | CHECKPOINT | SN-C04-END]
+
+[SCENE | SN-C05 | title=팥빙수 세 그릇이요!]
+
+[VISUAL | SN-VIS-C05-01 | asset=p15-bingsu-shop | mode=p15-bingsu-shop | time=day | location=bingsu-shop | characters=DONGGLE,BINGSU_STAFF,CUSTOMERS | entry=lookalike | action=p15-bingsu-shop | exit=bingsu-shop]
+
+[NARRATOR | FIXED]
+며칠 뒤에는 빙수 가게에서 동글이를 불렀어.
+
+[STAFF | DIALOGUE]
+“날씨가 더워져서 손님이 너무 많아요. 좀 도와줄래요?”
+
+[DONGGLE | DIALOGUE]
+“그럼요!”
+
+[NARRATOR | FIXED]
+동글이는 커다란 얼음을 곱게 갈았어.
+사각사각, 사각사각.
+
+[VISUAL | SN-VIS-C05-02 | asset=p16-busy-orders | mode=p16-busy-orders | time=day | location=bingsu-shop | characters=DONGGLE,CUSTOMERS | entry=bingsu-shop | action=p16-busy-orders | exit=busy-orders]
+
+[NARRATOR | FIXED]
+하얀 얼음이 그릇 위에 산처럼 쌓였지.
+
+[CUSTOMER | DIALOGUE]
+“팥빙수 세 그릇이요!”
+“딸기빙수 두 그릇도요!”
+“저희는 망고빙수요!”
+
+[NARRATOR | FIXED]
+동글이는 이리저리 바쁘게 움직였어.
+
+[VISUAL | SN-VIS-C05-03 | asset=p17-rice-cake-slip | mode=p17-rice-cake-slip | time=day | location=bingsu-shop | characters=DONGGLE,CUSTOMERS | entry=busy-orders | action=p17-rice-cake-slip | exit=rice-cake-slip]
+
+[NARRATOR | FIXED]
+그러다 그만 바닥에 떨어진 떡 한 조각을 밟고 말았지.
+미끄덩!
+
+[VISUAL | SN-VIS-C05-04 | asset=p18-toppings-fly | mode=p18-toppings-fly | time=day | location=bingsu-shop | characters=DONGGLE | entry=rice-cake-slip | action=p18-toppings-fly | exit=toppings-fly]
+
+[NARRATOR | FIXED]
+두 손에 들고 있던 팥이며, 딸기며, 쫄깃쫄깃한 떡이 모두 하늘로 날아올랐어.
+그리고…….
+
+[SYSTEM | CHECKPOINT | SN-C05-END]
+
+[SCENE | SN-C06 | title=저거 먹을래요!]
+
+[VISUAL | SN-VIS-C06-01 | asset=p19-giant-bingsu | mode=p19-giant-bingsu | time=day | location=bingsu-shop | characters=DONGGLE,BINGSU_KID,BINGSU_MOM | entry=toppings-fly | action=p19-giant-bingsu | exit=giant-bingsu]
+
+[KID | DIALOGUE]
+“엄마! 나 저거 먹을래!”
+
+[NARRATOR | FIXED]
+한 아이가 손가락으로 가리켰어.
+팥이 듬뿍.
+딸기가 소복.
+맨 위에는 빨간 양동이까지 얹힌 세상에서 가장 커다란 빙수!
+
+[VISUAL | SN-VIS-C06-02 | asset=p20-spoon-crowd | mode=p20-spoon-crowd | time=day | location=bingsu-shop | characters=DONGGLE,CUSTOMERS | entry=giant-bingsu | action=p20-spoon-crowd | exit=spoon-crowd]
+
+[NARRATOR | FIXED]
+손님들이 하나둘 모여들었어.
+
+[CUSTOMER | DIALOGUE]
+“우와, 저건 몇 명이 먹어야 해요?”
+“숟가락 하나만 더 주세요!”
+
+[NARRATOR | FIXED]
+커다란 숟가락이 동글이의 배 가까이 다가왔어.
+
+[VISUAL | SN-VIS-C06-03 | asset=p21-im-staff | mode=p21-im-staff | time=day | location=bingsu-shop | characters=DONGGLE,BINGSU_KID,BINGSU_MOM,BINGSU_STAFF | entry=spoon-crowd | action=p21-im-staff | exit=im-staff]
+
+[NARRATOR | FIXED]
+동글이가 벌떡 일어났어.
+
+[DONGGLE | DIALOGUE]
+“잠깐만요!”
+“저는 빙수가 아니라 직원인데요!”
+
+[SYSTEM | CHECKPOINT | SN-C06-END]
+
+[SCENE | SN-C07 | title=동글이에게 딱 맞는 일]
+
+[VISUAL | SN-VIS-C07-01 | asset=p22-skating-rink | mode=p22-skating-rink | time=day | location=skating-rink | characters=DONGGLE,RINK_STAFF,RINK_KIDS | entry=im-staff | action=p22-skating-rink | exit=skating-rink]
+
+[NARRATOR | FIXED]
+이번에는 스케이트장에서 일하게 됐어.
+
+[STAFF | DIALOGUE]
+“빙판에 쌓인 얼음 가루를 모아 주시면 돼요.”
+
+[NARRATOR | FIXED]
+동글이가 기다란 밀대를 잡았어.
+
+[VISUAL | SN-VIS-C07-02 | asset=p23-ice-sweeping | mode=p23-ice-sweeping | time=day | location=skating-rink | characters=DONGGLE,RINK_KIDS | entry=skating-rink | action=p23-ice-sweeping | exit=ice-sweeping]
+
+[NARRATOR | FIXED]
+스케이트가 지나간 자리마다 보드라운 얼음 가루가 쌓여 있었지.
+스윽스윽, 한 바퀴.
+스윽스윽, 두 바퀴.
+어느새 동글이 앞에 새하얀 얼음 가루가 수북이 쌓였어.
+
+[VISUAL | SN-VIS-C07-03 | asset=p24-snowball | mode=p24-snowball | time=day | location=skating-rink | characters=DONGGLE | entry=ice-sweeping | action=p24-snowball | exit=snowball]
+
+[NARRATOR | FIXED]
+동글이는 밀대를 내려놓고 얼음 가루를 한 움큼 집어 봤어.
+차갑고, 보드랍고.
+두 손으로 꾹꾹 뭉치니 동그란 공이 되었지.
+동글이가 눈을 동그랗게 떴어.
+
+[DONGGLE | DIALOGUE]
+“어라? 이거 꼭 눈 같잖아!”
+
+[SYSTEM | CHECKPOINT | SN-C07-END]
+
+[SCENE | SN-C08 | title=한여름의 눈싸움]
+
+[VISUAL | SN-VIS-C08-01 | asset=p25-tiny-snowman | mode=p25-tiny-snowman | time=day | location=skating-rink | characters=DONGGLE | entry=snowball | action=p25-tiny-snowman | exit=tiny-snowman]
+
+[NARRATOR | FIXED]
+동글이는 얼음 가루를 조금 더 모았어.
+커다란 눈덩이 하나.
+조금 작은 눈덩이 하나.
+그 위에 조그마한 눈덩이 하나.
+
+[VISUAL | SN-VIS-C08-02 | asset=p26-kids-gather | mode=p26-kids-gather | time=day | location=skating-rink | characters=DONGGLE,RINK_KIDS | entry=tiny-snowman | action=p26-kids-gather | exit=kids-gather]
+
+[KID | DIALOGUE]
+“아저씨, 뭐 해요?”
+
+[NARRATOR | FIXED]
+스케이트를 벗던 아이가 다가왔어.
+
+[KID | DIALOGUE]
+“나도 만들래요!”
+
+[NARRATOR | FIXED]
+다른 아이들도 우르르 몰려왔지.
+
+[VISUAL | SN-VIS-C08-03 | asset=p27-snow-toss | mode=p27-snow-toss | time=day | location=skating-rink | characters=DONGGLE,RINK_KIDS | entry=kids-gather | action=p27-snow-toss | exit=snow-toss]
+
+[NARRATOR | FIXED]
+누군가는 꼬마 눈사람을 만들고, 누군가는 조그만 눈 오리를 만들었어.
+한 아이가 얼음 가루를 두 손 가득 떠서 하늘로 뿌렸어.
+
+[KID | DIALOGUE]
+“눈이다!”
+
+[NARRATOR | FIXED]
+동글이도 신이 나서 두 팔을 활짝 벌렸어.
+
+[VISUAL | SN-VIS-C08-04 | asset=p28-summer-snow | mode=p28-summer-snow | time=day | location=skating-rink | characters=DONGGLE,RINK_KIDS | entry=snow-toss | action=p28-summer-snow | exit=summer-snow]
+
+[NARRATOR | FIXED]
+아이들의 머리 위로 새하얀 눈이 폴폴 날렸지.
+
+[KID | DIALOGUE]
+“한여름에 눈이 오니까 진짜 좋다!”
+“내 생일에도 눈이 왔으면 좋겠다!”
+
+[VISUAL | SN-VIS-C08-05 | asset=p29-invitation-found | mode=p29-invitation-found | time=day | location=skating-rink | characters=DONGGLE,RINK_KIDS | entry=summer-snow | action=p29-invitation-found | exit=invitation-found]
+
+[NARRATOR | FIXED]
+그 말을 들은 동글이가 멈칫했어.
+
+[DONGGLE | DIALOGUE]
+“생일……?”
+
+[NARRATOR | FIXED]
+동글이가 노란 목도리 안쪽을 뒤적였어.
+조금 구겨진 초대장 한 장이 나왔지.
+
+[GUIDE | QUESTION_INVITE:B]
+“여름이는 생일에 동글이랑 눈놀이를 해 보고 싶다고 했잖아. 그런데 생일은 한여름이래. 어떻게 하면 둘이 같이 눈놀이를 할 수 있을까?”
+
+[SYSTEM | INTERACTION:B]
+아이의 말이나 글 답, 또는 건너뛰기를 기다린다. 대화만 하고 행동 분기는 없다. 아이가 낸 방법은 후속 활동에 쓴다.
+
+[SYSTEM | CHECKPOINT | SN-C08-END]
+
+[SCENE | SN-C09 | title=아주 특별한 배달]
+
+[SYSTEM | ANCHOR | id=SN-C09-SPECIAL-DELIVERY]
+
+[VISUAL | SN-VIS-C09-01 | asset=p30-cooler-boxes | mode=p30-cooler-boxes | time=evening | location=icecream-shop | characters=DONGGLE,OFFICE_SNOWMAN | entry=invitation-found | action=p30-cooler-boxes | exit=cooler-boxes]
+
+[NARRATOR | FIXED]
+그날 저녁, 동글이는 눈사람 친구들을 찾아갔어.
+아이스크림 가게에서는 아무리 더워도 안이 시원한 커다란 상자를 빌렸어.
+
+[VISUAL | SN-VIS-C09-02 | asset=p31-shaved-ice | mode=p31-shaved-ice | time=evening | location=bingsu-shop | characters=DONGGLE,CHEF_SNOWMAN | entry=cooler-boxes | action=p31-shaved-ice | exit=shaved-ice]
+
+[NARRATOR | FIXED]
+빙수 가게에서는 깨끗한 얼음을 보드랍게 갈았지.
+사각사각, 사각사각.
+
+[VISUAL | SN-VIS-C09-03 | asset=p32-truck-loading | mode=p32-truck-loading | time=night | location=truck-back | characters=DRIVER,SNOWMAN_FRIENDS | entry=shaved-ice | action=p32-truck-loading | exit=truck-loading]
+
+[NARRATOR | FIXED]
+스케이트장 친구들과 함께 상자마다 새하얀 얼음 가루를 꾹꾹 눌러 담았어.
+하나, 둘, 셋, 넷…….
+트럭 한 대가 가득 찰 만큼!
+
+[VISUAL | SN-VIS-C09-04 | asset=p33-winter-delivery-plan | mode=p33-winter-delivery-plan | time=night | location=truck-back | characters=DONGGLE,DRIVER | entry=truck-loading | action=p33-winter-delivery-plan | exit=winter-delivery-plan]
+
+[NARRATOR | FIXED]
+마지막으로 동글이가 운전사 아저씨에게 물었어.
+
+[DONGGLE | DIALOGUE]
+“아저씨, 내일 특별한 배달을 하나 해도 될까요?”
+
+[DRIVER | DIALOGUE]
+“이렇게 많이? 대체 뭘 배달하는데요?”
+
+[NARRATOR | FIXED]
+동글이가 씩 웃었어.
+
+[DONGGLE | DIALOGUE]
+“겨울이요!”
+
+[SYSTEM | CHECKPOINT | SN-C09-END]
+
+[SCENE | SN-C10 | title=여름이의 생일]
+
+[VISUAL | SN-VIS-C10-01 | asset=p34-summer-yard | mode=p34-summer-yard | time=day | location=summer-yard | characters=YEOREUM | entry=winter-delivery-plan | action=p34-summer-yard | exit=summer-yard]
+
+[NARRATOR | FIXED]
+쨍쨍 내리쬐는 햇볕 아래 매미가 맴맴 울었어.
+여름이네 마당에는 알록달록한 풍선이 가득했지.
+
+[VISUAL | SN-VIS-C10-02 | asset=p35-party-prep | mode=p35-party-prep | time=day | location=summer-yard | characters=YEOREUM,FRIENDS | entry=summer-yard | action=p35-party-prep | exit=party-prep]
+
+[NARRATOR | FIXED]
+친구들은 물총을 들고 뛰어다녔어.
+커다란 대야에는 빨간 수박이 둥둥 떠 있었고, 탁자 위에는 딸기 케이크가 놓여 있었어.
+
+[VISUAL | SN-VIS-C10-03 | asset=p36-birthday-wish | mode=p36-birthday-wish | time=day | location=summer-yard | characters=YEOREUM,FRIENDS,MOM | entry=party-prep | action=p36-birthday-wish | exit=birthday-wish]
+
+[KID | DIALOGUE]
+“여름아, 생일 축하해!”
+
+[NARRATOR | FIXED]
+친구들이 노래를 부르고 박수를 쳤어.
+여름이가 두 눈을 꼭 감고 소원을 빌었어.
+후우우!
+촛불이 꺼졌지.
+
+[VISUAL | SN-VIS-C10-04 | asset=p37-secret-wish | mode=p37-secret-wish | time=day | location=summer-yard | characters=YEOREUM,MOM | entry=birthday-wish | action=p37-secret-wish | exit=secret-wish]
+
+[MOM | DIALOGUE]
+“여름아, 무슨 소원 빌었어?”
+
+[NARRATOR | FIXED]
+엄마가 물어봤어.
+여름이가 입술에 손가락을 댔어.
+
+[YEOREUM | DIALOGUE]
+“비밀이에요. 말하면 안 이루어진대요.”
+
+[VISUAL | SN-VIS-C10-05 | asset=p38-truck-honk | mode=p38-truck-honk | time=day | location=summer-yard | characters=YEOREUM,MOM | entry=secret-wish | action=p38-truck-honk | exit=truck-honk]
+
+[NARRATOR | FIXED]
+바로 그때였어.
+어디선가 아주 익숙한 소리가 들렸어.
+빵빵!
+
+[SYSTEM | CHECKPOINT | SN-C10-END]
+
+[SCENE | SN-C11 | title=여름아, 겨울이 왔어!]
+
+[VISUAL | SN-VIS-C11-01 | asset=p39-first-snowflake | mode=p39-first-snowflake | time=day | location=summer-yard | characters=YEOREUM | entry=truck-honk | action=p39-first-snowflake | exit=first-snowflake]
+
+[NARRATOR | FIXED]
+여름이의 코끝에 차가운 무언가가 살포시 내려앉았어.
+한 송이.
+두 송이.
+세 송이.
+여름이가 손바닥을 펼쳤어.
+새하얀 눈송이가 사르르 녹았지.
+
+[YEOREUM | DIALOGUE]
+“어……?”
+
+[VISUAL | SN-VIS-C11-02 | asset=p40-summer-snowfall | mode=p40-summer-snowfall | time=day | location=summer-yard | characters=YEOREUM,FRIENDS | entry=first-snowflake | action=p40-summer-snowfall | exit=summer-snowfall]
+
+[NARRATOR | FIXED]
+고개를 들자 파란 하늘 가득 눈이 날리고 있었어.
+초록색 나뭇잎 위에도.
+노란 해바라기 위에도.
+빨간 수박 위에도!
+
+[VISUAL | SN-VIS-C11-03 | asset=p41-fan-snowmen | mode=p41-fan-snowmen | time=day | location=summer-yard | characters=TRUCK,SNOWMAN_FRIENDS,DRIVER | entry=summer-snowfall | action=p41-fan-snowmen | exit=fan-snowmen]
+
+[NARRATOR | FIXED]
+마당 앞에는 새하얀 트럭 한 대가 서 있었어.
+활짝 열린 트럭 안에서 눈사람 친구들이 커다란 부채를 힘껏 부치고 있었지.
+
+[VISUAL | SN-VIS-C11-04 | asset=p42-donggle-arrives | mode=p42-donggle-arrives | time=day | location=summer-yard | characters=DONGGLE,YEOREUM,SNOWMAN_FRIENDS | entry=fan-snowmen | action=p42-donggle-arrives | exit=donggle-arrives]
+
+[NARRATOR | FIXED]
+그 한가운데 빨간 양동이 모자와 노란 목도리가 보였어.
+
+[YEOREUM | DIALOGUE]
+“동글아!”
+
+[NARRATOR | FIXED]
+동글이가 두 팔을 활짝 벌렸어.
+
+[DONGGLE | DIALOGUE]
+“생일 축하해, 여름아!”
+“겨울 배달 왔습니다!”
+
+[SYSTEM | CHECKPOINT | SN-C11-END]
+
+[SCENE | SN-C12 | title=여름이의 진짜 소원]
+
+[VISUAL | SN-VIS-C12-01 | asset=p43-snow-party | mode=p43-snow-party | time=day | location=summer-yard | characters=YEOREUM,FRIENDS,SNOWMAN_FRIENDS | entry=donggle-arrives | action=p43-snow-party | exit=snow-party]
+
+[NARRATOR | FIXED]
+그날 여름이네 마당에서는 아주 이상한 생일파티가 열렸어.
+반소매를 입은 아이들이 눈싸움을 하고, 물안경을 쓴 친구가 눈사람을 만들었어.
+
+[VISUAL | SN-VIS-C12-02 | asset=p44-tube-snowmen | mode=p44-tube-snowmen | time=day | location=summer-yard | characters=YEOREUM,DONGGLE | entry=snow-party | action=p44-tube-snowmen | exit=tube-snowmen]
+
+[NARRATOR | FIXED]
+노란 튜브 위에는 꼬마 눈사람 세 마리가 나란히 앉아 있었지.
+
+[VISUAL | SN-VIS-C12-03 | asset=p45-cake-to-truck | mode=p45-cake-to-truck | time=day | location=truck-back | characters=YEOREUM,DONGGLE | entry=tube-snowmen | action=p45-cake-to-truck | exit=cake-to-truck]
+
+[NARRATOR | FIXED]
+한참을 뛰어놀던 여름이가 딸기 케이크 한 조각을 들고 트럭으로 올라왔어.
+동글이가 물었어.
+
+[DONGGLE | DIALOGUE]
+“어때? 드디어 소원이 이루어졌지?”
+
+[YEOREUM | DIALOGUE]
+“응!”
+
+[DONGGLE | DIALOGUE]
+“네 생일에 눈이 이렇게 많이 왔잖아!”
+
+[VISUAL | SN-VIS-C12-04 | asset=p46-real-wish | mode=p46-real-wish | time=day | location=truck-back | characters=YEOREUM,DONGGLE | entry=cake-to-truck | action=p46-real-wish | exit=real-wish]
+
+[NARRATOR | FIXED]
+여름이가 고개를 갸웃했어.
+
+[YEOREUM | DIALOGUE]
+“그런데 동글아, 내가 빈 소원은 눈이 아니었어.”
+
+[DONGGLE | DIALOGUE]
+“그럼?”
+
+[YEOREUM | DIALOGUE]
+“네가 내 생일에 와 주는 거였어.”
+
+[VISUAL | SN-VIS-C12-05 | asset=p47-party-hat | mode=p47-party-hat | time=day | location=truck-back | characters=YEOREUM,DONGGLE | entry=real-wish | action=p47-party-hat | exit=party-hat]
+
+[NARRATOR | FIXED]
+동글이가 눈을 깜빡였어.
+한 번, 두 번.
+여름이가 동글이 머리 위에 있던 빨간 양동이를 벗기고 알록달록한 고깔모자를 씌워 주었어.
+
+[VISUAL | SN-VIS-C12-06 | asset=p48-cake-together | mode=p48-cake-together | time=day | location=truck-back | characters=YEOREUM,DONGGLE | entry=party-hat | action=p48-cake-together | exit=cake-together]
+
+[NARRATOR | FIXED]
+그리고 케이크를 내밀었지.
+동글이가 조심스럽게 물었어.
+
+[DONGGLE | DIALOGUE]
+“이건…… 내가 먹어도 되는 거지?”
+
+[NARRATOR | FIXED]
+둘은 얼굴을 마주 보고 깔깔 웃었어.
+
+[SYSTEM | CHECKPOINT | SN-C12-END]
+
+[SCENE | SN-C13 | title=동글이의 겨울 배달소]
+
+[VISUAL | SN-VIS-C13-01 | asset=p49-delivery-service | mode=p49-delivery-service | time=day | location=summer-town | characters=TRUCK | entry=cake-together | action=p49-delivery-service | exit=delivery-service]
+
+[NARRATOR | FIXED]
+그날 이후, 동글이에게 아주 잘 어울리는 일이 생겼어.
+눈이 보고 싶은 아이에게도,
+처음으로 눈사람을 만들어 보고 싶은 친구에게도,
+한여름에 눈싸움을 하고 싶은 가족에게도.
+
+[VISUAL | SN-VIS-C13-02 | asset=p50-beach-drive | mode=p50-beach-drive | time=day | location=beach-road | characters=DONGGLE,DRIVER,BEACH_KIDS | entry=delivery-service | action=p50-beach-drive | exit=beach-drive]
+
+[NARRATOR | FIXED]
+동글이는 오늘도 새하얀 트럭을 타고 겨울을 배달해.
+빵빵!
+트럭 옆에는 커다란 글씨가 적혀 있지.
+동글이의 겨울 배달소.
+한여름에도 겨울을 배달해 드립니다.
+끝.
+
+[SYSTEM | CHECKPOINT | SN-C13-END]

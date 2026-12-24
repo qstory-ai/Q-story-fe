@@ -17,3 +17,6 @@ stories:
   - storyId: HG
     slug: hansel-gretel
     availability: BETA
+  - storyId: SN
+    slug: snowman-summer
+    availability: BETA

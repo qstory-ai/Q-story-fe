@@ -897,7 +897,7 @@
         "inputHash": "sha256:2db56c6b342375b2debaa9df02e4cea9eed42845e806a97cb48c600a5c33f3f6",
         "generatedAt": "2026-12-24T00:40:50.665Z",
         "approvedBy": null,
-        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B01_늦겨울 마당_크레파스_4K.png, 동글이_목도리_없는_4K.png, 여름이_겨울_4K.png, elements_스케이트장 소품.png. 요청 01a2a57d-87eb-7930-bd55-ac788adcb82a, 2k/high. 원본 PNG sha256:af531bd923199b0a… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256."
+        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B01_늦겨울 마당_크레파스_4K.png, 동글이_목도리_없는_4K.png, 여름이_겨울_4K.png, elements_스케이트장 소품.png. 요청 01a2a57d-87eb-7930-bd55-ac788adcb82a, 2k/high. 원본 PNG sha256:af531bd923199b0a… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256. 2026-12-26 민재가 손본 수정본(노션 '삽화 수정본' p1, 원본 PNG sha256:7991048988bc761f…)으로 바꿔 1920x1080 WebP로 맞춤."
       },
       {
         "assetSlug": "p02-carrot-slips",
@@ -947,7 +947,7 @@
         "inputHash": "sha256:414beefa3ad5ac6b0f144b2a90011b7e46472370f0fb982177c9b3ea32fbe411",
         "generatedAt": "2026-12-24T00:41:47.941Z",
         "approvedBy": null,
-        "note": "style-01 다시 그리기(후보 1). 참고 그림: 동글이_4K.png, 여름이_겨울_4K.png, 트럭_운전사_4K.png, 01_냉동 트럭_크레파스_v3_2K.png, 02_v6_05_노란_목도리.png. 요청 01a2a57e-67bb-707f-bd64-f2a4d2248e27, 2k/high. 원본 PNG sha256:62c7fe1b0bf1b77b… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256."
+        "note": "style-01 다시 그리기(후보 1). 참고 그림: 동글이_4K.png, 여름이_겨울_4K.png, 트럭_운전사_4K.png, 01_냉동 트럭_크레파스_v3_2K.png, 02_v6_05_노란_목도리.png. 요청 01a2a57e-67bb-707f-bd64-f2a4d2248e27, 2k/high. 원본 PNG sha256:62c7fe1b0bf1b77b… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256. 2026-12-26 민재가 손본 수정본(노션 '삽화 수정본' p6, 원본 PNG sha256:518ab9d949c7bd74…)으로 바꿔 1920x1080 WebP로 맞춤."
       },
       {
         "assetSlug": "p07-envelope",
@@ -987,7 +987,7 @@
         "inputHash": "sha256:60e82cb87c7cba4b3f11d42d15b43e0b15b33e65a9d50fe55a82efaa7cf42d0b",
         "generatedAt": "2026-12-24T00:43:21.900Z",
         "approvedBy": null,
-        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B02_늦겨울 골목_크레파스_4K.png, 동글이_4K.png, 여름이_겨울_4K.png, 01_냉동 트럭_크레파스_v3_2K.png, 02_v6_03_초대장.png. 요청 01a2a57f-d6cc-7f80-983b-e89c7122370b, 2k/high. 원본 PNG sha256:5d7709c35a6cfb97… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256."
+        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B02_늦겨울 골목_크레파스_4K.png, 동글이_4K.png, 여름이_겨울_4K.png, 01_냉동 트럭_크레파스_v3_2K.png, 02_v6_03_초대장.png. 요청 01a2a57f-d6cc-7f80-983b-e89c7122370b, 2k/high. 원본 PNG sha256:5d7709c35a6cfb97… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256. 2026-12-26 민재가 손본 수정본(노션 '삽화 수정본' p10, 원본 PNG sha256:2bae1df6cad771c8…)으로 바꿔 1920x1080 WebP로 맞춤."
       },
       {
         "assetSlug": "p11-icecream-shop",
@@ -1087,7 +1087,7 @@
         "inputHash": "sha256:da1762cde8d96c57b82fd367e8e24ccacc5f7896408d6475d7277e5ea7e7e033",
         "generatedAt": "2026-12-24T00:46:26.306Z",
         "approvedBy": null,
-        "note": "style-01 다시 그리기(후보 1). 참고 그림: 동글이_앞치마_4K.png, 빙수가게_손님_아이_4K.png, 빙수가게_손님_엄마_4K.png, 빙수가게_손님_아저씨_4K.png, 할머니_4K.png, 04_빙수 소품 세트_v3_2K.png. 요청 01a2a582-a718-7b3a-8fad-f1351633fdb5, 2k/high. 원본 PNG sha256:15f68ec9fcc15965… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256."
+        "note": "style-01 다시 그리기(후보 1). 참고 그림: 동글이_앞치마_4K.png, 빙수가게_손님_아이_4K.png, 빙수가게_손님_엄마_4K.png, 빙수가게_손님_아저씨_4K.png, 할머니_4K.png, 04_빙수 소품 세트_v3_2K.png. 요청 01a2a582-a718-7b3a-8fad-f1351633fdb5, 2k/high. 원본 PNG sha256:15f68ec9fcc15965… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256. 2026-12-26 민재가 손본 수정본(노션 '삽화 수정본' p20, 원본 PNG sha256:8a13859d7b0cc04f…)으로 바꿔 1920x1080 WebP로 맞춤."
       },
       {
         "assetSlug": "p21-im-staff",
@@ -1237,7 +1237,7 @@
         "inputHash": "sha256:5b2b5e9a650b576df4d06a43ec0017ba68f35e4a0d01bb2a8676cfc7c84a1afe",
         "generatedAt": "2026-12-24T00:51:33.719Z",
         "approvedBy": null,
-        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B04_생일파티 마당_크레파스_4K.png, 여름이_여름_4K.png, 여름이_친구_물안경_4K.png, 여름이_친구_멜빵_4K.png, 여름이_친구_고깔_4K.png, 06_생일파티 소품 세트_v3_2K.png, 물총_2K.png. 요청 01a2a587-580a-7b0e-8ed4-0b3c2a80a0ce, 2k/high. 원본 PNG sha256:306619d0002d1ce1… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256."
+        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B04_생일파티 마당_크레파스_4K.png, 여름이_여름_4K.png, 여름이_친구_물안경_4K.png, 여름이_친구_멜빵_4K.png, 여름이_친구_고깔_4K.png, 06_생일파티 소품 세트_v3_2K.png, 물총_2K.png. 요청 01a2a587-580a-7b0e-8ed4-0b3c2a80a0ce, 2k/high. 원본 PNG sha256:306619d0002d1ce1… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256. 2026-12-26 민재가 손본 수정본(노션 '삽화 수정본' p35, 원본 PNG sha256:d0109bfd7f324f5f…)으로 바꿔 1920x1080 WebP로 맞춤."
       },
       {
         "assetSlug": "p36-birthday-wish",
@@ -1247,7 +1247,7 @@
         "inputHash": "sha256:96df5cd8f5d622f6da88f693621f419929c9d25cdebbc09e23ea896ba627d25e",
         "generatedAt": "2026-12-24T00:52:05.622Z",
         "approvedBy": null,
-        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B04_생일파티 마당_크레파스_4K.png, 여름이_여름_4K.png, 여름이_엄마_4K.png, 여름이_친구_물안경_4K.png, 여름이_친구_멜빵_4K.png, 여름이_친구_고깔_4K.png, 06_생일파티 소품 세트_v3_2K.png. 요청 01a2a587-d4ac-7a14-93c8-2037ab922884, 2k/high. 원본 PNG sha256:31cd422ae4a2196a… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256."
+        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B04_생일파티 마당_크레파스_4K.png, 여름이_여름_4K.png, 여름이_엄마_4K.png, 여름이_친구_물안경_4K.png, 여름이_친구_멜빵_4K.png, 여름이_친구_고깔_4K.png, 06_생일파티 소품 세트_v3_2K.png. 요청 01a2a587-d4ac-7a14-93c8-2037ab922884, 2k/high. 원본 PNG sha256:31cd422ae4a2196a… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256. 2026-12-26 민재가 손본 수정본(노션 '삽화 수정본' p36, 원본 PNG sha256:f597efa59ca07db2…)으로 바꿔 1920x1080 WebP로 맞춤."
       },
       {
         "assetSlug": "p37-secret-wish",
@@ -1267,7 +1267,7 @@
         "inputHash": "sha256:fc978ab483ec84cab9988b82b9ffec3234d66eabb6afe19418abce5ebc73c8b5",
         "generatedAt": "2026-12-24T00:52:30.947Z",
         "approvedBy": null,
-        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B06_한여름 골목_크레파스_4K.png, 여름이_여름_4K.png, 여름이_엄마_4K.png, 06_생일파티 소품 세트_v3_2K.png. 요청 01a2a588-376f-7bf1-b03e-269cbbcfd73e, 2k/high. 원본 PNG sha256:91310677a0c748a9… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256."
+        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B06_한여름 골목_크레파스_4K.png, 여름이_여름_4K.png, 여름이_엄마_4K.png, 06_생일파티 소품 세트_v3_2K.png. 요청 01a2a588-376f-7bf1-b03e-269cbbcfd73e, 2k/high. 원본 PNG sha256:91310677a0c748a9… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256. 2026-12-26 민재가 손본 수정본(노션 '삽화 수정본' p38, 원본 PNG sha256:87135edaf2257011…)으로 바꿔 1920x1080 WebP로 맞춤."
       },
       {
         "assetSlug": "p39-first-snowflake",
@@ -1287,7 +1287,7 @@
         "inputHash": "sha256:6c0c98570d0f0bc40ecb60e927c6e609b077d59c24ad2cd72be35509e809addb",
         "generatedAt": "2026-12-24T01:00:43.891Z",
         "approvedBy": null,
-        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B05_눈 내리는 여름 마당_크레파스_4K.png, 여름이_여름_4K.png, 여름이_친구_물안경_4K.png, 여름이_친구_멜빵_4K.png, 여름이_친구_고깔_4K.png, 06_생일파티 소품 세트_v3_2K.png, 물총_2K.png. 요청 01a2a58f-bcdc-759c-b197-3eb4adec7964, 2k/high. 원본 PNG sha256:673ae2698ea3847b… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256."
+        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B05_눈 내리는 여름 마당_크레파스_4K.png, 여름이_여름_4K.png, 여름이_친구_물안경_4K.png, 여름이_친구_멜빵_4K.png, 여름이_친구_고깔_4K.png, 06_생일파티 소품 세트_v3_2K.png, 물총_2K.png. 요청 01a2a58f-bcdc-759c-b197-3eb4adec7964, 2k/high. 원본 PNG sha256:673ae2698ea3847b… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256. 2026-12-26 민재가 손본 수정본(노션 '삽화 수정본' p40, 원본 PNG sha256:4e2f073ec4cc8805…)으로 바꿔 1920x1080 WebP로 맞춤."
       },
       {
         "assetSlug": "p41-fan-snowmen",
@@ -1297,7 +1297,7 @@
         "inputHash": "sha256:5b66e713c9825bab706d7c820e78e36f1ff861e4876055d80548e398bd61335a",
         "generatedAt": "2026-12-24T00:53:19.181Z",
         "approvedBy": null,
-        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B06_한여름 골목_크레파스_4K.png, 동글이_4K.png, 트럭_운전사_4K.png, 눈사람_회사원_4K.png, 눈사람_안경_4K.png, 눈사람_잠꾸러기_4K.png, 눈사람_요리사_4K.png, 01_냉동 트럭_크레파스_v3_2K.png, 02_v6_09_열린_보냉상자.png, 06_생일파티 소품 세트_v3_2K.png. 요청 01a2a588-f40e-7a03-94c1-f67e2dcb8401, 2k/high. 원본 PNG sha256:6bbf1b5677a978b9… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256."
+        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B06_한여름 골목_크레파스_4K.png, 동글이_4K.png, 트럭_운전사_4K.png, 눈사람_회사원_4K.png, 눈사람_안경_4K.png, 눈사람_잠꾸러기_4K.png, 눈사람_요리사_4K.png, 01_냉동 트럭_크레파스_v3_2K.png, 02_v6_09_열린_보냉상자.png, 06_생일파티 소품 세트_v3_2K.png. 요청 01a2a588-f40e-7a03-94c1-f67e2dcb8401, 2k/high. 원본 PNG sha256:6bbf1b5677a978b9… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256. 2026-12-26 민재가 손본 수정본(노션 '삽화 수정본' p41, 원본 PNG sha256:1db1d2e6bebcb38b…)으로 바꿔 1920x1080 WebP로 맞춤."
       },
       {
         "assetSlug": "p42-donggle-arrives",
@@ -1412,9 +1412,9 @@
     {
       "slug": "p01-icicle-drip",
       "category": "SCENE_ART",
-      "file": "illustrations/sn50-p01-icicle-drip-s1.webp",
-      "integrity": "sha256-FhJGtxsRj7JXp2HHSBDxxxDY3SivAPM5xnuqiAwShFk=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p01-icicle-drip-s1.webp"
+      "file": "illustrations/sn50-p01-icicle-drip-s2.webp",
+      "integrity": "sha256-6OcPio4hsZibLNbzMaYd++WySU+DNw6NVpxsAsWxg2U=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p01-icicle-drip-s2.webp"
     },
     {
       "slug": "p02-carrot-slips",
@@ -1447,9 +1447,9 @@
     {
       "slug": "p06-scarf-on",
       "category": "SCENE_ART",
-      "file": "illustrations/sn50-p06-scarf-on-s1.webp",
-      "integrity": "sha256-E3BR1PaufvE2sM+ANFPVbQ1qJZwXtntBYvyAIC7eBB8=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p06-scarf-on-s1.webp"
+      "file": "illustrations/sn50-p06-scarf-on-s2.webp",
+      "integrity": "sha256-5Y083SX/zSKjNw4HPBnDSJgacI1po5Yl0YML1kVvQFw=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p06-scarf-on-s2.webp"
     },
     {
       "slug": "p07-envelope",
@@ -1475,9 +1475,9 @@
     {
       "slug": "p10-truck-leaves",
       "category": "SCENE_ART",
-      "file": "illustrations/sn50-p10-truck-leaves-s1.webp",
-      "integrity": "sha256-IszR+UAVYjuJgU7FjZ8htEhVvzyQ7ZLMQ1igrVXPo70=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p10-truck-leaves-s1.webp"
+      "file": "illustrations/sn50-p10-truck-leaves-s2.webp",
+      "integrity": "sha256-gZqwDbjTshu01GMbYrKE204IT86oh0mjsoIVTS/Fu3k=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p10-truck-leaves-s2.webp"
     },
     {
       "slug": "p11-icecream-shop",
@@ -1545,9 +1545,9 @@
     {
       "slug": "p20-spoon-crowd",
       "category": "SCENE_ART",
-      "file": "illustrations/sn50-p20-spoon-crowd-s1.webp",
-      "integrity": "sha256-qNs20hmGCe1vYEcyx8m3TGmu99hEs3iqXCv2US9YPtI=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p20-spoon-crowd-s1.webp"
+      "file": "illustrations/sn50-p20-spoon-crowd-s2.webp",
+      "integrity": "sha256-WVZgxP++86UJOc871AlnoolP/gdWaDbZn37d6TPpcBI=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p20-spoon-crowd-s2.webp"
     },
     {
       "slug": "p21-im-staff",
@@ -1650,16 +1650,16 @@
     {
       "slug": "p35-party-prep",
       "category": "SCENE_ART",
-      "file": "illustrations/sn50-p35-party-prep-s1.webp",
-      "integrity": "sha256-kFKIOVvUgC+3yxMadzS8K/ZbFrA5TtXToQFFvtDWySQ=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p35-party-prep-s1.webp"
+      "file": "illustrations/sn50-p35-party-prep-s2.webp",
+      "integrity": "sha256-li4A8sZA+9Evh+dtLJmLmVk1mSP389nf2F1Eu3bdLCI=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p35-party-prep-s2.webp"
     },
     {
       "slug": "p36-birthday-wish",
       "category": "SCENE_ART",
-      "file": "illustrations/sn50-p36-birthday-wish-s1.webp",
-      "integrity": "sha256-vP6Y2WCfnr7O0Jr0MXw30LE87Bzb03AeZ7Oo5mXc23g=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p36-birthday-wish-s1.webp"
+      "file": "illustrations/sn50-p36-birthday-wish-s2.webp",
+      "integrity": "sha256-KHvDWAK9qJ25g8GXwPbb/lxE5Gb+6Sy22D6nGRe+24c=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p36-birthday-wish-s2.webp"
     },
     {
       "slug": "p37-secret-wish",
@@ -1671,9 +1671,9 @@
     {
       "slug": "p38-truck-honk",
       "category": "SCENE_ART",
-      "file": "illustrations/sn50-p38-truck-honk-s1.webp",
-      "integrity": "sha256-q4JbSxTqWfsIAlRky05YYt3GMaAONBJaLYFXfhRzGdc=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p38-truck-honk-s1.webp"
+      "file": "illustrations/sn50-p38-truck-honk-s2.webp",
+      "integrity": "sha256-GrER6rwcJSkePr/aL2DAfTxkAsMV1lt5lPzGAiAWw+U=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p38-truck-honk-s2.webp"
     },
     {
       "slug": "p39-first-snowflake",
@@ -1685,16 +1685,16 @@
     {
       "slug": "p40-summer-snowfall",
       "category": "SCENE_ART",
-      "file": "illustrations/sn50-p40-summer-snowfall-s1.webp",
-      "integrity": "sha256-TIgL9xnZs82liXB/qVGUgBKf5JCwJlv4TYsk1S6RVKI=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p40-summer-snowfall-s1.webp"
+      "file": "illustrations/sn50-p40-summer-snowfall-s2.webp",
+      "integrity": "sha256-EW8D/DkuKieRshPRZdBwLk8/VX5wg4Pt95o6nSTlBlc=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p40-summer-snowfall-s2.webp"
     },
     {
       "slug": "p41-fan-snowmen",
       "category": "SCENE_ART",
-      "file": "illustrations/sn50-p41-fan-snowmen-s1.webp",
-      "integrity": "sha256-iVOWqQ8mgRudivgTl9B+jwEBajT6HVsHpiUHB9olU+U=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p41-fan-snowmen-s1.webp"
+      "file": "illustrations/sn50-p41-fan-snowmen-s2.webp",
+      "integrity": "sha256-jOdasCHS0wGc12aqcsoG1VJ6Aq8q9twTqe6Liva6mxo=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p41-fan-snowmen-s2.webp"
     },
     {
       "slug": "p42-donggle-arrives",
@@ -3712,5 +3712,5 @@
       }
     }
   },
-  "sourceDigest": "f69c7adc430323dfe2fc02c29bc6bd0d04ece0268ae18fcb4fc2628e6299dcea"
+  "sourceDigest": "6bd5abca6bc576cdf1826a2ad0ee1cb422925d95c035ead399a260d277257346"
 }

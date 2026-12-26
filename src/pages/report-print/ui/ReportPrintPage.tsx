@@ -174,6 +174,8 @@ function PrintSheet({ sheet }: { sheet: Sheet }) {
   const { detail, summary } = sheet;
   const where = [detail.organizationName, detail.className].filter(Boolean).join(' · ');
   const teacher = detail.tutorDisplayName ? `${detail.tutorDisplayName} 선생님` : null;
+  // 도서관처럼 계정 이름이 곧 기관 이름이면 같은 이름이 두 번 찍히지 않게 한 번만 쓴다.
+  const host = [...new Set([detail.organizationName, detail.tutorDisplayName].map((name) => name?.trim()).filter(Boolean))].join(' · ');
   const before = sheet.activities.filter((activity) => activity.phase === 'BEFORE');
   const after = sheet.activities.filter((activity) => activity.phase === 'AFTER');
   const exited = detail.endStatus === 'EXITED';
@@ -287,8 +289,9 @@ function PrintSheet({ sheet }: { sheet: Sheet }) {
         <section className="rp-claim rr-block">
           <img src={sheet.claim.qr} alt={`${sheet.childName}의 이 회차 리포트 QR 코드`} className="rp-qr" />
           <div>
-            <p className="rp-strong">우리 아이의 체험 이야기를 더 자세히 만나보세요</p>
-            <p>QR을 찍고 가입·로그인하면 {sheet.childName}의 리포트를 다시 볼 수 있어요. 아이를 연결하면 이 동화도 집에서 무료로 함께 읽을 수 있어요.</p>
+            <p className="rp-strong">우리 아이의 체험 기록 보기</p>
+            <p>휴대폰 카메라로 QR을 찍어 주세요. Q-Story에 가입하거나 로그인한 뒤 아이를 연결하면, 오늘 동화를 읽으며 나눈 대화와 활동을 볼 수 있어요.</p>
+            {host ? <p className="rp-claim-host">기관/선생님: {host}</p> : null}
             <p className="rp-link">{sheet.claim.link}</p>
           </div>
         </section>
@@ -414,6 +417,7 @@ const PRINT_CSS = `
 .rp-claim p + p { margin-top: .8mm; }
 .rp-qr { width: 28mm; height: 28mm; flex: none; }
 .rp-link { font-size: 8pt !important; color: #5a5062; word-break: break-all; }
+.rp-claim-host { font-size: 8.5pt !important; color: #3d3346; }
 .rp-pair-row { display: flex; flex-direction: column; gap: 2.5mm; }
 .rp-after-grid { display: grid; gap: 1.5mm; }
 .rp-after-grid .rp-activity + .rp-activity { margin-top: 0; }

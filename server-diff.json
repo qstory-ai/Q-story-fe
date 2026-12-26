@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-26T20:34:32.447Z",
+  "repos": [
+    {
+      "id": "fe",
+      "label": "웹 화면(FE)",
+      "github": "qstory-ai/Q-story-fe",
+      "dev": {
+        "branch": "develop",
+        "sha": "ab74228",
+        "date": "2026-12-26T13:52:16+09:00",
+        "subject": "Merge pull request #531 from qstory-ai/fix/print-qr-guardian-copy"
+      },
+      "prod": {
+        "branch": "main",
+        "sha": "4a219f3",
+        "date": "2026-12-26T13:37:34+09:00",
+        "subject": "release: 눈사람 이야기(SN)·낭독·삽화 수정본 (#521, #526, #529) (#530)"
+      },
+      "devOnly": [
+        {
+          "sha": "ab74228",
+          "date": "2026-12-26T13:52:16+09:00",
+          "pr": 531,
+          "title": "인쇄 리포트 QR 옆 보호자 안내 문구 바꿈",
+          "lines": 6,
+          "files": [
+            "src/pages/report-print/ui/ReportPrintPage.tsx"
+          ]
+        },
+        {
+          "sha": "4df4ea0",
+          "date": "2026-12-02T21:44:11+09:00",
+          "pr": 253,
+          "title": "관리자 QA: 책·활동·중간 단계 바로가기",
+          "lines": 1,
+          "files": [
+            "vite.config.ts"
+          ]
+        }
+      ],
+      "prodOnly": [
+        {
+          "sha": "0d9c41f",
+          "date": "2026-12-05T00:14:34+09:00",
+          "pr": 320,
+          "title": "release: 개발서버 변경 운영 일괄 반영",
+          "lines": 1,
+          "files": [
+            "src/pages/report-print/ui/ReportPrintPage.tsx"
+          ]
+        },
+        {
+          "sha": "c55d476",
+          "date": "2026-12-03T16:52:10+09:00",
+          "pr": 312,
+          "title": "release: QA 도구와 운영 QA 주소, QA 기록 통계 제외 운영 반영",
+          "lines": 1,
+          "files": [
+            "vite.config.ts"
+          ]
+        },
+        {
+          "sha": "0f0f68e",
+          "date": "2026-12-02T23:24:41+09:00",
+          "pr": 262,
+          "title": "main 반영: 관리자 QA 바로가기(#253), QA 가입 승인 화면(#256), 후속 활동 큐돌이 펜리르(#258), 체험 리포트 QR(#260)",
+          "lines": 1,
+          "files": [
+            "src/pages/report-print/ui/ReportPrintPage.tsx"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "be",
+      "label": "서버(BE)",
+      "github": "qstory-ai/Q-story-be",
+      "dev": {
+        "branch": "develop",
+        "sha": "bda3809",
+        "date": "2026-12-24T11:03:20+09:00",
+        "subject": "가입 안내 메일 겨울방학 모험대 나이 4~9세 (#374)"
+      },
+      "prod": {
+        "branch": "main",
+        "sha": "889d1ec",
+        "date": "2026-12-26T13:27:21+09:00",
+        "subject": "release: 이야기 공개일과 staff 공개 설정 API (#373) (#376)"
+      },
+      "devOnly": [
+        {
+          "sha": "be2fa51",
+          "date": "2026-12-02T23:57:22+09:00",
+          "pr": 192,
+          "title": "feat: QA 버그 제보·체크리스트·개인 화면 저장 API",
+          "lines": 39,
+          "files": [
+            "src/main/resources/db/schema/131-qa-toolkit.sql"
+          ]
+        }
+      ],
+      "prodOnly": []
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+schemaVersion: 1
+storyId: SN
+routePromptVersion: QSTORY_ROUTE_PROMPT_V7_COVERAGE
+routePolicyVersion: qstory-route-policy-v3-coverage
+responseTextNormalizationVersion: qstory-ko-response-normalizer-v2
+# 노션 "월요일 독서 중 큐돌이 개입 기획": 개입은 둘, 모두 대화만 한다(행동 분기·실시간 분기 없음).
+# A는 3장 끝(p10 뒤), B는 동글이가 초대장을 다시 꺼낸 8장 끝(p29 뒤). B의 답은 후속 활동에 쓴다.
+anchors:
+  SN-Q-A:
+    slot: A
+    sceneId: SN-C03
+    summary: 봄이 오자 동글이가 눈사람 친구들과 트럭을 타고 일하러 떠났다. 어디서 일하는지는 아직 모른다. 아이에게 더워지는 날 눈사람이 일할 수 있는 곳을 상상해 보게 한다. 정답은 없다.
+    primarySpeakerId: SN-SPK-GUIDE
+    allowedSpeakerIds: [SN-SPK-GUIDE]
+    sttKeywords: [동글이, 눈사람, 일, 냉장고, 아이스크림, 얼음, 트럭, 겨울]
+    defaultFallbackFamilyId: null
+    defaultRejoinAt: SN-C04-ICECREAM-SHOP
+    liveBranchGeneration: false
+    conversationOnly: true
+    forbiddenKnowledge: [동글이가 아이스크림 가게·빙수 가게·스케이트장에서 일한다는 사실, 겨울 배달 계획, 여름이의 진짜 소원과 결말, 아이의 답 덕분에 이야기가 바뀌었다고 꾸미기]
+    actionFamilies: []
+  SN-Q-B:
+    slot: B
+    sceneId: SN-C08
+    summary: 동글이가 스케이트장 얼음 가루로 아이들과 한여름 눈놀이를 했다. 생일에도 눈이 오면 좋겠다는 말을 듣고 여름이의 초대장을 다시 꺼냈다. 아이에게 한여름 생일에 둘이 같이 눈놀이를 할 방법을 묻는다.
+    primarySpeakerId: SN-SPK-GUIDE
+    allowedSpeakerIds: [SN-SPK-GUIDE]
+    sttKeywords: [동글이, 여름이, 생일, 눈, 얼음 가루, 트럭, 배달, 초대장]
+    defaultFallbackFamilyId: null
+    defaultRejoinAt: SN-C09-SPECIAL-DELIVERY
+    liveBranchGeneration: false
+    conversationOnly: true
+    forbiddenKnowledge: [얼음 가루를 트럭에 싣고 겨울을 배달한다는 해결을 정답처럼 먼저 말하기, 여름이의 진짜 소원, 결말, 아이의 답 덕분에 이야기가 바뀌었다고 꾸미기]
+    actionFamilies: []

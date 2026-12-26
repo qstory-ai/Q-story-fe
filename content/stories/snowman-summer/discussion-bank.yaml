@@ -1,0 +1,27 @@
+schemaVersion: 1
+storyId: SN
+topics:
+  - id: SN-DISC-01
+    statement: 친구가 정말 바란 건 눈이었을까, 동글이였을까?
+    relatedSceneIds: [SN-C10, SN-C12]
+    relatedAssetIds: [p46-real-wish]
+    ageHint: "5~7세: '왜 그렇게 생각해?'로 이어 가며 아이가 스스로 이유를 말해 보게 한다"
+    safetyBoundary:
+      noForcedAnswer: true
+      respectChildOpinion: true
+  - id: SN-DISC-02
+    statement: 동글이에게 딱 맞는 일은 왜 겨울 배달이었을까?
+    relatedSceneIds: [SN-C04, SN-C07, SN-C13]
+    relatedAssetIds: []
+    ageHint: "5~7세: 동글이가 해 본 일들을 떠올리며 잘 맞았던 일과 어려웠던 일을 나눠 본다"
+    safetyBoundary:
+      noForcedAnswer: true
+      respectChildOpinion: true
+  - id: SN-DISC-03
+    statement: 멀리 있는 친구에게 마음을 전하는 방법은 뭐가 있을까?
+    relatedSceneIds: [SN-C03, SN-C09]
+    relatedAssetIds: []
+    ageHint: "5~7세: 초대장처럼 아이가 실제로 해 볼 수 있는 작은 방법을 스스로 말해 보게 한다"
+    safetyBoundary:
+      noForcedAnswer: true
+      respectChildOpinion: true

@@ -1,0 +1,71 @@
+schemaVersion: 1
+storyId: SN
+castVersion: sn-gemini-tts-cast-v1-qdori-fenrir
+speakers:
+  NARRATOR:
+    speakerId: SN-SPK-NARRATOR
+    role: narrator
+    displayName: 큐돌이
+    voice: Fenrir
+    profile: Qdori, a warm, playful Korean reading friend and storyteller for children. Keep the same bright, youthful Fenrir vocal identity in narration and conversation. Sound friendly and natural, never like an adult teacher.
+    direction: Speak warmly and clearly in natural Korean at an unhurried pace. Use gentle curiosity and small, playful changes in expression. Keep suspense gentle. Preserve the same vocal identity throughout. Read only the supplied dialogue exactly; do not speak any instructions.
+  GUIDE:
+    speakerId: SN-SPK-GUIDE
+    role: guide
+    displayName: 큐돌이
+    voice: Fenrir
+    profile: Qdori, a warm, playful Korean reading friend and storyteller for children. Keep the same bright, youthful Fenrir vocal identity in narration and conversation. Sound friendly and natural, never like an adult teacher.
+    direction: Speak warmly and clearly in natural Korean at an unhurried pace. Use gentle curiosity and small, playful changes in expression. Keep suspense gentle. Preserve the same vocal identity throughout. Read only the supplied dialogue exactly; do not speak any instructions.
+  DONGGLE:
+    speakerId: SN-SPK-DONGGLE
+    role: character
+    displayName: 동글이
+    voice: Puck
+    profile: A cheerful, kind snowman with a red bucket hat and a yellow scarf. Playful and a little clumsy, but warm-hearted.
+    direction: Speak brightly and playfully with a friendly, bouncy tone. Keep surprise funny, never scary.
+    mainCharacter: true
+    intro: 한여름에 겨울을 배달하는 눈사람
+  YEOREUM:
+    speakerId: SN-SPK-YEOREUM
+    role: character
+    displayName: 여름이
+    voice: Leda
+    profile: A seven-year-old Korean girl born in midsummer who loves her snowman friend.
+    direction: Speak sweetly and naturally like a young child. In the ending, sound sincere and quietly happy.
+    mainCharacter: true
+    intro: 한여름에 생일을 맞는 동글이의 친구
+  DRIVER:
+    speakerId: SN-SPK-DRIVER
+    role: character
+    displayName: 트럭 운전사
+    voice: Charon
+    profile: A friendly middle-aged truck driver with a mustache who drives the snowmen to work.
+    direction: Speak in a warm, slightly hurried but kind voice.
+  KID:
+    speakerId: SN-SPK-KID
+    role: character
+    displayName: 아이들
+    voice: Zephyr
+    profile: Various excited children customers and friends at the shops, rink and party.
+    direction: Speak excitedly and clearly like a young child.
+  STAFF:
+    speakerId: SN-SPK-STAFF
+    role: character
+    displayName: 가게 직원
+    voice: Kore
+    profile: A busy but friendly shop and rink staff member.
+    direction: Speak briskly and politely.
+  CUSTOMER:
+    speakerId: SN-SPK-CUSTOMER
+    role: character
+    displayName: 손님들
+    voice: Orus
+    profile: Busy customers ordering bingsu on a hot day.
+    direction: Speak cheerfully and quickly, like customers calling out orders.
+  MOM:
+    speakerId: SN-SPK-MOM
+    role: character
+    displayName: 여름이 엄마
+    voice: Aoede
+    profile: Yeoreum's gentle, caring mother.
+    direction: Speak softly and warmly.

@@ -35,6 +35,7 @@ import { SessionCodeNote } from '@/entities/play-session';
 import { messageForError } from '@/shared/api';
 import { teacherTitle } from '@/shared/lib';
 import { storyPlayPath } from '@/features/story-library';
+import { WinterAdventureBanner } from '@/features/winter-banner';
 import { neighborRecords } from '../model/report-order';
 
 type LoadState =
@@ -301,6 +302,8 @@ function HomeReport({
       }
       footer={
         <View style={styles.footer}>
+          {/* 겨울방학 모험대 안내 - 홈과 같은 배너. 로그인한 보호자에게만 보이고, 들어온 자리는 report로 센다. */}
+          <WinterAdventureBanner from="report" compact />
           {choice.kind === 'pick' ? <ReadAgainButtons detail={detail} onOpen={onReadAgain} /> : null}
           <View style={styles.neighbors}>
             <NeighborCard direction="previous" record={neighbors.previous} titles={neighbors.titles} onOpen={(id) => navigate(`/reports/${id}`)} />
@@ -504,7 +507,13 @@ function LessonReport({
           <Text style={styles.crumb} numberOfLines={1}>{`리포트  ›  ${kindLabel}  ›  ${day}`}</Text>
         </View>
       }
-      footer={<SessionCodeNote code={detail.sessionCode} sessionId={detail.sessionId} />}
+      footer={
+        <View style={styles.footer}>
+          {/* 반 수업 리포트를 보는 보호자에게도 같은 배너를 둔다. 선생님 화면(teacher)에는 두지 않는다. */}
+          {view === 'class-parent' ? <WinterAdventureBanner from="report" compact /> : null}
+          <SessionCodeNote code={detail.sessionCode} sessionId={detail.sessionId} />
+        </View>
+      }
     >
       {children}
     </LessonReportDocument>

@@ -61,7 +61,7 @@ export function MyPageDeleteAccountPage() {
       onBack={goBack}
     >
       <MyCard>
-        <MyCardHeading icon="alert" title="탈퇴하는 이유를 알려주세요" />
+        <MyCardHeading title="탈퇴하는 이유를 알려주세요" />
         <RadioGroup
           accessibilityLabel="탈퇴하는 이유"
           options={REASON_CATEGORIES.map((reason) => ({ value: reason, label: reason }))}

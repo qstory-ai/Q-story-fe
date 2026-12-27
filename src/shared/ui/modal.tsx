@@ -40,8 +40,10 @@ type ModalProps = {
   /**
    * 'form': 여러 단계로 나뉜 긴 설문용 - 넓게(640) 하고 높이를 화면에 맞춰 고정해 단계가 바뀌어도 카드 크기가 그대로다.
    * pinActions와 같이 쓴다.
+   * 'dialog': 웹 작은 창 시안(마이페이지 12-27) - 폭 624, 둥글기 40, 안쪽 여백 36/32/32, 제목 26.
+   * 버튼을 한 줄에 나란히 두려면 positive/negativeAction 대신 children에 직접 넣는다.
    */
-  size?: 'default' | 'form';
+  size?: 'default' | 'form' | 'dialog';
   /** pinActions일 때 기본 버튼 대신 넣는 하단 줄(예: 이전·다음을 한 줄로). */
   footer?: ReactNode;
   /** 바뀌면 본문 스크롤을 맨 위로 - 여러 단계 폼에서 다음 단계가 앞 단계 스크롤 위치에서 열리지 않게. */
@@ -169,6 +171,7 @@ export function Modal({
             // 스크림 여백(위아래 20씩)을 뺀 화면 높이까지만 - 넘치는 본문은 pinnedBody 안에서 스크롤한다.
             pinActions && { maxHeight: windowHeight - 40 },
             size === 'form' && [styles.formCard, { height: Math.min(FORM_CARD_MAX_HEIGHT, windowHeight - 40) }],
+            size === 'dialog' && styles.dialogCard,
             {
               opacity: entered ? 1 : 0,
               transform: [{ scale: entered ? 1 : 0.96 }],
@@ -180,7 +183,7 @@ export function Modal({
           ]}
         >
           {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-          {title ? <Text style={styles.title} accessibilityRole="header">{title}</Text> : null}
+          {title ? <Text style={[styles.title, size === 'dialog' && styles.dialogTitle]} accessibilityRole="header">{title}</Text> : null}
           {pinActions ? (
             <ScrollView
               key={bodyKey}
@@ -258,6 +261,8 @@ export function ModalBody({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   formCard: { maxWidth: 640 },
+  dialogCard: { maxWidth: 624, borderRadius: 40, paddingTop: 36, paddingBottom: 32, paddingHorizontal: 32, gap: 24 },
+  dialogTitle: { fontSize: 26, lineHeight: 34, letterSpacing: 0 },
   // 높이가 고정된 카드에서 본문이 남는 높이를 채워 하단 줄이 늘 카드 바닥에 붙게.
   formBody: { flexGrow: 1 },
   scrim: {

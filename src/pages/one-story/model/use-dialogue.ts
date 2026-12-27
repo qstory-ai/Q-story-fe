@@ -28,6 +28,7 @@ import {
 import type { PlayTurnInput } from '@/entities/play-session';
 import { STT_STREAMING_ENABLED } from '@/shared/config';
 
+import { chatOpenLine, chatOpenLineSpoken } from '../lib/chat-open-line';
 import { companionForStory } from '../lib/companion-character';
 import { buildDialogueScene, helpStepForPress, wrapUpFor, type WrapUpSignal } from '../lib/dialogue-context';
 import {
@@ -104,8 +105,8 @@ export type DialoguePhase =
   | 'error';
 
 const MAX_TEXT = 160;
-/** 아이가 먼저 큐돌이를 부르면 여는 말(2차 수정안 독서 중02). 카드 글이자 대화 기록의 첫 줄이다. */
-export const CHAT_OPEN_LINE = '뭐가 궁금해?';
+/** 여는 말을 아직 못 정했을 때 대신 보이는 말. 평소에는 아이 이름을 부르는 chatOpenLine을 쓴다(QA 12-26). */
+export const CHAT_OPEN_LINE = '혹시 궁금한 게 있다면,\n나에게 물어봐 줘!';
 /**
  * 미리 쓴 도움 대사가 없는 곳(상시 대화, 도움 단계가 없는 질문)에서 도와줘 답을 못 받았을 때 하는 말.
  * 평소엔 서버가 앞 질문과 아이 답에 맞춰 새로 돕는다(QA 12-11).
@@ -425,8 +426,10 @@ export function useDialogue({
     resetSessionRefs('SPONTANEOUS');
     setMode('CHAT');
     setAnchorId(null);
-    const greeting = CHAT_OPEN_LINE;
-    setTurns([{ id: 'greeting', role: 'CHARACTER', text: greeting, fixed: true }]);
+    // 카드에는 쉼표 뒤에서 줄을 바꿔 보이고, 기록과 목소리에는 한 줄로 넘긴다(QA 12-26).
+    const greetingCard = chatOpenLine(runtime.childName);
+    const greeting = chatOpenLineSpoken(runtime.childName);
+    setTurns([{ id: 'greeting', role: 'CHARACTER', text: greetingCard, fixed: true }]);
     setOpen(true);
     await runtime.pauseForDialogue();
     logStep('OPEN');

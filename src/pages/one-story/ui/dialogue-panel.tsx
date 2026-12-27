@@ -79,7 +79,8 @@ export function DialoguePanel({
 
   // 아이가 말하기 전 - 질문 카드. 아래에 큰 마이크가 뜨면 듣는 중이다.
   // - 큐돌이가 먼저 물었으면(INVITE, 큐돌이 17) 넓은 카드에 질문을 그대로 둔다.
-  // - 아이가 먼저 부르면(CHAT, 독서 중02·03) "큐돌이에게 뭐든 물어봐!" 아래 "뭐가 궁금해?"가, 듣는 중에는 "이야기를 듣는 중이야"가 뜬다.
+  // - 아이가 먼저 부르면(CHAT, 독서 중02·03) "하윤아 혹시 궁금한 게 있다면, 나에게 물어봐 줘!"가, 듣는 중에는 "이야기를 듣는 중이야"가 뜬다.
+  //   예전 카드 위 작은 글씨 "큐돌이에게 뭐든 물어봐!"는 여는 말과 뜻이 겹쳐 뺐다(QA 12-26).
   //   받아 적은 말이 오면 그 말로, 한참 말이 없으면 다시 권하는 말로 바뀐다.
   if (!childHasSpoken && (canTalk || recording)) {
     const question = lastCharacter?.text ?? CHAT_OPEN_LINE;
@@ -90,7 +91,7 @@ export function DialoguePanel({
       <BuddyOverlay label={`${KID_BUDDY_NAME}와 이야기하기`}>
         <BuddyQuestionCard
           // 큐돌이가 물은 질문 카드는 듣는 동안 질문을 그대로 두고 위에 듣는 중이라고 적는다.
-          eyebrow={invite ? (recording ? CHAT_LISTENING_LINE : undefined) : `${KID_BUDDY_NAME}에게 뭐든 물어봐!`}
+          eyebrow={invite && recording ? CHAT_LISTENING_LINE : undefined}
           text={cardText}
           wide={invite}
           buddyImageUri={invite ? inviteBuddyImage(question) : undefined}

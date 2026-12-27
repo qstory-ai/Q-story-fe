@@ -41,11 +41,15 @@ export function questionCardFontSize(text: string): 44 | 40 {
   return text.split('\n').some((line) => lineWidth(line) > LINE_WIDTH_AT_44) ? 40 : 44;
 }
 
-/** 줄 너비 어림값. 띄어쓰기는 0.3, 문장부호·따옴표는 0.5, 나머지는 1로 센다. */
+/**
+ * 줄 너비 어림값. 띄어쓰기는 0.3, 문장부호·따옴표는 0.5, 나머지는 1로 센다.
+ * 0.3을 여러 번 더하면 소수 오차가 쌓인다. 너비가 딱 19인 줄이 19.000000000000004가 되어
+ * 넘친다고 보고 한 번 더 나눴다(QA 12-26 눈사람, 다섯 줄이 여섯 줄로 쪼개짐). 그래서 소수 첫째 자리로 반올림한다.
+ */
 export function lineWidth(text: string): number {
   let width = 0;
   for (const char of text) width += char === ' ' ? 0.3 : /[.,!?“”"‘’'…~]/.test(char) ? 0.5 : 1;
-  return width;
+  return Math.round(width * 10) / 10;
 }
 
 /** 두 줄로 나누고, 그래도 넘치는 줄은 한 번 더 나눈다. 브라우저가 구절 가운데서 줄을 바꾸지 않게 하려는 것이다. */

@@ -94,11 +94,12 @@ export type BookCardChip = { label: string; tone: 'orange' | 'sky' | 'green' };
 /**
  * 책 카드 칩(시안 LIB-01). 처음 보는 책은 칩이 없다.
  * 독후활동은 하나라도 마쳤을 때만 「독후활동 N개 완료」를 붙인다.
+ * 읽는 중 · 다 읽음 탭에서는 탭이 이미 상태를 말하므로 그 칩을 뺀다(시안 LIB-02 · LIB-03).
  */
-export function bookCardChips(stage: BookCardStage, finishedActivities: number): BookCardChip[] {
+export function bookCardChips(stage: BookCardStage, finishedActivities: number, tab: LibraryTab = 'all'): BookCardChip[] {
   const chips: BookCardChip[] = [];
-  if (stage === 'reading') chips.push({ label: '읽는 중', tone: 'orange' });
-  if (stage === 'read') chips.push({ label: '다 읽음', tone: 'sky' });
+  if (stage === 'reading' && tab !== 'in-progress') chips.push({ label: '읽는 중', tone: 'orange' });
+  if (stage === 'read' && tab !== 'read') chips.push({ label: '다 읽음', tone: 'sky' });
   if (stage !== 'new' && finishedActivities > 0) chips.push({ label: `독후활동 ${finishedActivities}개 완료`, tone: 'green' });
   return chips;
 }

@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import type { WinterOrderMine, WinterOrderQuote, WinterOrderStatus } from '../api/winter-order-api';
-import { formatWinterDate, formatWinterDateTime, formatWon, selectWinterOrderView, winterSaleOpen } from './order-state';
+import {
+  formatWinterDate,
+  formatWinterDateTime,
+  formatWon,
+  selectWinterOrderView,
+  winterProductName,
+  winterProductPrices,
+  winterSaleOpen,
+} from './order-state';
 
 const quote = (open: boolean): WinterOrderQuote => ({
   open,
@@ -79,4 +87,20 @@ test('금액과 날짜를 한국어로 적는다', () => {
   assert.equal(formatWinterDate('bad'), 'bad');
   assert.equal(formatWinterDateTime('2027-01-06T15:05:00+09:00'), '1월 6일(수) 오후 3:05');
   assert.equal(formatWinterDateTime('2027-01-05T15:00:00Z'), '1월 6일(수) 오전 12:00');
+});
+
+test('winterProductPrices falls back to the basic top-level price for an older server', () => {
+  assert.deepEqual(winterProductPrices(quote(true)), [{ product: 'BASIC', listPrice: 24900, discount: 5000, amount: 19900 }]);
+  const both = winterProductPrices({
+    ...quote(true),
+    products: [
+      { product: 'BASIC', listPrice: 24900, discount: 5000, amount: 19900 },
+      { product: 'PREMIUM', listPrice: 59900, discount: 10000, amount: 49900 },
+    ],
+  });
+  assert.equal(both.length, 2);
+  assert.equal(both[1].amount, 49900);
+  assert.equal(winterProductName('PREMIUM'), '프리미엄');
+  assert.equal(winterProductName('BASIC'), '기본형');
+  assert.equal(winterProductName('OTHER'), 'OTHER');
 });

@@ -19,15 +19,19 @@ import {
   type WinterOrderBank,
   type WinterOrderMine,
   type WinterOrderQuote,
+  type WinterProduct,
+  winterProductName,
+  winterProductPrices,
 } from '@/entities/winter-order';
 
 import { Card, CardButton, CardTitle, InfoBox, NoticeCard, Row, Rows } from './winter-card';
-import { WinterCheck, WinterField, WinterLink, useWinterText } from './winter-kit';
+import { WinterCheck, WinterField, WinterLink, WinterToggle, useWinterText } from './winter-kit';
 
 /**
  * 1월 4일부터 /winter 신청 단계 카드 자리에 들어가는 구매 카드. 보호자만 주문한다(BE winter-order).
  * - quote로 금액과 판매 기간을, me로 지금 주문 상태를 읽는다. 둘 다 보호자 토큰이 있을 때만 부른다.
  * - 결제는 계좌이체다. 주문하면 입금 대기(PENDING)가 되고, 입금이 확인되면 운영자가 PAID로 바꾼다.
+ * - 상품은 기본형과 프리미엄 중에서 고른다. 프리미엄 실물책 배송지는 주문 뒤 따로 받는다.
  * - 주문 본문에 들어온 경로(from, utm)를 싣는다. 전단지 QR로 들어온 주문을 따로 셀 수 있다.
  */
 
@@ -207,7 +211,7 @@ export function WinterOrderArea({
   );
 }
 
-/** 주문 확인(정가·할인·결제 금액·이용 기간). 필수 동의 하나를 받고 계좌이체 주문을 만든다. */
+/** 주문 확인(상품·정가·할인·결제 금액·이용 기간). 필수 동의 하나를 받고 계좌이체 주문을 만든다. */
 function OrderForm({
   token,
   quote,
@@ -230,6 +234,9 @@ function OrderForm({
   onLateDeposit: () => void;
 }) {
   const t = useWinterText();
+  const prices = winterProductPrices(quote);
+  const [product, setProduct] = useState<WinterProduct>('BASIC');
+  const price = prices.find((item) => item.product === product) ?? prices[0];
   const [agreed, setAgreed] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -241,6 +248,7 @@ function OrderForm({
       const entry = winterPreregEntryBody();
       const result = await placeWinterOrder(token, {
         termsAgreed: true,
+        product: price.product,
         entryFrom: entry.entryFrom ?? null,
         utmSource: entry.utmSource ?? null,
         utmMedium: entry.utmMedium ?? null,
@@ -271,15 +279,32 @@ function OrderForm({
         subtitle={quote.preregApplied ? '사전신청한 계정이라 할인가로 구매해요.' : '로그인한 보호자 계정으로 구매해요.'}
       />
       {warning ? <StatusBanner variant="warning" label={warning} /> : null}
+      {prices.length > 1 ? (
+        <View style={styles.gap10}>
+          <WinterToggle
+            label="상품 고르기"
+            options={prices.map((item) => ({ value: item.product, label: `${winterProductName(item.product)} ${formatWon(item.amount)}` }))}
+            value={price.product}
+            onChange={(next) => {
+              if (next) setProduct(next);
+            }}
+          />
+          <Text style={[t.hint, styles.muted]}>
+            {price.product === 'PREMIUM'
+              ? '프리미엄은 기본형 전체에 아이 한 명의 맞춤 PDF와 실물 모험책 1권이 더해져요. 국내 기본 배송이에요. 배송지는 책을 보내기 전에 따로 여쭤봐요.'
+              : '기본형은 그림책 4편과 대화·창작 활동, 주간 보호자 리포트와 디지털 모험록이에요.'}
+          </Text>
+        </View>
+      ) : null}
       <Rows>
-        <Row label="상품" value="기본형 4주 이용권" />
+        <Row label="상품" value={`${winterProductName(price.product)} 4주 이용권`} />
         <Row label="주문 계정" value={quote.accountEmail ?? '-'} />
-        <Row label="정가" value={formatWon(quote.listPrice)} />
-        {quote.discount > 0 ? <Row label="사전신청 할인" value={`-${formatWon(quote.discount)}`} /> : null}
-        <Row label="결제 금액" value={formatWon(quote.amount)} brand />
+        <Row label="정가" value={formatWon(price.listPrice)} />
+        {price.discount > 0 ? <Row label="사전신청 할인" value={`-${formatWon(price.discount)}`} /> : null}
+        <Row label="결제 금액" value={formatWon(price.amount)} brand />
         <Row label="이용 기간" value={`${formatWinterDate(quote.accessStartsOn)} ~ ${formatWinterDate(quote.accessEndsOn)}`} />
       </Rows>
-      <Text style={[t.hint, styles.muted]}>입금이 확인된 날이 1일 차예요. 그날부터 28일 동안 이용해요. 지금은 기본형만 주문할 수 있어요.</Text>
+      <Text style={[t.hint, styles.muted]}>입금이 확인된 날이 1일 차예요. 그날부터 28일 동안 이용해요.</Text>
       <InfoBox
         head="계좌이체로 결제해요"
         body={`주문하면 입금 계좌를 알려드려요. ${quote.depositHours}시간 안에 입금하지 않으면 주문이 자동으로 취소돼요. 자동 결제는 없어요.`}
@@ -287,7 +312,7 @@ function OrderForm({
       <WinterCheck checked={agreed} onChange={setAgreed} label="[필수] 이용 기간, 금액, 취소·환불 규정을 확인했어요" />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
       <View style={styles.gap10}>
-        <CardButton label={`${formatWon(quote.amount)} 계좌이체로 주문하기`} onPress={() => void place()} disabled={!agreed} loading={placing} />
+        <CardButton label={`${formatWon(price.amount)} 계좌이체로 주문하기`} onPress={() => void place()} disabled={!agreed} loading={placing} />
         {agreed ? null : <Text style={[t.hint, styles.muted, styles.center]}>필수 항목에 동의하면 주문할 수 있어요.</Text>}
       </View>
       <View style={styles.links}>
@@ -338,6 +363,7 @@ function WaitingCard({
       />
       <Rows>
         <Row label="주문번호" value={order.orderNo} />
+        <Row label="상품" value={winterProductName(order.product)} />
         <Row label="입금할 금액" value={formatWon(order.amount)} brand />
         {ready ? (
           <>
@@ -454,6 +480,7 @@ function CancelOrderCard({
       />
       <Rows>
         <Row label="주문번호" value={order.orderNo} />
+        <Row label="상품" value={winterProductName(order.product)} />
         <Row label="금액" value={formatWon(order.amount)} brand />
       </Rows>
       {error ? <StatusBanner variant="warning" label={error} /> : null}
@@ -488,6 +515,7 @@ function PaidCard({
       <CardTitle chip={{ label: '결제 완료', tone: 'green' }} title="이용권이 열렸어요!" subtitle={subtitle} />
       <Rows>
         <Row label="주문번호" value={order.orderNo} />
+        <Row label="상품" value={winterProductName(order.product)} />
         <Row label="결제 금액" value={formatWon(order.amount)} brand />
         <Row label="이용 기간" value={`${formatWinterDate(startsOn)} ~ ${formatWinterDate(endsOn)}`} />
         {schedule?.next ? <Row label="다음 활동" value={`${schedule.next.label} · ${formatWinterDate(schedule.next.opensOn)}`} /> : null}
@@ -535,6 +563,7 @@ function RefundConfirmCard({
       />
       <Rows>
         <Row label="주문번호" value={order.orderNo} />
+        <Row label="상품" value={winterProductName(order.product)} />
         <Row label="결제 금액" value={formatWon(order.amount)} brand />
       </Rows>
       {error ? <StatusBanner variant="warning" label={error} /> : null}
@@ -556,6 +585,7 @@ function RefundCard({ order, onHome }: { order: WinterOrder; onHome: () => void 
       />
       <Rows>
         <Row label="주문번호" value={order.orderNo} />
+        <Row label="상품" value={winterProductName(order.product)} />
         <Row label="결제 금액" value={formatWon(order.amount)} />
         {order.refundRequestedAt ? <Row label="요청 시각" value={formatWinterDateTime(order.refundRequestedAt)} /> : null}
       </Rows>

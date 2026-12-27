@@ -464,10 +464,11 @@ const styles = StyleSheet.create({
   body: { width: '100%', maxWidth: 1232 + 48, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 42, gap: 62 },
   bodyPhone: { paddingHorizontal: 20, paddingVertical: 10, gap: 30 },
   // 카드 줄. 폭이 모자라면 아래로 넘어간다. 폰은 한 줄에 하나씩 쌓는다.
+  // stack은 row 위에 덮어 쓰므로 wrap을 꼭 끈다. 세로 줄에 wrap이 남으면 카드가 글자 폭만큼만 줄어든다.
   row: { flexDirection: 'row', flexWrap: 'wrap' },
-  stack8: { flexDirection: 'column', gap: 8 },
-  stack12: { flexDirection: 'column', gap: 12 },
-  stack16: { flexDirection: 'column', gap: 16 },
+  stack8: { flexDirection: 'column', flexWrap: 'nowrap', gap: 8 },
+  stack12: { flexDirection: 'column', flexWrap: 'nowrap', gap: 12 },
+  stack16: { flexDirection: 'column', flexWrap: 'nowrap', gap: 16 },
   cardPhone: { flexBasis: 'auto', gap: 8 },
   // 소개 - 하늘색 50, 반지름 36, 안쪽 56/50, 글과 사진 사이 34.
   hero: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 34, paddingHorizontal: 56, paddingVertical: 50, borderRadius: 36, backgroundColor: C.skyblue50 },
@@ -499,7 +500,8 @@ const styles = StyleSheet.create({
   blockWide: { gap: 24, padding: 26, borderRadius: 20 },
   blockPhone: { flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: 16, borderRadius: 16 },
   // 4주의 역할 - 296×151, 반지름 18, 안쪽 21/24.
-  weekCard: { flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 0, minHeight: 151, gap: 14, paddingHorizontal: 21, paddingVertical: 24, borderRadius: 18 },
+  // 280이면 데스크톱(1232)은 네 장 한 줄, 태블릿(약 770)은 두 장씩 두 줄. 240이면 태블릿에서 3+1로 갈라졌다.
+  weekCard: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0, minHeight: 151, gap: 14, paddingHorizontal: 21, paddingVertical: 24, borderRadius: 18 },
   weekCardPhone: { flexBasis: 'auto', minHeight: 0, gap: 5, paddingHorizontal: 16, paddingVertical: 14 },
   // 리포트 카드 - 안쪽 34, 반지름 22, 사이 38. 왼쪽 420, 오른쪽 나머지.
   reportCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 38, padding: 34, borderRadius: 22 },

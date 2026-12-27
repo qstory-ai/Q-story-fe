@@ -70,14 +70,14 @@ test('대화를 닫으면: 장면 끝 쉼이면 다음 장면, 낭독 중이었�
 
 test('장면 끝 그레텔 말은 장면마다 돌아가며 바뀐다', () => {
   assert.deepEqual([0, 1, 2, 3].map((index) => sceneEndPrompt(index)), [
-    '여기까지 나랑 이야기해 보고 싶은 거 있어?',
-    '여기까지 듣고 나한테 물어보고 싶은 거 있어?',
-    '지금 나랑 하고 싶은 이야기 있어?',
-    '여기까지 나랑 이야기해 보고 싶은 거 있어?',
+    '여기까지 나랑\n이야기해 보고 싶은 거 있어?',
+    '여기까지 듣고\n나한테 물어보고 싶은 거 있어?',
+    '지금 나랑\n하고 싶은 이야기 있어?',
+    '여기까지 나랑\n이야기해 보고 싶은 거 있어?',
   ]);
   // 아이 이름을 부른다(QA 12-12). 받침이 있으면 "이"를 붙인다.
-  assert.equal(sceneEndPrompt(0, '민준'), '민준이는 여기까지 나랑 이야기해 보고 싶은 거 있어?');
-  assert.equal(sceneEndPrompt(2, '서아'), '서아는 지금 나랑 하고 싶은 이야기 있어?');
+  assert.equal(sceneEndPrompt(0, '민준'), '민준이는 여기까지 나랑\n이야기해 보고 싶은 거 있어?');
+  assert.equal(sceneEndPrompt(2, '서아'), '서아는 지금 나랑\n하고 싶은 이야기 있어?');
   assert.equal(sceneEndPrompt(-1), SCENE_END_PROMPTS[2]);
   assert.equal(sceneEndPrompt(Number.NaN), SCENE_END_PROMPTS[0]);
 });

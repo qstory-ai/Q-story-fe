@@ -39,3 +39,19 @@ test('44에서 넘치는 줄이 있으면 질문 카드 글자를 40으로 줄�
   assert.equal(questionCardFontSize(balanceQuestionLines('“남매 앞에 다리도 배도 없는 물길이 있네. 서아가 동화 속 남매를 도와준다면 어떻게 도와주고 싶어?”')), 40);
   assert.equal(questionCardFontSize(balanceQuestionLines('너도 자야 하는데 더 놀고 싶었던 적 있어?')), 44);
 });
+
+test('띄어쓰기 너비를 더할 때 소수 오차로 줄을 더 쪼개지 않는다(QA 12-26 눈사람, 여섯 줄로 쪼개짐)', () => {
+  // 너비가 딱 19인 줄. 0.3을 여러 번 더하면 19.000000000000004가 되어 넘친다고 봤다.
+  assert.equal(lineWidth('동글이랑 눈놀이를 해 보고 싶다고 했잖아.'), 19);
+  const lines = balanceQuestionLines(
+    '“여름이는 생일에 동글이랑 눈놀이를 해 보고 싶다고 했잖아. 그런데 생일은 한여름이래. 어떻게 하면 둘이 같이 눈놀이를 할 수 있을까?”',
+  ).split('\n');
+  assert.deepEqual(lines, [
+    '“여름이는 생일에',
+    '동글이랑 눈놀이를 해 보고 싶다고 했잖아.',
+    '그런데 생일은 한여름이래.',
+    '어떻게 하면 둘이 같이',
+    '눈놀이를 할 수 있을까?”',
+  ]);
+  for (const line of lines) assert.ok(lineWidth(line) <= 19, line);
+});

@@ -86,7 +86,7 @@ export const STORY_IMAGE_ASSETS_BY_ID: Readonly<Record<string, Readonly<Record<s
     "p40-summer-snowfall": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p40-summer-snowfall-s2.webp" },
     "p41-fan-snowmen": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p41-fan-snowmen-s2.webp" },
     "p42-donggle-arrives": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p42-donggle-arrives-s1.webp" },
-    "p43-snow-party": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p43-snow-party-s1.webp" },
+    "p43-snow-party": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p43-snow-party-s2.webp" },
     "p44-tube-snowmen": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p44-tube-snowmen-s1.webp" },
     "p45-cake-to-truck": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p45-cake-to-truck-s1.webp" },
     "p46-real-wish": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p46-real-wish-s1.webp" },

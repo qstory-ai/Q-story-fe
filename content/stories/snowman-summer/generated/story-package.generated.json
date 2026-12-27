@@ -1317,7 +1317,7 @@
         "inputHash": "sha256:7040d67c49eed933df67cdd6f2dec3ce96d1f6123f6165d2d309fac024e623fd",
         "generatedAt": "2026-12-24T00:54:20.223Z",
         "approvedBy": null,
-        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B05_눈 내리는 여름 마당_크레파스_4K.png, 동글이_4K.png, 여름이_여름_4K.png, 여름이_엄마_4K.png, 트럭_운전사_4K.png, 여름이_친구_물안경_4K.png, 여름이_친구_멜빵_4K.png, 여름이_친구_고깔_4K.png, 06_생일파티 소품 세트_v3_2K.png. 요청 01a2a589-92f5-709f-9884-8803c3315544, 2k/high. 원본 PNG sha256:9a8d5d0f6803b217… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256."
+        "note": "style-01 다시 그리기(후보 1). 참고 그림: Background_B05_눈 내리는 여름 마당_크레파스_4K.png, 동글이_4K.png, 여름이_여름_4K.png, 여름이_엄마_4K.png, 트럭_운전사_4K.png, 여름이_친구_물안경_4K.png, 여름이_친구_멜빵_4K.png, 여름이_친구_고깔_4K.png, 06_생일파티 소품 세트_v3_2K.png. 요청 01a2a589-92f5-709f-9884-8803c3315544, 2k/high. 원본 PNG sha256:9a8d5d0f6803b217… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256. 2026-12-27 민재가 손본 수정본(노션 QA 카드 p43, 원본 PNG sha256:84f02086b30a352d…)으로 바꿔 1920x1080 WebP로 맞춤."
       },
       {
         "assetSlug": "p44-tube-snowmen",
@@ -1706,9 +1706,9 @@
     {
       "slug": "p43-snow-party",
       "category": "SCENE_ART",
-      "file": "illustrations/sn50-p43-snow-party-s1.webp",
-      "integrity": "sha256-bCWwa1HRTUkwfu8ecUTNZAyEt7PWIH7y+EEwi3LVPkY=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p43-snow-party-s1.webp"
+      "file": "illustrations/sn50-p43-snow-party-s2.webp",
+      "integrity": "sha256-Z+94JYuQa/rrKwLh3IIzhR98n6Wf1mToKWIxVVHY9wI=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p43-snow-party-s2.webp"
     },
     {
       "slug": "p44-tube-snowmen",
@@ -3712,5 +3712,5 @@
       }
     }
   },
-  "sourceDigest": "a4ec53e6fdb38ef8b3b931f8b8053f54488351ed22bcd3e334ecf4eaa6e527fa"
+  "sourceDigest": "b562df6f61af375c535612263e1849c4d69860dba72a16b31137bfa31900cbf0"
 }

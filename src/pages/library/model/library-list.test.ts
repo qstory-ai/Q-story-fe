@@ -94,6 +94,16 @@ test('책 카드 칩: 새 책은 없고, 독후활동은 마친 게 있을 때�
   ]);
 });
 
+test('읽는 중 · 다 읽음 탭에서는 상태 칩을 빼고 독후활동 칩만 남긴다', () => {
+  assert.deepEqual(bookCardChips('reading', 0, 'in-progress'), []);
+  assert.deepEqual(bookCardChips('read', 1, 'read'), [{ label: '독후활동 1개 완료', tone: 'green' }]);
+  // 다 읽은 책을 다시 읽는 중이면 다 읽음 탭이 아니라 읽는 중 탭에 나온다. 전체 탭은 그대로다.
+  assert.deepEqual(bookCardChips('reading', 2, 'all'), [
+    { label: '읽는 중', tone: 'orange' },
+    { label: '독후활동 2개 완료', tone: 'green' },
+  ]);
+});
+
 test('독후활동은 이야기별로 가짓수를 세고 독서 전 활동은 뺀다', () => {
   const counts = finishedActivityCounts([
     { storyId: 'HG', activityType: 'REPORTER' },

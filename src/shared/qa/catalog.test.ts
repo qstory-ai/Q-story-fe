@@ -52,3 +52,14 @@ test('user-flow steps keep valid unique ids and open sample screens with known p
   // TRY-03 리포트는 끝까지 읽은 예시 체험으로 바로 연다(12-23 기획 요청).
   assert.match(QA_TRIAL_ACTIVITY.checkpoints.find(checkpoint => checkpoint.id === 'try03')?.url ?? '', /qaTrial=report/);
 });
+
+test('winter pre-registration steps sit at the end of the user flow and open /winter states', () => {
+  const winter = QA_TRIAL_ACTIVITY.checkpoints.filter(checkpoint => checkpoint.group === '6 겨울 사전신청');
+  assert.equal(winter.length, 9);
+  assert.deepEqual(QA_TRIAL_ACTIVITY.checkpoints.slice(-winter.length), winter);
+  const urls = new Set(winter.map(checkpoint => checkpoint.url));
+  for (const url of ['/winter', '/winter?step=apply', '/winter?view=me', '/winter?from=trial']) assert.ok(urls.has(url), url);
+  // 회원 폼은 보호자 테스트 계정으로, 비회원 폼은 로그인 없이 연다.
+  const apply = winter.filter(checkpoint => checkpoint.url === '/winter?step=apply');
+  assert.deepEqual(apply.map(checkpoint => checkpoint.login ?? null), ['보호자', null]);
+});

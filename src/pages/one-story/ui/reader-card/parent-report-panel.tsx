@@ -31,6 +31,7 @@ import { styles } from '../styles';
 import { hasSubmittedSurvey } from '@/features/completion-survey-modal';
 import { QA_SAMPLE_ANALYSIS } from '@/features/trial-session';
 import { StoryEndMarketingOptIn } from '@/features/marketing-optin';
+import { WinterAdventureBanner } from '@/features/winter-banner';
 import { ReportFeedbackActions } from './report-feedback-actions';
 import { ReportQuickSurvey } from './report-quick-survey';
 import { ReportSignupGift, TrialSaveBox } from './report-signup-gift';
@@ -269,6 +270,8 @@ export function ParentReportPanel({
               <StoryEndMarketingOptIn token={token} userId={authState.user.id} role={authState.user.role} />
             ) : null}
             {loadFailure}
+            {/* 겨울방학 모험대 안내 - 홈과 같은 배너. 로그인한 보호자에게만 보이고, 들어온 자리는 report로 센다. */}
+            <WinterAdventureBanner from="report" compact />
             {readAgain}
             <SessionCodeNote code={sessionCode} />
           </View>

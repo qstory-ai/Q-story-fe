@@ -1,26 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
 import { StatusBanner, webColors as C } from '@/shared/ui';
-import {
-  changePassword,
-  isPasswordLongEnough,
-  PASSWORD_RULE_HINT,
-  PASSWORD_TOO_SHORT_MESSAGE,
-  roleLabel,
-  updateProfile,
-  uploadProfileImage,
-  useAuth,
-  type UserSummary,
-} from '@/entities/auth';
+import { uploadProfileImage, useAuth, type UserSummary } from '@/entities/auth';
+import { ParentPinApiError, clearParentPin, forgetPinUnlock, getParentPinStatus } from '@/features/parent-pin';
 import { messageForError } from '@/shared/api';
-import { MyButton, MyCard, MyCardHeading, MyChip, MyInfoRow, MyPageFrame, MyTextField, myText } from '@/widgets/mypage-layout';
+import { MT, MyButton, MyCard, MyCardHeading, MyInfoLine, MyPageFrame, MyToast, myText } from '@/widgets/mypage-layout';
+
+import { reportPinRowVisible, reportPinValueLabel, type ReportPinRow } from '../model/account-forms';
+import { LoginPasswordDialog, NameDialog, ReportPinDialog } from './AccountDialogs';
+
+type Dialog = 'name' | 'password' | 'reportPin' | null;
 
 /**
- * 내 정보·계정(UX 정리 4번) - 예전 "내 정보 관리"(/mypage/profile, 이제 여기로 넘어온다)와 "계정 관리"를
- * 한 화면에 둔다. 프로필(선생님 사진, 이름) → 로그인 정보(아이디·이메일·회원 구분) →
- * 비밀번호 변경 순서. 각 카드는 따로 저장된다.
+ * 내 정보·계정(MY-10, 12-27 시안). 기본 정보(이름·아이디·이메일)와 비밀번호(로그인·리포트) 두 카드다.
+ * 고치는 일은 줄마다 작은 창으로 하고, 끝나면 위에 알림이 잠깐 뜬다.
+ * 선생님 프로필 사진은 시안에 없지만 서버가 선생님만 받는 기능이라 아래 카드로 남긴다.
  */
 export function MyPageAccountPage() {
   const navigate = useNavigate();
@@ -35,105 +31,43 @@ export function MyPageAccountPage() {
 
   if (state.status !== 'authenticated') return null;
 
-  // user.id로 key를 줘서, 인증 상태가 막 정착된 뒤에도 폼 내부 state는 항상 이 사용자의 값으로
-  // "마운트 시점에" 초기화된다 - useEffect로 나중에 setState하는 대신(react-hooks/set-state-in-effect
-  // 참고, StoryDetailPage.tsx의 같은 관례).
+  // user.id로 key를 줘서 다른 계정으로 바뀌면 화면 안 상태를 새로 시작한다.
   return <AccountScreen key={state.user.id} user={state.user} token={state.token} navigate={navigate} />;
 }
 
-function AccountScreen({
-  user,
-  token,
-  navigate,
-}: {
-  user: UserSummary;
-  token: string;
-  navigate: (path: string) => void;
-}) {
+function AccountScreen({ user, token, navigate }: { user: UserSummary; token: string; navigate: (path: string) => void }) {
   const { updateUser, setSession } = useAuth();
-  // 프로필 - displayName은 모든 역할, 프로필 사진은 TUTOR만 편집한다.
-  const [displayName, setDisplayName] = useState(user.displayName);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
-  const [imageError, setImageError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const isTutor = user.role === 'TUTOR';
-  // 비밀번호 변경
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordSaving, setPasswordSaving] = useState(false);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [passwordSaved, setPasswordSaved] = useState(false);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  // 창을 열 때마다 key를 바꿔 입력과 오류를 비운다.
+  const [dialogKey, setDialogKey] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
+  const pinRow = useReportPinRow(user, token);
 
-  async function handleSave() {
-    setSaving(true);
-    setError(null);
-    setSaved(false);
-    try {
-      const updated = await updateProfile(token, {
-        displayName,
-      });
-      updateUser(updated);
-      setSaved(true);
-    } catch (err) {
-      setError(messageForError(err, '프로필 저장에 실패했어요. 잠시 후 다시 시도해 주세요.'));
-    } finally {
-      setSaving(false);
-    }
+  function open(next: Exclude<Dialog, null>) {
+    setDialogKey((key) => key + 1);
+    setDialog(next);
+  }
+  const close = () => setDialog(null);
+
+  // 리포트 비밀번호가 없거나 상태를 몰라도 리포트 화면이 새로 정하는 단계를 보여 준다. 정해 둔 경우만 로그인 비밀번호로 확인한다.
+  function changeReportPin() {
+    if (pinRow === 'set') open('reportPin');
+    else navigate('/reports');
   }
 
-  async function handleImage(file: File) {
-    setImageError(null);
-    if (!['image/jpeg', 'image/png'].includes(file.type)) {
-      setImageError('JPG 또는 PNG 이미지를 선택해 주세요.');
-      return;
-    }
-    if (file.size > 4 * 1024 * 1024) {
-      setImageError('프로필 이미지는 4MB 이하만 올릴 수 있어요.');
-      return;
-    }
-    setUploadingImage(true);
+  async function confirmReportPin(password: string) {
     try {
-      updateUser(await uploadProfileImage(token, file));
+      await clearParentPin(token, password);
     } catch (err) {
-      setImageError(messageForError(err, '프로필 이미지를 올리지 못했어요. 잠시 후 다시 시도해 주세요.'));
-    } finally {
-      setUploadingImage(false);
+      // 서버 문구("계정 비밀번호가 맞지 않아요." 등)를 칸 아래에 그대로 보인다.
+      if (err instanceof ParentPinApiError) throw new Error(err.message || '확인하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw err;
     }
-  }
-
-  // BE AuthValidator.validatePassword와 같은 규칙(8자 이상)을 client에서 먼저 잡아 서버 왕복 없이
-  // 즉시 피드백. 필드별로 inline 에러가 붙고, canSubmit이 만족되지 않으면 버튼은 disabled.
-  const passwordTooShort = newPassword.length > 0 && !isPasswordLongEnough(newPassword);
-  const confirmMismatch = confirmPassword.length > 0 && confirmPassword !== newPassword;
-  const canSubmit =
-    currentPassword.length > 0 &&
-    isPasswordLongEnough(newPassword) &&
-    confirmPassword === newPassword &&
-    !passwordSaving;
-
-  async function handleChangePassword() {
-    // 방어적 재검증 - 버튼이 disabled여도 (예: 엔터키·접근성 tool로) 호출될 수 있으니.
-    if (!canSubmit) return;
-    setPasswordError(null);
-    setPasswordSaved(false);
-    setPasswordSaving(true);
-    try {
-      const renewed = await changePassword(token, { currentPassword, newPassword });
-      // 옛 토큰은 이제 401이다 - 새 토큰을 저장해야 다음 요청에서 로그아웃되지 않는다(로그인 유지 모드는 토큰의 rm claim으로 정해진다).
-      if (renewed?.token) setSession(renewed.token, renewed.user);
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setPasswordSaved(true);
-    } catch (err) {
-      setPasswordError(messageForError(err, '비밀번호를 바꾸지 못했어요. 현재 비밀번호가 맞는지 확인해 주세요.'));
-    } finally {
-      setPasswordSaving(false);
-    }
+    // 이 기기에 남은 "방금 풀었음" 기록도 지워야 리포트 화면이 새 비밀번호 정하기부터 보여 준다.
+    forgetPinUnlock();
+    setDialog(null);
+    navigate('/reports');
   }
 
   return (
@@ -141,96 +75,178 @@ function AccountScreen({
       user={user}
       layout={{ kind: 'menu', active: 'account' }}
       title="내 정보·계정"
-      subtitle="이름과 로그인 정보를 확인하고 비밀번호를 바꿀 수 있어요. 카드마다 따로 저장돼요."
+      subtitle="이름과 로그인 정보를 확인하고 비밀번호를 바꿀 수 있어요."
       onBack={() => navigate('/mypage')}
     >
-      <MyCard>
-        <MyCardHeading icon="user" title="프로필" />
-        {isTutor ? (
-          <View style={styles.photoSection}>
-            <Text style={myText.subheading}>프로필 이미지</Text>
-            <View style={styles.photoRow}>
-              {user.profileImageUrl ? (
-                <Image source={{ uri: user.profileImageUrl }} style={styles.photo} accessibilityLabel="선생님 프로필 이미지" />
-              ) : (
-                <View style={styles.photo}><Text style={myText.muted}>선생님</Text></View>
-              )}
-              <View style={styles.photoText}>
-                <MyButton
-                  label={user.profileImageUrl ? '이미지 변경' : '이미지 올리기'}
-                  variant="outline"
-                  icon="plus"
-                  onPress={() => fileInputRef.current?.click()}
-                  loading={uploadingImage}
-                  disabled={uploadingImage}
-                />
-                <Text style={myText.muted}>JPG 또는 PNG · 최대 4MB · 2048px 이하</Text>
-              </View>
-            </View>
-            {imageError ? <StatusBanner variant="warning" label={imageError} /> : null}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png"
-              style={{ display: 'none' }}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = '';
-                if (file) void handleImage(file);
-              }}
-            />
-          </View>
-        ) : null}
-        <MyTextField label="이름" value={displayName} onChangeText={setDisplayName} />
-        {saved ? <StatusBanner label="저장했어요." /> : null}
-        {error ? <StatusBanner variant="warning" label={error} /> : null}
-        <MyButton label="프로필 저장" onPress={handleSave} loading={saving} />
-      </MyCard>
-
-      <MyCard>
-        <MyCardHeading icon="shield" title="로그인 정보" />
+      <MyCard style={styles.infoCard}>
+        <MyCardHeading title="기본 정보" />
         <View>
-          <MyInfoRow label="아이디">{user.loginId}</MyInfoRow>
-          {user.email ? <MyInfoRow label="이메일">{user.email}</MyInfoRow> : null}
-          <MyInfoRow label="회원 구분"><MyChip label={roleLabel(user.role)} /></MyInfoRow>
+          <MyInfoLine
+            label="이름"
+            value={user.displayName}
+            action={<MyButton label="수정" variant="secondary" accessibilityLabel="이름 수정" onPress={() => open('name')} />}
+          />
+          <MyInfoLine label="아이디" value={user.loginId} last={!user.email} />
+          {user.email ? <MyInfoLine label="이메일" value={user.email} last /> : null}
         </View>
       </MyCard>
 
-      <MyCard>
-        <MyCardHeading icon="lock" title="비밀번호 변경" />
-        <View style={styles.fields}>
-          <MyTextField
-            label="현재 비밀번호"
-            value={currentPassword}
-            onChangeText={setCurrentPassword}
-            secureTextEntry
+      <MyCard style={styles.infoCard}>
+        <MyCardHeading title="비밀번호" />
+        <View>
+          <MyInfoLine
+            label="로그인 비밀번호"
+            value="••••••••"
+            last={!reportPinRowVisible(pinRow)}
+            action={<MyButton label="바꾸기" variant="secondary" accessibilityLabel="로그인 비밀번호 바꾸기" onPress={() => open('password')} />}
           />
-          <MyTextField
-            label="새 비밀번호"
-            value={newPassword}
-            onChangeText={setNewPassword}
-            secureTextEntry
-            hint={PASSWORD_RULE_HINT}
-            errorText={passwordTooShort ? PASSWORD_TOO_SHORT_MESSAGE : undefined}
-          />
-          <MyTextField
-            label="새 비밀번호 확인"
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            secureTextEntry
-            errorText={confirmMismatch ? '새 비밀번호가 서로 달라요.' : undefined}
-          />
+          {reportPinRowVisible(pinRow) ? (
+            <MyInfoLine
+              label="리포트 비밀번호"
+              value={
+                <Text style={[styles.value, pinRow !== 'set' && styles.valueMuted]}>{reportPinValueLabel(pinRow)}</Text>
+              }
+              last
+              action={
+                <MyButton
+                  label="바꾸기"
+                  variant="secondary"
+                  accessibilityLabel="리포트 비밀번호 바꾸기"
+                  disabled={pinRow === 'loading'}
+                  onPress={changeReportPin}
+                />
+              }
+            />
+          ) : null}
         </View>
-        {passwordSaved ? <StatusBanner label="비밀번호를 변경했어요." /> : null}
-        {passwordError ? <StatusBanner variant="warning" label={passwordError} /> : null}
-        <MyButton label="비밀번호 변경" onPress={handleChangePassword} loading={passwordSaving} disabled={!canSubmit} />
       </MyCard>
+
+      {user.role === 'TUTOR' ? <TutorPhotoCard user={user} token={token} onUpdated={updateUser} /> : null}
+
+      <NameDialog
+        key={`name-${dialogKey}`}
+        visible={dialog === 'name'}
+        user={user}
+        token={token}
+        onClose={close}
+        onSaved={(updated) => {
+          updateUser(updated);
+          setDialog(null);
+          setToast('이름을 저장했어요');
+        }}
+      />
+      <LoginPasswordDialog
+        key={`password-${dialogKey}`}
+        visible={dialog === 'password'}
+        token={token}
+        onClose={close}
+        onChanged={(renewed) => {
+          // 옛 토큰은 이제 401이다. 새 토큰을 저장해야 다음 요청에서 로그아웃되지 않는다.
+          if (renewed?.token) setSession(renewed.token, renewed.user);
+          setDialog(null);
+          setToast('로그인 비밀번호를 바꿨어요');
+        }}
+      />
+      <ReportPinDialog key={`pin-${dialogKey}`} visible={dialog === 'reportPin'} onClose={close} onConfirm={confirmReportPin} />
+      <MyToast message={toast} onHide={hideToast} />
     </MyPageFrame>
   );
 }
 
+/**
+ * 리포트 비밀번호 줄 상태. 보호자만 있다. 서버가 이 API를 모르면(404) 줄을 숨기고,
+ * 그 밖의 실패는 줄은 보이되 상태를 모른다고 적는다.
+ */
+function useReportPinRow(user: UserSummary, token: string): ReportPinRow {
+  const parent = user.role === 'PARENT';
+  const [row, setRow] = useState<ReportPinRow>(parent ? 'loading' : 'hidden');
+  useEffect(() => {
+    if (!parent) return undefined;
+    let alive = true;
+    getParentPinStatus(token)
+      .then((status) => {
+        if (alive) setRow(status.set ? 'set' : 'unset');
+      })
+      .catch((err: unknown) => {
+        if (!alive) return;
+        setRow(err instanceof ParentPinApiError && err.status === 404 ? 'unsupported' : 'failed');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [parent, token]);
+  return row;
+}
+
+/** 선생님 프로필 사진(시안에 없는 예전 기능). 서버가 선생님 계정만 받는다. */
+function TutorPhotoCard({ user, token, onUpdated }: { user: UserSummary; token: string; onUpdated: (user: UserSummary) => void }) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  async function handleImage(file: File) {
+    setError(null);
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      setError('JPG 또는 PNG 이미지를 선택해 주세요.');
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setError('프로필 이미지는 4MB 이하만 올릴 수 있어요.');
+      return;
+    }
+    setUploading(true);
+    try {
+      onUpdated(await uploadProfileImage(token, file));
+    } catch (err) {
+      setError(messageForError(err, '프로필 이미지를 올리지 못했어요. 잠시 후 다시 시도해 주세요.'));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <MyCard>
+      <MyCardHeading title="프로필 이미지" />
+      <View style={styles.photoRow}>
+        {user.profileImageUrl ? (
+          <Image source={{ uri: user.profileImageUrl }} style={styles.photo} accessibilityLabel="선생님 프로필 이미지" />
+        ) : (
+          <View style={styles.photo}><Text style={myText.muted}>선생님</Text></View>
+        )}
+        <View style={styles.photoText}>
+          <MyButton
+            label={user.profileImageUrl ? '이미지 변경' : '이미지 올리기'}
+            variant="secondary"
+            size="md"
+            icon="plus"
+            onPress={() => fileInputRef.current?.click()}
+            loading={uploading}
+            disabled={uploading}
+          />
+          <Text style={myText.muted}>JPG 또는 PNG · 최대 4MB · 2048px 이하</Text>
+        </View>
+      </View>
+      {error ? <StatusBanner variant="warning" label={error} /> : null}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png"
+        style={{ display: 'none' }}
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          if (file) void handleImage(file);
+        }}
+      />
+    </MyCard>
+  );
+}
+
 const styles = StyleSheet.create({
-  photoSection: { gap: 12 },
+  // 시안 기본 정보 카드는 위 36, 아래 24, 제목과 줄 사이 12다.
+  infoCard: { paddingBottom: 24, gap: 12 },
+  value: { ...MT.bodyM, color: C.neutral900 },
+  valueMuted: { color: C.neutral600 },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 20, flexWrap: 'wrap' },
   photo: {
     width: 80,
@@ -242,5 +258,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   photoText: { gap: 8, flexShrink: 1 },
-  fields: { gap: 18, maxWidth: 640 },
 });

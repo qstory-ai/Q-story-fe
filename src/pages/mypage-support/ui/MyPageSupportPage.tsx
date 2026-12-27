@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
-import { SUPPORT_EMAIL, openSupportMail, type IconName } from '@/shared/ui';
+import { SUPPORT_EMAIL, openSupportMail } from '@/shared/ui';
 import { useAuth } from '@/entities/auth';
 import { FeedbackModal, type FeedbackKind } from '@/features/feedback-modal';
 import { MyButton, MyCard, MyCardHeading, MyNote, MyPageFrame, myText, useCompact, type MyButtonVariant } from '@/widgets/mypage-layout';
@@ -36,7 +36,6 @@ export function MyPageSupportPage() {
       <View style={styles.grid}>
 
         <ActionCard
-          icon="sparkles"
           title="기능제안"
           body="이런 기능이 있었으면 좋겠다는 아이디어를 남겨 주세요."
           label="아이디어 남기기"
@@ -44,7 +43,6 @@ export function MyPageSupportPage() {
         />
 
         <ActionCard
-          icon="alert"
           title="오류제보"
           body="이용 중 잘못 동작하는 점이 있다면 알려 주세요. 재현 상황을 함께 적어 주시면 더 빨리 확인할 수 있어요."
           label="오류 남기기"
@@ -52,7 +50,6 @@ export function MyPageSupportPage() {
         />
 
         <ActionCard
-          icon="chat"
           title="이메일로 문의"
           body={`빠른 답이 필요하면 ${SUPPORT_EMAIL}로 메일을 보내 주세요.`}
           label="메일 앱 열기"
@@ -62,7 +59,7 @@ export function MyPageSupportPage() {
       </View>
 
       <MyCard tone="soft">
-        <MyCardHeading icon="book" title="자주 묻는 질문" />
+        <MyCardHeading title="자주 묻는 질문" />
         <MyNote icon="clock" text="FAQ 페이지는 곧 준비돼요. 급한 문의는 위 이메일로 부탁드려요." />
       </MyCard>
 
@@ -80,14 +77,12 @@ export function MyPageSupportPage() {
 }
 
 function ActionCard({
-  icon,
   title,
   body,
   label,
   variant = 'primary',
   onPress,
 }: {
-  icon: IconName;
   title: string;
   body: string;
   label: string;
@@ -97,7 +92,7 @@ function ActionCard({
   const compact = useCompact();
   return (
     <MyCard style={[styles.actionCard, !compact && styles.actionCardWide]}>
-      <MyCardHeading icon={icon} title={title} />
+      <MyCardHeading title={title} />
       <Text style={[myText.body, styles.actionBody]}>{body}</Text>
       <MyButton label={label} variant={variant} arrow onPress={onPress} />
     </MyCard>

@@ -14,7 +14,8 @@ type LoadState =
 
 type Notice = { variant: 'success' | 'warning'; label: string };
 
-function statusDetail(consent: VoiceResearchAccountConsent) {
+/** 상태 칩 아래 설명. 한 번도 동의하지 않았으면 칩("동의 안 함")만으로 충분해 설명을 뺀다(12-27 시안). */
+function statusDetail(consent: VoiceResearchAccountConsent): string | null {
   if (consent.enabled) {
     return consent.consentedAt ? `${formatLongDate(consent.consentedAt)}에 동의했어요.` : '동의한 상태예요.';
   }
@@ -22,7 +23,7 @@ function statusDetail(consent: VoiceResearchAccountConsent) {
   if (!consent.withdrawnAt && consent.consentVersion && consent.consentVersion !== VOICE_RESEARCH_CONSENT_VERSION) {
     return '약관이 바뀌어 다시 동의가 필요해요. 동의하기 전까지는 녹음을 저장하지 않아요.';
   }
-  return consent.withdrawnAt ? `${formatLongDate(consent.withdrawnAt)}에 동의를 철회했어요.` : '동의하지 않은 상태예요.';
+  return consent.withdrawnAt ? `${formatLongDate(consent.withdrawnAt)}에 동의를 철회했어요.` : null;
 }
 
 /**
@@ -97,7 +98,7 @@ export function VoiceResearchConsentSection({ token, userId }: { token: string; 
 
   return (
     <MyCard>
-      <MyCardHeading icon="mic" title="음성 연구 저장 동의" />
+      <MyCardHeading title="음성 연구 저장 동의" />
       <Text style={myText.body}>{VOICE_RESEARCH_CONSENT_TERMS}</Text>
 
       {load.status === 'loading' ? (
@@ -107,7 +108,7 @@ export function VoiceResearchConsentSection({ token, userId }: { token: string; 
       ) : (
         <>
           <MyChip label={load.consent.enabled ? '동의함 · 저장 중' : '동의 안 함 · 저장 안 함'} tone={load.consent.enabled ? 'solid' : 'neutral'} />
-          <Text style={styles.detail}>{statusDetail(load.consent)}</Text>
+          {statusDetail(load.consent) ? <Text style={styles.detail}>{statusDetail(load.consent)}</Text> : null}
           {load.consent.enabled ? (
             <>
               <Text style={styles.detail}>

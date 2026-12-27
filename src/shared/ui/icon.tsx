@@ -32,9 +32,13 @@ import {
   Sparkles,
   Subtitles,
   Users,
+  UsersRound,
   UserRound,
   X,
   LayoutGrid,
+  Ticket,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 /**
@@ -79,6 +83,10 @@ export const ICONS = {
   alert: CircleAlert,
   info: Info,
   grid: LayoutGrid,
+  ticket: Ticket,
+  usersRound: UsersRound,
+  eye: Eye,
+  eyeOff: EyeOff,
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -42,12 +42,12 @@ export function MyPageSettingsPage() {
       onBack={() => navigate('/mypage')}
     >
       <MyCard>
-        <MyCardHeading icon="bell" title="알림" />
+        <MyCardHeading title="알림" />
         <NotificationSection token={state.token} user={state.user} />
       </MyCard>
 
       <MyCard>
-        <MyCardHeading icon="shield" title="개인정보와 데이터" />
+        <MyCardHeading title="개인정보와 데이터" />
         <PrivacySections onDeleteAccount={() => navigate('/mypage/delete-account')} onOpenDoc={(path) => navigate(path)} />
       </MyCard>
       {state.user.role === 'PARENT' ? <VoiceResearchConsentSection token={state.token} userId={state.user.id} /> : null}
@@ -211,10 +211,11 @@ function PrivacySections({
 
   return (
     <View style={styles.rows}>
-      {sections.map((section) => (
-        <View key={section.title} style={styles.row}>
+      {/* 12-27 시안 - 항목마다 테두리 상자 대신 사이에 1px 구분선을 긋는다. */}
+      {sections.map((section, index) => (
+        <View key={section.title} style={[styles.row, index > 0 && styles.rowDivider]}>
           <View style={styles.rowIcon}>
-            <Icon name={section.icon} size={17} color={C.purple500} />
+            <Icon name={section.icon} size={22} color={C.purple500} />
           </View>
           <View style={styles.rowText}>
             <Text style={styles.rowTitle}>{section.title}</Text>
@@ -227,7 +228,7 @@ function PrivacySections({
                 style={({ pressed }) => [styles.actionLink, pressed && styles.pressed]}
               >
                 <Text style={styles.actionLabel}>{section.action.label}</Text>
-                <Icon name="chevronRight" size={15} color={C.purple500} />
+                <Icon name="chevronRight" size={18} color={C.purple600} />
               </Pressable>
             ) : section.pendingLabel ? (
               <MyChip label={section.pendingLabel} tone="neutral" />
@@ -242,23 +243,14 @@ function PrivacySections({
 const styles = StyleSheet.create({
   // 알림 스위치 묶음.
   switchCard: { gap: 14 },
-  rows: { gap: 10 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 14,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: C.neutral200,
-    backgroundColor: C.white,
-  },
-  rowIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: C.purple50, alignItems: 'center', justifyContent: 'center' },
-  rowText: { flex: 1, minWidth: 0, gap: 4, alignItems: 'flex-start' },
-  rowTitle: { ...MT.bodySBold, color: C.neutral900 },
-  rowBody: { ...MT.caption, fontSize: 14, lineHeight: 21, color: C.neutral500 },
-  actionLink: { marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
-  actionLabel: { ...MT.caption, fontSize: 15, fontWeight: '700', color: C.purple500 },
+  rows: { gap: 0 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingVertical: 20 },
+  rowDivider: { borderTopWidth: 1, borderTopColor: C.neutral300 },
+  rowIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: C.purple50, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1, minWidth: 0, gap: 8, alignItems: 'flex-start' },
+  rowTitle: { ...MT.bodyMBold, color: C.neutral900 },
+  rowBody: { ...MT.bodyS, color: C.neutral500 },
+  actionLink: { paddingTop: 4, flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
+  actionLabel: { ...MT.bodySBold, color: C.purple600 },
   pressed: { opacity: 0.7 },
 });

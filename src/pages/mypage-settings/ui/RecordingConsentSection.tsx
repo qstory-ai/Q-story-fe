@@ -81,7 +81,7 @@ export function RecordingConsentSection({ token }: { token: string }) {
 
   return (
     <MyCard>
-      <MyCardHeading icon="shield" title="화면 녹화와 이용 기록" />
+      <MyCardHeading title="화면 녹화와 이용 기록" />
       <Text style={myText.body}>
         서비스를 다듬기 위해 쓰고 1년 보관해요. 입력한 글자는 가려요. 꺼도 서비스는 똑같이 이용할 수 있어요.
       </Text>

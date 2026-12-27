@@ -9,6 +9,17 @@ import { requestJson, type PublicRequestOptions as RequestOptions } from '@/shar
 
 export type WinterOrderStatus = 'PENDING' | 'CHECKING' | 'PAID' | 'CANCELED' | 'EXPIRED' | 'REFUND_REQUESTED' | 'REFUNDED';
 
+export type WinterProduct = 'BASIC' | 'PREMIUM';
+
+/** 상품 하나의 금액. 사전신청한 계정이면 discount가 붙어 있다. */
+export type WinterProductPrice = {
+  product: WinterProduct;
+  listPrice: number;
+  discount: number;
+  amount: number;
+};
+
+/** product·listPrice·discount·amount는 기본형 값이다. 고를 수 있는 상품 전부는 products에 있다. */
 export type WinterOrderQuote = {
   open: boolean;
   opensAt: string;
@@ -24,6 +35,8 @@ export type WinterOrderQuote = {
   accessStartsOn: string;
   accessEndsOn: string;
   depositHours: number;
+  /** 프리미엄을 붙이기 전 서버는 보내지 않는다. 그때는 맨 위 칸(기본형)만 판다. */
+  products?: WinterProductPrice[];
 };
 
 export type WinterOrderBank = {
@@ -73,6 +86,7 @@ export type WinterOrderPlaceResult = { created: boolean; order: WinterOrder; ban
 /** 주문 본문. 경로 칸은 winterPreregEntryBody(analytics)에서 가져온다. 없으면 null. */
 export type WinterOrderPlaceInput = {
   termsAgreed: true;
+  product: WinterProduct;
   entryFrom: string | null;
   utmSource: string | null;
   utmMedium: string | null;

@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ActivityIndicator,
   Pressable,
@@ -26,19 +27,36 @@ export function useCompact() {
   return useWindowDimensions().width < 720;
 }
 
+/**
+ * 마이페이지 틀(menu·hub)이 켜는 표시. 켜지면 MyCard가 12-27 시안 카드(1px 회색 테두리, 좌우 40·위아래 36)로 보인다.
+ * 결제 화면(single)은 켜지 않아 예전 카드 그대로다.
+ */
+const SectionCardContext = createContext(false);
+export const MyCardSectionProvider = SectionCardContext.Provider;
+
 export function MyCard({ children, style, tone = 'white' }: { children: ReactNode; style?: StyleProp<ViewStyle>; tone?: 'white' | 'soft' }) {
   const compact = useCompact();
-  return <View style={[styles.card, tone === 'soft' && styles.cardSoft, compact && styles.cardCompact, style]}>{children}</View>;
+  const section = useContext(SectionCardContext) && tone === 'white';
+  return (
+    <View style={[styles.card, section && styles.cardSection, tone === 'soft' && styles.cardSoft, compact && styles.cardCompact, style]}>
+      {children}
+    </View>
+  );
 }
 
-/** 카드 머리 - 옅은 보라 아이콘 칸, 제목, 오른쪽 보조 내용. */
-export function MyCardHeading({ icon, title, right }: { icon: IconName; title: string; right?: ReactNode }) {
+/**
+ * 카드 머리 - 제목과 오른쪽 보조 내용. 아이콘을 주면 제목 앞에 옅은 보라 아이콘 칸이 붙는다(결제 화면).
+ * 마이페이지는 12-27 시안부터 아이콘 없이 26 Bold 제목만 쓴다.
+ */
+export function MyCardHeading({ icon, title, right }: { icon?: IconName; title: string; right?: ReactNode }) {
   return (
     <View style={styles.heading}>
-      <View style={styles.headingBadge}>
-        <Icon name={icon} size={18} color={C.purple500} />
-      </View>
-      <Text style={styles.headingTitle} accessibilityRole="header" numberOfLines={2}>{title}</Text>
+      {icon ? (
+        <View style={styles.headingBadge}>
+          <Icon name={icon} size={18} color={C.purple500} />
+        </View>
+      ) : null}
+      <Text style={[styles.headingTitle, !icon && styles.headingTitlePlain]} accessibilityRole="header" numberOfLines={2}>{title}</Text>
       {right ? <View style={styles.headingRight}>{right}</View> : null}
     </View>
   );
@@ -92,9 +110,16 @@ export function MyRow({
   );
 }
 
-export type MyButtonVariant = 'primary' | 'outline' | 'soft' | 'danger';
+/**
+ * secondary는 WEB/버튼 보조(흰 바탕, 연보라 테두리, 진보라 글자), text는 WEB/버튼 글자(바탕 없이 회색 글자)다.
+ * 12-27 마이페이지 시안이 쓴다.
+ */
+export type MyButtonVariant = 'primary' | 'outline' | 'soft' | 'danger' | 'secondary' | 'text';
 
-/** 알약 버튼 - 리포트 탭 버튼(48 높이, 15 글자)과 같은 크기. */
+/**
+ * 알약 버튼. 기본(sm)은 리포트 탭 버튼(48 높이, 15 글자)과 같은 크기다.
+ * md는 WEB/버튼 중간(56 높이, 17 Bold)으로 12-27 마이페이지 시안의 카드 안·작은 창 버튼에 쓴다.
+ */
 export function MyButton({
   label,
   onPress,
@@ -104,6 +129,7 @@ export function MyButton({
   disabled = false,
   loading = false,
   full = false,
+  size = 'sm',
   accessibilityLabel,
   style,
 }: {
@@ -115,10 +141,11 @@ export function MyButton({
   disabled?: boolean;
   loading?: boolean;
   full?: boolean;
+  size?: 'sm' | 'md';
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const color = variant === 'primary' || variant === 'danger' ? C.white : variant === 'outline' ? C.purple500 : C.purple600;
+  const color = buttonTextColor(variant);
   const off = disabled || loading;
   return (
     <Pressable
@@ -129,22 +156,31 @@ export function MyButton({
       onPress={onPress}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.button,
+        size === 'md' && styles.buttonMd,
         styles[variant],
         full && styles.buttonFull,
-        (pressed || hovered) && !off && styles.pressed,
-        disabled && styles.buttonDisabled,
+        (pressed || hovered) && !off && (variant === 'text' ? styles.textHover : styles.pressed),
+        // 주요 버튼이 꺼지면 시안(MY-10B)처럼 연한 보라로 보인다. 다른 버튼은 예전처럼 흐리게 한다.
+        disabled && (variant === 'primary' && size === 'md' ? styles.primaryDisabled : styles.buttonDisabled),
         style,
       ]}
     >
       {loading ? <ActivityIndicator color={color} /> : (
         <>
           {icon ? <Icon name={icon} size={16} color={color} /> : null}
-          <Text style={[styles.buttonText, { color }]}>{label}</Text>
+          <Text style={[styles.buttonText, size === 'md' && styles.buttonTextMd, { color }]}>{label}</Text>
           {arrow ? <Icon name="next" size={16} color={color} strokeWidth={2.4} /> : null}
         </>
       )}
     </Pressable>
   );
+}
+
+function buttonTextColor(variant: MyButtonVariant): string {
+  if (variant === 'primary' || variant === 'danger') return C.white;
+  if (variant === 'outline') return C.purple500;
+  if (variant === 'text') return C.neutral600;
+  return C.purple600;
 }
 
 /** 작은 칩(역할·상태). */
@@ -166,6 +202,50 @@ export function MyInfoRow({ label, children }: { label: string; children: ReactN
       {typeof children === 'string' ? <Text style={styles.infoValue}>{children}</Text> : children}
     </View>
   );
+}
+
+/**
+ * 이름-값 한 줄(12-27 시안 MY-10 기본 정보) - 88 높이, 왼쪽 200 폭 회색 이름, 20 값, 오른쪽 버튼.
+ * 마지막 줄이 아니면 아래에 1px 줄을 긋는다. 폰 폭에서는 이름을 값 위로 올린다.
+ */
+export function MyInfoLine({ label, value, action, last = false }: { label: string; value: ReactNode; action?: ReactNode; last?: boolean }) {
+  const compact = useCompact();
+  return (
+    <View style={[styles.infoLine, compact && styles.infoLineCompact, !last && styles.infoLineDivider]}>
+      <Text style={[styles.infoLineLabel, compact && styles.infoLineLabelCompact]}>{label}</Text>
+      <View style={styles.infoLineValue}>
+        {typeof value === 'string' ? <Text style={styles.infoLineValueText}>{value}</Text> : value}
+      </View>
+      {action ? <View style={styles.infoLineAction}>{action}</View> : null}
+    </View>
+  );
+}
+
+/** 알림이 떠 있는 시간. 시안에는 시간이 없어 다른 화면 알림(대화 저장 알림)과 같은 4초로 둔다. */
+export const MY_TOAST_DURATION_MS = 4000;
+
+/**
+ * WEB/토스트 - 위 메뉴 막대 바로 아래 가운데에 뜨는 검은 알약 알림(체크 아이콘 + 17 Bold 흰 글자).
+ * message가 바뀔 때마다 다시 4초를 센다. 끝나면 onHide로 화면이 message를 비운다.
+ */
+export function MyToast({ message, onHide }: { message: string | null; onHide: () => void }) {
+  useEffect(() => {
+    if (!message) return undefined;
+    const timer = setTimeout(onHide, MY_TOAST_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [message, onHide]);
+  if (!message) return null;
+  const toast = (
+    <View pointerEvents="none" style={[styles.toastLayer, { position: 'fixed' } as object]}>
+      <View style={styles.toast} accessibilityRole="alert" accessibilityLiveRegion="polite">
+        <Icon name="check" size={20} color={C.white} strokeWidth={2.4} />
+        <Text style={styles.toastText}>{message}</Text>
+      </View>
+    </View>
+  );
+  // 화면 등장 애니메이션(transform)이 걸린 조상 안에서는 fixed가 화면 기준이 아니게 된다. Modal처럼 body로 올린다.
+  if (typeof document === 'undefined') return toast;
+  return createPortal(toast, document.body);
 }
 
 /** 회색 안내 줄. */
@@ -246,6 +326,7 @@ const styles = StyleSheet.create({
     padding: 36,
     gap: 24,
   },
+  cardSection: { borderWidth: 1, borderColor: C.neutral300, paddingHorizontal: 40, paddingVertical: 36 },
   cardSoft: { backgroundColor: C.purple50, borderColor: 'transparent', borderRadius: 28, padding: 24, gap: 12 },
   cardCompact: { padding: 20, borderRadius: 24, gap: 18 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 14 },
@@ -258,6 +339,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headingTitle: { ...MT.title, fontWeight: '700', color: C.neutral900, flex: 1, minWidth: 0 },
+  headingTitlePlain: { fontSize: 26, lineHeight: 34 },
   headingRight: { flexShrink: 0 },
   row: {
     flexDirection: 'row',
@@ -291,13 +373,19 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     paddingHorizontal: 24,
   },
+  buttonMd: { minHeight: 56, paddingHorizontal: 28, borderWidth: 2 },
   buttonFull: { alignSelf: 'stretch' },
   primary: { backgroundColor: C.purple500 },
   outline: { backgroundColor: C.white, borderColor: C.purple500 },
   soft: { backgroundColor: C.purple50, borderColor: C.neutral200 },
   danger: { backgroundColor: C.error },
+  secondary: { backgroundColor: C.white, borderColor: C.purple200 },
+  text: { backgroundColor: 'transparent', paddingHorizontal: 16 },
+  textHover: { backgroundColor: C.neutral100 },
   buttonDisabled: { opacity: 0.45 },
+  primaryDisabled: { backgroundColor: C.purple300 },
   buttonText: { ...MT.bodySBold, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  buttonTextMd: { fontSize: 17, lineHeight: 26 },
   pressed: { opacity: 0.88 },
   chip: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: C.purple50 },
   chipNeutral: { backgroundColor: C.neutral100 },
@@ -316,6 +404,26 @@ const styles = StyleSheet.create({
   },
   infoLabel: { ...MT.caption, fontSize: 15, color: C.neutral500 },
   infoValue: { ...MT.bodySBold, fontSize: 15, color: C.neutral900, flexShrink: 1, textAlign: 'right' },
+  infoLine: { flexDirection: 'row', alignItems: 'center', gap: 24, minHeight: 88, paddingVertical: 12 },
+  infoLineCompact: { flexWrap: 'wrap', gap: 12, minHeight: 72 },
+  infoLineDivider: { borderBottomWidth: 1, borderBottomColor: C.neutral300 },
+  infoLineLabel: { ...MT.bodyS, color: C.neutral600, width: 200, flexShrink: 0 },
+  infoLineLabelCompact: { width: '100%' },
+  infoLineValue: { flex: 1, minWidth: 0 },
+  infoLineValueText: { ...MT.bodyM, color: C.neutral900 },
+  infoLineAction: { flexShrink: 0 },
+  toastLayer: { top: 108, left: 0, right: 0, alignItems: 'center', zIndex: 1000, paddingHorizontal: 16 },
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 56,
+    paddingLeft: 24,
+    paddingRight: 28,
+    borderRadius: 999,
+    backgroundColor: C.neutral900,
+  },
+  toastText: { ...MT.bodySBold, color: C.white },
   note: {
     flexDirection: 'row',
     alignItems: 'center',

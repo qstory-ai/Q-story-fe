@@ -124,7 +124,7 @@ export function MyPageClassesPage() {
       onBack={() => navigate('/mypage')}
     >
       <MyCard>
-        <MyCardHeading icon="graduationCap" title="우리 아이가 들어간 반" />
+        <MyCardHeading title="우리 아이가 들어간 반" />
         {memberships.status === 'loading' ? (
           <LoadingState compact label="반 목록을 불러오는 중이에요…" />
         ) : memberships.status === 'error' ? (
@@ -154,7 +154,7 @@ export function MyPageClassesPage() {
       </MyCard>
 
       <MyCard>
-        <MyCardHeading icon="plus" title="반 코드로 연결하기" />
+        <MyCardHeading title="반 코드로 연결하기" />
         <Text style={myText.body}>반 코드를 넣고 등록한 아이 중 반에 올릴 아이를 골라 주세요. 아이가 여러 명이면 아이마다 한 번씩 올려 주세요.</Text>
         <MyTextField
           label="반 코드"

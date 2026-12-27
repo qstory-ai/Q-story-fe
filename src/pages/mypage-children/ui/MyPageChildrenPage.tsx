@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { EmptyState, ErrorState, Icon, LoadingState, Modal, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
@@ -25,7 +25,9 @@ export function MyPageChildrenPage() {
   const navigate = useNavigate();
   const { state } = useAuth();
   const { children, load, removeChild, reload } = useChildren();
-  const [editor, setEditor] = useState<Editor>(null);
+  // 마이페이지 홈의 "아이 추가" 칸은 /mypage/children?add=1로 온다. 그때는 추가 카드를 펼친 채로 연다.
+  const [searchParams] = useSearchParams();
+  const [editor, setEditor] = useState<Editor>(() => (searchParams.get('add') === '1' ? { mode: 'new' } : null));
   const [deleting, setDeleting] = useState<Child | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deletingInFlight, setDeletingInFlight] = useState(false);
@@ -83,7 +85,7 @@ export function MyPageChildrenPage() {
         )
       ) : (
         <MyCard>
-          <MyCardHeading icon="users" title="우리 아이" right={<Text style={myText.muted}>{`${children.length}명`}</Text>} />
+          <MyCardHeading title="우리 아이" right={<Text style={myText.muted}>{`${children.length}명`}</Text>} />
           <View style={styles.list}>
             {children.map((child) => (
               <ChildRow

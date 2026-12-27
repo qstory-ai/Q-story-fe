@@ -69,7 +69,7 @@ export function MyPageSubscriptionPage() {
 
       {isParent && !free ? (
         <MyCard>
-          <MyCardHeading icon="report" title="결제 안내" />
+          <MyCardHeading title="결제 안내" />
           <View style={styles.lines}>
             {billingGuidance().map((line) => (
               <Text key={line} style={myText.body}>{line}</Text>

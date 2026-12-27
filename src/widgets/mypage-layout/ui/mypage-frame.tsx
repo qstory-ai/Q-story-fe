@@ -1,31 +1,33 @@
 import { useState, type ReactNode } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { AppNavShell, Icon, enterFadeUp, webColors as C } from '@/shared/ui';
-import { dashboardNavItems, roleLabel, type UserSummary } from '@/entities/auth';
-import { useChildren } from '@/entities/child';
+import { AppNavShell, Icon, Modal, ModalBody, enterFadeUp, webColors as C } from '@/shared/ui';
+import { dashboardNavItems, useAuth, type UserSummary } from '@/entities/auth';
 
-import { myPageMenu } from '../model/menu';
-import { MT, MyCard, MyChip, useCompact } from './mypage-kit';
+import { myPageNavItems } from '../model/menu';
+import { MT, MyCard, MyCardSectionProvider, useCompact } from './mypage-kit';
 
 /** 이보다 넓으면 왼쪽 목록을 본문 옆에 둔다(리포트 탭과 같은 기준). */
 const SIDEBAR_BREAKPOINT = 1080;
-const SIDEBAR_WIDTH = 300;
-const SIDEBAR_GAP = 34;
+/** 12-27 시안 - 왼쪽 목록 360, 본문과 40 간격. */
+const SIDEBAR_WIDTH = 360;
+const SIDEBAR_GAP = 40;
 const CONTENT_PADDING = 24;
 
 type Layout =
-  /** 하위 화면 - 왼쪽에 프로필과 마이페이지 목록(지금 화면 강조), 오른쪽에 머리 카드와 본문. */
+  /** 하위 화면 - 왼쪽에 마이페이지 목록(지금 화면 강조)과 로그아웃·회원 탈퇴, 오른쪽에 머리와 본문. */
   | { kind: 'menu'; active?: string }
-  /** 허브 - 왼쪽에 프로필과 화면이 넘겨준 요약, 오른쪽에 메뉴 묶음. */
-  | { kind: 'hub'; aside?: ReactNode }
-  /** 결제처럼 한 가지 일만 하는 화면 - 가운데 한 줄. */
+  /** 허브(마이페이지 홈) - 왼쪽 목록에서 마이페이지 홈이 강조된다. 좁은 화면에서는 목록을 본문 아래에 둔다. */
+  | { kind: 'hub' }
+  /** 결제처럼 한 가지 일만 하는 화면 - 가운데 한 줄. 머리는 예전처럼 흰 카드다. */
   | { kind: 'single' };
 
 /**
- * 마이페이지·결제 화면 틀. 개편된 리포트 탭(PAR-10A)과 같은 구성이다 - AppNavShell(warm) 안에 왼쪽 목록과 흰 카드 본문.
- * 1080 아래에서는 목록을 접고 본문만 한 줄로 보인다(뒤로가기는 AppNavShell이 맡는다).
+ * 마이페이지·결제 화면 틀. AppNavShell(warm) 안에 왼쪽 목록과 본문을 둔다.
+ * 12-27 시안부터 마이페이지는 왼쪽 프로필 카드를 빼고, 목록 아래에 로그아웃·회원 탈퇴 글자 버튼을 둔다.
+ * 머리는 카드 없이 큰 제목과 설명만 쓰고, 본문 카드는 1px 회색 테두리 카드(MyCardSectionProvider)다.
+ * 1080 아래에서는 하위 화면의 목록을 접고 본문만 한 줄로 보인다(뒤로가기는 AppNavShell이 맡는다).
  */
 export function MyPageFrame({
   user,
@@ -34,6 +36,7 @@ export function MyPageFrame({
   subtitle,
   eyebrow,
   headerRight,
+  header: customHeader,
   onBack,
   children,
 }: {
@@ -43,6 +46,8 @@ export function MyPageFrame({
   subtitle?: string;
   eyebrow?: ReactNode;
   headerRight?: ReactNode;
+  /** 기본 머리(제목·설명) 대신 보일 내용. 마이페이지 홈은 보호자 인사 띠를 넣는다. title은 그래도 넘긴다. */
+  header?: ReactNode;
   onBack?: () => void;
   children: ReactNode;
 }) {
@@ -50,98 +55,116 @@ export function MyPageFrame({
   const { pathname } = useLocation();
   const [width, setWidth] = useState(0);
   const compact = useCompact();
-  const sideBySide = layout.kind !== 'single' && width >= SIDEBAR_BREAKPOINT;
+  const single = layout.kind === 'single';
+  const sideBySide = !single && width >= SIDEBAR_BREAKPOINT;
   const mainWidth = sideBySide ? width - SIDEBAR_WIDTH - SIDEBAR_GAP : width;
   const stackHeader = mainWidth < 720;
 
-  const header = (
-    <MyCard style={styles.header}>
-      <View style={[styles.headerRow, stackHeader && styles.headerStack]}>
-        <View style={styles.headerText}>
-          {eyebrow}
-          <Text style={styles.title} accessibilityRole="header">{title}</Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-        </View>
-        {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
+  const headerBody = (
+    <View style={[styles.headerRow, stackHeader && styles.headerStack]}>
+      <View style={[styles.headerText, !single && styles.headerTextPlain]}>
+        {eyebrow}
+        <Text style={single ? styles.title : styles.titlePlain} accessibilityRole="header">{title}</Text>
+        {subtitle ? <Text style={single ? styles.subtitle : styles.subtitlePlain}>{subtitle}</Text> : null}
       </View>
-    </MyCard>
+      {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
+    </View>
   );
+  const header = customHeader ?? (single ? <MyCard style={styles.header}>{headerBody}</MyCard> : <View style={styles.headerPlain}>{headerBody}</View>);
 
-  // 허브는 좁은 화면에서도 프로필을 맨 위에 보인다. 하위 화면은 좁으면 목록을 접는다.
+  // 하위 화면은 좁으면 목록을 접는다. 허브는 좁아도 목록을 본문 아래에 둬서 설정·고객지원·로그아웃으로 갈 수 있게 한다.
+  const active = layout.kind === 'hub' ? 'home' : layout.kind === 'menu' ? layout.active : undefined;
   const showSidebar = layout.kind === 'hub' || (layout.kind === 'menu' && sideBySide);
   const sidebar = showSidebar ? (
     <View style={[styles.sidebar, sideBySide && styles.sidebarWide, sideBySide && styles.sticky]}>
-      <ProfileCard user={user} />
-      {layout.kind === 'menu' ? (
-        <MyCard style={styles.navCard}>
-          <View style={styles.nav}>
-            {myPageMenu(user).flatMap((group) => group.items).map((item) => {
-              const active = item.key === layout.active;
-              return (
-                <Pressable
-                  key={item.key}
-                  accessibilityRole="link"
-                  aria-current={active ? 'page' : undefined}
-                  onPress={() => navigate(item.path)}
-                  style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-                    styles.navItem,
-                    (active || hovered) && styles.navItemActive,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Icon name={item.icon} size={17} color={active ? C.purple500 : C.neutral700} />
-                  <Text style={[styles.navLabel, active && styles.navActiveText]} numberOfLines={1}>{item.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </MyCard>
-      ) : layout.aside}
+      <MyPageNav user={user} active={active} onNavigate={navigate} />
+      <AccountActions onWithdraw={() => navigate('/mypage/delete-account')} />
     </View>
   ) : null;
+  const sidebarFirst = sideBySide;
+
+  const main = (
+    <View style={[styles.main, !single && styles.mainSection, enterFadeUp]}>
+      {header}
+      {children}
+    </View>
+  );
 
   return (
     <AppNavShell tone="warm" items={dashboardNavItems(user, navigate, pathname)} onBack={onBack}>
       <View
-        style={[styles.content, layout.kind === 'single' && styles.contentSingle, compact && styles.contentCompact]}
+        style={[styles.content, single && styles.contentSingle, compact && styles.contentCompact]}
         onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width - CONTENT_PADDING * 2)}
       >
-        <View style={[styles.layout, sideBySide && styles.layoutWide]}>
-          {sidebar}
-          <View style={[styles.main, enterFadeUp]}>
-            {header}
-            {children}
+        <MyCardSectionProvider value={!single}>
+          <View style={[styles.layout, sideBySide && styles.layoutWide]}>
+            {sidebarFirst ? sidebar : null}
+            {main}
+            {sidebarFirst ? null : sidebar}
           </View>
-        </View>
+        </MyCardSectionProvider>
       </View>
     </AppNavShell>
   );
 }
 
-function ProfileCard({ user }: { user: UserSummary }) {
-  const { children } = useChildren();
-  const initial = user.displayName.trim().charAt(0) || '?';
-  const childrenSummary = user.role === 'PARENT'
-    ? children.length === 0 ? '등록된 아이가 없어요' : `등록된 아이 ${children.length}명`
-    : null;
+/** 왼쪽 목록 카드(12-27 시안) - 22 아이콘, 17 Bold 글자, 지금 화면은 옅은 보라 바탕에 진보라 글자. */
+function MyPageNav({ user, active, onNavigate }: { user: UserSummary; active?: string; onNavigate: (path: string) => void }) {
   return (
-    <MyCard style={styles.profile}>
-      {/* profileImageUrl(현재는 TUTOR만 업로드 가능)이 있으면 사진, 없으면 이니셜. */}
-      <View style={styles.avatar}>
-        {user.profileImageUrl ? (
-          <Image source={{ uri: user.profileImageUrl }} style={styles.avatarImage} accessibilityLabel={`${user.displayName} 프로필 이미지`} />
-        ) : (
-          <Text style={styles.avatarText}>{initial}</Text>
-        )}
-      </View>
-      <View style={styles.profileText}>
-        <Text style={styles.name} numberOfLines={1}>{user.displayName}</Text>
-        <View style={styles.profileMetaRow}>
-          <MyChip label={roleLabel(user.role)} />
-          {childrenSummary ? <Text style={styles.profileMeta} numberOfLines={1}>{childrenSummary}</Text> : null}
-        </View>
-      </View>
-    </MyCard>
+    <View style={styles.navCard}>
+      {myPageNavItems(user).map((item) => {
+        const current = item.key === active;
+        return (
+          <Pressable
+            key={item.key}
+            accessibilityRole="link"
+            aria-current={current ? 'page' : undefined}
+            onPress={() => onNavigate(item.path)}
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+              styles.navItem,
+              (current || hovered) && styles.navItemActive,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Icon name={item.icon} size={22} color={current ? C.purple600 : C.neutral700} />
+            <Text style={[styles.navLabel, current && styles.navActiveText]} numberOfLines={1}>{item.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** 목록 아래 로그아웃·회원 탈퇴 글자 버튼. 로그아웃은 예전 허브와 같은 확인 창을 연다. */
+function AccountActions({ onWithdraw }: { onWithdraw: () => void }) {
+  const { logout } = useAuth();
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
+  return (
+    <View style={styles.accountActions}>
+      <TextAction label="로그아웃" onPress={() => setConfirmingLogout(true)} />
+      <TextAction label="회원 탈퇴" onPress={onWithdraw} role="link" />
+      <Modal
+        visible={confirmingLogout}
+        title="로그아웃할까요?"
+        positiveAction={{ label: '로그아웃', onPress: logout }}
+        negativeAction={{ label: '취소', onPress: () => setConfirmingLogout(false) }}
+        accessibilityLabel="로그아웃 확인"
+      >
+        <ModalBody>다시 로그인하면 계정 정보와 리포트는 그대로예요. 이 기기에서 읽던 위치는 지워져요.</ModalBody>
+      </Modal>
+    </View>
+  );
+}
+
+function TextAction({ label, onPress, role = 'button' }: { label: string; onPress: () => void; role?: 'button' | 'link' }) {
+  return (
+    <Pressable
+      accessibilityRole={role}
+      onPress={onPress}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.textAction, (pressed || hovered) && styles.textActionHover]}
+    >
+      <Text style={styles.textActionLabel}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -157,41 +180,40 @@ const styles = StyleSheet.create({
   },
   contentSingle: { maxWidth: 960 },
   contentCompact: { paddingHorizontal: 16, paddingTop: 16 },
-  layout: { gap: 20 },
+  layout: { gap: 24 },
   layoutWide: { flexDirection: 'row', alignItems: 'flex-start', gap: SIDEBAR_GAP },
-  sidebar: { gap: 18 },
+  sidebar: { gap: 20 },
   sidebarWide: { width: SIDEBAR_WIDTH },
   // 웹에서만 왼쪽 목록을 따라 내려오게 한다(RN에는 sticky가 없다).
   sticky: (Platform.OS === 'web' ? { position: 'sticky', top: 24 } : {}) as object,
   main: { flex: 1, minWidth: 0, gap: 20 },
+  mainSection: { gap: 24 },
   header: { paddingVertical: 32 },
+  headerPlain: { paddingVertical: 8 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 24 },
   headerStack: { flexDirection: 'column', alignItems: 'flex-start', gap: 16 },
   headerText: { flex: 1, minWidth: 0, gap: 8, alignItems: 'flex-start' },
+  headerTextPlain: { gap: 8 },
   headerRight: { flexShrink: 0 },
   title: { ...MT.h4, color: C.neutral900 },
   subtitle: { ...MT.caption, fontSize: 15, lineHeight: 22, color: C.neutral700 },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 20 },
-  avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 999,
-    backgroundColor: C.purple500,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
+  titlePlain: { ...MT.h4, fontSize: 32, lineHeight: 42, fontWeight: '800', color: C.neutral900 },
+  subtitlePlain: { ...MT.bodyS, color: C.neutral700 },
+  navCard: {
+    backgroundColor: C.white,
+    borderWidth: 1,
+    borderColor: C.neutral300,
+    borderRadius: 32,
+    padding: 16,
+    gap: 4,
   },
-  avatarImage: { width: '100%', height: '100%' },
-  avatarText: { ...MT.title, color: C.white },
-  profileText: { flex: 1, minWidth: 0, gap: 6 },
-  name: { ...MT.bodyMBold, color: C.neutral900 },
-  profileMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  profileMeta: { ...MT.caption, fontSize: 13, color: C.neutral500 },
-  navCard: { padding: 12, gap: 0 },
-  nav: { gap: 4 },
-  navItem: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderRadius: 14, paddingHorizontal: 14 },
+  navItem: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 16 },
   navItemActive: { backgroundColor: C.purple50 },
-  navLabel: { ...MT.bodyS, fontSize: 15, color: C.neutral900, flex: 1, minWidth: 0 },
-  navActiveText: { color: C.purple500, fontWeight: '700' },
+  navLabel: { ...MT.bodySBold, color: C.neutral700, flex: 1, minWidth: 0 },
+  navActiveText: { color: C.purple600 },
+  accountActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  textAction: { minHeight: 56, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999 },
+  textActionHover: { backgroundColor: C.neutral100 },
+  textActionLabel: { ...MT.bodySBold, color: C.neutral600 },
   pressed: { opacity: 0.85 },
 });

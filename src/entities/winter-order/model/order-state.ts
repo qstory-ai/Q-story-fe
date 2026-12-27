@@ -1,4 +1,4 @@
-import type { WinterOrderMine, WinterOrderQuote, WinterOrderStatus } from '../api/winter-order-api';
+import type { WinterOrderMine, WinterOrderQuote, WinterOrderStatus, WinterProductPrice } from '../api/winter-order-api';
 
 /**
  * 구매 화면(/winter 1/4부터)이 쓰는 판단과 글자 만들기. 서버 호출 없이 값만 받아 정하므로 테스트로 확인한다.
@@ -54,6 +54,19 @@ export function selectWinterOrderView(input: {
   if (quote.open) return 'form';
   const closes = Date.parse(quote.closesAt);
   return Number.isFinite(closes) && now.getTime() >= closes ? 'closed' : 'before';
+}
+
+const PRODUCT_NAMES: Record<string, string> = { BASIC: '기본형', PREMIUM: '프리미엄' };
+
+/** "PREMIUM" → "프리미엄". 모르는 값은 받은 글자 그대로. */
+export function winterProductName(product: string): string {
+  return PRODUCT_NAMES[product] ?? product;
+}
+
+/** 고를 수 있는 상품 금액. products가 없는 예전 서버면 맨 위 칸(기본형) 하나다. */
+export function winterProductPrices(quote: WinterOrderQuote): WinterProductPrice[] {
+  if (quote.products && quote.products.length > 0) return quote.products;
+  return [{ product: 'BASIC', listPrice: quote.listPrice, discount: quote.discount, amount: quote.amount }];
 }
 
 /** 19900 → "19,900원" */

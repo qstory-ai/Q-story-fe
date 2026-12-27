@@ -77,7 +77,7 @@ export const STORY_IMAGE_ASSETS_BY_ID: Readonly<Record<string, Readonly<Record<s
     "p31-shaved-ice": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p31-shaved-ice-s1.webp" },
     "p32-truck-loading": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p32-truck-loading-s1.webp" },
     "p33-winter-delivery-plan": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p33-winter-delivery-plan-s1.webp" },
-    "p34-summer-yard": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p34-summer-yard-s1.webp" },
+    "p34-summer-yard": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p34-summer-yard-s2.webp" },
     "p35-party-prep": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p35-party-prep-s2.webp" },
     "p36-birthday-wish": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p36-birthday-wish-s2.webp" },
     "p37-secret-wish": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p37-secret-wish-s1.webp" },

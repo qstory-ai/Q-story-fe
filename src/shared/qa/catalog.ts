@@ -111,7 +111,9 @@ export const QA_PAGES_ACTIVITY: QaAppActivity = {
 /**
  * 무료 체험부터 가입, 리포트까지의 유저 플로우. 순서와 화면 번호는 피그마 웹사이트/PC 페이지(2573:4517)의
  * 2 무료 체험(2573:8213), 3 로그인·회원가입(2573:6075), 4 가입 후 웹 서비스(2639:18383) 섹션을 따른다(12-23 대조).
- * 1 랜딩 웹사이트(2573:4556)는 landing 레포라 여기서 열지 않는다.
+ * 1 랜딩 웹사이트(2573:4556)는 landing 레포(qstory.ai.kr)를 iframe에 띄운다. 주소는 :website 자리표시이고 qaAppUrl이
+ *   ?app=admin(개발 QA 창)·qa(운영 QA 창)를 붙여 채운다. 랜딩은 이 값을 받으면 로그인·가입·체험·사전신청 링크를 그 QA 창 주소로 보낸다.
+ *   같은 주소로 돌아오니 iframe 이름이 그대로라 테스트 계정 로그인이 이어진다.
  * 단계는 이전/다음 버튼으로 넘긴다. 앞 단계에서 무언가를 입력해야만 보이는 화면은 QA iframe에서만 읽는 예시 상태로 바로 연다.
  * - qaTrial: 예시 체험(책을 끝까지 읽고 꼬마 기자단·로봇 만들기를 마친 기록). done은 보호자 코드 123456을 정해 둔 체험,
  *   report는 코드 없이 리포트가 바로 열리는 체험. 서버에 체험 회차를 만들지 않고 iframe 메모리에서 끝난다
@@ -134,7 +136,11 @@ const ORG_SIGNUP = '/?flow=sign-up&role=organization';
 const SAMPLE_HINT = '예시 값이 채워진 화면이에요. 메일을 보내지 않고, 가입 완료를 누르면 새 계정 대신 테스트 계정으로 들어가요.';
 const SAMPLE_TRIAL_HINT = '예시 체험(이야기 끝까지 읽음, 꼬마 기자단·로봇 만들기 완료)으로 바로 열어요. 서버에 체험 기록을 만들지 않아요.';
 const FINISH_SAMPLE = '/stories/:story/finish?qaTrial=done';
+/** 웹사이트(qstory.ai.kr) 자리표시. qaAppUrl이 QA 창 주소에 맞춘 랜딩 주소로 바꾼다. */
+export const QA_WEBSITE = ':website';
+const WEBSITE_HINT = '웹사이트(qstory.ai.kr) 화면이에요. 이 QA 창에서 열면 버튼이 운영 대신 이 QA 서버 화면으로 이어져요. 웹사이트 안은 다른 주소라 위 현재 주소 칸이 비어 보여요.';
 const TRIAL_FLOW_CHECKPOINTS: QaAppCheckpoint[] = [
+    { id: 'lp01', group: '1 랜딩 웹사이트', label: 'LP-01 웹사이트 첫 화면 → 무료 체험 시작', url: QA_WEBSITE, hint: `${WEBSITE_HINT} 무료 체험 버튼을 누르면 2-1 데모 정보 입력으로 가요.` },
     { id: 'start', group: '2-1·2-2 체험 시작과 독서 전', label: '01·02 데모 정보 입력 → 05~11 책 읽기 전 활동', url: '/stories/:story/before', hint: '로그인하지 않은 상태로 시작해요. 정보를 넣고 시작하면 책 읽기 전 활동(05~11)이 이어져요. 처음부터 다시를 누르면 데모 정보 입력부터 다시 보여요. 03 홈 화면 추가 안내는 브라우저가 설치를 지원할 때만 아래에 떠요.' },
     { id: 'read', group: '2-3·2-4 독서 중', label: '12~15 읽기 준비 · 이야기 읽기 · 16~20 큐돌이와 대화', url: '/stories/:story/play?resume=1', hint: '독서 전 활동을 건너뛰고 첫 장면부터 읽어요. 이 칸에서 이미 읽던 체험이면 읽던 장면부터 이어요. 화면 녹화 동의(12)는 기기에서 처음 한 번만 물어요.' },
     { id: 'lastScene', group: '2-3·2-4 독서 중', label: '21 책 읽기 완주 (마지막 장면부터)', url: '/stories/:story/play?resume=1&scene=:lastScene', hint: '마지막 장면을 끝까지 들으면 완주 화면이 나오고 독후활동으로 넘어가요.' },
@@ -155,7 +161,7 @@ const TRIAL_FLOW_CHECKPOINTS: QaAppCheckpoint[] = [
     { id: 'rev02g', group: '2-9 1분 후기', label: 'REV-02~04 후기 설문 · 혼자 둘러봄 (1~5번)', url: '/qa-preview/survey?story=:story&qaSurvey=form&qaWho=guardian', hint: '혼자 둘러봤을 때 갈래예요. 성함·연령 다음 관심 기능, 불편, 아이와 이용해 볼 의향, 소개, 인터뷰 순서예요. 제출해도 저장하지 않아요.' },
     { id: 'rev05', group: '2-9 1분 후기', label: 'REV-05 가입 유도 · 동화 한 편 더 선물', url: '/qa-preview/survey?story=:story&qaSurvey=saved', hint: '후기를 보낸 뒤의 화면이에요. 가입 버튼은 COM-05로 가요. 인터뷰를 신청한 경우 문구는 주소 끝에 &qaInterview=1을 붙여 봐요.' },
 
-    { id: 'log02', group: '3-1·3-2 로그인과 계정 복구', label: 'LOG-02 비로그인 홈', url: '/', hint: 'LOG-01 랜딩페이지는 qstory.ai.kr(landing 레포)이라 여기서 열지 않아요.' },
+    { id: 'log02', group: '3-1·3-2 로그인과 계정 복구', label: 'LOG-02 비로그인 홈', url: '/', hint: 'LOG-01 랜딩페이지는 맨 앞 1 랜딩 웹사이트 단계에서 열어요.' },
     { id: 'log03', group: '3-1·3-2 로그인과 계정 복구', label: 'LOG-03 로그인 · COM-04B 입력 중', url: '/login', hint: '칸에 글자를 넣으면 COM-04B 입력 중 색이에요. 비밀번호는 넣지 마세요.' },
     { id: 'reset', group: '3-1·3-2 로그인과 계정 복구', label: '계정 복구 · 비밀번호 재설정 요청', url: '/reset-password' },
     { id: 'resetSent', group: '3-1·3-2 로그인과 계정 복구', label: '계정 복구 · 안내 발송 완료', url: '/reset-password?qaSample=sent', hint: '메일을 보내지 않고 바로 여는 예시 화면이에요.' },
@@ -222,7 +228,9 @@ const TRIAL_EXTRA_PAGES: QaAppCheckpoint[] = QA_PAGES_ACTIVITY.checkpoints
  */
 const WINTER_LIVE_HINT = '실제로 신청·취소돼요. 운영서버면 운영 DB에 남아요. 확인한 뒤에는 취소해서 처음 상태로 돌려 주세요.';
 const WINTER_PREREG_CHECKPOINTS: QaAppCheckpoint[] = [
-  { id: 'winter01', group: '6 겨울 사전신청', label: 'A 보호자 홈 띠 배너', url: '/parent', login: '보호자', hint: '배너 전체가 링크예요. 누르면 상세(B)로 가요. 이미 신청한 계정이면 "내 신청 내역 확인하기"로 내역(F)을 열어요. 웹사이트(qstory.ai.kr)는 landing 레포라 여기서 열리지 않아요.' },
+  { id: 'winterWeb', group: '6 겨울 사전신청', label: '웹사이트 사전신청 버튼 · 비회원 → B 상세', url: `${QA_WEBSITE}?prereg=1`, hint: `${WEBSITE_HINT} 첫 화면 겨울방학 슬라이드의 사전신청 버튼을 누르면 B 상세(비회원)로 가요. prereg=1이라 12-28 전에도 신청 중 모습이에요.` },
+  { id: 'winterWebMember', group: '6 겨울 사전신청', label: '웹사이트 사전신청 버튼 · 보호자 로그인 → B 상세', url: `${QA_WEBSITE}?prereg=1`, login: '보호자', hint: `${WEBSITE_HINT} 보호자 테스트 계정으로 로그인해 둔 상태라 사전신청 버튼을 누르면 회원 상세로 가요.` },
+  { id: 'winter01', group: '6 겨울 사전신청', label: 'A 보호자 홈 띠 배너', url: '/parent', login: '보호자', hint: '배너 전체가 링크예요. 누르면 상세(B)로 가요. 이미 신청한 계정이면 "내 신청 내역 확인하기"로 내역(F)을 열어요. 웹사이트 버튼은 앞의 웹사이트 단계에서 봐요.' },
   { id: 'winter02', group: '6 겨울 사전신청', label: 'B 프로그램 상세 · 비회원', url: '/winter', hint: '가격, 예시 카드, 자주 묻는 질문을 확인해요. 신청하기를 누르면 비회원 폼(C)으로 가요.' },
   { id: 'winter03', group: '6 겨울 사전신청', label: 'B 프로그램 상세 · 회원', url: '/winter', login: '보호자', hint: '이미 신청한 계정이면 맨 위에 "접수 완료" 배너가 보여요.' },
   { id: 'winter04', group: '6 겨울 사전신청', label: 'B-07 체험 후 돌아온 상세', url: '/winter?from=trial', hint: '체험 끝에서 들어온 경우의 배너예요. 아직 체험 화면에서 이 주소로 보내는 링크는 없어요.' },
@@ -248,8 +256,16 @@ export function qaAppStoryAllowed(activity: QaAppActivity, storyId: string | und
   return activity.id === 'trial' ? Boolean(storyId && /^[A-Za-z0-9_-]{1,40}$/.test(storyId)) : storyId === activity.storyId;
 }
 
-/** 무료 체험 단계 주소의 :story, :lastScene 자리를 채운다. 마지막 장면을 모르면 처음부터 읽는다. */
-export function qaAppUrl(url: string, storyId: string, lastSceneId?: string | null) {
+/** 웹사이트 단계 주소. QA 창 주소에 맞춰 랜딩이 링크를 돌려보낼 곳(app)을 붙인다. 운영 QA 창이면 qa, 그 밖에는 개발 QA 창(admin). */
+export function qaWebsiteUrl(rest: string, hostname: string) {
+  const url = new URL(rest || '/', 'https://qstory.ai.kr');
+  url.searchParams.set('app', hostname === 'qa.qstory.ai.kr' ? 'qa' : hostname === 'dev.qstory.ai.kr' ? 'dev' : 'admin');
+  return url.href;
+}
+
+/** 무료 체험 단계 주소의 :story, :lastScene 자리를 채운다. 마지막 장면을 모르면 처음부터 읽는다. 웹사이트 자리표시는 랜딩 주소로 바꾼다. */
+export function qaAppUrl(url: string, storyId: string, lastSceneId?: string | null, hostname = globalThis.location?.hostname ?? '') {
+  if (url.startsWith(QA_WEBSITE)) return qaWebsiteUrl(url.slice(QA_WEBSITE.length), hostname);
   const withStory = url.replaceAll(':story', encodeURIComponent(storyId));
   if (!withStory.includes(':lastScene')) return withStory;
   return lastSceneId ? withStory.replace(':lastScene', encodeURIComponent(lastSceneId)) : withStory.replace(/[?&]scene=:lastScene/, '');

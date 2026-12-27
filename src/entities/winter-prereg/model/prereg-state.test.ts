@@ -6,6 +6,8 @@ import {
   fallbackWinterPreregStatus,
   selectWinterPreregView,
   winterBannerCta,
+  winterBackTo,
+  winterHistoryPath,
   winterLoginPath,
   winterPreregPath,
   winterPreregPhase,
@@ -72,10 +74,12 @@ test('로그인·가입 주소는 사전신청 페이지로 돌아오고 from과
   );
 });
 
-test('배너 버튼은 오픈 전 예고, 열리면 0원 사전신청, 신청했으면 신청 내역 확인', () => {
+test('배너 버튼은 오픈 전 예고, 열리면 상세로, 신청했으면 돌아갈 자리를 단 신청 내역으로', () => {
   assert.deepEqual(winterBannerCta('before', false, 'home_banner'), { kind: 'teaser' });
-  assert.deepEqual(winterBannerCta('open', false, 'home_banner'), { kind: 'apply', label: '0원으로 사전신청하기', path: '/winter?from=home_banner' });
-  assert.deepEqual(winterBannerCta('open', true, 'home_banner'), { kind: 'applied', label: '신청 내역 확인', path: '/winter' });
+  assert.deepEqual(winterBannerCta('open', false, 'home_banner'), { kind: 'apply', label: '4주 일정과 사전 신청 혜택 보기', path: '/winter?from=home_banner' });
+  assert.deepEqual(winterBannerCta('open', false, 'report'), { kind: 'apply', label: '4주 프로그램과 할인 혜택 보기', path: '/winter?from=report' });
+  assert.deepEqual(winterBannerCta('open', true, 'home_banner'), { kind: 'applied', label: '내 신청 내역 확인하기', path: '/winter?view=me&back=home' });
+  assert.deepEqual(winterBannerCta('open', true, 'report'), { kind: 'applied', label: '내 신청 내역 확인하기', path: '/winter?view=me&back=report' });
   assert.deepEqual(winterBannerCta('closed', false, 'report'), { kind: 'closed', label: '1월 4일부터 구매 안내 보기', path: '/winter?from=report' });
 });
 
@@ -84,4 +88,11 @@ test('희망 상품 이름', () => {
   assert.equal(winterProductLabel('PREMIUM'), '프리미엄');
   assert.equal(winterProductLabel('UNDECIDED'), '아직 고민 중');
   assert.equal(winterProductLabel(null), '고르지 않음');
+});
+
+test('신청 내역 주소와 돌아갈 자리', () => {
+  assert.equal(winterHistoryPath('report'), '/winter?view=me&back=report');
+  assert.equal(winterHistoryPath(null), '/winter?view=me');
+  assert.equal(winterBackTo('?view=me&back=home'), 'home');
+  assert.equal(winterBackTo('?back=evil'), null);
 });

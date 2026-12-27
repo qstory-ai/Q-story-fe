@@ -41,6 +41,11 @@ export function isEmailVerificationFailure(error: unknown): boolean {
   );
 }
 
+function errorCodeOf(failure: unknown): string | null {
+  const code = (failure as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? code : null;
+}
+
 export type EmailVerification = {
   /** null이면 아직 서버에 묻는 중. 꺼져 있으면 인증 칸을 보이지 않고 가입을 막지 않는다. */
   enabled: boolean | null;
@@ -53,6 +58,8 @@ export type EmailVerification = {
   sending: boolean;
   confirming: boolean;
   error: string | null;
+  /** 마지막 실패의 서버 코드(EMAIL_ALREADY_REGISTERED 등). 화면이 코드별로 다른 안내를 붙일 때 쓴다. */
+  errorCode: string | null;
   resendIn: number;
   token: string | null;
   send: () => Promise<void>;
@@ -61,8 +68,20 @@ export type EmailVerification = {
   invalidate: (message: string) => void;
 };
 
-export function useEmailVerification(email: string): EmailVerification {
-  const [enabled, setEnabled] = useState<boolean | null>(null);
+export type EmailVerificationOptions = {
+  /** 코드 메일 용도. 사전신청은 'winter-prereg'로 보내 서버가 메일 문구와 가입 여부 검사를 바꾼다. 없으면 가입용. */
+  purpose?: 'winter-prereg';
+  /**
+   * 인증을 쓰는지 화면이 이미 안다면 넘긴다(사전신청은 status.guestVerificationAvailable).
+   * 넘기면 GET /v1/auth/email-verification을 묻지 않는다.
+   */
+  enabled?: boolean;
+};
+
+export function useEmailVerification(email: string, options: EmailVerificationOptions = {}): EmailVerification {
+  const { purpose, enabled: enabledOverride } = options;
+  const [fetchedEnabled, setEnabled] = useState<boolean | null>(null);
+  const enabled = enabledOverride ?? fetchedEnabled;
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCodeRaw] = useState('');
   const [token, setToken] = useState<string | null>(null);
@@ -70,10 +89,12 @@ export function useEmailVerification(email: string): EmailVerification {
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [resendUntil, setResendUntil] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
+    if (enabledOverride !== undefined) return undefined;
     let alive = true;
     // 묻지 못하면 꺼진 것으로 둔다 - 서버가 인증을 요구하면 가입할 때 알려 준다.
     fetchEmailVerificationStatus()
@@ -82,7 +103,7 @@ export function useEmailVerification(email: string): EmailVerification {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [enabledOverride]);
 
   const resendIn = secondsLeft(resendUntil, now);
   useEffect(() => {
@@ -99,9 +120,10 @@ export function useEmailVerification(email: string): EmailVerification {
 
   const send = useCallback(async () => {
     setError(null);
+    setErrorCode(null);
     setSending(true);
     try {
-      const sent = await sendEmailVerificationCode({ email: current });
+      const sent = await sendEmailVerificationCode(purpose ? { email: current, purpose } : { email: current });
       setSentTo(current);
       setCodeRaw('');
       setToken(null);
@@ -109,20 +131,23 @@ export function useEmailVerification(email: string): EmailVerification {
       setResendUntil(Date.now() + sent.resendAfterSeconds * 1000);
       setNow(Date.now());
     } catch (failure) {
+      setErrorCode(errorCodeOf(failure));
       setError(messageForError(failure, '인증 코드를 보내지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally {
       setSending(false);
     }
-  }, [current]);
+  }, [current, purpose]);
 
   const confirm = useCallback(async () => {
     setError(null);
+    setErrorCode(null);
     setConfirming(true);
     try {
       const result = await confirmEmailVerificationCode({ email: current, code });
       setToken(result.verificationToken);
       setVerifiedEmail(current);
     } catch (failure) {
+      setErrorCode(errorCodeOf(failure));
       setError(messageForError(failure, '인증 코드를 확인하지 못했어요. 다시 시도해 주세요.'));
     } finally {
       setConfirming(false);
@@ -134,6 +159,7 @@ export function useEmailVerification(email: string): EmailVerification {
     setVerifiedEmail(null);
     setSentTo(null);
     setCodeRaw('');
+    setErrorCode(null);
     setError(message);
   }, []);
 
@@ -146,6 +172,7 @@ export function useEmailVerification(email: string): EmailVerification {
     sending,
     confirming,
     error,
+    errorCode,
     resendIn,
     token: verified && enabled ? token : null,
     send,
@@ -168,6 +195,7 @@ export function previewEmailVerification(live: EmailVerification, sample: 'code'
     sending: false,
     confirming: false,
     error: null,
+    errorCode: null,
     resendIn: 0,
     token: verified ? 'qa-preview' : null,
     send: async () => {},

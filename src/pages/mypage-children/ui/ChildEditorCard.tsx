@@ -92,7 +92,7 @@ export function ChildEditorCard({ editing, onClose }: { editing: Child | null; o
   return (
     <MyCard style={styles.card}>
       <View accessibilityLabel={isEdit ? '아이 프로필 편집' : '아이 추가'} style={styles.inner}>
-        <MyCardHeading icon={isEdit ? 'pencil' : 'plus'} title={isEdit ? `${editing.name} 프로필` : '새 아이 프로필'} />
+        <MyCardHeading title={isEdit ? `${editing.name} 프로필` : '새 아이 프로필'} />
 
         <View
           style={[styles.columns, twoColumn && styles.columnsRow]}

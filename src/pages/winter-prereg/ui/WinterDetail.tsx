@@ -118,6 +118,7 @@ export function WinterDetail({
   onTrial,
   onOpenHistory,
   trialReturn = false,
+  sale = false,
 }: {
   phone: boolean;
   /** 이미 신청했으면 가격 칸 버튼이 신청 내역을 연다. */
@@ -129,6 +130,11 @@ export function WinterDetail({
   onOpenHistory?: () => void;
   /** 체험 리포트에서 돌아온 경우. 맨 위에 B-07 배너를 띄운다. */
   trialReturn?: boolean;
+  /**
+   * 1/4부터 1/11까지 판매 기간. 신청 버튼이 구매 버튼이 되고 사전신청 문구를 구매 문구로 바꾼다.
+   * 전단지 QR 주소(/winter?utm_source=flyer...)를 그대로 두고 화면만 바꾸려고 같은 페이지에서 나눈다.
+   */
+  sale?: boolean;
 }) {
   const T = sizes(phone);
   const [example, setExample] = useState<Example>(null);
@@ -160,7 +166,8 @@ export function WinterDetail({
     return <WinterBookExample phone={phone} onBack={closeExample} />;
   }
 
-  const showApplied = applied && Boolean(onOpenHistory);
+  // 판매 기간에는 접수 완료 배너 대신 처음 소개를 보인다. 할인은 구매 카드가 서버 값으로 보여 준다.
+  const showApplied = !sale && applied && Boolean(onOpenHistory);
 
   return (
     <View style={[styles.body, phone && styles.bodyPhone]}>
@@ -183,8 +190,8 @@ export function WinterDetail({
             </Text>
             {phone ? <HeroPhoto phone /> : null}
             <Text style={[T.heroMeta, styles.sky700]}>그림책 4편   ·   한 번에 10~20분   ·   주간 리포트</Text>
-            <WinterButton label="사전신청 혜택 보기   ↓" onPress={onBenefits} height={phone ? 52 : 66} width={phone ? undefined : 316} text={T.heroButton} />
-            <Text style={[T.heroNote, styles.body700]}>지금은 0원  ·  1월 4일부터 유료 구매</Text>
+            <WinterButton label={sale ? '가격 보기   ↓' : '사전신청 혜택 보기   ↓'} onPress={onBenefits} height={phone ? 52 : 66} width={phone ? undefined : 316} text={T.heroButton} />
+            <Text style={[T.heroNote, styles.body700]}>{sale ? '1월 11일까지 구매  ·  계좌이체 결제' : '지금은 0원  ·  1월 4일부터 유료 구매'}</Text>
           </View>
           {phone ? null : <HeroPhoto phone={false} />}
         </View>
@@ -278,8 +285,8 @@ export function WinterDetail({
       {/* 사전신청 가격과 구성 */}
       <View nativeID={WINTER_PRICE_ANCHOR} style={[styles.price, phone && styles.pricePhone]}>
         <View>
-          <Text style={[T.priceEyebrow, styles.brand]}>12월 28일 ~ 1월 3일   ·   사전신청</Text>
-          <Text style={[T.priceTitle, styles.ink]} accessibilityRole="header" aria-level={2}>4주 이용권을 미리 신청하세요</Text>
+          <Text style={[T.priceEyebrow, styles.brand]}>{sale ? '1월 4일 ~ 1월 11일   ·   구매' : '12월 28일 ~ 1월 3일   ·   사전신청'}</Text>
+          <Text style={[T.priceTitle, styles.ink]} accessibilityRole="header" aria-level={2}>{sale ? '4주 이용권을 구매하세요' : '4주 이용권을 미리 신청하세요'}</Text>
         </View>
         <View style={[styles.row, phone ? styles.stack12 : styles.gap20]}>
           {(['BASIC', 'PREMIUM'] as const).map((key) => {
@@ -301,8 +308,12 @@ export function WinterDetail({
             );
           })}
         </View>
-        <Text style={[T.priceNote, styles.body700]}>사전신청은 무료예요. 1월 4일부터 신청한 이메일로 로그인하거나 가입해 구매를 결정하세요. 자동 결제되지 않아요.</Text>
-        <WinterButton label={applied ? '내 사전신청 보기    →' : '0원으로 사전신청하기    →'} onPress={onApply} height={phone ? 54 : 76} text={T.priceButton} />
+        <Text style={[T.priceNote, styles.body700]}>
+          {sale
+            ? '사전신청한 이메일로 로그인하면 할인가로 구매할 수 있어요. 계좌이체로 결제하고, 4주 뒤 자동으로 결제되지 않아요.'
+            : '사전신청은 무료예요. 1월 4일부터 신청한 이메일로 로그인하거나 가입해 구매를 결정하세요. 자동 결제되지 않아요.'}
+        </Text>
+        <WinterButton label={sale ? '이용권 구매하기    →' : applied ? '내 사전신청 보기    →' : '0원으로 사전신청하기    →'} onPress={onApply} height={phone ? 54 : 76} text={T.priceButton} />
       </View>
 
       {/* 자주 묻는 질문 */}
@@ -310,7 +321,7 @@ export function WinterDetail({
 
       {/* 마지막 안내 */}
       <View style={styles.final}>
-        <WinterButton label={applied ? '내 사전신청 보기   →' : '1월 3일까지 무료로 신청하기   →'} onPress={onApply} height={phone ? 54 : 70} width={phone ? undefined : 580} text={T.finalButton} />
+        <WinterButton label={sale ? '1월 11일까지 구매하기   →' : applied ? '내 사전신청 보기   →' : '1월 3일까지 무료로 신청하기   →'} onPress={onApply} height={phone ? 54 : 70} width={phone ? undefined : 580} text={T.finalButton} />
         <View style={styles.finalLink}>
           <WinterLink label="먼저 무료 그림책을 체험해 볼게요   →" onPress={onTrial} text={T.finalLink} />
         </View>

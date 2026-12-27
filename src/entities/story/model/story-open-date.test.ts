@@ -30,3 +30,13 @@ test('이용권이 있어도 공개일 전에는 잠긴 카드다', () => {
   assert.equal(unlockStateFor(story, paid, BEFORE), 'locked');
   assert.equal(unlockStateFor(story, paid, AT), 'unlocked-paid');
 });
+
+test('모험대 이용권 이야기는 구독이 없어도 이 가정의 공개일부터 열린다', () => {
+  const week2 = { storyId: 'W2', requiresEntitlement: true, adventurePass: true, opensAt: '2027-01-20T00:00:00+09:00' } as Parameters<typeof unlockStateFor>[0];
+  const parent = { status: 'authenticated', user: { role: 'PARENT', grantsAccess: false } } as unknown as Parameters<typeof unlockStateFor>[1];
+  assert.equal(unlockStateFor(week2, parent, new Date('2027-01-19T14:59:59Z')), 'locked');
+  assert.equal(unlockStateFor(week2, parent, new Date('2027-01-19T15:00:00Z')), 'unlocked-paid');
+  const opened = { ...week2, opensAt: null };
+  assert.equal(unlockStateFor(opened, parent), 'unlocked-paid');
+  assert.equal(unlockStateFor({ ...opened, adventurePass: false }, parent), 'locked');
+});

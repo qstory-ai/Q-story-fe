@@ -30,6 +30,11 @@ export type StoryCatalogEntry = {
   publishedAt?: string | null;
   /** 내용이 열리는 때(ISO 시각, BE db/schema/185). 이 전에는 목록에만 보이고 내용은 403이다. 없으면 이미 열려 있다. */
   opensAt?: string | null;
+  /**
+   * 그림책 모험대 이용권으로 여는 이야기(BE WinterAdventureService). 이때 opensAt은 이 가정의 주차 공개일이다.
+   * 공개일이 지나면 구독 없이도 열린다. 옛 서버나 이용권이 없으면 없다.
+   */
+  adventurePass?: boolean;
 };
 
 export type StoryActivityKind = 'reporter' | 'author' | 'robot';

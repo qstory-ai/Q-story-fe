@@ -30,9 +30,12 @@ import {
   type WinterPreregStatus,
   type WinterPreregSubmitInput,
 } from '@/entities/winter-prereg';
+import { WINTER_ORDER_OPENS_AT, winterSaleOpen } from '@/entities/winter-order';
 import { normalizeEmail, useEmailVerification } from '@/features/onboarding';
 
 import { WINTER_PRICES, WINTER_PRICE_ANCHOR, WinterDetail } from './WinterDetail';
+import { Card, CardButton, CardTitle, InfoBox, NoticeCard, Row, Rows } from './winter-card';
+import { WinterOrderArea, useWinterOrder } from './WinterOrderCard';
 import {
   WinterButton,
   WinterCheck,
@@ -148,6 +151,15 @@ export function WinterPreregPage() {
     scrollToId(TOP_ANCHOR, 'auto');
   }, [step]);
 
+  // 1월 4일부터는 같은 주소에서 구매를 받는다. 전단지 QR 주소(/winter?utm_...)를 그대로 쓰기 위해서다.
+  // 보호자는 서버 quote.open을 따르고, 그 밖에는 기기 시각으로 고른다. 주문이 하나라도 있으면 판매가 끝나도 주문 카드를 보인다.
+  const order = useWinterOrder(meToken);
+  const [openedAt] = useState(() => Date.now());
+  const orderMode =
+    winterSaleOpen(order.quote) ||
+    (!order.quote && openedAt >= Date.parse(WINTER_ORDER_OPENS_AT)) ||
+    Boolean(order.mine?.order);
+
   const phase = status ? winterPreregPhase(status) : null;
   const view = selectWinterPreregView({
     auth: state.status,
@@ -204,7 +216,22 @@ export function WinterPreregPage() {
   let card: ReactNode;
   // 왼쪽 요약 칸. 신청을 마친 화면은 "1월 4일에 다시 만나요!"로 바꾼다.
   let panel: 'pitch' | 'again' = 'pitch';
-  if (cancelled && !application) {
+  if (orderMode) {
+    card = (
+      <WinterOrderArea
+        auth={state.status}
+        parent={parent && !forbidden}
+        token={meToken}
+        order={order}
+        onLogin={goLogin}
+        onSignup={goSignup}
+        onLogout={logout}
+        onHome={goHome}
+        onLibrary={() => navigate('/library')}
+        onProgram={() => setStep('detail')}
+      />
+    );
+  } else if (cancelled && !application) {
     card = (
       <CancelledCard
         application={cancelled}
@@ -294,6 +321,7 @@ export function WinterPreregPage() {
   let back: { label: string; onPress: () => void };
   if (historyView && backTo === 'report') back = { label: '←   리포트로 돌아가기', onPress: goBack };
   else if (historyView && backTo === 'home') back = { label: '←   홈으로 돌아가기', onPress: goHome };
+  else if (orderMode) back = { label: '←   프로그램 다시 보기', onPress: () => setStep('detail') };
   else if (application && created && token && !guestDone) back = { label: '←   홈으로 돌아가기', onPress: goHome };
   else if (application && !created) back = { label: '←   프로그램으로 돌아가기', onPress: () => setStep('detail') };
   else back = { label: '←   프로그램 다시 보기', onPress: () => setStep('detail') };
@@ -310,6 +338,7 @@ export function WinterPreregPage() {
         <WinterDetail
           phone={phone}
           applied={Boolean(application)}
+          sale={orderMode}
           onBenefits={() => scrollToId(WINTER_PRICE_ANCHOR, 'smooth')}
           onApply={() => setStep('apply')}
           onTrial={() => navigate('/demo')}
@@ -409,76 +438,6 @@ function ProgramPanel({ kind }: { kind: 'pitch' | 'again' }) {
   );
 }
 
-/** 신청 카드(C·D). 흰 바탕, Neutral 200 테두리. 데스크톱은 반지름 30·여백 40/36, 그 밖은 22·17/22. */
-function Card({ children }: { children: ReactNode }) {
-  const lg = useWinterSize() === 'lg';
-  return <View style={[styles.card, lg && styles.cardLg]}>{children}</View>;
-}
-
-type ChipSpec = { label: string; tone: 'green' | 'pink' | 'purple' };
-
-function CardTitle({ title, subtitle, chip }: { title: string; subtitle: string; chip?: ChipSpec }) {
-  const t = useWinterText();
-  const lg = useWinterSize() === 'lg';
-  return (
-    <View style={lg ? styles.gap16 : styles.gap8}>
-      {chip ? <WinterChip label={chip.label} tone={chip.tone} /> : null}
-      <View style={lg ? styles.gap7 : styles.gap4}>
-        <Text style={[t.title, styles.ink]} accessibilityRole="header" aria-level={1}>
-          {title}
-        </Text>
-        <Text style={[t.sub, styles.body700]}>{subtitle}</Text>
-      </View>
-    </View>
-  );
-}
-
-/** 카드 안 큰 알약 버튼. 데스크톱 64, 그 밖 54. 테두리 버튼은 조금 낮다. */
-function CardButton({
-  label,
-  onPress,
-  variant = 'primary',
-  disabled = false,
-  loading = false,
-  danger = false,
-}: {
-  label: string;
-  onPress: () => void;
-  variant?: 'primary' | 'outline';
-  disabled?: boolean;
-  loading?: boolean;
-  /** 취소처럼 되돌리기 어려운 행동. 글자를 진한 분홍으로 바꾼다. */
-  danger?: boolean;
-}) {
-  const t = useWinterText();
-  const lg = useWinterSize() === 'lg';
-  const outline = variant === 'outline';
-  const height = outline ? (lg ? 58 : 50) : lg ? 64 : 54;
-  const base = outline ? (lg ? tx(19, 29, '700') : tx(16, 24, '700')) : t.button;
-  return (
-    <WinterButton
-      label={label}
-      variant={variant}
-      height={height}
-      text={base}
-      tint={danger ? C.pink800 : undefined}
-      onPress={onPress}
-      disabled={disabled}
-      loading={loading}
-    />
-  );
-}
-
-/** 오픈 전·마감·역할 안내처럼 폼 대신 보이는 카드. */
-function NoticeCard({ title, body, chip, children }: { title: string; body: string; chip?: ChipSpec; children?: ReactNode }) {
-  return (
-    <Card>
-      <CardTitle title={title} subtitle={body} chip={chip} />
-      {children ? <View style={styles.gap10}>{children}</View> : null}
-    </Card>
-  );
-}
-
 /**
  * 폼 자리에 대신 띄우는 오류 카드(Figma 3208:22266 인증번호 오류, 22274 인증 시간 만료, 22282 저장 실패).
  * 폼은 숨겨 두기만 해서 입력한 값이 남는다.
@@ -556,18 +515,6 @@ function ApplyChoices({ choices }: { choices: ApplyChoices }) {
         body={`1월 4일부터 이 이메일로 구매할 수 있어요.\n기본형 ${WINTER_PRICES.BASIC.prereg}  ·  프리미엄 ${WINTER_PRICES.PREMIUM.prereg}`}
       />
     </>
-  );
-}
-
-/** 하늘색 안내 상자(오늘 결제할 금액, 접수 확인 메일). */
-function InfoBox({ head, body }: { head: string; body: string }) {
-  const t = useWinterText();
-  const lg = useWinterSize() === 'lg';
-  return (
-    <View style={[styles.infoBox, lg && styles.infoBoxLg]}>
-      <Text style={[t.infoHead, styles.sky700]}>{head}</Text>
-      <Text style={[t.infoBody, styles.body700]}>{body}</Text>
-    </View>
   );
 }
 
@@ -876,22 +823,6 @@ function SubmitArea({ onPress, disabledHint, loading }: { onPress: () => void; d
       {disabledHint ? <Text style={[t.hint, styles.muted, styles.center]}>{disabledHint}</Text> : null}
     </View>
   );
-}
-
-/** 이름-값 한 줄(신청 내역). */
-function Row({ label, value, brand = false }: { label: string; value: string; brand?: boolean }) {
-  const t = useWinterText();
-  return (
-    <View style={styles.row}>
-      <Text style={[t.rowLabel, styles.body700, styles.rowLabel]}>{label}</Text>
-      <Text style={[t.rowValue, brand ? styles.brand : styles.ink, styles.rowValue]}>{value}</Text>
-    </View>
-  );
-}
-
-function Rows({ children }: { children: ReactNode }) {
-  const lg = useWinterSize() === 'lg';
-  return <View style={[styles.rows, lg && styles.rowsLg]}>{children}</View>;
 }
 
 /** 신청 이메일·프로그램·결제 금액. 취소 확인과 취소 완료가 같이 쓴다. */

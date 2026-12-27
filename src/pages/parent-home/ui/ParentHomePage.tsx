@@ -14,6 +14,7 @@ import { ChildPickerModal, ChildSelector } from '@/features/child-selector';
 import { AGE_BAND_CATEGORY_HINTS, useChildren, type AgeBand } from '@/entities/child';
 import { hasKoreanBatchim } from '@/entities/narration';
 import { loadLocalStoryProgress, progressForSelectedChild, winterProgramHref } from '@/entities/analytics';
+import { useWinterPreregSummary, winterBannerCta, type WinterBannerCta } from '@/entities/winter-prereg';
 import { clearTrialSavedNote, readTrialSavedNote } from '@/entities/trial-session';
 import { isExitedSession, listStoryCompletions, type StoryCompletionSummary } from '@/entities/story-completion';
 import { listParentTutorReports, type TutorReportSummary } from '@/entities/tutor';
@@ -86,6 +87,9 @@ export function ParentHomePage() {
 
   useRoleGuard(navigate, ['PARENT']);
   const token = state.status === 'authenticated' ? state.token : null;
+  // 겨울방학 사전신청 배너 - 서버 상태로 열림을 보고, 이미 신청했으면 신청 내역 확인으로 바꾼다.
+  const winterPrereg = useWinterPreregSummary(token);
+  const winterCta = winterBannerCta(winterPrereg.phase, winterPrereg.applied, 'home_banner');
 
   useEffect(() => {
     if (!token) return;
@@ -283,7 +287,7 @@ export function ParentHomePage() {
 
             {sideBySide ? null : recentCard}
 
-            {isWinterBannerOn() ? <WinterAdventureBanner compact={compact} /> : null}
+            {isWinterBannerOn() ? <WinterAdventureBanner compact={compact} cta={winterCta} onOpen={(path) => navigate(path)} /> : null}
 
             {/* 반 수업 리포트가 이미 오는 보호자에게는 반 연결 안내를 띄우지 않는다. */}
             {reportsDone && tutorReports.length === 0 ? (
@@ -420,13 +424,14 @@ function isWinterBannerOn(now = new Date()): boolean {
   return now < WINTER_BANNER_UNTIL;
 }
 /**
- * 캠프 화면(HOME-07)이 아직 없어서 랜딩으로 보낸다. 랜딩 첫 슬라이드가 겨울 프로그램 안내다.
+ * "한 주 동안 어떻게 놀아요?"는 랜딩 프로그램 소개로 보낸다. 랜딩 첫 슬라이드가 겨울 프로그램 안내다.
  * from=home_banner는 사전신청 경로 통계용이다(winter-entry.ts). 랜딩이 읽어 사전신청 이벤트에 싣는다.
+ * 사전신청이 열리면 아래 버튼은 앱 안 /winter로 간다(winterBannerCta).
  */
 const WINTER_PROGRAM_URL = winterProgramHref('https://qstory.ai.kr', 'home_banner');
 
 /** HOME-00 겨울방학 모험대 안내(2795:1491) - 하늘색 그라데이션 띠, 문구, 기울인 그림책 사진. */
-function WinterAdventureBanner({ compact }: { compact: boolean }) {
+function WinterAdventureBanner({ compact, cta, onOpen }: { compact: boolean; cta: WinterBannerCta; onOpen: (path: string) => void }) {
   return (
     <View style={[styles.winter, compact && styles.winterCompact]}>
       <View style={styles.winterText}>
@@ -439,7 +444,14 @@ function WinterAdventureBanner({ compact }: { compact: boolean }) {
             {'1월 한 달, 책 고르기부터 독후놀이까지 준비해 드려요.\n아이는 큐돌이와 함께 매주 새 그림책을 읽고 자기만의 작품을 만들어요.'}
           </Text>
         </View>
-        <Text style={styles.winterAccent}>12월 28일 사전 신청 시작</Text>
+        {cta.kind === 'teaser' ? (
+          <Text style={styles.winterAccent}>12월 28일 사전 신청 시작</Text>
+        ) : (
+          <View style={styles.winterCtaBlock}>
+            {cta.kind === 'apply' ? <Text style={styles.winterAccent}>지금 결제 0원 · 1월 4일부터 할인가로 구매</Text> : null}
+            <WebPillButton label={cta.label} size="md" onPress={() => onOpen(cta.path)} arrow />
+          </View>
+        )}
         <Pressable
           accessibilityRole="link"
           accessibilityHint="Q-Story 소개 페이지가 새 창으로 열려요"
@@ -532,6 +544,7 @@ const styles = StyleSheet.create({
   winterBody: { ...dashText.bodyMRegular, color: C.neutral700 },
   winterBodyCompact: { ...dashText.bodySRegular },
   winterAccent: { ...dashText.bodyM, color: C.skyblue600 },
+  winterCtaBlock: { gap: 12, alignItems: 'flex-start' },
   winterMore: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   winterMoreIcon: { width: 16, height: 16 },
   // 사진은 흰 테두리 14, 반지름 20, 4도 기울임. 위에 노란 테이프를 -3도로 붙인다.

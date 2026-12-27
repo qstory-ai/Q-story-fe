@@ -1,0 +1,37 @@
+import { useEffect, useState } from 'react';
+
+import { fetchMyWinterPrereg, fetchWinterPreregStatus } from '../api/winter-prereg-api';
+import { fallbackWinterPreregStatus, winterPreregPhase, type WinterPreregPhase } from './prereg-state';
+
+/**
+ * 배너가 쓰는 사전신청 요약. 처음에는 기기 시간으로 정하고, 서버 상태를 받으면 그 값으로 바꾼다.
+ * 상태 API가 실패하면 기기 시간 값(12/28 00:00 KST)을 그대로 둔다.
+ * 로그인했으면 /me로 이미 신청했는지도 본다. 실패하면 신청하지 않은 것으로 둔다.
+ */
+export function useWinterPreregSummary(token: string | null): { phase: WinterPreregPhase; applied: boolean } {
+  const [phase, setPhase] = useState<WinterPreregPhase>(() => winterPreregPhase(fallbackWinterPreregStatus()));
+  const [applied, setApplied] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetchWinterPreregStatus()
+      .then((status) => alive && setPhase(winterPreregPhase(status)))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let alive = true;
+    fetchMyWinterPrereg(token)
+      .then((me) => alive && setApplied(Boolean(me.applied)))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [token]);
+
+  return { phase, applied: Boolean(token) && applied };
+}

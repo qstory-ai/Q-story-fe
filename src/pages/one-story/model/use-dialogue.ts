@@ -426,7 +426,7 @@ export function useDialogue({
     resetSessionRefs('SPONTANEOUS');
     setMode('CHAT');
     setAnchorId(null);
-    // 카드에는 쉼표 뒤에서 줄을 바꿔 보이고, 기록과 목소리에는 한 줄로 넘긴다(QA 12-26).
+    // 카드에는 구절마다 줄을 바꿔 보이고, 기록과 목소리에는 한 줄로 넘긴다(QA 12-26).
     const greetingCard = chatOpenLine(runtime.childName);
     const greeting = chatOpenLineSpoken(runtime.childName);
     setTurns([{ id: 'greeting', role: 'CHARACTER', text: greetingCard, fixed: true }]);

@@ -41,10 +41,11 @@ const ALLOWED_ROUTES = new Map([
   ['GET v1/auth/email-verification', true],
   ['POST v1/auth/email-verification', true],
   ['POST v1/auth/email-verification/confirm', true],
-  // 겨울방학 사전신청(BE winter-prereg) - 열림 상태(공개), 내 신청 조회·신청·취소, 비회원 신청(이메일 인증 토큰).
+  // 겨울방학 사전신청(BE winter-prereg) - 열림 상태(공개), 내 신청 조회·신청·취소·안내 메일 설정, 비회원 신청(이메일 인증 토큰).
   ['GET v1/winter-prereg/status', true],
   ['GET v1/winter-prereg/me', true],
   ['DELETE v1/winter-prereg/me', true],
+  ['PATCH v1/winter-prereg/me', true],
   ['POST v1/winter-prereg', true],
   ['POST v1/winter-prereg/guest', true],
   ['GET v1/qa/access', true],

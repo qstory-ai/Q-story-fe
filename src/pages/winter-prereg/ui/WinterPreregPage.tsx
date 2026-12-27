@@ -19,6 +19,7 @@ import {
   selectWinterPreregView,
   submitGuestWinterPrereg,
   submitWinterPrereg,
+  updateMyWinterPreregMail,
   winterLoginPath,
   winterPreregPhase,
   winterSignupPath,
@@ -101,6 +102,12 @@ export function WinterPreregPage() {
     if (!guest) setMe({ applied: true, application });
   };
 
+  // 완료 화면에서 안내 메일 수신을 바꾸면 화면에 든 신청도 같이 바꾼다.
+  const onMailChanged = (next: WinterPreregApplication) => {
+    setDone((current) => (current ? { ...current, application: next } : current));
+    setMe({ applied: true, application: next });
+  };
+
   const onCancelled = () => {
     setDone(null);
     setMe({ applied: false, application: null });
@@ -128,6 +135,7 @@ export function WinterPreregPage() {
         token={token}
         onHome={goHome}
         onCancelled={onCancelled}
+        onMailChanged={onMailChanged}
         onSignup={goSignup}
       />
     );
@@ -513,6 +521,7 @@ function DoneCard({
   token,
   onHome,
   onCancelled,
+  onMailChanged,
   onSignup,
 }: {
   application: WinterPreregApplication;
@@ -521,9 +530,11 @@ function DoneCard({
   token: string | null;
   onHome: () => void;
   onCancelled: () => void;
+  onMailChanged: (application: WinterPreregApplication) => void;
   onSignup: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [mailOpen, setMailOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -574,8 +585,19 @@ function DoneCard({
             </View>
             {error ? <StatusBanner variant="warning" label={error} /> : null}
           </View>
+        ) : mailOpen ? (
+          <MailSetting
+            token={token}
+            optIn={application.purchaseMailOptIn}
+            onChanged={(next) => {
+              onMailChanged(next);
+              setMailOpen(false);
+            }}
+            onClose={() => setMailOpen(false)}
+          />
         ) : (
           <View style={styles.otherActions}>
+            <WinterButton variant="text" label="안내 메일 설정 바꾸기" onPress={() => setMailOpen(true)} />
             <WinterButton variant="text" label="사전 신청 취소" onPress={() => setConfirming(true)} />
           </View>
         )
@@ -598,6 +620,52 @@ function codeOf(failure: unknown): string | undefined {
 function statusOf(failure: unknown): number | undefined {
   const status = (failure as { status?: unknown } | null)?.status;
   return typeof status === 'number' ? status : undefined;
+}
+
+/**
+ * 1월 4일 할인 구매 안내 메일 수신 바꾸기(PATCH /v1/winter-prereg/me). 회원만 쓴다.
+ * 메일을 끊어도 할인 자격은 그대로라는 걸 같이 알려 준다. 입금 안내 같은 주문 메일은 이 설정과 상관없이 간다.
+ */
+function MailSetting({
+  token,
+  optIn,
+  onChanged,
+  onClose,
+}: {
+  token: string;
+  optIn: boolean;
+  onChanged: (application: WinterPreregApplication) => void;
+  onClose: () => void;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    setError(null);
+    setSaving(true);
+    try {
+      const result = await updateMyWinterPreregMail(token, !optIn);
+      if (result.application) onChanged(result.application);
+      else onClose();
+    } catch (failure) {
+      setError(messageForError(failure, '메일 설정을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <View style={styles.cancelBox}>
+      <Text style={[T.smallBold, styles.ink, styles.center]}>
+        {optIn ? '지금은 1월 4일에 할인 구매 안내 메일을 받아요.' : '지금은 할인 구매 안내 메일을 받지 않아요.'}
+      </Text>
+      <Text style={[T.small, styles.label, styles.center]}>메일을 받지 않아도 사전 신청 할인은 그대로예요.</Text>
+      <View style={styles.cancelButtons}>
+        <WinterButton variant="secondary" label={optIn ? '메일 받지 않기' : '메일 받기'} onPress={() => void save()} loading={saving} />
+        <WinterButton variant="secondary" label="그대로 두기" onPress={onClose} disabled={saving} />
+      </View>
+      {error ? <StatusBanner variant="warning" label={error} /> : null}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

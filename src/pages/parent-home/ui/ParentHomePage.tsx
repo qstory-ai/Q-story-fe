@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import { APP_NAV_WIDE_BREAKPOINT, AppNavShell, Icon, LoadingState, WebPillButton, webColors as C } from '@/shared/ui';
@@ -13,8 +13,8 @@ import { resumeStart, startStoryFromHome, storyPlayPath, type StartDecision } fr
 import { ChildPickerModal, ChildSelector } from '@/features/child-selector';
 import { AGE_BAND_CATEGORY_HINTS, useChildren, type AgeBand } from '@/entities/child';
 import { hasKoreanBatchim } from '@/entities/narration';
-import { loadLocalStoryProgress, progressForSelectedChild, winterProgramHref } from '@/entities/analytics';
-import { useWinterPreregSummary, winterBannerCta, type WinterBannerCta } from '@/entities/winter-prereg';
+import { loadLocalStoryProgress, progressForSelectedChild } from '@/entities/analytics';
+import { WinterAdventureBanner } from '@/features/winter-banner';
 import { clearTrialSavedNote, readTrialSavedNote } from '@/entities/trial-session';
 import { isExitedSession, listStoryCompletions, type StoryCompletionSummary } from '@/entities/story-completion';
 import { listParentTutorReports, type TutorReportSummary } from '@/entities/tutor';
@@ -87,9 +87,6 @@ export function ParentHomePage() {
 
   useRoleGuard(navigate, ['PARENT']);
   const token = state.status === 'authenticated' ? state.token : null;
-  // 겨울방학 사전신청 배너 - 서버 상태로 열림을 보고, 이미 신청했으면 신청 내역 확인으로 바꾼다.
-  const winterPrereg = useWinterPreregSummary(token);
-  const winterCta = winterBannerCta(winterPrereg.phase, winterPrereg.applied, 'home_banner');
 
   useEffect(() => {
     if (!token) return;
@@ -287,7 +284,8 @@ export function ParentHomePage() {
 
             {sideBySide ? null : recentCard}
 
-            {isWinterBannerOn() ? <WinterAdventureBanner compact={compact} cta={winterCta} onOpen={(path) => navigate(path)} /> : null}
+            {/* 겨울방학 사전신청 배너 - 서버 상태로 열림을 보고, 이미 신청했으면 신청 내역 확인으로 바꾼다. */}
+            <WinterAdventureBanner from="home_banner" compact={compact} />
 
             {/* 반 수업 리포트가 이미 오는 보호자에게는 반 연결 안내를 띄우지 않는다. */}
             {reportsDone && tutorReports.length === 0 ? (
@@ -418,63 +416,6 @@ function ArrowLink({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-/** 겨울방학 모험대 안내는 사전 신청 시작 전부터 1월 프로그램이 끝날 때까지만 보인다(기기 시간 기준). */
-const WINTER_BANNER_UNTIL = new Date(2027, 1, 1);
-function isWinterBannerOn(now = new Date()): boolean {
-  return now < WINTER_BANNER_UNTIL;
-}
-/**
- * "한 주 동안 어떻게 놀아요?"는 랜딩 프로그램 소개로 보낸다. 랜딩 첫 슬라이드가 겨울 프로그램 안내다.
- * from=home_banner는 사전신청 경로 통계용이다(winter-entry.ts). 랜딩이 읽어 사전신청 이벤트에 싣는다.
- * 사전신청이 열리면 아래 버튼은 앱 안 /winter로 간다(winterBannerCta).
- */
-const WINTER_PROGRAM_URL = winterProgramHref('https://qstory.ai.kr', 'home_banner');
-
-/** HOME-00 겨울방학 모험대 안내(2795:1491) - 하늘색 그라데이션 띠, 문구, 기울인 그림책 사진. */
-function WinterAdventureBanner({ compact, cta, onOpen }: { compact: boolean; cta: WinterBannerCta; onOpen: (path: string) => void }) {
-  return (
-    <View style={[styles.winter, compact && styles.winterCompact]}>
-      <View style={styles.winterText}>
-        <View style={styles.winterCopy}>
-          <View style={styles.winterChip}>
-            <Text style={styles.winterChipText}>그림책 모험대 1기</Text>
-          </View>
-          <Text style={[styles.winterTitle, compact && styles.winterTitleCompact]}>방학 내내 “오늘은 또 뭐 해 주지?”</Text>
-          <Text style={[styles.winterBody, compact && styles.winterBodyCompact]}>
-            {'1월 한 달, 책 고르기부터 독후놀이까지 준비해 드려요.\n아이는 큐돌이와 함께 매주 새 그림책을 읽고 자기만의 작품을 만들어요.'}
-          </Text>
-        </View>
-        {cta.kind === 'teaser' ? (
-          <Text style={styles.winterAccent}>12월 28일 사전 신청 시작</Text>
-        ) : (
-          <View style={styles.winterCtaBlock}>
-            {cta.kind === 'apply' ? <Text style={styles.winterAccent}>지금 결제 0원 · 1월 4일부터 할인가로 구매</Text> : null}
-            <WebPillButton label={cta.label} size="md" onPress={() => onOpen(cta.path)} arrow />
-          </View>
-        )}
-        <Pressable
-          accessibilityRole="link"
-          accessibilityHint="Q-Story 소개 페이지가 새 창으로 열려요"
-          onPress={() => { void Linking.openURL(WINTER_PROGRAM_URL).catch(() => undefined); }}
-          hitSlop={8}
-          style={({ pressed }) => [styles.winterMore, pressed && styles.pressed]}
-        >
-          <Image source={{ uri: '/guardian/expand-triangle.svg' }} style={styles.winterMoreIcon} accessibilityElementsHidden importantForAccessibility="no" />
-          <Text style={styles.winterAccent}>한 주 동안 어떻게 놀아요?</Text>
-        </Pressable>
-      </View>
-      {compact ? null : (
-        <View style={styles.winterPhotoBox}>
-          <View style={styles.winterPhoto}>
-            <Image source={{ uri: '/guardian/winter-adventure.webp' }} resizeMode="cover" style={styles.winterPhotoImage} accessibilityLabel="눈 덮인 산에서 그림책을 들고 뛰는 큐돌이" />
-            <View style={styles.winterTape} />
-          </View>
-        </View>
-      )}
-    </View>
-  );
-}
-
 /**
  * 히어로 선정: 아이 연령대의 카테고리 힌트에 매칭되는 이야기 중 첫 번째. 매칭이 없으면
  * 카탈로그의 첫 번째 이야기(사실상 HG 대표작).
@@ -520,52 +461,6 @@ const styles = StyleSheet.create({
   recentTitle: { ...dashText.bodyM, color: C.neutral800 },
   arrowLink: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   arrowLinkText: { ...dashText.bodyS, color: C.purple600 },
-  // 시안 겨울방학 모험대 안내 - 반지름 32, 왼쪽 44 · 오른쪽 36 · 위아래 44, 문구와 사진 사이 40.
-  winter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 40,
-    paddingLeft: 44,
-    paddingRight: 36,
-    paddingVertical: 44,
-    borderRadius: 32,
-    borderWidth: 1,
-    borderColor: C.purple200,
-    backgroundColor: C.skyblue100,
-    ...webOnly({ backgroundImage: `linear-gradient(154deg, ${C.skyblue50} 8%, ${C.skyblue200} 92%)` }),
-  },
-  winterCompact: { paddingLeft: 20, paddingRight: 20, paddingVertical: 24, borderRadius: 24 },
-  winterText: { flex: 1, minWidth: 0, gap: 24, alignItems: 'flex-start' },
-  winterCopy: { gap: 14, alignItems: 'flex-start' },
-  winterChip: { height: 34, paddingHorizontal: 24, borderRadius: 16, backgroundColor: C.skyblue500, alignItems: 'center', justifyContent: 'center' },
-  winterChipText: { ...dashText.bodyS, color: C.white },
-  winterTitle: { ...dashText.h3, color: C.neutral900 },
-  winterTitleCompact: { fontSize: 24, lineHeight: 34 },
-  winterBody: { ...dashText.bodyMRegular, color: C.neutral700 },
-  winterBodyCompact: { ...dashText.bodySRegular },
-  winterAccent: { ...dashText.bodyM, color: C.skyblue600 },
-  winterCtaBlock: { gap: 12, alignItems: 'flex-start' },
-  winterMore: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  winterMoreIcon: { width: 16, height: 16 },
-  // 사진은 흰 테두리 14, 반지름 20, 4도 기울임. 위에 노란 테이프를 -3도로 붙인다.
-  winterPhotoBox: { width: 448, height: 332, alignItems: 'center', justifyContent: 'center' },
-  winterPhoto: {
-    padding: 14,
-    borderRadius: 20,
-    backgroundColor: C.white,
-    transform: [{ rotate: '4deg' }],
-    ...webOnly({ filter: 'drop-shadow(0px 12px 14px rgba(48, 33, 105, 0.18))' }),
-  },
-  winterPhotoImage: { width: 372, height: 240, borderRadius: 20 },
-  winterTape: {
-    position: 'absolute',
-    top: -16,
-    left: 114,
-    width: 171,
-    height: 32,
-    backgroundColor: C.yellow300,
-    transform: [{ rotate: '-3deg' }],
-  },
   // 시안: 삽화 560×460(반지름 32) · 간격 48 · 설명 칸. 좁아지면 삽화가 비율을 지키며 줄어든다.
   hero: { flexDirection: 'row', alignItems: 'center', gap: 48 },
   heroStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 20 },

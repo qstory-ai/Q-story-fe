@@ -271,7 +271,7 @@ export function ParentReportPanel({
             ) : null}
             {loadFailure}
             {/* 겨울방학 모험대 안내 - 홈과 같은 배너. 로그인한 보호자에게만 보이고, 들어온 자리는 report로 센다. */}
-            <WinterAdventureBanner from="report" compact />
+            <WinterAdventureBanner from="report" compact childName={childName} />
             {readAgain}
             <SessionCodeNote code={sessionCode} />
           </View>

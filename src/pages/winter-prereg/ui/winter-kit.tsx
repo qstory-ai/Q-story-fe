@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { FIELD_RING_DATASET, webColors as C } from '@/shared/ui';
@@ -16,6 +16,39 @@ export function tx(size: number, line: number, weight: '400' | '500' | '700' | '
   return { fontSize: size, lineHeight: line, fontWeight: weight === '700' ? '800' : weight, letterSpacing: -0.02 * size };
 }
 
+/**
+ * 신청 카드 글자 크기. 폰 카드(sm)와 데스크톱 2단 카드(lg, Figma C-02 3208:21955)가 숫자만 다르다.
+ * 신청 영역이 WinterSize로 감싸면 입력칸·체크·상품 버튼도 같이 커진다. 상세 페이지는 감싸지 않아 sm 그대로다.
+ */
+export type WinterSizeName = 'sm' | 'lg';
+const WinterSizeContext = createContext<WinterSizeName>('sm');
+export const WinterSize = WinterSizeContext.Provider;
+
+export function useWinterSize(): WinterSizeName {
+  return useContext(WinterSizeContext);
+}
+
+const TEXT = {
+  sm: {
+    title: tx(22, 33, '900'), sub: tx(14, 21, '400'), label: tx(15, 23, '700'), input: tx(15, 23, '500'), hint: tx(13, 20, '500'),
+    check: tx(14, 21, '500'), toggle: tx(14, 21, '700'), chip: tx(13, 20, '700'), fieldButton: tx(13, 20, '700'),
+    infoHead: tx(15, 23, '700'), infoBody: tx(13, 20, '500'), rowLabel: tx(13, 20, '500'), rowValue: tx(14, 21, '700'),
+    button: tx(17, 26, '700'), link: tx(14, 21, '700'), linkMuted: tx(14, 21, '500'),
+  },
+  lg: {
+    title: tx(32, 48, '900'), sub: tx(19, 29, '400'), label: tx(19, 29, '700'), input: tx(20, 30, '500'), hint: tx(17, 26, '500'),
+    check: tx(18, 27, '500'), toggle: tx(18, 27, '700'), chip: tx(17, 26, '700'), fieldButton: tx(17, 26, '700'),
+    infoHead: tx(20, 30, '700'), infoBody: tx(17, 26, '500'), rowLabel: tx(19, 29, '500'), rowValue: tx(20, 30, '700'),
+    button: tx(22, 33, '700'), link: tx(18, 27, '700'), linkMuted: tx(18, 27, '500'),
+  },
+} as const;
+
+export type WinterText = (typeof TEXT)['sm'];
+
+export function useWinterText(): WinterText {
+  return TEXT[useWinterSize()];
+}
+
 /** 보라 채움 알약 버튼. 높이·글자는 자리마다 달라 size로 받는다. */
 export function WinterButton({
   label,
@@ -28,6 +61,7 @@ export function WinterButton({
   variant = 'primary',
   accessibilityLabel,
   style,
+  tint,
 }: {
   label: string;
   onPress: () => void;
@@ -40,9 +74,11 @@ export function WinterButton({
   variant?: 'primary' | 'outline';
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
+  /** 글자색을 바꿀 때(취소 같은 위험 행동은 진한 분홍). */
+  tint?: string;
 }) {
   const off = disabled || loading;
-  const color = variant === 'primary' ? C.white : C.purple600;
+  const color = tint ?? (variant === 'primary' ? C.white : C.purple600);
   return (
     <Pressable
       accessibilityRole="button"
@@ -75,13 +111,22 @@ export function WinterLink({ label, onPress, text, tone = 'brand' }: { label: st
 }
 
 /** 초록 상태 칩("인증 완료", "접수 완료"). */
-export function WinterChip({ label, size = 'sm' }: { label: string; size?: 'xs' | 'sm' }) {
+export function WinterChip({ label, size = 'sm', tone = 'green' }: { label: string; size?: 'xs' | 'sm'; tone?: 'green' | 'pink' | 'purple' }) {
+  const lg = useWinterSize() === 'lg';
+  const text = lg ? TEXT.lg.chip : size === 'xs' ? tx(12, 18, '700') : tx(13, 20, '700');
   return (
-    <View style={[styles.chip, size === 'xs' ? styles.chipXs : styles.chipSm]}>
-      <Text style={[size === 'xs' ? tx(12, 18, '700') : tx(13, 20, '700'), styles.chipText]}>{label}</Text>
+    <View style={[styles.chip, size === 'xs' ? styles.chipXs : styles.chipSm, lg && styles.chipLg, CHIP_TONES[tone].box]}>
+      <Text style={[text, CHIP_TONES[tone].text]}>{label}</Text>
     </View>
   );
 }
+
+/** 칩 색. 초록은 완료, 분홍은 취소·오류, 보라는 설정(Figma D 카드). */
+const CHIP_TONES = {
+  green: { box: { backgroundColor: C.green100 }, text: { color: C.green800 } },
+  pink: { box: { backgroundColor: C.pink100 }, text: { color: C.pink800 } },
+  purple: { box: { backgroundColor: C.purple50 }, text: { color: C.purple600 } },
+} as const;
 
 /** 시안 체크박스(23, 반지름 7). 켜지면 보라 채움에 흰 ✓. 오른쪽에 "보기" 같은 글자 버튼을 붙인다. */
 export function WinterCheck({
@@ -95,8 +140,9 @@ export function WinterCheck({
   label: string;
   trailing?: ReactNode;
 }) {
+  const lg = useWinterSize() === 'lg';
   return (
-    <View style={styles.checkRow}>
+    <View style={[styles.checkRow, lg && styles.checkRowLg]}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityLabel={label}
@@ -105,10 +151,10 @@ export function WinterCheck({
         hitSlop={4}
         style={styles.checkPress}
       >
-        <View style={[styles.checkBox, checked && styles.checkBoxOn]}>
-          {checked ? <Text style={[tx(14, 16, '700'), styles.checkMark]}>✓</Text> : null}
+        <View style={[styles.checkBox, lg && styles.checkBoxLg, checked && styles.checkBoxOn]}>
+          {checked ? <Text style={[lg ? tx(18, 20, '700') : tx(14, 16, '700'), styles.checkMark]}>✓</Text> : null}
         </View>
-        <Text style={[tx(14, 21, '500'), styles.ink, styles.checkLabel]}>{label}</Text>
+        <Text style={[lg ? TEXT.lg.check : TEXT.sm.check, styles.ink, styles.checkLabel]}>{label}</Text>
       </Pressable>
       {trailing}
     </View>
@@ -119,6 +165,7 @@ export function WinterCheck({
 export function WinterField({
   label,
   trailing,
+  aside,
   hint,
   errorText,
   readOnly = false,
@@ -126,16 +173,19 @@ export function WinterField({
   onFocus,
   onBlur,
   ...rest
-}: TextInputProps & { label: string; trailing?: ReactNode; hint?: string; errorText?: string; readOnly?: boolean }) {
+}: TextInputProps & { label: string; trailing?: ReactNode; aside?: ReactNode; hint?: string; errorText?: string; readOnly?: boolean }) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const describedBy = [hint ? hintId : null, errorText ? errorId : null].filter(Boolean).join(' ') || undefined;
   const [focused, setFocused] = useState(false);
+  const t = useWinterText();
+  const lg = useWinterSize() === 'lg';
   return (
     <View style={styles.field}>
-      <Text style={[tx(15, 23, '700'), styles.ink]}>{label}</Text>
-      <View style={[styles.inputBox, readOnly && styles.inputReadOnly, focused && styles.inputFocused, errorText ? styles.inputError : null]}>
+      <Text style={[t.label, styles.ink]}>{label}</Text>
+      <View style={styles.fieldRow}>
+      <View style={[styles.inputBox, styles.inputGrow, lg && styles.inputBoxLg, readOnly && styles.inputReadOnly, focused && styles.inputFocused, errorText ? styles.inputError : null]}>
         <TextInput
           dataSet={FIELD_RING_DATASET}
           placeholderTextColor={C.neutral400}
@@ -146,7 +196,7 @@ export function WinterField({
           {...rest}
           aria-invalid={Boolean(errorText)}
           aria-describedby={describedBy}
-          style={[tx(15, 23, '500'), styles.input, style]}
+          style={[t.input, styles.input, style]}
           onFocus={(event) => {
             setFocused(true);
             onFocus?.(event);
@@ -158,10 +208,12 @@ export function WinterField({
         />
         {trailing}
       </View>
+      {aside}
+      </View>
       {errorText ? (
-        <Text nativeID={errorId} style={[tx(13, 20, '500'), styles.error]} accessibilityLiveRegion="polite">{errorText}</Text>
+        <Text nativeID={errorId} style={[t.hint, styles.error]} accessibilityLiveRegion="polite">{errorText}</Text>
       ) : null}
-      {hint ? <Text nativeID={hintId} style={[tx(13, 20, '500'), styles.muted]}>{hint}</Text> : null}
+      {hint ? <Text nativeID={hintId} style={[t.hint, styles.muted]}>{hint}</Text> : null}
     </View>
   );
 }
@@ -175,6 +227,7 @@ export function WinterFieldButton({ label, onPress, disabled = false, loading = 
   accessibilityLabel?: string;
 }) {
   const off = disabled || loading;
+  const t = useWinterText();
   return (
     <Pressable
       accessibilityRole="button"
@@ -182,9 +235,9 @@ export function WinterFieldButton({ label, onPress, disabled = false, loading = 
       aria-disabled={off}
       disabled={off}
       onPress={onPress}
-      style={({ pressed }) => [styles.fieldButton, off && styles.buttonOff, pressed && !off && styles.buttonActive]}
+      style={({ pressed }) => [styles.fieldButton, t === TEXT.lg && styles.fieldButtonLg, off && styles.buttonOff, pressed && !off && styles.buttonActive]}
     >
-      {loading ? <ActivityIndicator color={C.purple600} /> : <Text style={[tx(13, 20, '700'), styles.brand]} numberOfLines={1}>{label}</Text>}
+      {loading ? <ActivityIndicator color={C.purple600} /> : <Text style={[t.fieldButton, styles.brand]} numberOfLines={1}>{label}</Text>}
     </Pressable>
   );
 }
@@ -196,6 +249,8 @@ export function WinterToggle<T extends string>({ options, value, onChange, label
   onChange: (next: T | null) => void;
   label: string;
 }) {
+  const t = useWinterText();
+  const lg = t === TEXT.lg;
   return (
     <View style={styles.toggleRow} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((option) => {
@@ -206,9 +261,9 @@ export function WinterToggle<T extends string>({ options, value, onChange, label
             accessibilityRole="radio"
             aria-checked={on}
             onPress={() => onChange(on ? null : option.value)}
-            style={({ pressed }) => [styles.toggle, on && styles.toggleOn, pressed && styles.buttonActive]}
+            style={({ pressed }) => [styles.toggle, lg && styles.toggleLg, on && styles.toggleOn, pressed && styles.buttonActive]}
           >
-            <Text style={[tx(14, 21, '700'), on ? styles.brand : styles.body700]}>{option.label}</Text>
+            <Text style={[t.toggle, on ? styles.brand : styles.body700]}>{option.label}</Text>
           </Pressable>
         );
       })}
@@ -229,11 +284,12 @@ const styles = StyleSheet.create({
   buttonDisabled: { backgroundColor: C.neutral300 },
   buttonOff: { opacity: 0.45 },
   link: { alignSelf: 'flex-start' },
-  chip: { alignSelf: 'flex-start', borderRadius: 999, backgroundColor: C.green100 },
+  chip: { alignSelf: 'flex-start', borderRadius: 999 },
   chipXs: { paddingHorizontal: 11, paddingVertical: 5 },
   chipSm: { paddingHorizontal: 12, paddingVertical: 5 },
-  chipText: { color: C.green800 },
+  chipLg: { paddingHorizontal: 16, paddingVertical: 6 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  checkRowLg: { gap: 12 },
   checkPress: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
   checkBox: {
     width: 23,
@@ -245,10 +301,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  checkBoxLg: { width: 30, height: 30 },
   checkBoxOn: { borderColor: C.purple500, backgroundColor: C.purple500 },
   checkMark: { color: C.white },
   checkLabel: { flex: 1, minWidth: 0 },
   field: { gap: 10 },
+  // 입력칸 오른쪽 바깥에 붙는 칩(Figma C-02 "인증 완료").
+  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  inputGrow: { flex: 1, minWidth: 0 },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -260,6 +320,7 @@ const styles = StyleSheet.create({
     borderColor: C.neutral200,
     backgroundColor: C.white,
   },
+  inputBoxLg: { minHeight: 62, paddingHorizontal: 20, backgroundColor: C.neutral50 },
   input: { flex: 1, minWidth: 0, paddingVertical: 14, color: C.neutral900 },
   inputReadOnly: { backgroundColor: C.neutral50 },
   inputFocused: { borderColor: C.purple500 },
@@ -274,6 +335,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  fieldButtonLg: { minHeight: 42, paddingHorizontal: 16, borderRadius: 21 },
   toggleRow: { flexDirection: 'row', gap: 8 },
   toggle: {
     flex: 1,
@@ -285,5 +347,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  toggleLg: { height: 52, borderRadius: 26 },
   toggleOn: { borderColor: C.purple500, backgroundColor: C.purple50 },
 });

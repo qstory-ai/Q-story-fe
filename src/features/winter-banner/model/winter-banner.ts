@@ -1,4 +1,4 @@
-import { winterProgramHref, type WinterEntryFrom } from '@/entities/analytics';
+import { childNickname, withParticle } from '@/shared/lib';
 
 /** 겨울방학 모험대 안내는 사전 신청 시작 전부터 1월 프로그램이 끝날 때까지만 보인다(기기 시간 기준). */
 export const WINTER_BANNER_UNTIL = new Date(2027, 1, 1);
@@ -16,9 +16,11 @@ export function shouldShowWinterBanner(role: string | null | undefined, now: Dat
 }
 
 /**
- * "한 주 동안 어떻게 놀아요?"는 랜딩 프로그램 소개로 보낸다. 랜딩 첫 슬라이드가 겨울 프로그램 안내다.
- * from은 사전신청 경로 통계용이다(winter-entry.ts). 랜딩이 읽어 사전신청 이벤트에 싣는다.
+ * 완독 리포트 배너 제목(피그마 A-04 3208:20939). 아이 이름을 다정하게 불러 "아름이가 만든 이야기,"로 시작한다.
+ * 이름을 모르면 "아이가"로 쓴다.
  */
-export function winterProgramMoreUrl(from: WinterEntryFrom): string {
-  return winterProgramHref('https://qstory.ai.kr', from);
+export function winterReportTitle(childName: string | null | undefined): string {
+  const nickname = childNickname(childName);
+  const who = nickname ? withParticle(nickname, '이/가') : '아이가';
+  return `${who} 만든 이야기,\n한 권에 모아 볼까요?`;
 }

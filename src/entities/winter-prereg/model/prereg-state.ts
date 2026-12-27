@@ -117,15 +117,31 @@ export type WinterBannerCta =
   | { kind: 'applied'; label: string; path: string }
   | { kind: 'closed'; label: string; path: string };
 
+/** 신청 내역 화면에서 돌아갈 자리. 배너가 있던 곳으로 돌려보낸다. */
+export type WinterBackTo = 'home' | 'report';
+
+export function winterBackTo(search = ''): WinterBackTo | null {
+  const back = new URLSearchParams(search).get('back');
+  return back === 'home' || back === 'report' ? back : null;
+}
+
+/** 신청 내역 화면 주소. 통계용 from과 섞이지 않게 돌아갈 자리는 back으로 넘긴다. */
+export function winterHistoryPath(back: WinterBackTo | null = null): string {
+  return back ? `/winter?view=me&back=${back}` : '/winter?view=me';
+}
+
 /**
- * 앱 안 배너(보호자 홈 등)의 버튼. 열리면 앱 안 /winter로 보낸다.
- * from은 들어온 자리 통계용이다(winter-entry.ts). 신청 내역 확인은 통계에 섞이지 않게 from을 붙이지 않는다.
+ * 앱 안 배너(보호자 홈 등)의 버튼. 열리면 앱 안 /winter 상세로 보낸다.
+ * from은 들어온 자리 통계용이다(winter-entry.ts). 신청 내역 확인은 통계에 섞이지 않게 from 대신 back을 붙인다.
+ * 리포트 배너는 문구가 조금 다르다(피그마 A-04).
  */
 export function winterBannerCta(phase: WinterPreregPhase, applied: boolean, from: string): WinterBannerCta {
-  if (applied) return { kind: 'applied', label: '신청 내역 확인', path: '/winter' };
+  const back: WinterBackTo = from === 'report' ? 'report' : 'home';
+  if (applied) return { kind: 'applied', label: '내 신청 내역 확인하기', path: winterHistoryPath(back) };
   if (phase === 'before') return { kind: 'teaser' };
   if (phase === 'closed') return { kind: 'closed', label: '1월 4일부터 구매 안내 보기', path: `/winter?from=${encodeURIComponent(from)}` };
-  return { kind: 'apply', label: '0원으로 사전신청하기', path: `/winter?from=${encodeURIComponent(from)}` };
+  const label = from === 'report' ? '4주 프로그램과 할인 혜택 보기' : '4주 일정과 사전 신청 혜택 보기';
+  return { kind: 'apply', label, path: `/winter?from=${encodeURIComponent(from)}` };
 }
 
 /** 희망 상품 표시 이름. */

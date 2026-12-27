@@ -303,7 +303,7 @@ function HomeReport({
       footer={
         <View style={styles.footer}>
           {/* 겨울방학 모험대 안내 - 홈과 같은 배너. 로그인한 보호자에게만 보이고, 들어온 자리는 report로 센다. */}
-          <WinterAdventureBanner from="report" compact />
+          <WinterAdventureBanner from="report" compact childName={data.childName} />
           {choice.kind === 'pick' ? <ReadAgainButtons detail={detail} onOpen={onReadAgain} /> : null}
           <View style={styles.neighbors}>
             <NeighborCard direction="previous" record={neighbors.previous} titles={neighbors.titles} onOpen={(id) => navigate(`/reports/${id}`)} />

@@ -1,11 +1,14 @@
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { webColors as C } from '@/shared/ui';
 
+import { WINTER_IMG, WinterBookExample, WinterReportExample, WinterSpread, WinterTrialReturnBanner } from './WinterExamples';
+import { WinterFaq } from './WinterFaq';
 import { WinterButton, WinterLink, tx } from './winter-kit';
 
 /**
- * 프로그램 상세(Figma B / 01 비회원 3178:15420, 03 모바일 3178:15720).
+ * 프로그램 상세(Figma B 3208:20993, 모바일 3208:21477. 신청 완료 24879·24920).
  * 소개 → 한 주 미리보기 → 4주의 역할 → 리포트와 모험록 → 사전신청 가격 → 자주 묻는 질문 → 마지막 안내 순서다.
  * phone(720 미만)은 03 모바일 크기, 그 위는 01 크기다. 카드 줄은 폭이 모자라면 아래로 넘어간다.
  */
@@ -20,23 +23,40 @@ export const WINTER_PRICES = {
 } as const;
 
 const PREVIEW = [
-  { image: '/winter/preview-read.webp', title: '01   그림책을 읽어요', body: '여름이 궁금한 눈사람 동글이를 만나요. 큐돌이와 함께 동글이를 따라가 볼까요?', alt: '눈사람 동글이 그림책 장면' },
-  { image: '/winter/preview-letter.webp', title: '02   동글이에게 편지가 와요', body: '“왜 맨날 트럭 안에 있어?” 아이가 묻고 동글이가 답해요. 어떤 선물이 필요할까요?', alt: '동글이가 보낸 편지' },
-  { image: '/winter/preview-gift.webp', title: '03   여름을 선물해요', body: '“수박 껍질로 미끄럼틀도 만들어 줘!” 아이의 말이 동글이의 수영장에 담겨요.', alt: '아이가 만든 수박 수영장 그림' },
+  {
+    image: '/winter/preview-read.webp',
+    title: '01   동글이의 그림책을 읽어요',
+    body: '여름에도 일할 곳을 찾아 나선 눈사람 동글이!\n궁금한 장면에서 큐돌이에게 질문하고,\n눈 오는 날 내가 뭘 하고 노는지도 말해요.',
+    alt: '눈사람 동글이 그림책 장면',
+  },
+  {
+    image: '/winter/preview-letter.webp',
+    title: '02   동글이와 직접 이야기해요',
+    body: '“넌 여름에 뭐 하고 놀아?” 편지에 답하고,\n사진마다 트럭 안에 있는 동글이에게\n아이도 물어봐요. “밖에 나오면 녹아?”',
+    alt: '동글이가 보낸 편지',
+  },
+  {
+    image: '/winter/preview-gift.webp',
+    title: '03   나만의 여름을 선물해요',
+    body: '“동글이에게 수박 수영장을 만들어 줄래!”\n아이의 말이 그림이 돼요. 선물을 보내면\n동글이가 그 안에서 노는 모습도 볼 수 있어요.',
+    alt: '아이가 만든 수박 수영장 그림',
+  },
 ];
+
+/** 주간 리포트 카드 오른쪽 요일 줄. */
+const REPORT_DAYS = [
+  { day: '수요일   ·   비밀 우체국', quote: '“넌 왜 맨날 트럭 안에 있어?”', desc: '동글이에게 트럭 밖으로 나가지 않은 이유를 물었어요.', image: WINTER_IMG.wed },
+  { day: '금요일   ·   상상력 연구소', quote: '“수박 껍질로 미끄럼틀도 만들어 줘!”', desc: '시원한 수영장에 동글이가 타고 놀 미끄럼틀을 더했어요.', image: WINTER_IMG.gift },
+];
+
+/** 리포트 칸 위치. 예시 화면에서 돌아오면 여기로 내려간다. */
+const WINTER_REPORT_ANCHOR = 'winter-report';
 
 const WEEKS = [
   { title: '1주차    꼬마 발명가', body: '동글이에게 여름을 선물해요.', bg: C.skyblue50 },
   { title: '2주차    마음을 잇는 친구', body: '친구 둘의 마음을 그림으로 전해요.', bg: C.pink100 },
   { title: '3주차    구름 연구원', body: '나만의 능력을 지닌 구름을 만들어요.', bg: C.yellow100 },
   { title: '4주차    그림책 작가', body: '잃어버린 꿈의 조각으로 결말을 지어요.', bg: C.green100 },
-];
-
-const FAQ = [
-  { q: '아이가 혼자 할 수 있나요?', a: '4~9세가 참여해요. 처음에 보호자님이 마이크 사용을 허용해 주세요. 이후엔 큐돌이가 활동을 안내해요.' },
-  { q: '먼저 가입해야 하나요?', a: '이메일 인증만으로 사전신청할 수 있어요. 1월 4일부터 구매할 때 같은 이메일로 가입하거나 로그인해 주세요.' },
-  { q: '모험책은 누구에게 배송되나요?', a: '디지털 모험록은 모두 서재에서 봐요. 프리미엄은 구매할 때 선택한 아이 한 명의 실물책 한 권을 보내 드려요.' },
-  { q: '이용 기간과 환불 조건은요?', a: '이용권은 4주 동안 사용해요. 결제 전 주문 화면에서 이용 시작일과 종료일, 환불 조건을 확인할 수 있어요.' },
 ];
 
 /** 시안 글자 크기. 왼쪽이 01(1920), 오른쪽이 03(390). */
@@ -56,10 +76,6 @@ function sizes(phone: boolean) {
     weekTitle: pick(tx(22, 33, '700'), tx(17, 26, '700')),
     weekBody: pick(tx(18, 28, '500'), tx(14, 21, '500')),
     note: pick(tx(17, 26, '400'), tx(13, 20, '400')),
-    reportTitle: pick(tx(24, 36, '700'), tx(17, 26, '700')),
-    reportQuote: pick(tx(20, 30, '700'), tx(15, 23, '700')),
-    reportBody: pick(tx(20, 30, '500'), tx(15, 23, '500')),
-    reportBookBody: pick(tx(20, 30, '500'), tx(14, 21, '500')),
     priceEyebrow: pick(tx(22, 33, '700'), tx(16, 24, '700')),
     priceTitle: pick(tx(35, 52, '900'), tx(21, 32, '900')),
     priceName: pick(tx(23, 35, '700'), tx(17, 26, '700')),
@@ -69,13 +85,30 @@ function sizes(phone: boolean) {
     priceDesc: pick(tx(20, 30, '500'), tx(14, 21, '500')),
     priceNote: pick(tx(19, 29, '500'), tx(14, 21, '500')),
     priceButton: pick(tx(24, 36, '700'), tx(17, 26, '700')),
-    faqTitle: pick(tx(34, 51, '700'), tx(22, 33, '700')),
-    faqQ: pick(tx(21, 32, '700'), tx(16, 24, '700')),
-    faqA: pick(tx(18, 27, '400'), tx(14, 21, '400')),
+    subtitle: pick(tx(20, 32, '500'), tx(15, 23, '500')),
+    blockTitle: pick(tx(21, 32, '700'), tx(16, 24, '700')),
+    blockBody: pick(tx(18, 29, '500'), tx(14, 22, '500')),
+    reportLabel: pick(tx(19, 29, '700'), tx(14, 21, '700')),
+    reportHead: pick(tx(29, 42, '900'), tx(21, 31, '900')),
+    reportDesc: pick(tx(19, 31, '400'), tx(14, 22, '400')),
+    reportButton: pick(tx(19, 28, '700'), tx(15, 23, '700')),
+    dayLabel: pick(tx(15, 22, '700'), tx(12, 18, '700')),
+    dayQuote: pick(tx(19, 29, '700'), tx(14, 21, '700')),
+    dayDesc: pick(tx(16, 25, '400'), tx(12, 18, '400')),
+    weekendLabel: pick(tx(15, 23, '700'), tx(12, 18, '700')),
+    weekendQuote: pick(tx(21, 32, '700'), tx(15, 23, '700')),
+    appliedChip: pick(tx(19, 29, '700'), tx(15, 23, '700')),
+    appliedTitle: pick(tx(34, 51, '700'), tx(25, 37, '900')),
+    appliedBody: pick(tx(21, 32, '500'), tx(16, 24, '500')),
+    appliedLink: pick(tx(22, 33, '700'), tx(16, 24, '700')),
+    benefitTitle: tx(27, 40, '700'),
+    benefitPrice: pick(tx(26, 39, '700'), tx(16, 24, '700')),
     finalButton: pick(tx(23, 35, '700'), tx(17, 26, '700')),
     finalLink: pick(tx(19, 29, '700'), tx(14, 21, '700')),
   };
 }
+
+type Example = 'report' | 'book' | null;
 
 export function WinterDetail({
   phone,
@@ -83,6 +116,8 @@ export function WinterDetail({
   onBenefits,
   onApply,
   onTrial,
+  onOpenHistory,
+  trialReturn = false,
 }: {
   phone: boolean;
   /** 이미 신청했으면 가격 칸 버튼이 신청 내역을 연다. */
@@ -90,41 +125,89 @@ export function WinterDetail({
   onBenefits: () => void;
   onApply: () => void;
   onTrial: () => void;
+  /** 신청 완료 배너(24879·24920)의 "내 신청 내역 확인하기". 없으면 신청했어도 처음 소개를 그대로 보여 준다. */
+  onOpenHistory?: () => void;
+  /** 체험 리포트에서 돌아온 경우. 맨 위에 B-07 배너를 띄운다. */
+  trialReturn?: boolean;
 }) {
   const T = sizes(phone);
+  const [example, setExample] = useState<Example>(null);
+  const [returned, setReturned] = useState(false);
+
+  // 예시를 열면 맨 위로, 닫으면 리포트 칸으로 스크롤한다. 주소는 바꾸지 않는다.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (example) {
+      window.scrollTo({ top: 0 });
+    } else if (returned) {
+      document.getElementById(WINTER_REPORT_ANCHOR)?.scrollIntoView({ block: 'start' });
+    }
+  }, [example, returned]);
+
+  const openExample = (next: Exclude<Example, null>) => {
+    setReturned(false);
+    setExample(next);
+  };
+  const closeExample = () => {
+    setReturned(true);
+    setExample(null);
+  };
+
+  if (example === 'report') {
+    return <WinterReportExample phone={phone} onBack={closeExample} onOpenBook={() => openExample('book')} />;
+  }
+  if (example === 'book') {
+    return <WinterBookExample phone={phone} onBack={closeExample} />;
+  }
+
+  const showApplied = applied && Boolean(onOpenHistory);
+
   return (
     <View style={[styles.body, phone && styles.bodyPhone]}>
-      {/* 소개 */}
-      <View style={[styles.hero, phone && styles.heroPhone]}>
-        <View style={[styles.heroText, phone && styles.heroTextPhone]}>
-          <View style={[styles.heroChip, phone && styles.heroChipPhone]}>
-            <Text style={[T.heroChip, styles.sky700]}>겨울방학 그림책 모험대 1기    ·    4~9세</Text>
+      {trialReturn && !showApplied ? <WinterTrialReturnBanner phone={phone} onPress={onBenefits} /> : null}
+
+      {showApplied && onOpenHistory ? (
+        <AppliedBanner phone={phone} onOpenHistory={onOpenHistory} />
+      ) : (
+        /* 소개 */
+        <View style={[styles.hero, phone && styles.heroPhone]}>
+          <View style={[styles.heroText, phone && styles.heroTextPhone]}>
+            <View style={[styles.heroChip, phone && styles.heroChipPhone]}>
+              <Text style={[T.heroChip, styles.sky700]}>겨울방학 그림책 모험대 1기    ·    4~9세</Text>
+            </View>
+            <Text style={[T.heroTitle, styles.ink]} accessibilityRole="header" aria-level={1}>
+              {'그림책을 읽었더니,\n주인공에게 편지가 왔어요!'}
+            </Text>
+            <Text style={[T.heroBody, styles.body700]}>
+              {phone ? '방학 동안 읽을 책도, 읽고 나서 할 놀이도 큐돌이가 이끌어 주는 4주 독서 프로그램' : '방학 동안 읽을 책도, 읽고 나서 할 놀이도\n큐돌이가 이끌어 주는 4주 독서 프로그램'}
+            </Text>
+            {phone ? <HeroPhoto phone /> : null}
+            <Text style={[T.heroMeta, styles.sky700]}>그림책 4편   ·   한 번에 10~20분   ·   주간 리포트</Text>
+            <WinterButton label="사전신청 혜택 보기   ↓" onPress={onBenefits} height={phone ? 52 : 66} width={phone ? undefined : 316} text={T.heroButton} />
+            <Text style={[T.heroNote, styles.body700]}>지금은 0원  ·  1월 4일부터 유료 구매</Text>
           </View>
-          <Text style={[T.heroTitle, styles.ink]} accessibilityRole="header" aria-level={1}>
-            {'그림책을 읽었더니,\n주인공에게 편지가 왔어요!'}
-          </Text>
-          <Text style={[T.heroBody, styles.body700]}>
-            {phone ? '방학 동안 읽을 책도, 읽고 나서 할 놀이도 큐돌이가 이끌어 주는 4주 독서 프로그램' : '방학 동안 읽을 책도, 읽고 나서 할 놀이도\n큐돌이가 이끌어 주는 4주 독서 프로그램'}
-          </Text>
-          {phone ? <HeroPhoto phone /> : null}
-          <Text style={[T.heroMeta, styles.sky700]}>그림책 4편   ·   한 번에 10~20분   ·   주간 리포트</Text>
-          <WinterButton label="사전신청 혜택 보기   ↓" onPress={onBenefits} height={phone ? 52 : 66} width={phone ? undefined : 316} text={T.heroButton} />
-          <Text style={[T.heroNote, styles.body700]}>지금은 0원  ·  1월 4일부터 유료 구매</Text>
+          {phone ? null : <HeroPhoto phone={false} />}
         </View>
-        {phone ? null : <HeroPhoto phone={false} />}
-      </View>
+      )}
 
       {/* 한 주 미리보기 */}
       <View style={phone ? styles.gap16 : styles.gap24}>
-        <SectionHead phone={phone} eyebrow="첫 번째 그림책  ·  눈사람은 여름에 뭘 할까?" title="동글이에게 줄 여름 선물, 우리 아이는 뭘 떠올릴까요?" />
+        <View style={phone ? styles.gap6 : styles.gap8}>
+          <SectionHead phone={phone} eyebrow="첫 번째 그림책  ·  눈사람은 여름에 뭘 할까?" title={phone ? '그림책 한 권으로 일주일 동안\n이렇게 놀아요!' : '그림책 한 권으로 일주일 동안 이렇게 놀아요!'} />
+          <Text style={[T.subtitle, styles.body700]}>눈사람 동글이가 녹지 않고 신나게 놀 수 있는 여름을 선물해 줄까요?</Text>
+        </View>
         <View style={[styles.row, phone ? styles.stack16 : styles.gap22]}>
           {PREVIEW.map((item) => (
             <View key={item.title} style={[styles.previewCard, phone && styles.cardPhone]}>
               <Image source={{ uri: item.image }} resizeMode="cover" accessibilityLabel={item.alt} style={[styles.previewImage, phone && styles.previewImagePhone]} />
               <Text style={[T.cardTitle, styles.ink]}>{item.title}</Text>
-              <Text style={[T.cardBody, styles.body700]}>{item.body}</Text>
+              <Text style={[T.cardBody, styles.body700]}>{phone ? item.body.replace(/\n/g, ' ') : item.body}</Text>
             </View>
           ))}
+        </View>
+        <View style={[styles.block, phone && styles.blockPhone]}>
+          <Text style={[T.blockTitle, styles.brand]}>독후활동은 큐돌이가 준비해요</Text>
+          <Text style={[T.blockBody, styles.ink, !phone && styles.flex]}>부모님이 매번 놀이를 찾지 않아도 돼요. 큐돌이가 지난 대화를 떠올려 주고 이어서 할 놀이를 알려 줘요.</Text>
         </View>
       </View>
 
@@ -142,24 +225,53 @@ export function WinterDetail({
         <Text style={[T.note, styles.muted]}>2~4주차 세부 활동은 준비 과정에서 달라질 수 있어요.</Text>
       </View>
 
-      {/* 리포트와 디지털 모험록 */}
-      <View style={phone ? styles.gap12 : styles.gap18}>
-        <SectionHead phone={phone} eyebrow="활동이 끝나면" title="아이의 말과 작품이 남아요" />
-        <View style={[styles.row, phone ? styles.stack10 : styles.gap24]}>
-          <View style={[styles.reportCard, styles.reportGreen, phone && styles.reportCardPhone]}>
-            <Text style={[T.reportTitle, styles.green800]}>주말  /  보호자 리포트</Text>
-            <View style={[styles.quote, phone && styles.quotePhone]}>
-              <Text style={[T.reportQuote, styles.ink]}>“넌 왜 맨날 트럭 안에 있어?”</Text>
+      {/* 주간 리포트와 디지털 모험록 */}
+      <View nativeID={WINTER_REPORT_ANCHOR} style={phone ? styles.gap12 : styles.gap18}>
+        <SectionHead
+          phone={phone}
+          eyebrow="한 주가 끝나면   ·   기본형과 프리미엄 모두 제공"
+          title={phone ? '부모는 아이의 생각을 읽고,\n아이는 내 작품을 다시 만나요' : '부모는 아이의 생각을 읽고, 아이는 내 작품을 다시 만나요'}
+        />
+        <ReportCard
+          phone={phone}
+          tone="green"
+          label="부모님을 위한 주간 독서 리포트"
+          head={'수박 껍질을 보고 미끄럼틀을\n떠올렸대요'}
+          desc="아이가 어떤 장면에서 무슨 말을 했는지, 그림에 어떤 생각을 더했는지 매주 확인해요. 아이와 이어서 나눌 질문도 받아 보세요."
+          button="주간 리포트 예시 자세히 보기    →"
+          onOpen={() => openExample('report')}
+        >
+          <View style={phone ? styles.gap8 : styles.gap12}>
+            {REPORT_DAYS.map((item) => (
+              <View key={item.day} style={[styles.dayRow, phone && styles.dayRowPhone]}>
+                <Image source={{ uri: item.image }} resizeMode="cover" accessibilityElementsHidden importantForAccessibility="no" style={[styles.dayImage, phone && styles.dayImagePhone]} />
+                <View style={[styles.flex, styles.gap4]}>
+                  <Text style={[T.dayLabel, styles.brand]}>{item.day}</Text>
+                  <Text style={[T.dayQuote, styles.ink]}>{item.quote}</Text>
+                  <Text style={[T.dayDesc, styles.body700]}>{item.desc}</Text>
+                </View>
+              </View>
+            ))}
+            <View style={[styles.weekend, phone && styles.weekendPhone]}>
+              <Text style={[T.weekendLabel, styles.green800]}>이번 주말, 이렇게 물어보세요</Text>
+              <Text style={[T.weekendQuote, styles.ink]}>“우리도 저 수영장에 들어간다면 뭐부터 해 볼까?”</Text>
             </View>
-            <Text style={[T.reportBody, styles.body700]}>어떤 장면에서 나온 말인지 살펴보고, 아이와 이어서 나눌 질문도 확인해 보세요.</Text>
           </View>
-          <View style={[styles.reportCard, styles.reportYellow, phone && styles.reportCardPhone]}>
-            <Text style={[T.reportTitle, styles.ink]}>매주  /  서재 속 디지털 모험록</Text>
-            <View style={[styles.bookRow, phone && styles.bookRowPhone]}>
-              <BookPreview scale={phone ? 0.6087 : 1} />
-              <Text style={[T.reportBookBody, styles.body700, styles.bookText]}>대표 질문과 작품이 주마다 쌓여요. 아이와 언제든 서재에서 꺼내 보세요.</Text>
-            </View>
-          </View>
+        </ReportCard>
+        <ReportCard
+          phone={phone}
+          tone="yellow"
+          label="아이를 위한 디지털 모험록"
+          head={'내가 건넨 질문과 선물이\n한 주에 두 쪽씩 쌓여요'}
+          desc={'왼쪽에는 동글이에게 한 질문, 오른쪽에는 내가 만든 선물과 동글이의 답장이 담겨요.\n서재의 ‘내 작품’에서 함께 펼쳐 보세요.'}
+          button="모험록 예시 펼쳐 보기    →"
+          onOpen={() => openExample('book')}
+        >
+          <WinterSpread phone={phone} size="card" />
+        </ReportCard>
+        <View style={[styles.block, styles.blockWide, phone && styles.blockPhone]}>
+          <Text style={[T.blockTitle, styles.brand]}>아이의 모험을 책으로 간직하고 싶다면?</Text>
+          <Text style={[T.blockBody, styles.ink, !phone && styles.flex]}>프리미엄은 네 주의 기록을 아이 한 명의 맞춤 PDF와 실물책 한 권으로 엮어 집으로 보내 드려요.</Text>
         </View>
       </View>
 
@@ -194,17 +306,7 @@ export function WinterDetail({
       </View>
 
       {/* 자주 묻는 질문 */}
-      <View style={phone ? styles.gap12 : styles.gap20}>
-        <Text style={[T.faqTitle, styles.ink]} accessibilityRole="header" aria-level={2}>자주 묻는 질문</Text>
-        <View style={phone ? styles.gap16 : styles.gap20}>
-          {FAQ.map((item) => (
-            <View key={item.q} style={styles.gap5}>
-              <Text style={[T.faqQ, styles.ink]}>{item.q}</Text>
-              <Text style={[T.faqA, styles.body700]}>{item.a}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
+      <WinterFaq phone={phone} />
 
       {/* 마지막 안내 */}
       <View style={styles.final}>
@@ -227,37 +329,113 @@ function SectionHead({ phone, eyebrow, title }: { phone: boolean; eyebrow: strin
   );
 }
 
-/** 기울인 흰 액자 사진과 노란 테이프. 03 모바일은 01을 0.583배로 줄인 크기다. */
-function HeroPhoto({ phone }: { phone: boolean }) {
+/**
+ * 리포트 칸 카드(21062). 왼쪽 420 폭에 설명과 흰 알약 버튼, 오른쪽에 예시 미리보기.
+ * 오른쪽을 눌러도 예시가 열린다. 폰은 설명, 미리보기, 버튼 순으로 쌓는다.
+ */
+function ReportCard({
+  phone,
+  tone,
+  label,
+  head,
+  desc,
+  button,
+  onOpen,
+  children,
+}: {
+  phone: boolean;
+  tone: 'green' | 'yellow';
+  label: string;
+  head: string;
+  desc: string;
+  button: string;
+  onOpen: () => void;
+  children: ReactNode;
+}) {
+  const T = sizes(phone);
+  const pill = (
+    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.pill, phone && styles.pillPhone, pressed && styles.pressed]}>
+      <Text style={[T.reportButton, styles.brand]}>{button}</Text>
+    </Pressable>
+  );
   return (
-    <View style={[styles.photoBox, phone && styles.photoBoxPhone]}>
-      <View style={[styles.photo, phone && styles.photoPhone]}>
-        <Image
-          source={{ uri: '/guardian/winter-adventure.webp' }}
-          resizeMode="cover"
-          style={[styles.photoImage, phone && styles.photoImagePhone]}
-          accessibilityLabel="눈 덮인 산에서 그림책을 들고 뛰는 큐돌이"
-        />
-        <View style={[styles.tape, phone && styles.tapePhone]} />
+    <View style={[styles.reportCard, tone === 'green' ? styles.reportGreen : styles.reportYellow, phone && styles.reportCardPhone]}>
+      <View style={[styles.reportLeft, phone && styles.reportLeftPhone]}>
+        <Text style={[T.reportLabel, tone === 'green' ? styles.green800 : styles.brand]}>{label}</Text>
+        <Text style={[T.reportHead, styles.ink]}>{head}</Text>
+        <Text style={[T.reportDesc, styles.body700]}>{phone ? desc.replace(/\n/g, ' ') : desc}</Text>
+        {phone ? null : pill}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={button.replace(/\s*→$/, '')} onPress={onOpen} style={[styles.reportRight, phone && styles.reportRightPhone]}>
+        {children}
+      </Pressable>
+      {phone ? pill : null}
+    </View>
+  );
+}
+
+/** 신청 완료 배너(24879, 모바일 24920). 접수 완료 칩, 구매 시작일, 신청 내역 링크, 가격 안내. */
+function AppliedBanner({ phone, onOpenHistory }: { phone: boolean; onOpenHistory: () => void }) {
+  const T = sizes(phone);
+  const priceLine = `기본형  ${WINTER_PRICES.BASIC.prereg}      ·      프리미엄  ${WINTER_PRICES.PREMIUM.prereg}`;
+  if (phone) {
+    return (
+      <View style={styles.gap12}>
+        <View style={styles.appliedPhone}>
+          <View style={styles.appliedChip}>
+            <Text style={[T.appliedChip, styles.green800]}>그림책 모험대 1기   ·   접수 완료</Text>
+          </View>
+          <Text style={[T.appliedTitle, styles.ink]} accessibilityRole="header" aria-level={1}>{'1월 4일부터\n구매할 수 있어요.'}</Text>
+          <HeroPhoto phone />
+          <Text style={[T.appliedBody, styles.body700]}>{'사전신청한 이메일로 로그인하면\n할인된 가격으로 구매할 수 있어요.'}</Text>
+          <WinterButton label="신청 내역 보기   →" onPress={onOpenHistory} height={50} text={T.appliedLink} />
+        </View>
+        <Text style={[T.benefitPrice, styles.brand, styles.centerText]}>{priceLine.replace(/\s{2,}/g, ' ').replace(' · ', '  ·  ')}</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.gap24}>
+      <View style={styles.applied}>
+        <View style={styles.appliedText}>
+          <View style={[styles.appliedChip, styles.appliedChipLg]}>
+            <Text style={[T.appliedChip, styles.green800]}>그림책 모험대 1기   ·   접수 완료</Text>
+          </View>
+          <Text style={[T.appliedTitle, styles.ink]} accessibilityRole="header" aria-level={1}>1월 4일부터 구매할 수 있어요.</Text>
+          <Text style={[T.appliedBody, styles.body700]}>사전신청한 보호자 이메일로 로그인하면 할인이 적용돼요.</Text>
+          <WinterLink label="내 신청 내역 확인하기    →" onPress={onOpenHistory} text={T.appliedLink} />
+        </View>
+        <HeroPhoto phone={false} scale={0.67} />
+      </View>
+      <View style={styles.benefit}>
+        <Text style={[T.benefitTitle, styles.ink]}>1월 4일부터 적용되는 4주 이용권 가격</Text>
+        <Text style={[T.benefitPrice, styles.brand]}>{priceLine}</Text>
+        <Text style={[T.appliedBody, styles.body700]}>사전신청한 이메일로 로그인하거나 가입해 주세요. 자동 결제되지 않아요.</Text>
       </View>
     </View>
   );
 }
 
-/** 서재 속 모험록 책 모양(184×125). 뒤표지, 속지, 앞표지, 표지 그림, 책등을 겹친다. */
-function BookPreview({ scale }: { scale: number }) {
+/** 기울인 흰 액자 사진과 노란 테이프. 03 모바일은 01을 0.583배로 줄인 크기, 신청 완료 배너는 0.67배다. */
+function HeroPhoto({ phone, scale = 1 }: { phone: boolean; scale?: number }) {
   const k = (value: number) => value * scale;
+  const scaled = scale === 1 ? null : {
+    box: { width: k(506), height: k(368) },
+    photo: { padding: k(16.1), borderRadius: k(23) },
+    image: { width: k(427), height: k(276), borderRadius: k(23) },
+    tape: { top: k(-30), left: k(151), width: k(228), height: k(37) },
+  };
   return (
-    <View style={{ width: k(184), height: k(125) }} accessibilityElementsHidden importantForAccessibility="no">
-      <View style={[styles.bookAbs, { left: k(4.9), top: k(4.9), width: k(179), height: k(120), borderRadius: k(7.4), backgroundColor: C.purple600 }]} />
-      <View style={[styles.bookAbs, { left: k(4.9), top: k(3.7), width: k(174), height: k(116.5), borderRadius: k(4.9), backgroundColor: C.white }]} />
-      <View style={[styles.bookAbs, { left: 0, top: 0, width: k(174), height: k(115), borderRadius: k(7.4), backgroundColor: C.purple500 }]} />
-      <Image
-        source={{ uri: '/guardian/winter-adventure.webp' }}
-        resizeMode="cover"
-        style={[styles.bookAbs, { left: k(19.6), top: k(12.3), width: k(142), height: k(91), borderRadius: k(7.4) }]}
-      />
-      <View style={[styles.bookAbs, { left: 0, top: 0, width: k(8.6), height: k(115), borderTopLeftRadius: k(7.4), borderBottomLeftRadius: k(7.4), backgroundColor: C.purple600 }]} />
+    <View style={[styles.photoBox, phone && styles.photoBoxPhone, scaled?.box]}>
+      <View style={[styles.photo, phone && styles.photoPhone, scaled?.photo]}>
+        <Image
+          source={{ uri: '/guardian/winter-adventure.webp' }}
+          resizeMode="cover"
+          style={[styles.photoImage, phone && styles.photoImagePhone, scaled?.image]}
+          accessibilityLabel="눈 덮인 산에서 그림책을 들고 뛰는 큐돌이"
+        />
+        <View style={[styles.tape, phone && styles.tapePhone, scaled?.tape]} />
+      </View>
     </View>
   );
 }
@@ -270,8 +448,12 @@ const styles = StyleSheet.create({
   sky700: { color: C.skyblue700 },
   green800: { color: C.green800 },
   strike: { textDecorationLine: 'line-through' },
-  gap5: { gap: 5 },
+  flex: { flex: 1, minWidth: 0 },
+  centerText: { textAlign: 'center' },
+  pressed: { opacity: 0.8 },
+  gap4: { gap: 4 },
   gap6: { gap: 6 },
+  gap8: { gap: 8 },
   gap12: { gap: 12 },
   gap16: { gap: 16 },
   gap18: { gap: 18 },
@@ -284,7 +466,6 @@ const styles = StyleSheet.create({
   // 카드 줄. 폭이 모자라면 아래로 넘어간다. 폰은 한 줄에 하나씩 쌓는다.
   row: { flexDirection: 'row', flexWrap: 'wrap' },
   stack8: { flexDirection: 'column', gap: 8 },
-  stack10: { flexDirection: 'column', gap: 10 },
   stack12: { flexDirection: 'column', gap: 12 },
   stack16: { flexDirection: 'column', gap: 16 },
   cardPhone: { flexBasis: 'auto', gap: 8 },
@@ -313,20 +494,37 @@ const styles = StyleSheet.create({
   previewCard: { flexGrow: 1, flexShrink: 1, flexBasis: 320, minWidth: 0, gap: 14 },
   previewImage: { width: '100%', height: 224, borderRadius: 20 },
   previewImagePhone: { height: 166 },
+  // 보라 안내 상자 - 보라 50, 안쪽 24, 반지름 22, 사이 22. 리포트 칸 아래는 안쪽 26, 반지름 20, 사이 24.
+  block: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 22, padding: 24, borderRadius: 22, backgroundColor: C.purple50 },
+  blockWide: { gap: 24, padding: 26, borderRadius: 20 },
+  blockPhone: { flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: 16, borderRadius: 16 },
   // 4주의 역할 - 296×151, 반지름 18, 안쪽 21/24.
   weekCard: { flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 0, minHeight: 151, gap: 14, paddingHorizontal: 21, paddingVertical: 24, borderRadius: 18 },
   weekCardPhone: { flexBasis: 'auto', minHeight: 0, gap: 5, paddingHorizontal: 16, paddingVertical: 14 },
-  // 리포트 카드 - 604×245, 반지름 22, 안쪽 32/30, 사이 16.
-  reportCard: { flexGrow: 1, flexShrink: 1, flexBasis: 480, minWidth: 0, minHeight: 245, gap: 16, paddingHorizontal: 32, paddingVertical: 30, borderRadius: 22 },
-  reportCardPhone: { flexBasis: 'auto', minHeight: 0, gap: 12, paddingHorizontal: 18, paddingVertical: 20 },
+  // 리포트 카드 - 안쪽 34, 반지름 22, 사이 38. 왼쪽 420, 오른쪽 나머지.
+  reportCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 38, padding: 34, borderRadius: 22 },
+  reportCardPhone: { flexDirection: 'column', alignItems: 'stretch', gap: 14, padding: 18, borderRadius: 20 },
   reportGreen: { backgroundColor: C.green100 },
   reportYellow: { backgroundColor: C.yellow100 },
-  quote: { alignSelf: 'flex-start', paddingHorizontal: 18, paddingVertical: 7, borderRadius: 999, backgroundColor: C.white },
-  quotePhone: { paddingHorizontal: 14, paddingVertical: 6 },
-  bookRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  bookRowPhone: { gap: 12 },
-  bookText: { flex: 1, minWidth: 0, maxWidth: 336 },
-  bookAbs: { position: 'absolute' },
+  reportLeft: { flexGrow: 1, flexShrink: 1, flexBasis: 380, maxWidth: 420, minWidth: 0, gap: 13, alignItems: 'flex-start' },
+  reportLeftPhone: { flexBasis: 'auto', maxWidth: '100%', gap: 8 },
+  reportRight: { flexGrow: 2, flexShrink: 1, flexBasis: 520, minWidth: 0 },
+  reportRightPhone: { flexBasis: 'auto' },
+  pill: { height: 58, minWidth: 330, paddingHorizontal: 26, marginTop: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 60, backgroundColor: C.white },
+  pillPhone: { height: 50, minWidth: 0, marginTop: 0 },
+  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 18, padding: 16, borderRadius: 18, backgroundColor: C.white },
+  dayRowPhone: { gap: 12, padding: 12, borderRadius: 14 },
+  dayImage: { width: 115, height: 88, borderRadius: 10 },
+  dayImagePhone: { width: 64, height: 64, borderRadius: 8 },
+  weekend: { gap: 5, padding: 18, borderRadius: 14, backgroundColor: C.white },
+  weekendPhone: { gap: 3, padding: 14, borderRadius: 12 },
+  // 신청 완료 배너 - 하늘색 50, 좌우 48 위아래 32, 반지름 32, 사이 32. 가격 상자는 보라 50, 좌우 40 위아래 36, 반지름 24.
+  applied: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 32, paddingHorizontal: 48, paddingVertical: 32, borderRadius: 32, backgroundColor: C.skyblue50 },
+  appliedText: { flexGrow: 1, flexShrink: 1, flexBasis: 520, maxWidth: 710, minWidth: 0, gap: 18, alignItems: 'flex-start' },
+  appliedPhone: { gap: 16, paddingHorizontal: 18, paddingVertical: 22, borderRadius: 24, backgroundColor: C.skyblue50 },
+  appliedChip: { alignSelf: 'flex-start', paddingHorizontal: 13, paddingVertical: 5, borderRadius: 999, backgroundColor: C.green100 },
+  appliedChipLg: { paddingHorizontal: 18, paddingVertical: 7 },
+  benefit: { gap: 16, paddingHorizontal: 40, paddingVertical: 36, borderRadius: 24, backgroundColor: C.purple50 },
   // 사전신청 가격 - 보라 50, 반지름 26, 안쪽 36/34, 사이 24.
   price: { gap: 24, paddingHorizontal: 36, paddingVertical: 34, borderRadius: 26, backgroundColor: C.purple50 },
   pricePhone: { gap: 13, paddingHorizontal: 16, paddingVertical: 24, borderRadius: 20 },

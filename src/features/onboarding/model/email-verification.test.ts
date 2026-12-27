@@ -44,7 +44,7 @@ test('다시 받기 남은 초는 올림하고 지나면 0', () => {
 test('QA 예시 인증 상태는 서버를 부르지 않고 코드 입력·인증 완료를 보여 준다', async () => {
   const live = {
     enabled: false, verified: true, codeSent: false, code: '', setCode: () => {}, sending: true, confirming: false,
-    error: '이전 오류', resendIn: 30, token: null,
+    error: '이전 오류', errorCode: 'CODE_MISMATCH', resendIn: 30, token: null,
     send: async () => { throw new Error('서버를 부르면 안 된다'); },
     confirm: async () => { throw new Error('서버를 부르면 안 된다'); },
     invalidate: () => {},
@@ -54,6 +54,7 @@ test('QA 예시 인증 상태는 서버를 부르지 않고 코드 입력·인�
   assert.equal(code.codeSent, true);
   assert.equal(code.verified, false);
   assert.equal(code.error, null);
+  assert.equal(code.errorCode, null);
   await code.send();
   await code.confirm();
   const verified = previewEmailVerification(live, 'verified');

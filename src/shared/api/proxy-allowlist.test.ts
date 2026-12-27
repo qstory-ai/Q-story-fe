@@ -156,3 +156,14 @@ test('관리자 기록 열람 프록시는 종류별 목록과 회차 대화·�
   assert.equal(isAllowedRoute('GET', `v1/admin/records/sessions/${SAMPLE_UT_CODE}/other`), false);
   assert.equal(isAllowedRoute('DELETE', `v1/admin/records/sessions/${SAMPLE_UT_CODE}/turns`), false);
 });
+
+test('겨울방학 사전신청은 상태·내 신청·신청·비회원 신청·취소만 연다', async () => {
+  const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
+  assert.equal(isAllowedRoute('GET', 'v1/winter-prereg/status'), true);
+  assert.equal(isAllowedRoute('GET', 'v1/winter-prereg/me'), true);
+  assert.equal(isAllowedRoute('DELETE', 'v1/winter-prereg/me'), true);
+  assert.equal(isAllowedRoute('POST', 'v1/winter-prereg'), true);
+  assert.equal(isAllowedRoute('POST', 'v1/winter-prereg/guest'), true);
+  assert.equal(isAllowedRoute('GET', 'v1/winter-prereg'), false);
+  assert.equal(isAllowedRoute('DELETE', 'v1/winter-prereg'), false);
+});

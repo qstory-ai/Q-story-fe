@@ -215,9 +215,27 @@ const TRIAL_EXTRA_PAGES: QaAppCheckpoint[] = QA_PAGES_ACTIVITY.checkpoints
   .filter(item => !TRIAL_FLOW_PATHS.has(pathOf(item.url)))
   .map(item => ({ ...item, id: `app${item.id[0].toUpperCase()}${item.id.slice(1)}`, group: `5 앱 화면 둘러보기 · ${item.group ?? '공통'}` }));
 
+/**
+ * 겨울방학 사전신청(/winter). 12-27 지명 요청으로 유저 플로우 끝에 붙였다.
+ * 로그인 없는 단계는 비회원, 보호자 단계는 공용 보호자 테스트 계정으로 본다.
+ * 그 계정은 팀이 같이 쓰니 누가 신청해 두면 회원 폼 대신 신청 내역이 보인다.
+ */
+const WINTER_LIVE_HINT = '실제로 신청·취소돼요. 운영서버면 운영 DB에 남아요. 확인한 뒤에는 취소해서 처음 상태로 돌려 주세요.';
+const WINTER_PREREG_CHECKPOINTS: QaAppCheckpoint[] = [
+  { id: 'winter01', group: '6 겨울 사전신청', label: 'A 보호자 홈 띠 배너', url: '/parent', login: '보호자', hint: '배너 전체가 링크예요. 누르면 상세(B)로 가요. 이미 신청한 계정이면 "내 신청 내역 확인하기"로 내역(F)을 열어요. 웹사이트(qstory.ai.kr)는 landing 레포라 여기서 열리지 않아요.' },
+  { id: 'winter02', group: '6 겨울 사전신청', label: 'B 프로그램 상세 · 비회원', url: '/winter', hint: '가격, 예시 카드, 자주 묻는 질문을 확인해요. 신청하기를 누르면 비회원 폼(C)으로 가요.' },
+  { id: 'winter03', group: '6 겨울 사전신청', label: 'B 프로그램 상세 · 회원', url: '/winter', login: '보호자', hint: '이미 신청한 계정이면 맨 위에 "접수 완료" 배너가 보여요.' },
+  { id: 'winter04', group: '6 겨울 사전신청', label: 'B-07 체험 후 돌아온 상세', url: '/winter?from=trial', hint: '체험 끝에서 들어온 경우의 배너예요. 아직 체험 화면에서 이 주소로 보내는 링크는 없어요.' },
+  { id: 'winter05', group: '6 겨울 사전신청', label: 'C 신청 폼 · 회원 → D 완료', url: '/winter?step=apply', login: '보호자', hint: `가입 이메일 옆에 "인증 완료"가 보여요. 필수 동의 전에는 버튼 아래에 이유가 떠요. ${WINTER_LIVE_HINT}` },
+  { id: 'winter06', group: '6 겨울 사전신청', label: 'C 신청 폼 · 비회원 이메일 인증 → 오류 카드', url: '/winter?step=apply', hint: `받을 수 있는 내 메일로 인증번호를 받아요. 일부러 틀린 번호를 넣으면 폼 대신 오류 카드가 보여요. ${WINTER_LIVE_HINT}` },
+  { id: 'winter07', group: '6 겨울 사전신청', label: 'F 신청 내역 · 안내 메일 설정', url: '/winter?view=me', login: '보호자', hint: '신청하지 않은 계정이면 폼이 보여요. 먼저 C 회원 단계에서 신청해 주세요. 안내 메일 받지 않기·그대로 받기를 눌러 봐요.' },
+  { id: 'winter08', group: '6 겨울 사전신청', label: 'F 사전신청 취소 확인 · 취소 완료', url: '/winter?view=me', login: '보호자', hint: '취소는 한 번 더 물어요. 확인하면 실제로 취소되고 취소 완료 화면이 보여요.' },
+  { id: 'winter09', group: '6 겨울 사전신청', label: 'A 완독 리포트 배너', url: '/reports', login: '보호자', hint: '독서 기록을 하나 열면 리포트 아래에 아이 이름과 책 표지가 들어간 배너가 보여요. 기록이 없는 계정이면 배너를 볼 수 없어요.' },
+];
+
 export const QA_TRIAL_ACTIVITY: QaAppActivity = {
-  id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '유저 플로우', label: '유저 플로우 (피그마)', description: '피그마 유저 플로우 순서대로: 무료 체험, 체험 종료와 보호자 리포트, 1분 후기, 로그인·회원가입, 가입 후 리포트, 그 밖의 앱 화면',
-  checkpoints: [...TRIAL_FLOW_CHECKPOINTS, ...TRIAL_EXTRA_PAGES],
+  id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '유저 플로우', label: '유저 플로우 (피그마)', description: '피그마 유저 플로우 순서대로: 무료 체험, 체험 종료와 보호자 리포트, 1분 후기, 로그인·회원가입, 가입 후 리포트, 그 밖의 앱 화면, 겨울 사전신청',
+  checkpoints: [...TRIAL_FLOW_CHECKPOINTS, ...TRIAL_EXTRA_PAGES, ...WINTER_PREREG_CHECKPOINTS],
 };
 
 export const QA_APP_ACTIVITIES = { account: QA_ACCOUNT_ACTIVITY, pages: QA_PAGES_ACTIVITY, trial: QA_TRIAL_ACTIVITY } as const;

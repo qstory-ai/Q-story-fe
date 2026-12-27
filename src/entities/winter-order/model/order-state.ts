@@ -1,0 +1,86 @@
+import type { WinterOrderMine, WinterOrderQuote, WinterOrderStatus } from '../api/winter-order-api';
+
+/**
+ * 구매 화면(/winter 1/4부터)이 쓰는 판단과 글자 만들기. 서버 호출 없이 값만 받아 정하므로 테스트로 확인한다.
+ */
+
+/** 1/4 00:00 KST부터 1/11까지 판다(1/12 00:00 KST 마감). 비회원처럼 quote를 못 부를 때 화면 문구에만 쓴다. */
+export const WINTER_ORDER_OPENS_AT = '2027-01-04T00:00:00+09:00';
+export const WINTER_ORDER_CLOSES_AT = '2027-01-12T00:00:00+09:00';
+
+/**
+ * 지금 판매 화면을 보일지. 보호자는 서버 quote.open을 그대로 따른다(QA 테스트 계정은 늘 열림).
+ * quote가 없으면(비회원, 다른 역할, 아직 못 읽음) 기기 시각으로 고른다. 주문은 어차피 서버가 다시 막는다.
+ */
+export function winterSaleOpen(quote: Pick<WinterOrderQuote, 'open'> | null, now: Date = new Date()): boolean {
+  if (quote) return quote.open;
+  const t = now.getTime();
+  return t >= Date.parse(WINTER_ORDER_OPENS_AT) && t < Date.parse(WINTER_ORDER_CLOSES_AT);
+}
+
+export type WinterOrderView =
+  | 'loading'
+  /** 비회원. 로그인이나 가입 뒤 산다. */
+  | 'login'
+  /** 보호자가 아닌 회원. 서버가 403으로 막는다. */
+  | 'not-parent'
+  | 'before'
+  | 'closed'
+  /** 주문 전이거나 지난 주문이 취소·만료·환불됐다. 주문 확인 카드를 보인다. */
+  | 'form'
+  /** 입금 대기(PENDING)나 입금 확인 중(CHECKING). */
+  | 'waiting'
+  | 'paid'
+  | 'refund';
+
+const WAITING: ReadonlySet<WinterOrderStatus> = new Set(['PENDING', 'CHECKING']);
+
+export function selectWinterOrderView(input: {
+  auth: 'loading' | 'anonymous' | 'authenticated';
+  parent: boolean;
+  mine: WinterOrderMine | null;
+  quote: WinterOrderQuote | null;
+  now?: Date;
+}): WinterOrderView {
+  const { auth, parent, mine, quote, now = new Date() } = input;
+  if (auth === 'loading') return 'loading';
+  if (auth === 'anonymous') return 'login';
+  if (!parent) return 'not-parent';
+  if (!mine || !quote) return 'loading';
+  const status = mine.order?.status;
+  if (status === 'PAID') return 'paid';
+  if (status === 'REFUND_REQUESTED') return 'refund';
+  if (status && WAITING.has(status)) return 'waiting';
+  if (quote.open) return 'form';
+  const closes = Date.parse(quote.closesAt);
+  return Number.isFinite(closes) && now.getTime() >= closes ? 'closed' : 'before';
+}
+
+/** 19900 → "19,900원" */
+export function formatWon(amount: number): string {
+  return `${Math.round(amount).toLocaleString('en-US')}원`;
+}
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** "2027-01-05" → "1월 5일(화)". 모양이 다르면 받은 글자 그대로. */
+export function formatWinterDate(day: string | null | undefined): string {
+  if (!day) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return day;
+  const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일(${WEEKDAYS[date.getUTCDay()]})`;
+}
+
+/** ISO 시각을 한국 시간으로 "1월 5일(화) 오후 3:05". 못 읽으면 받은 글자 그대로. */
+export function formatWinterDateTime(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return iso;
+  const kst = new Date(t + 9 * 60 * 60 * 1000);
+  const hour = kst.getUTCHours();
+  const minute = String(kst.getUTCMinutes()).padStart(2, '0');
+  const half = hour < 12 ? '오전' : '오후';
+  const hour12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일(${WEEKDAYS[kst.getUTCDay()]}) ${half} ${hour12}:${minute}`;
+}

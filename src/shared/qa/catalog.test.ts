@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { QA_ACTIVITIES, QA_TRIAL_ACTIVITY, isAdminHost, qaActivityEnabled, qaCheckpointEnabled, qaHostAllowed, qaPath, qaSelection } from './catalog';
+import { QA_ACTIVITIES, QA_TRIAL_ACTIVITY, QA_WEBSITE, isAdminHost, qaAppUrl, qaActivityEnabled, qaCheckpointEnabled, qaHostAllowed, qaPath, qaSelection } from './catalog';
 
 test('every QA checkpoint has a stable, unambiguous deep link', () => {
   const paths = QA_ACTIVITIES.flatMap(group => group.checkpoints.map(checkpoint => {
@@ -55,11 +55,23 @@ test('user-flow steps keep valid unique ids and open sample screens with known p
 
 test('winter pre-registration steps sit at the end of the user flow and open /winter states', () => {
   const winter = QA_TRIAL_ACTIVITY.checkpoints.filter(checkpoint => checkpoint.group === '6 겨울 사전신청');
-  assert.equal(winter.length, 9);
+  assert.equal(winter.length, 11);
   assert.deepEqual(QA_TRIAL_ACTIVITY.checkpoints.slice(-winter.length), winter);
   const urls = new Set(winter.map(checkpoint => checkpoint.url));
   for (const url of ['/winter', '/winter?step=apply', '/winter?view=me', '/winter?from=trial']) assert.ok(urls.has(url), url);
   // 회원 폼은 보호자 테스트 계정으로, 비회원 폼은 로그인 없이 연다.
   const apply = winter.filter(checkpoint => checkpoint.url === '/winter?step=apply');
   assert.deepEqual(apply.map(checkpoint => checkpoint.login ?? null), ['보호자', null]);
+});
+
+test('website steps open qstory.ai.kr and send its buttons back to the same QA window', () => {
+  const web = QA_TRIAL_ACTIVITY.checkpoints.filter(checkpoint => checkpoint.url.startsWith(QA_WEBSITE));
+  assert.deepEqual(web.map(checkpoint => checkpoint.id), ['lp01', 'winterWeb', 'winterWebMember']);
+  assert.equal(QA_TRIAL_ACTIVITY.checkpoints[0].id, 'lp01', '피그마 1 랜딩 웹사이트가 맨 앞');
+  assert.equal(qaAppUrl(QA_WEBSITE, 'SLEEP', null, 'admin.qstory.ai.kr'), 'https://qstory.ai.kr/?app=admin');
+  assert.equal(qaAppUrl(`${QA_WEBSITE}?prereg=1`, 'SLEEP', null, 'qa.qstory.ai.kr'), 'https://qstory.ai.kr/?prereg=1&app=qa');
+  assert.equal(qaAppUrl(QA_WEBSITE, 'SLEEP', null, 'dev.qstory.ai.kr'), 'https://qstory.ai.kr/?app=dev');
+  assert.equal(qaAppUrl(QA_WEBSITE, 'SLEEP', null, 'localhost'), 'https://qstory.ai.kr/?app=admin');
+  assert.equal(qaAppUrl('/stories/:story/before', 'SLEEP', null, 'qa.qstory.ai.kr'), '/stories/SLEEP/before', '앱 화면 주소는 그대로');
+  assert.deepEqual(web.map(checkpoint => checkpoint.login ?? null), [null, null, '보호자']);
 });

@@ -1,57 +1,48 @@
 import { useId, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { FIELD_RING_DATASET, webColors as C } from '@/shared/ui';
 
 /**
- * 그림책 모험대 1기 사전 신청 화면 조각(Figma 5 섹션 PRE-01~03, 3141:17393 · 17507 · 17593).
- * 시안의 WEB/버튼(3027:4943), WEB/칩(3027:5036), WEB/칩 · 그림책 모험대 1기(3028:8427)를 이 화면 크기 그대로 옮겼다.
- * 시안은 1920 폭 기준이고 대시보드처럼 글자를 화면 폭으로 줄이지 않는다. 폰에서만 큰 제목을 줄인다.
+ * 그림책 모험대 1기 사전신청 화면 조각(Figma "B / 프로그램 상세", 3178:15392).
+ * 시안 글자는 Noto Sans KR에 자간 -2%다. 크기·줄 높이는 시안 숫자를 그대로 쓴다.
  */
-
-export const winterText = {
-  /** 웹사이트/heading-1 · 44 Bold */
-  h1: { fontSize: 44, lineHeight: 56, fontWeight: '700' as const },
-  /** 웹사이트/heading-2 · 32 ExtraBold */
-  h2: { fontSize: 32, lineHeight: 42, fontWeight: '800' as const },
-  /** 웹사이트/body-large · 22 Bold */
-  bodyLBold: { fontSize: 22, lineHeight: 32, fontWeight: '700' as const },
-  /** 웹사이트/body · 20 */
-  body: { fontSize: 20, lineHeight: 30, fontWeight: '400' as const },
-  bodyBold: { fontSize: 20, lineHeight: 30, fontWeight: '700' as const },
-  /** 웹사이트/body-small · 17 Bold */
-  smallBold: { fontSize: 17, lineHeight: 26, fontWeight: '700' as const },
-  small: { fontSize: 17, lineHeight: 26, fontWeight: '400' as const },
-  chip: { fontSize: 14, lineHeight: 21, fontWeight: '700' as const },
-};
-
-export type WinterButtonVariant = 'primary' | 'secondary' | 'text';
 
 /**
- * WEB/버튼. primary = 크게(64 높이, 보라 채움, 22 Bold), secondary = 중간 보조(56, 흰 바탕 보라 200 테두리 2, 17 Bold),
- * text = 중간 글자(56, 바탕 없음, 회색 17 Bold).
+ * 시안 글자 한 줄. weight는 시안 기준 900 Black, 700 Bold, 500 Medium, 400 Regular.
+ * 앱 글꼴(NanumSquareRound)의 Bold는 시안의 Noto Sans KR Bold보다 가늘어 보여 한 단계 굵게(800) 쓴다.
  */
+export function tx(size: number, line: number, weight: '400' | '500' | '700' | '900'): TextStyle {
+  return { fontSize: size, lineHeight: line, fontWeight: weight === '700' ? '800' : weight, letterSpacing: -0.02 * size };
+}
+
+/** 보라 채움 알약 버튼. 높이·글자는 자리마다 달라 size로 받는다. */
 export function WinterButton({
   label,
   onPress,
-  variant = 'primary',
+  height,
+  text,
+  width,
   disabled = false,
   loading = false,
-  full = false,
+  variant = 'primary',
   accessibilityLabel,
   style,
 }: {
   label: string;
   onPress: () => void;
-  variant?: WinterButtonVariant;
+  height: number;
+  text: TextStyle;
+  width?: number;
   disabled?: boolean;
   loading?: boolean;
-  full?: boolean;
+  /** outline: 흰 바탕에 보라 200 테두리(취소 확인처럼 보조 행동). */
+  variant?: 'primary' | 'outline';
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const off = disabled || loading;
-  const color = variant === 'primary' ? C.neutral50 : variant === 'secondary' ? C.purple600 : C.neutral600;
+  const color = variant === 'primary' ? C.white : C.purple600;
   return (
     <Pressable
       accessibilityRole="button"
@@ -61,63 +52,46 @@ export function WinterButton({
       onPress={onPress}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.button,
-        styles[variant],
-        full && styles.buttonFull,
+        { height, borderRadius: height / 2 },
+        width ? { width, maxWidth: '100%' } : styles.buttonFull,
+        variant === 'outline' && styles.buttonOutline,
         (pressed || hovered) && !off && styles.buttonActive,
-        disabled && (variant === 'primary' ? styles.primaryDisabled : styles.buttonDisabled),
+        disabled && (variant === 'primary' ? styles.buttonDisabled : styles.buttonOff),
         style,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={color} />
-      ) : (
-        <Text style={[variant === 'primary' ? winterText.bodyLBold : winterText.smallBold, { color }]} numberOfLines={1}>
-          {label}
-        </Text>
-      )}
+      {loading ? <ActivityIndicator color={color} /> : <Text style={[text, { color }]} numberOfLines={1}>{label}</Text>}
     </Pressable>
   );
 }
 
-/** WEB/칩 초록 작게(28 높이). 누를 수 없는 상태 표시. */
-export function WinterStatusChip({ label }: { label: string }) {
+/** "←   프로그램 다시 보기" 같은 보라 글자 링크. */
+export function WinterLink({ label, onPress, text, tone = 'brand' }: { label: string; onPress: () => void; text: TextStyle; tone?: 'brand' | 'muted' }) {
   return (
-    <View style={styles.statusChip}>
-      <Text style={[winterText.chip, styles.statusChipText]}>{label}</Text>
+    <Pressable accessibilityRole="link" onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.link, pressed && styles.buttonActive]}>
+      <Text style={[text, tone === 'brand' ? styles.brand : styles.muted]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** 초록 상태 칩("인증 완료", "접수 완료"). */
+export function WinterChip({ label, size = 'sm' }: { label: string; size?: 'xs' | 'sm' }) {
+  return (
+    <View style={[styles.chip, size === 'xs' ? styles.chipXs : styles.chipSm]}>
+      <Text style={[size === 'xs' ? tx(12, 18, '700') : tx(13, 20, '700'), styles.chipText]}>{label}</Text>
     </View>
   );
 }
 
-/** WEB/칩 · 그림책 모험대 1기. 겨울방학 프로그램 안내에 붙이는 이름표. */
-export function AdventureChip() {
-  return (
-    <View style={styles.adventureChip}>
-      <Text style={[winterText.smallBold, styles.adventureChipText]}>그림책 모험대 1기</Text>
-    </View>
-  );
-}
-
-/** 이름-값 한 줄(정보 · 일반 구매가 등). strong은 "오늘 결제한 금액"처럼 이름을 진하게, 값을 크게 쓴다. */
-export function WinterInfoRow({ label, value, tone = 'ink', strong = false }: { label: string; value: string; tone?: 'ink' | 'brand'; strong?: boolean }) {
-  return (
-    <View style={styles.infoRow}>
-      <Text style={[strong ? winterText.bodyBold : winterText.body, strong ? styles.ink : styles.label, styles.infoLabel]}>{label}</Text>
-      <Text style={[strong ? winterText.h2 : winterText.bodyBold, tone === 'brand' ? styles.brand : styles.ink, styles.infoValue]}>{value}</Text>
-    </View>
-  );
-}
-
-/** 시안 checkbox/on·off(36, 반지름 8). 켜지면 보라 채움에 흰 체크. 오른쪽 끝에 "보기" 같은 글자 버튼을 붙일 수 있다. */
+/** 시안 체크박스(23, 반지름 7). 켜지면 보라 채움에 흰 ✓. 오른쪽에 "보기" 같은 글자 버튼을 붙인다. */
 export function WinterCheck({
   checked,
   onChange,
-  badge,
   label,
   trailing,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
-  badge: { text: string; tone: 'required' | 'optional' };
   label: string;
   trailing?: ReactNode;
 }) {
@@ -125,26 +99,23 @@ export function WinterCheck({
     <View style={styles.checkRow}>
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityLabel={`${badge.text} ${label}`}
+        accessibilityLabel={label}
         aria-checked={checked}
         onPress={() => onChange(!checked)}
         hitSlop={4}
         style={styles.checkPress}
       >
         <View style={[styles.checkBox, checked && styles.checkBoxOn]}>
-          {checked ? <Image source={{ uri: '/winter/icon-check.svg' }} style={styles.checkIcon} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+          {checked ? <Text style={[tx(14, 16, '700'), styles.checkMark]}>✓</Text> : null}
         </View>
-        <Text style={[winterText.smallBold, styles.checkLabel]}>
-          <Text style={badge.tone === 'required' ? styles.brand : styles.muted}>{`${badge.text} `}</Text>
-          {label}
-        </Text>
+        <Text style={[tx(14, 21, '500'), styles.ink, styles.checkLabel]}>{label}</Text>
       </Pressable>
       {trailing}
     </View>
   );
 }
 
-/** field/보호자 이메일 같은 입력 묶음. 라벨 위, 알약 입력칸 오른쪽에 버튼이나 칩을 둔다. */
+/** 보호자 이메일 같은 입력 묶음(52 높이, 반지름 16). 칩이나 작은 버튼을 입력칸 안 오른쪽에 둔다. */
 export function WinterField({
   label,
   trailing,
@@ -163,8 +134,8 @@ export function WinterField({
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
-      <Text style={[winterText.bodyBold, styles.ink]}>{label}</Text>
-      <View style={styles.fieldRow}>
+      <Text style={[tx(15, 23, '700'), styles.ink]}>{label}</Text>
+      <View style={[styles.inputBox, readOnly && styles.inputReadOnly, focused && styles.inputFocused, errorText ? styles.inputError : null]}>
         <TextInput
           dataSet={FIELD_RING_DATASET}
           placeholderTextColor={C.neutral400}
@@ -175,14 +146,7 @@ export function WinterField({
           {...rest}
           aria-invalid={Boolean(errorText)}
           aria-describedby={describedBy}
-          style={[
-            winterText.body,
-            styles.input,
-            readOnly && styles.inputReadOnly,
-            focused && styles.inputFocused,
-            errorText ? styles.inputError : null,
-            style,
-          ]}
+          style={[tx(15, 23, '500'), styles.input, style]}
           onFocus={(event) => {
             setFocused(true);
             onFocus?.(event);
@@ -192,77 +156,134 @@ export function WinterField({
             onBlur?.(event);
           }}
         />
-        {trailing ? <View style={styles.fieldTrailing}>{trailing}</View> : null}
+        {trailing}
       </View>
       {errorText ? (
-        <Text nativeID={errorId} style={[winterText.small, styles.error]} accessibilityLiveRegion="polite">{errorText}</Text>
+        <Text nativeID={errorId} style={[tx(13, 20, '500'), styles.error]} accessibilityLiveRegion="polite">{errorText}</Text>
       ) : null}
-      {hint ? <Text nativeID={hintId} style={[winterText.small, styles.muted]}>{hint}</Text> : null}
+      {hint ? <Text nativeID={hintId} style={[tx(13, 20, '500'), styles.muted]}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+/** 입력칸 안 작은 버튼("인증번호 받기", "확인"). */
+export function WinterFieldButton({ label, onPress, disabled = false, loading = false, accessibilityLabel }: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  accessibilityLabel?: string;
+}) {
+  const off = disabled || loading;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      aria-disabled={off}
+      disabled={off}
+      onPress={onPress}
+      style={({ pressed }) => [styles.fieldButton, off && styles.buttonOff, pressed && !off && styles.buttonActive]}
+    >
+      {loading ? <ActivityIndicator color={C.purple600} /> : <Text style={[tx(13, 20, '700'), styles.brand]} numberOfLines={1}>{label}</Text>}
+    </Pressable>
+  );
+}
+
+/** 관심 있는 상품 고르기. 같은 걸 다시 누르면 고르지 않은 상태로 돌아간다. */
+export function WinterToggle<T extends string>({ options, value, onChange, label }: {
+  options: { value: T; label: string }[];
+  value: T | null;
+  onChange: (next: T | null) => void;
+  label: string;
+}) {
+  return (
+    <View style={styles.toggleRow} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map((option) => {
+        const on = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            aria-checked={on}
+            onPress={() => onChange(on ? null : option.value)}
+            style={({ pressed }) => [styles.toggle, on && styles.toggleOn, pressed && styles.buttonActive]}
+          >
+            <Text style={[tx(14, 21, '700'), on ? styles.brand : styles.body700]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   ink: { color: C.neutral900 },
-  label: { color: C.neutral600 },
-  muted: { color: C.neutral500 },
+  body700: { color: C.neutral700 },
+  muted: { color: C.neutral600 },
   brand: { color: C.purple600 },
   error: { color: C.error },
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderRadius: 999,
-  },
-  primary: { minHeight: 64, paddingHorizontal: 32, backgroundColor: C.purple500 },
-  secondary: { minHeight: 56, paddingHorizontal: 28, backgroundColor: C.white, borderWidth: 2, borderColor: C.purple200 },
-  text: { minHeight: 56, paddingHorizontal: 16 },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, backgroundColor: C.purple500 },
   buttonFull: { alignSelf: 'stretch' },
+  buttonOutline: { backgroundColor: C.white, borderWidth: 1, borderColor: C.purple200 },
   buttonActive: { opacity: 0.85 },
-  buttonDisabled: { opacity: 0.45 },
-  primaryDisabled: { backgroundColor: C.neutral300 },
-  statusChip: { height: 28, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.green50, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
-  statusChipText: { color: C.green600 },
-  adventureChip: { height: 34, paddingHorizontal: 24, borderRadius: 16, backgroundColor: C.skyblue500, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
-  adventureChipText: { color: C.white },
-  infoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
-  infoLabel: { flexShrink: 0 },
-  infoValue: { flexShrink: 1, textAlign: 'right' },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  checkPress: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  buttonDisabled: { backgroundColor: C.neutral300 },
+  buttonOff: { opacity: 0.45 },
+  link: { alignSelf: 'flex-start' },
+  chip: { alignSelf: 'flex-start', borderRadius: 999, backgroundColor: C.green100 },
+  chipXs: { paddingHorizontal: 11, paddingVertical: 5 },
+  chipSm: { paddingHorizontal: 12, paddingVertical: 5 },
+  chipText: { color: C.green800 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  checkPress: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
   checkBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
+    width: 23,
+    height: 23,
+    borderRadius: 7,
     borderWidth: 1,
-    borderColor: C.neutral300,
+    borderColor: C.purple200,
     backgroundColor: C.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkBoxOn: { borderColor: C.purple500, backgroundColor: C.purple500 },
-  checkIcon: { width: 16, height: 12 },
-  checkLabel: { flex: 1, minWidth: 0, color: C.neutral900 },
-  field: { gap: 8 },
-  // 폰처럼 좁으면 버튼·칩이 입력칸 아래로 내려간다.
-  fieldRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  fieldTrailing: { flexDirection: 'row', alignItems: 'center' },
-  input: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 240,
-    minWidth: 0,
-    minHeight: 66,
-    paddingHorizontal: 24,
-    paddingVertical: 17,
-    borderRadius: 999,
+  checkMark: { color: C.white },
+  checkLabel: { flex: 1, minWidth: 0 },
+  field: { gap: 10 },
+  inputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: C.neutral300,
+    borderColor: C.neutral200,
     backgroundColor: C.white,
-    color: C.neutral900,
   },
+  input: { flex: 1, minWidth: 0, paddingVertical: 14, color: C.neutral900 },
   inputReadOnly: { backgroundColor: C.neutral50 },
   inputFocused: { borderColor: C.purple500 },
   inputError: { borderColor: C.pink500 },
+  fieldButton: {
+    minHeight: 34,
+    paddingHorizontal: 12,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: C.purple200,
+    backgroundColor: C.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toggleRow: { flexDirection: 'row', gap: 8 },
+  toggle: {
+    flex: 1,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: C.neutral200,
+    backgroundColor: C.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toggleOn: { borderColor: C.purple500, backgroundColor: C.purple50 },
 });

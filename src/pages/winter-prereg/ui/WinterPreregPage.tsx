@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { AppNavShell, StatusBanner, WebTopBar, webColors as C } from '@/shared/ui';
@@ -30,15 +30,17 @@ import {
 } from '@/entities/winter-prereg';
 import { normalizeEmail, useEmailVerification } from '@/features/onboarding';
 
-import { AdventureChip, WinterButton, WinterCheck, WinterField, WinterInfoRow, WinterStatusChip, winterText as T } from './winter-kit';
+import { WINTER_PRICES, WINTER_PRICE_ANCHOR, WinterDetail } from './WinterDetail';
+import { WinterButton, WinterCheck, WinterChip, WinterField, WinterFieldButton, WinterLink, WinterToggle, tx } from './winter-kit';
 
 /**
  * 겨울방학 그림책 모험대 1기 사전신청(/winter). 12/28 00:00 KST부터 1/3까지 받는다.
  *
- * - 위에는 프로그램 요약과 가격, 아래는 상태별 화면이다. 상태는 서버 시각(GET /v1/winter-prereg/status)으로 정한다.
- * - 오픈 전에는 신청 버튼을 그리지 않는다. 마감 뒤에는 1월 4일 구매 안내만 둔다.
- * - 회원은 /me로 이미 신청했는지 먼저 보고, 했으면 폼 없이 신청 내역을 보여 준다.
- * - 보호자가 아닌 회원(선생님·원장 등)은 신청할 수 없다. 서버가 403 FORBIDDEN으로 막으니 /me도 부르지 않고 안내만 보인다.
+ * - 처음에는 프로그램 상세(Figma B / 01·02·03)를 보인다. 신청 버튼을 누르면 같은 주소에서 신청 단계(04)로 바꾼다.
+ * - 신청 단계 안에서 상태별 화면을 고른다. 상태는 서버 시각(GET /v1/winter-prereg/status)으로 정한다.
+ *   오픈 전, 마감, 보호자 아님, 비회원 인증 불가는 폼 대신 안내 카드를 그린다.
+ * - 회원은 /me로 이미 신청했는지 먼저 보고, 했으면 신청 단계에서 완료 화면(05)을 바로 보인다.
+ * - 보호자가 아닌 회원(선생님·원장 등)은 신청할 수 없다. 서버가 403 FORBIDDEN으로 막으니 /me도 부르지 않는다.
  * - 비회원은 이메일 인증 코드(purpose winter-prereg)를 받아 확인한 토큰으로 신청한다.
  * - 들어온 경로(from, utm)는 winter-entry.ts로 읽어 통계 이벤트와 신청 본문에 같이 싣는다.
  */
@@ -46,12 +48,15 @@ export function WinterPreregPage() {
   const navigate = useNavigate();
   const { search, pathname } = useLocation();
   const { state, logout } = useAuth();
+  const { width } = useWindowDimensions();
+  const phone = width < 720;
   const token = state.status === 'authenticated' ? state.token : null;
   const parent = state.status === 'authenticated' && state.user.role === 'PARENT';
   // /me는 보호자만 부른다. 다른 역할은 서버가 늘 applied=false를 돌려준다.
   const meToken = parent ? token : null;
   // 신청 중 403을 받으면(역할 정보가 낡았을 때) 그 자리에서 안내 화면으로 바꾼다.
   const [forbidden, setForbidden] = useState(false);
+  const [step, setStep] = useState<'detail' | 'apply'>('detail');
 
   const [status, setStatus] = useState<WinterPreregStatus | null>(null);
   const [me, setMe] = useState<{ applied: boolean; application: WinterPreregApplication | null } | null>(null);
@@ -87,6 +92,15 @@ export function WinterPreregPage() {
     };
   }, [meToken]);
 
+  // 단계가 바뀌면 맨 위에서 시작한다. 회원 화면은 문서가, 비회원 화면은 ScrollView가 스크롤하니 둘 다 맞춘다.
+  // 처음 그릴 때는 건너뛴다. 개발 모드 StrictMode가 효과를 두 번 돌려도 같은 단계면 움직이지 않게 이전 값과 비교한다.
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    scrollToId(TOP_ANCHOR, 'auto');
+  }, [step]);
+
   const phase = status ? winterPreregPhase(status) : null;
   const view = selectWinterPreregView({
     auth: state.status,
@@ -100,6 +114,7 @@ export function WinterPreregPage() {
     if (created) void trackWinterPreregSubmitted();
     setDone({ application, created, guest });
     if (!guest) setMe({ applied: true, application });
+    scrollToId(TOP_ANCHOR, 'auto');
   };
 
   // 완료 화면에서 안내 메일 수신을 바꾸면 화면에 든 신청도 같이 바꾼다.
@@ -115,8 +130,9 @@ export function WinterPreregPage() {
 
   const homePath = state.status === 'authenticated' ? homePathFor(state.user) : '/';
   const goHome = () => navigate(homePath);
+  // 피그마 02 돌아가기는 들어온 곳(홈 배너 또는 완독 리포트)으로 간다. 주소로 바로 열었으면 홈으로 간다.
+  const fromReport = new URLSearchParams(search).get('from') === 'report';
   const goBack = () => {
-    // 배너에서 들어왔으면 그 자리로, 주소로 바로 열었으면 홈으로 간다.
     if (typeof window !== 'undefined' && window.history.length > 1) navigate(-1);
     else goHome();
   };
@@ -133,7 +149,7 @@ export function WinterPreregPage() {
         created={done ? done.created : false}
         guest={done ? done.guest : false}
         token={token}
-        onHome={goHome}
+        onProgram={() => setStep('detail')}
         onCancelled={onCancelled}
         onMailChanged={onMailChanged}
         onSignup={goSignup}
@@ -146,17 +162,17 @@ export function WinterPreregPage() {
       </View>
     );
   } else if (view === 'before') {
-    card = <NoticeCard title="12월 28일부터 신청할 수 있어요" body="12월 28일 0시에 이 화면에서 결제 없이 사전 신청을 받아요." />;
+    card = <NoticeCard title="12월 28일부터 신청할 수 있어요" body="12월 28일 0시에 이 화면에서 결제 없이 사전신청을 받아요." />;
   } else if (view === 'closed') {
-    card = <NoticeCard title="사전 신청이 마감됐어요" body="그림책 모험대 1기는 1월 4일부터 구매할 수 있어요." />;
+    card = <NoticeCard title="사전신청이 마감됐어요" body="그림책 모험대 1기는 1월 4일부터 구매할 수 있어요." />;
   } else if (view === 'not-parent' && state.status === 'authenticated') {
     card = (
       <NoticeCard
         title="보호자 계정에서만 신청할 수 있어요"
         body="그림책 모험대는 보호자가 신청해요. 로그아웃하면 보호자 계정으로 로그인하거나 이메일 인증으로 신청할 수 있어요."
       >
-        <WinterButton full label="로그아웃하고 신청하기" onPress={() => { setForbidden(false); logout(); }} />
-        <WinterButton full variant="secondary" label="내 홈으로" onPress={goHome} />
+        <WinterButton label="로그아웃하고 신청하기" height={54} text={tx(17, 26, '700')} onPress={() => { setForbidden(false); logout(); }} />
+        <WinterButton label="내 홈으로" variant="outline" height={54} text={tx(17, 26, '700')} onPress={goHome} />
       </NoticeCard>
     );
   } else if (view === 'member-form' && state.status === 'authenticated') {
@@ -172,24 +188,40 @@ export function WinterPreregPage() {
   } else if (view === 'guest-login-only') {
     card = (
       <NoticeCard title="회원가입 또는 로그인 후 신청해 주세요" body="로그인하면 이 화면으로 돌아와 바로 신청할 수 있어요.">
-        <WinterButton full label="로그인" onPress={goLogin} />
-        <WinterButton full variant="secondary" label="회원가입" onPress={goSignup} />
+        <WinterButton label="로그인" height={54} text={tx(17, 26, '700')} onPress={goLogin} />
+        <WinterButton label="회원가입" variant="outline" height={54} text={tx(17, 26, '700')} onPress={goSignup} />
       </NoticeCard>
     );
   } else {
-    card = (
-      <GuestForm
-        onLogin={goLogin}
-        onSubmitted={(next, created) => onSubmitted(next, created, true)}
-        onClosed={loadStatus}
-      />
-    );
+    card = <GuestForm onSubmitted={(next, created) => onSubmitted(next, created, true)} onClosed={loadStatus} />;
   }
 
-  const content = <PageBody intro={application ? 'done' : 'apply'} onBack={application ? undefined : goBack} card={card} />;
+  const member = state.status === 'authenticated';
+  const content =
+    step === 'detail' ? (
+      <View nativeID={TOP_ANCHOR}>
+        {member ? (
+          <View style={[styles.backRow, phone && styles.backRowPhone]}>
+            <WinterLink label={fromReport ? '←   리포트로 돌아가기' : '←   홈으로 돌아가기'} onPress={goBack} text={phone ? tx(15, 23, '700') : tx(20, 30, '700')} />
+          </View>
+        ) : null}
+        <WinterDetail
+          phone={phone}
+          applied={Boolean(application)}
+          onBenefits={() => scrollToId(WINTER_PRICE_ANCHOR, 'smooth')}
+          onApply={() => setStep('apply')}
+          onTrial={() => navigate('/demo')}
+        />
+      </View>
+    ) : (
+      <View nativeID={TOP_ANCHOR} style={[styles.apply, phone && styles.applyPhone]}>
+        <WinterLink label="←   프로그램 다시 보기" onPress={() => setStep('detail')} text={tx(15, 23, '700')} />
+        {card}
+      </View>
+    );
 
-  // 로그인했으면 보호자 홈과 같은 상단 바(PRE-01·03의 "상단 바 · 보호자 로그인"), 비회원은 로고만 있는 COM/Top Bar(PRE-02).
-  if (state.status === 'authenticated') {
+  // 로그인했으면 보호자 홈과 같은 상단 바(02), 비회원은 로고와 프로그램 이름만 있는 상단 바(01·03).
+  if (member) {
     return (
       <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, pathname)}>
         {content}
@@ -198,7 +230,7 @@ export function WinterPreregPage() {
   }
   return (
     <View style={styles.page}>
-      <WebTopBar onLogo={() => navigate('/')} />
+      <WebTopBar onLogo={() => navigate('/')} trailingLabel="겨울방학 그림책 모험대" />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         {content}
       </ScrollView>
@@ -206,66 +238,45 @@ export function WinterPreregPage() {
   );
 }
 
-/** 프로그램 소개와 신청 카드를 나란히 두는 폭. 520 + 24 + 카드 최소 560 + 좌우 여백. */
-const TWO_COLUMN_MIN = 1180;
+const TOP_ANCHOR = 'winter-top';
 
-/** 본문(1232 폭). 위에 "돌아가기", 아래 왼쪽 하늘색 소개 · 오른쪽 신청 카드. 좁으면 위아래로 쌓는다. */
-function PageBody({ intro, onBack, card }: { intro: 'apply' | 'done'; onBack?: () => void; card: ReactNode }) {
-  const { width } = useWindowDimensions();
-  const twoColumn = width >= TWO_COLUMN_MIN;
-  const phone = width < 720;
-  return (
-    <View style={[styles.body, phone && styles.bodyPhone]}>
-      {onBack ? (
-        <Pressable accessibilityRole="link" onPress={onBack} hitSlop={8} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-          <Image source={{ uri: '/winter/icon-arrow-left.svg' }} style={styles.backIcon} accessibilityElementsHidden importantForAccessibility="no" />
-          <Text style={[T.bodyBold, styles.brand]}>돌아가기</Text>
-        </Pressable>
-      ) : null}
-      <View style={[styles.columns, twoColumn && styles.columnsWide]}>
-        <ProgramIntro kind={intro} wide={twoColumn} phone={phone} />
-        <View style={[styles.card, twoColumn && styles.cardWide, phone && styles.cardPhone]}>{card}</View>
-      </View>
-    </View>
-  );
+/**
+ * 웹에서 nativeID(=DOM id) 자리로 스크롤한다. 비회원 화면은 ScrollView 칸이, 회원 화면은 문서가 스크롤한다.
+ * 회원 화면 문서 스크롤은 위에 붙은 상단 바(AppNavShell)에 가리지 않게 그 높이만큼 덜 내린다.
+ * TOP_ANCHOR는 스크롤 칸을 맨 위(0)로 돌린다.
+ */
+function scrollToId(id: string, behavior: 'auto' | 'smooth') {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  let box: HTMLElement | null = el.parentElement;
+  while (box && box !== document.body) {
+    const overflow = getComputedStyle(box).overflowY;
+    if ((overflow === 'auto' || overflow === 'scroll') && box.scrollHeight > box.clientHeight) break;
+    box = box.parentElement;
+  }
+  const inBox = box && box !== document.body;
+  const offset = inBox ? 0 : STICKY_HEADER_GAP;
+  const boxTop = inBox ? box!.getBoundingClientRect().top : 0;
+  const current = inBox ? box!.scrollTop : window.scrollY;
+  const top = id === TOP_ANCHOR ? 0 : Math.max(0, current + el.getBoundingClientRect().top - boxTop - offset);
+  if (inBox) box!.scrollTo({ top, behavior });
+  else window.scrollTo({ top, behavior });
 }
 
-const INTRO = {
-  apply: { title: ['방학 내내', '“오늘은 또 뭐 해 주지?”'], body: ['매주 새 그림책 한 편을 읽고, 주인공과 이야기하고,', '아이만의 작품을 만들어요.'] },
-  done: { title: ['1월 4일에', '다시 만나요!'], body: ['그때 구매를 결정하면 돼요.', '자동으로 결제되지 않아요.'] },
-} as const;
+/** 회원 상단 바 높이(84)에 여백을 조금 더한 값. */
+const STICKY_HEADER_GAP = 96;
 
-/** 프로그램 소개(하늘색 카드). 이름표, 큰 제목, 설명, 기울인 그림책 사진. 폰에서는 사진을 줄인다. */
-function ProgramIntro({ kind, wide, phone }: { kind: 'apply' | 'done'; wide: boolean; phone: boolean }) {
-  const copy = INTRO[kind];
-  return (
-    <View style={[styles.intro, wide && styles.introWide, phone && styles.introPhone]}>
-      <AdventureChip />
-      <Text style={[T.h1, styles.ink, phone && styles.introTitlePhone]} accessibilityRole="header" aria-level={1}>
-        {copy.title.join('\n')}
-      </Text>
-      <Text style={[phone ? T.small : T.body, styles.body700]}>{phone ? copy.body.join(' ') : copy.body.join('\n')}</Text>
-      <View style={[styles.photoBox, phone && styles.photoBoxPhone]}>
-        <View style={[styles.photo, phone && styles.photoPhone]}>
-          <Image
-            source={{ uri: '/guardian/winter-adventure.webp' }}
-            resizeMode="cover"
-            style={[styles.photoImage, phone && styles.photoImagePhone]}
-            accessibilityLabel="눈 덮인 산에서 그림책을 들고 뛰는 큐돌이"
-          />
-          <View style={[styles.tape, phone && styles.tapePhone]} />
-        </View>
-      </View>
-    </View>
-  );
+/** 신청 카드(04·05). 흰 바탕, Neutral 200 테두리, 반지름 22. */
+function Card({ children }: { children: ReactNode }) {
+  return <View style={styles.card}>{children}</View>;
 }
 
-/** 신청 카드 제목 묶음. */
 function CardTitle({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <View style={styles.cardTitle}>
-      <Text style={[T.h2, styles.ink]} accessibilityRole="header" aria-level={2}>{title}</Text>
-      <Text style={[T.body, styles.body700]}>{subtitle}</Text>
+    <View>
+      <Text style={[tx(22, 33, '900'), styles.ink]} accessibilityRole="header" aria-level={1}>{title}</Text>
+      <Text style={[tx(14, 21, '400'), styles.body700]}>{subtitle}</Text>
     </View>
   );
 }
@@ -273,65 +284,95 @@ function CardTitle({ title, subtitle }: { title: string; subtitle: string }) {
 /** 오픈 전·마감·역할 안내처럼 폼 대신 보이는 카드. */
 function NoticeCard({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
-    <>
+    <Card>
       <CardTitle title={title} subtitle={body} />
-      {children ? <View style={styles.noticeButtons}>{children}</View> : null}
-    </>
+      {children ? <View style={styles.gap10}>{children}</View> : null}
+    </Card>
   );
 }
 
-/** 이 이용권 하나만 판다(디지털, 실물책 없음). 시안 PRE-01·PAY-01 가격. */
-const REGULAR_PRICE = '19,900원';
-const PREREG_PRICE = '16,900원';
-const TICKET_KIND = '디지털 이용권 · 실물책 미포함';
-/** 이용권이 하나라 희망 상품을 묻지 않고 기본형으로 남긴다. */
-const PRODUCT: WinterPreregProduct = 'BASIC';
+const PRODUCTS: { value: Exclude<WinterPreregProduct, 'UNDECIDED'>; label: string }[] = [
+  { value: 'BASIC', label: WINTER_PRICES.BASIC.name },
+  { value: 'PREMIUM', label: WINTER_PRICES.PREMIUM.name },
+];
 
-/** 필수 개인정보 동의와 선택 구매 안내 메일. "보기"를 누르면 수집 항목을 펼친다. */
-function Consents({
-  privacy,
-  onPrivacy,
-  mail,
-  onMail,
-}: {
-  privacy: boolean;
-  onPrivacy: (next: boolean) => void;
-  mail: boolean;
-  onMail: (next: boolean) => void;
-}) {
-  const [open, setOpen] = useState(false);
+/** 04 신청 영역의 상품·동의·금액 안내. 회원과 비회원이 같이 쓴다. "보기"를 누르면 06 개인정보 안내로 바꾼다. */
+function useApplyChoices() {
+  const [product, setProduct] = useState<Exclude<WinterPreregProduct, 'UNDECIDED'> | null>(null);
+  const [privacy, setPrivacy] = useState(false);
+  const [mail, setMail] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  return { product, setProduct, privacy, setPrivacy, mail, setMail, sheet, setSheet };
+}
+
+type ApplyChoices = ReturnType<typeof useApplyChoices>;
+
+function ApplyChoices({ choices }: { choices: ApplyChoices }) {
   return (
     <>
-      <WinterCheck
-        checked={privacy}
-        onChange={onPrivacy}
-        badge={{ text: '[필수]', tone: 'required' }}
-        label="사전 신청을 위한 개인정보 수집·이용 동의"
-        trailing={
-          <Pressable accessibilityRole="button" aria-expanded={open} accessibilityLabel="개인정보 수집·이용 내용 보기" onPress={() => setOpen((value) => !value)} hitSlop={8}>
-            <Text style={[T.smallBold, styles.muted]}>{open ? '접기' : '보기'}</Text>
-          </Pressable>
-        }
-      />
-      {open ? (
-        <View style={styles.detailBox}>
-          <Text style={[T.small, styles.label]}>수집 항목: 이메일</Text>
-          <Text style={[T.small, styles.label]}>목적: 사전 신청 접수와 할인 적용</Text>
-          <Text style={[T.small, styles.label]}>보유 기간: 1기 판매가 끝나면 파기해요</Text>
-          <Text style={[T.small, styles.label]}>동의하지 않으면 사전 신청을 할 수 없어요.</Text>
-        </View>
-      ) : null}
-      <WinterCheck
-        checked={mail}
-        onChange={onMail}
-        badge={{ text: '[선택]', tone: 'optional' }}
-        label="1월 4일에 할인 구매 안내 메일 받기"
-      />
+      <View style={styles.gap10}>
+        <Text style={[tx(15, 23, '700'), styles.ink]}>
+          관심 있는 상품  <Text style={[tx(15, 23, '500'), styles.muted]}>(선택)</Text>
+        </Text>
+        <WinterToggle label="관심 있는 상품" options={PRODUCTS} value={choices.product} onChange={choices.setProduct} />
+      </View>
+      <View style={styles.gap9}>
+        <WinterCheck
+          checked={choices.privacy}
+          onChange={choices.setPrivacy}
+          label="[필수] 개인정보 수집·이용 동의"
+          trailing={<WinterLink label="보기" onPress={() => choices.setSheet(true)} text={tx(14, 21, '500')} />}
+        />
+        <WinterCheck checked={choices.mail} onChange={choices.setMail} label="[선택] 1월 4일에 할인가와 구매 링크를 이메일로 한 번 받기 (광고)" />
+        <Text style={[tx(13, 20, '500'), styles.muted, styles.hintIndent]}>구매 안내를 받지 않아도 할인은 그대로예요.</Text>
+      </View>
+      <View style={styles.infoBox}>
+        <Text style={[tx(15, 23, '700'), styles.sky700]}>오늘 결제할 금액  0원</Text>
+        <Text style={[tx(13, 20, '500'), styles.body700]}>
+          {`1월 4일부터 이 이메일로 구매할 수 있어요.\n기본형 ${WINTER_PRICES.BASIC.prereg}  ·  프리미엄 ${WINTER_PRICES.PREMIUM.prereg}`}
+        </Text>
+      </View>
     </>
   );
 }
 
-/** PRE-01 · 로그인한 보호자. 가입한 이메일로 신청한다. */
+/**
+ * 04 신청 영역. 06 개인정보 안내를 여는 동안 폼은 숨겨 두기만 해서 입력한 이메일과 체크가 남는다.
+ */
+function ApplyFrame({ choices, children }: { choices: ApplyChoices; children: ReactNode }) {
+  return (
+    <>
+      {choices.sheet ? <ConsentSheet onClose={() => choices.setSheet(false)} /> : null}
+      <View style={choices.sheet ? styles.hidden : null}>
+        <Card>{children}</Card>
+      </View>
+    </>
+  );
+}
+
+/** 06 개인정보 수집·이용 안내. "확인했어요"를 누르면 신청 폼으로 돌아간다. */
+function ConsentSheet({ onClose }: { onClose: () => void }) {
+  const blocks = [
+    { head: '수집 목적', body: '이메일 인증, 신청 확인, 중복 방지, 구매 시 할인 적용 및 내역 관리' },
+    { head: '수집 항목', body: '보호자 이메일과 신청·인증 이력' },
+    { head: '보유 및 이용 기간', body: '그림책 모험대 1기 판매가 끝나면 파기해요.' },
+    { head: '동의를 거부할 권리', body: '동의를 거부할 수 있어요. 이 경우 이메일을 확인할 수 없어 사전신청이 어려워요.' },
+  ];
+  return (
+    <View style={styles.sheet}>
+      <Text style={[tx(21, 32, '700'), styles.ink]} accessibilityRole="header" aria-level={1}>사전신청 개인정보 수집·이용</Text>
+      {blocks.map((block) => (
+        <View key={block.head} style={styles.gap4}>
+          <Text style={[tx(16, 24, '700'), styles.brand]}>{block.head}</Text>
+          <Text style={[tx(15, 23, '500'), styles.body700]}>{block.body}</Text>
+        </View>
+      ))}
+      <WinterButton label="확인했어요" height={52} text={tx(17, 26, '700')} onPress={onClose} />
+    </View>
+  );
+}
+
+/** 로그인한 보호자. 가입한 이메일로 신청하니 인증 없이 "인증 완료"로 보인다. */
 function MemberForm({
   email,
   token,
@@ -346,8 +387,7 @@ function MemberForm({
   /** 서버가 보호자 계정이 아니라고 막았을 때(403 FORBIDDEN). */
   onForbidden: () => void;
 }) {
-  const [privacy, setPrivacy] = useState(false);
-  const [mail, setMail] = useState(false);
+  const choices = useApplyChoices();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -355,7 +395,7 @@ function MemberForm({
     setError(null);
     setSubmitting(true);
     try {
-      const result = await submitWinterPrereg(token, submitBody(PRODUCT, mail));
+      const result = await submitWinterPrereg(token, submitBody(choices.product, choices.mail));
       onSubmitted(result.application, result.created);
     } catch (failure) {
       if (codeOf(failure) === 'FORBIDDEN' || statusOf(failure) === 403) {
@@ -370,60 +410,52 @@ function MemberForm({
   };
 
   return (
-    <>
-      <CardTitle title="결제 없이 할인을 신청해요" subtitle="가입한 이메일로 신청할게요." />
-      <WinterField label="보호자 이메일" value={email} readOnly trailing={<WinterStatusChip label="인증된 계정" />} />
-      <View style={styles.rows12}>
-        <WinterInfoRow label="일반 구매가" value={REGULAR_PRICE} />
-        <WinterInfoRow label="사전 신청자 구매가" value={PREREG_PRICE} tone="brand" />
-        <WinterInfoRow label="이용권 구성" value={TICKET_KIND} />
-      </View>
-      <Consents privacy={privacy} onPrivacy={setPrivacy} mail={mail} onMail={setMail} />
+    <ApplyFrame choices={choices}>
+      <CardTitle title="결제 없이 할인을 신청해요" subtitle="로그인한 계정의 이메일로 신청해요." />
+      <WinterField label="보호자 이메일" value={email} readOnly trailing={<WinterChip size="xs" label="인증 완료" />} />
+      <ApplyChoices choices={choices} />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
-      <WinterButton full label="사전 신청 완료하기" onPress={() => void submit()} disabled={!privacy} loading={submitting} />
-    </>
+      <SubmitButton onPress={() => void submit()} disabled={!choices.privacy} loading={submitting} />
+    </ApplyFrame>
   );
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ALREADY_REGISTERED = '이미 가입된 이메일이에요. 로그인하고 신청해 주세요.';
 
-/** PRE-02 · 비회원 이메일 인증. 인증번호를 받아 확인한 토큰으로 신청한다. */
+/** 비회원 이메일 인증. 인증번호를 받아 확인한 토큰으로 신청한다. 가입한 이메일도 받는다(BE #384). */
 function GuestForm({
-  onLogin,
   onSubmitted,
   onClosed,
 }: {
-  onLogin: () => void;
   onSubmitted: (application: WinterPreregApplication, created: boolean) => void;
   onClosed: () => void;
 }) {
   const [email, setEmail] = useState('');
   const verification = useEmailVerification(email, { purpose: 'winter-prereg', enabled: true });
-  const [privacy, setPrivacy] = useState(false);
-  const [mail, setMail] = useState(false);
+  const choices = useApplyChoices();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<{ message: string; login: boolean } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const emailValid = EMAIL_PATTERN.test(email.trim());
-  const verifyAlreadyRegistered = verification.errorCode === 'EMAIL_ALREADY_REGISTERED';
 
   const submit = async () => {
     if (!verification.token) return;
     setError(null);
     setSubmitting(true);
     try {
-      const result = await submitGuestWinterPrereg({ ...submitBody(PRODUCT, mail), email: normalizeEmail(email), verificationToken: verification.token });
+      const result = await submitGuestWinterPrereg({
+        ...submitBody(choices.product, choices.mail),
+        email: normalizeEmail(email),
+        verificationToken: verification.token,
+      });
       onSubmitted(result.application, result.created);
     } catch (failure) {
       const code = codeOf(failure);
-      if (code === 'EMAIL_ALREADY_REGISTERED') {
-        setError({ message: ALREADY_REGISTERED, login: true });
-      } else if (code === 'EMAIL_VERIFICATION_EXPIRED' || code === 'EMAIL_VERIFICATION_REQUIRED') {
+      if (code === 'EMAIL_VERIFICATION_EXPIRED' || code === 'EMAIL_VERIFICATION_REQUIRED') {
         verification.invalidate('인증 시간이 지났어요. 인증번호를 다시 받아 주세요.');
       } else {
         if (code === 'WINTER_PREREG_CLOSED') onClosed();
-        setError({ message: messageForError(failure, '신청을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'), login: false });
+        setError(messageForError(failure, '신청을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'));
       }
     } finally {
       setSubmitting(false);
@@ -435,8 +467,11 @@ function GuestForm({
   };
 
   return (
-    <>
-      <CardTitle title="결제 없이 할인을 신청해요" subtitle="1월 4일에 구매할 때 사용할 이메일을 인증해 주세요." />
+    <ApplyFrame choices={choices}>
+      <CardTitle
+        title="결제 없이 할인을 신청해요"
+        subtitle={verification.verified ? '이메일 인증을 마쳤어요.' : '1월 4일에 구매할 때 쓸 이메일을 인증해 주세요.'}
+      />
       <WinterField
         label="보호자 이메일"
         value={email}
@@ -448,10 +483,9 @@ function GuestForm({
         errorText={email.trim() && !emailValid ? '이메일 형식을 확인해 주세요.' : undefined}
         trailing={
           verification.verified ? (
-            <WinterStatusChip label="인증 완료" />
+            <WinterChip size="xs" label="인증 완료" />
           ) : (
-            <WinterButton
-              variant="secondary"
+            <WinterFieldButton
               label={verification.codeSent ? (verification.resendIn > 0 ? `재전송 ${verification.resendIn}초` : '다시 받기') : '인증번호 받기'}
               accessibilityLabel={verification.codeSent ? '인증번호 다시 받기' : '이메일 인증번호 받기'}
               onPress={() => void verification.send()}
@@ -475,8 +509,7 @@ function GuestForm({
           hint={verification.codeSent ? '10분 안에 입력해 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.' : undefined}
           onSubmitEditing={confirmCode}
           trailing={
-            <WinterButton
-              variant="secondary"
+            <WinterFieldButton
               label="확인"
               accessibilityLabel="인증번호 확인"
               onPress={confirmCode}
@@ -486,40 +519,35 @@ function GuestForm({
           }
         />
       )}
-      {verifyAlreadyRegistered ? (
-        <ErrorWithLogin message={ALREADY_REGISTERED} onLogin={onLogin} />
-      ) : verification.error ? (
-        <StatusBanner variant="warning" label={verification.error} />
-      ) : null}
-      <WinterInfoRow label="이용권 구성" value={TICKET_KIND} />
-      <Consents privacy={privacy} onPrivacy={setPrivacy} mail={mail} onMail={setMail} />
-      {error ? error.login ? <ErrorWithLogin message={error.message} onLogin={onLogin} /> : <StatusBanner variant="warning" label={error.message} /> : null}
-      <WinterButton full label="사전 신청 완료하기" onPress={() => void submit()} disabled={!privacy || !verification.token} loading={submitting} />
-      <Pressable accessibilityRole="link" onPress={onLogin} hitSlop={6} style={styles.loginLink}>
-        <Text style={[T.smallBold, styles.label]}>이미 회원이면 로그인하고 신청하기</Text>
-      </Pressable>
-    </>
+      {verification.error ? <StatusBanner variant="warning" label={verification.error} /> : null}
+      <ApplyChoices choices={choices} />
+      {error ? <StatusBanner variant="warning" label={error} /> : null}
+      <SubmitButton onPress={() => void submit()} disabled={!choices.privacy || !verification.token} loading={submitting} />
+    </ApplyFrame>
   );
 }
 
-function ErrorWithLogin({ message, onLogin }: { message: string; onLogin: () => void }) {
+function SubmitButton({ onPress, disabled, loading }: { onPress: () => void; disabled: boolean; loading: boolean }) {
+  return <WinterButton label="사전신청 완료하기" height={54} text={tx(17, 26, '700')} onPress={onPress} disabled={disabled} loading={loading} />;
+}
+
+/** 이름-값 한 줄(05 신청 내역). */
+function Row({ label, value, brand = false }: { label: string; value: string; brand?: boolean }) {
   return (
-    <View style={styles.errorBox} accessibilityLiveRegion="polite">
-      <Text style={[T.small, styles.errorText]}>{message}</Text>
-      <Pressable accessibilityRole="link" onPress={onLogin} hitSlop={6}>
-        <Text style={[T.smallBold, styles.brand]}>로그인하러 가기 →</Text>
-      </Pressable>
+    <View style={styles.row}>
+      <Text style={[tx(13, 20, '500'), styles.body700, styles.rowLabel]}>{label}</Text>
+      <Text style={[tx(14, 21, '700'), brand ? styles.brand : styles.ink, styles.rowValue]}>{value}</Text>
     </View>
   );
 }
 
-/** PRE-03 · 사전 신청 완료이자 신청 내역. 회원은 아래 "사전 신청 취소"를 누르면 그 자리에서 한 번 더 묻는다. */
+/** 05 사전신청 완료이자 신청 내역. 회원은 안내 메일 설정과 취소를 그 자리에서 펼친다. */
 function DoneCard({
   application,
   created,
   guest,
   token,
-  onHome,
+  onProgram,
   onCancelled,
   onMailChanged,
   onSignup,
@@ -528,7 +556,7 @@ function DoneCard({
   created: boolean;
   guest: boolean;
   token: string | null;
-  onHome: () => void;
+  onProgram: () => void;
   onCancelled: () => void;
   onMailChanged: (application: WinterPreregApplication) => void;
   onSignup: () => void;
@@ -552,74 +580,60 @@ function DoneCard({
   };
 
   return (
-    <>
-      <View style={styles.doneHead}>
-        <WinterStatusChip label="신청 완료" />
-        <Text style={[T.h2, styles.ink]} accessibilityRole="header" aria-level={2}>사전 신청을 마쳤어요!</Text>
-        <Text style={[T.body, styles.body700]}>
-          {guest
-            ? '1월 4일부터 신청한 이메일로 로그인하거나 가입하면 할인가로 구매할 수 있어요.'
-            : '1월 4일부터 신청한 이메일로 로그인하면 할인가로 구매할 수 있어요.'}
-        </Text>
-        {!created ? <Text style={[T.small, styles.label]}>이미 신청하신 내역이에요.</Text> : null}
-      </View>
-      <View style={styles.divider} />
-      <WinterInfoRow label="신청 이메일" value={application.email} />
-      <WinterInfoRow label="구매 안내 메일" value={application.purchaseMailOptIn ? '1월 4일에 받아요' : '받지 않아요'} />
-      <WinterInfoRow label="사전 신청자 구매가" value={PREREG_PRICE} />
-      <WinterInfoRow label="이용권 구성" value={TICKET_KIND} />
-      <WinterInfoRow label="오늘 결제한 금액" value="0원" tone="brand" strong />
-      <WinterButton full label="홈으로 가기" onPress={onHome} />
-      {guest ? (
-        <View style={styles.otherActions}>
-          <WinterButton variant="text" label="회원가입하고 기록 남기기" onPress={onSignup} />
+    <Card>
+      <View style={styles.gap8}>
+        <WinterChip label="접수 완료" />
+        <View>
+          <Text style={[tx(21, 32, '900'), styles.ink]} accessibilityRole="header" aria-level={1}>그림책 모험대 사전신청 완료!</Text>
+          <Text style={[tx(14, 21, '400'), styles.body700]}>1월 4일부터 신청한 이메일로 로그인하거나 가입하면 할인가로 구매할 수 있어요.</Text>
+          {!created ? <Text style={[tx(13, 20, '500'), styles.muted]}>이미 신청하신 내역이에요.</Text> : null}
         </View>
-      ) : null}
-      {!guest && token ? (
-        confirming ? (
-          <View style={styles.cancelBox}>
-            <Text style={[T.small, styles.ink, styles.center]}>사전 신청을 취소할까요? 취소하면 사전 신청 할인도 받을 수 없어요.</Text>
-            <View style={styles.cancelButtons}>
-              <WinterButton variant="secondary" label="신청 취소하기" onPress={() => void cancel()} loading={cancelling} />
-              <WinterButton variant="secondary" label="그대로 두기" onPress={() => setConfirming(false)} disabled={cancelling} />
-            </View>
-            {error ? <StatusBanner variant="warning" label={error} /> : null}
+      </View>
+      <View style={styles.rows}>
+        <Row label="신청 이메일" value={application.email} />
+        <Row label="오늘 결제한 금액" value="0원" brand />
+        <Row label="구매 시작일" value="1월 4일" />
+        <Row label="구매 안내 메일" value={application.purchaseMailOptIn ? '받음' : '받지 않음'} />
+        <Row label={WINTER_PRICES.BASIC.name} value={WINTER_PRICES.BASIC.prereg} brand />
+        <Row label={WINTER_PRICES.PREMIUM.name} value={WINTER_PRICES.PREMIUM.prereg} brand />
+      </View>
+      <View style={styles.infoBox}>
+        <Text style={[tx(15, 23, '700'), styles.sky700]}>접수 확인 메일을 보냈어요.</Text>
+        <Text style={[tx(13, 20, '500'), styles.body700]}>구매 안내 메일을 받지 않아도 할인은 유지돼요.</Text>
+      </View>
+      <WinterButton label="프로그램 다시 보기" height={54} text={tx(17, 26, '700')} onPress={onProgram} />
+      {guest || !token ? (
+        <View style={styles.doneLinks}>
+          <WinterLink label="회원가입하고 기록 남기기" onPress={onSignup} text={tx(14, 21, '700')} />
+        </View>
+      ) : confirming ? (
+        <View style={styles.subBox}>
+          <Text style={[tx(14, 21, '700'), styles.ink, styles.center]}>사전신청을 취소할까요?</Text>
+          <Text style={[tx(13, 20, '500'), styles.muted, styles.center]}>취소하면 사전신청 할인도 받을 수 없어요.</Text>
+          <View style={styles.subButtons}>
+            <WinterButton label="신청 취소하기" variant="outline" height={44} width={150} text={tx(14, 21, '700')} onPress={() => void cancel()} loading={cancelling} />
+            <WinterButton label="그대로 두기" variant="outline" height={44} width={150} text={tx(14, 21, '700')} onPress={() => setConfirming(false)} disabled={cancelling} />
           </View>
-        ) : mailOpen ? (
-          <MailSetting
-            token={token}
-            optIn={application.purchaseMailOptIn}
-            onChanged={(next) => {
-              onMailChanged(next);
-              setMailOpen(false);
-            }}
-            onClose={() => setMailOpen(false)}
-          />
-        ) : (
-          <View style={styles.otherActions}>
-            <WinterButton variant="text" label="안내 메일 설정 바꾸기" onPress={() => setMailOpen(true)} />
-            <WinterButton variant="text" label="사전 신청 취소" onPress={() => setConfirming(true)} />
-          </View>
-        )
-      ) : null}
-    </>
+          {error ? <StatusBanner variant="warning" label={error} /> : null}
+        </View>
+      ) : mailOpen ? (
+        <MailSetting
+          token={token}
+          optIn={application.purchaseMailOptIn}
+          onChanged={(next) => {
+            onMailChanged(next);
+            setMailOpen(false);
+          }}
+          onClose={() => setMailOpen(false)}
+        />
+      ) : (
+        <View style={styles.doneLinks}>
+          <WinterLink label="안내 메일 설정" onPress={() => setMailOpen(true)} text={tx(14, 21, '700')} />
+          <WinterLink label="사전신청 취소" tone="muted" onPress={() => setConfirming(true)} text={tx(14, 21, '500')} />
+        </View>
+      )}
+    </Card>
   );
-}
-
-/** 회원·비회원 신청 본문 공통. 경로 칸은 winter-entry.ts가 정한 값을 계약 이름(entryFrom, utmSource)으로 싣는다. */
-function submitBody(product: WinterPreregProduct | null, mail: boolean): WinterPreregSubmitInput {
-  const entry = winterPreregEntryBody();
-  return { product, privacyAgreed: true, purchaseMailOptIn: mail, entryFrom: entry.entryFrom, utmSource: entry.utmSource };
-}
-
-function codeOf(failure: unknown): string | undefined {
-  const code = (failure as { code?: unknown } | null)?.code;
-  return typeof code === 'string' ? code : undefined;
-}
-
-function statusOf(failure: unknown): number | undefined {
-  const status = (failure as { status?: unknown } | null)?.status;
-  return typeof status === 'number' ? status : undefined;
 }
 
 /**
@@ -654,18 +668,34 @@ function MailSetting({
   };
 
   return (
-    <View style={styles.cancelBox}>
-      <Text style={[T.smallBold, styles.ink, styles.center]}>
-        {optIn ? '지금은 1월 4일에 할인 구매 안내 메일을 받아요.' : '지금은 할인 구매 안내 메일을 받지 않아요.'}
+    <View style={styles.subBox}>
+      <Text style={[tx(14, 21, '700'), styles.ink, styles.center]}>
+        {optIn ? '지금은 1월 4일에 구매 안내 메일을 받아요.' : '지금은 구매 안내 메일을 받지 않아요.'}
       </Text>
-      <Text style={[T.small, styles.label, styles.center]}>메일을 받지 않아도 사전 신청 할인은 그대로예요.</Text>
-      <View style={styles.cancelButtons}>
-        <WinterButton variant="secondary" label={optIn ? '메일 받지 않기' : '메일 받기'} onPress={() => void save()} loading={saving} />
-        <WinterButton variant="secondary" label="그대로 두기" onPress={onClose} disabled={saving} />
+      <Text style={[tx(13, 20, '500'), styles.muted, styles.center]}>메일을 받지 않아도 사전신청 할인은 그대로예요.</Text>
+      <View style={styles.subButtons}>
+        <WinterButton label={optIn ? '메일 받지 않기' : '메일 받기'} variant="outline" height={44} width={150} text={tx(14, 21, '700')} onPress={() => void save()} loading={saving} />
+        <WinterButton label="그대로 두기" variant="outline" height={44} width={150} text={tx(14, 21, '700')} onPress={onClose} disabled={saving} />
       </View>
       {error ? <StatusBanner variant="warning" label={error} /> : null}
     </View>
   );
+}
+
+/** 회원·비회원 신청 본문 공통. 상품을 고르지 않으면 UNDECIDED. 경로 칸은 winter-entry.ts가 정한 값을 싣는다. */
+function submitBody(product: WinterPreregProduct | null, mail: boolean): WinterPreregSubmitInput {
+  const entry = winterPreregEntryBody();
+  return { product: product ?? 'UNDECIDED', privacyAgreed: true, purchaseMailOptIn: mail, entryFrom: entry.entryFrom, utmSource: entry.utmSource };
+}
+
+function codeOf(failure: unknown): string | undefined {
+  const code = (failure as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? code : undefined;
+}
+
+function statusOf(failure: unknown): number | undefined {
+  const status = (failure as { status?: unknown } | null)?.status;
+  return typeof status === 'number' ? status : undefined;
 }
 
 const styles = StyleSheet.create({
@@ -674,57 +704,31 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1 },
   ink: { color: C.neutral900 },
   body700: { color: C.neutral700 },
-  label: { color: C.neutral600 },
-  muted: { color: C.neutral500 },
+  muted: { color: C.neutral600 },
   brand: { color: C.purple600 },
+  sky700: { color: C.skyblue700 },
   center: { textAlign: 'center' },
-  pressed: { opacity: 0.8 },
-  // 시안 본문 - 1232 폭, 위아래 40, 돌아가기와 내용 사이 32.
-  body: { width: '100%', maxWidth: 1232 + 48, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 40, gap: 32 },
-  bodyPhone: { paddingHorizontal: 16, paddingVertical: 24, gap: 20 },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingBottom: 24 },
-  backIcon: { width: 22, height: 22 },
-  columns: { gap: 24 },
-  columnsWide: { flexDirection: 'row', alignItems: 'stretch' },
-  // 프로그램 소개 - 하늘색 100, 반지름 32, 안쪽 40/44, 사이 24.
-  intro: { gap: 24, paddingHorizontal: 40, paddingVertical: 44, borderRadius: 32, backgroundColor: C.skyblue100, overflow: 'hidden' },
-  introWide: { width: 520 },
-  introPhone: { paddingHorizontal: 24, paddingVertical: 28, gap: 16, borderRadius: 24 },
-  introTitlePhone: { fontSize: 30, lineHeight: 40 },
-  // 그림책 사진 - 흰 테두리 13.7, 반지름 19.6, 4도 기울임, 위에 노란 테이프 -3도.
-  photoBox: { width: 430, maxWidth: '100%', height: 313, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
-  photoBoxPhone: { height: 210 },
-  photo: {
-    padding: 13.7,
-    borderRadius: 19.6,
-    backgroundColor: C.white,
-    transform: [{ rotate: '4deg' }],
-    ...webOnly({ filter: 'drop-shadow(0px 11.7px 13.7px rgba(48, 33, 105, 0.18))' }),
-  },
-  photoPhone: { padding: 9 },
-  photoImage: { width: 363, height: 235, borderRadius: 19.6 },
-  photoImagePhone: { width: 240, height: 155, borderRadius: 14 },
-  tape: { position: 'absolute', top: -16, left: 128, width: 194, height: 31, backgroundColor: C.yellow300, transform: [{ rotate: '-3deg' }] },
-  tapePhone: { top: -11, left: 84, width: 128, height: 21 },
-  // 신청 카드 - 흰 바탕, Neutral 300 테두리 1, 반지름 32, 안쪽 40/36, 사이 20.
-  card: { gap: 20, paddingHorizontal: 40, paddingVertical: 36, borderRadius: 32, borderWidth: 1, borderColor: C.neutral300, backgroundColor: C.white },
-  cardWide: { flex: 1, minWidth: 0 },
-  cardPhone: { paddingHorizontal: 20, paddingVertical: 24, borderRadius: 24 },
-  cardTitle: { gap: 8 },
-  rows12: { gap: 12 },
+  hidden: { display: 'none' },
+  gap4: { gap: 4 },
+  gap8: { gap: 8 },
+  gap9: { gap: 9 },
+  gap10: { gap: 10 },
+  // 02 돌아가기 줄. 본문과 같은 1232 폭에 맞춘다.
+  backRow: { width: '100%', maxWidth: 1232 + 48, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 32, marginBottom: -10 },
+  backRowPhone: { paddingHorizontal: 20, paddingTop: 16, marginBottom: 6 },
+  // 04·05 신청 영역 - 폰 폭(350) 카드를 화면 가운데에 둔다.
+  apply: { width: '100%', maxWidth: 560 + 48, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 40, gap: 16 },
+  applyPhone: { paddingHorizontal: 20, paddingVertical: 16 },
+  card: { gap: 16, paddingHorizontal: 17, paddingVertical: 22, borderRadius: 22, borderWidth: 1, borderColor: C.neutral200, backgroundColor: C.white },
   loading: { paddingVertical: 48, alignItems: 'center' },
-  noticeButtons: { gap: 12, marginTop: 8 },
-  detailBox: { marginLeft: 50, padding: 14, gap: 4, borderRadius: 16, backgroundColor: C.neutral50 },
-  errorBox: { gap: 6, padding: 14, borderRadius: 16, backgroundColor: C.pink50 },
-  errorText: { color: C.error },
-  loginLink: { alignSelf: 'center' },
-  doneHead: { gap: 12 },
-  divider: { height: 1, backgroundColor: C.neutral200 },
-  otherActions: { flexDirection: 'row', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginTop: -4 },
-  cancelBox: { gap: 12, padding: 16, borderRadius: 20, backgroundColor: C.neutral50 },
-  cancelButtons: { flexDirection: 'row', gap: 12, justifyContent: 'center', flexWrap: 'wrap' },
+  hintIndent: { paddingLeft: 32 },
+  infoBox: { gap: 6, paddingHorizontal: 13, paddingVertical: 14, borderRadius: 15, backgroundColor: C.skyblue50 },
+  sheet: { gap: 17, paddingHorizontal: 22, paddingVertical: 26, borderRadius: 20, borderWidth: 1, borderColor: C.neutral200, backgroundColor: C.white },
+  rows: { gap: 12, paddingHorizontal: 12, paddingVertical: 16, borderRadius: 16, backgroundColor: C.neutral50 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  rowLabel: { flexShrink: 0 },
+  rowValue: { flexShrink: 1, textAlign: 'right' },
+  doneLinks: { flexDirection: 'row', justifyContent: 'center', gap: 20, flexWrap: 'wrap' },
+  subBox: { gap: 8, padding: 14, borderRadius: 16, backgroundColor: C.neutral50 },
+  subButtons: { flexDirection: 'row', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 4 },
 });
-
-function webOnly<T extends object>(style: T): object {
-  return Platform.OS === 'web' ? style : {};
-}

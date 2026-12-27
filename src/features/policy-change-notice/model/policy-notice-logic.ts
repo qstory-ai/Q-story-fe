@@ -29,7 +29,7 @@ export type PolicyNoticeEnv = {
 const CUSTOMER_ROLES = ['PARENT', 'TUTOR', 'DIRECTOR'];
 
 /** 진입·결제 흐름, 아이가 보는 화면(동화·활동·키오스크·체험), 인쇄, 약관 화면, 팀 내부 화면에서는 띄우지 않는다. */
-const QUIET_PATHS = ['/', '/tutorial', '/login', '/signup', '/join', '/reset-password', '/homeroom-invite', '/demo', '/report-access', '/terms', '/privacy', '/marketing'];
+const QUIET_PATHS = ['/', '/tutorial', '/login', '/signup', '/join', '/reset-password', '/homeroom-invite', '/demo', '/report-access', '/terms', '/privacy', '/marketing', '/winter'];
 const QUIET_PREFIXES = ['/onboarding/', '/payment/', '/org-invite/', '/stories/', '/print/', '/qa', '/admin', '/staff', '/internal/'];
 
 export function isPolicyNoticeQuietPath(pathname: string): boolean {

@@ -169,8 +169,9 @@ export function fetchEmailVerificationStatus(options?: RequestOptions): Promise<
   return request('/v1/auth/email-verification', { method: 'GET' }, options);
 }
 
+/** purpose가 'winter-prereg'면 사전신청용 코드 메일이다. 없으면 가입용(예전과 같다). */
 export function sendEmailVerificationCode(
-  input: { email: string },
+  input: { email: string; purpose?: 'winter-prereg' },
   options?: RequestOptions,
 ): Promise<{ expiresInSeconds: number; resendAfterSeconds: number }> {
   return request('/v1/auth/email-verification', { method: 'POST', body: JSON.stringify(input) }, options);

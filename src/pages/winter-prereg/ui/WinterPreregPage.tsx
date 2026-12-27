@@ -191,6 +191,9 @@ export function WinterPreregPage() {
   );
 }
 
+/** 제목. 폰에서 줄이 바뀌어도 "1기 · 4~9세"는 한 덩어리로 넘어가게 붙는 공백을 쓴다. */
+const TITLE = '겨울방학 그림책 모험대 1기 · 4~9세';
+
 /** 맨 위 프로그램 요약. 지금 0원, 사전신청 할인, 1월 4일 구매 결정 세 가지를 한눈에 보이게 한다. */
 function ProgramSummary() {
   const { text, phone } = useWebScale();
@@ -200,7 +203,7 @@ function ProgramSummary() {
         <View style={styles.chip}>
           <Text style={[text.bodySBold, styles.chipText]}>12/28 ~ 1/3 사전신청</Text>
         </View>
-        <Text style={[text.h4, styles.ink]} accessibilityRole="header" aria-level={1}>겨울방학 그림책 모험대 1기 · 4~9세</Text>
+        <Text style={[text.h4, styles.ink]} accessibilityRole="header" aria-level={1}>{TITLE}</Text>
         <Text style={[text.bodyM, styles.muted]}>그림책 4편 · 4주간 월·수·금 · 주말 보호자 리포트</Text>
       </View>
 
@@ -228,15 +231,16 @@ function Promise({ title, body }: { title: string; body: string }) {
   );
 }
 
+/** 상품 한 줄. 폰에서는 정가 위, 사전신청가 아래로 쌓아 두 상품 모두 이름 오른쪽에 가격이 붙게 한다. */
 function PriceRow({ name, note, regular, sale }: { name: string; note?: string; regular: string; sale: string }) {
-  const { text } = useWebScale();
+  const { text, phone } = useWebScale();
   return (
     <View style={styles.priceRow}>
       <View style={styles.priceName}>
         <Text style={[text.bodyMBold, styles.ink]}>{name}</Text>
         {note ? <Text style={[text.caption, styles.muted]}>{note}</Text> : null}
       </View>
-      <View style={styles.priceValues}>
+      <View style={[styles.priceValues, phone && styles.priceValuesStacked]}>
         <Text style={[text.bodyS, styles.strike]} accessibilityLabel={`정가 ${regular}`}>{regular}</Text>
         <Text style={[text.bodyMBold, styles.brand]} accessibilityLabel={`사전신청가 ${sale}`}>{`사전신청가 ${sale}`}</Text>
       </View>
@@ -557,7 +561,9 @@ function DoneView({
         <Text style={[text.h4, styles.ink, styles.center]} accessibilityRole="header" aria-level={2}>그림책 모험대 사전신청이 완료되었어요!</Text>
         {!created ? <Text style={[text.bodyS, styles.muted, styles.center]}>이미 신청하신 내역이에요.</Text> : null}
         <Text style={[text.bodyM, styles.muted, styles.center]}>
-          1월 4일부터 신청하신 이메일로 로그인하거나 가입하면 기본형은 19,900원, 프리미엄은 49,900원에 구매할 수 있어요.
+          {guest
+            ? '1월 4일부터 신청하신 이메일로 로그인하거나 가입하면 기본형은 19,900원, 프리미엄은 49,900원에 구매할 수 있어요.'
+            : '1월 4일부터 이 계정으로 기본형은 19,900원, 프리미엄은 49,900원에 구매할 수 있어요.'}
         </Text>
       </View>
       <View style={styles.table}>
@@ -640,9 +646,10 @@ const styles = StyleSheet.create({
   promisesStacked: { flexDirection: 'column' },
   promise: { flex: 1, gap: 4, padding: 16, borderRadius: 20, backgroundColor: C.purple50 },
   prices: { gap: 12 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  priceName: { gap: 2, flexShrink: 1 },
-  priceValues: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  priceName: { gap: 2, flex: 1, minWidth: 0 },
+  priceValues: { flexDirection: 'row', alignItems: 'baseline', gap: 10, flexShrink: 0 },
+  priceValuesStacked: { flexDirection: 'column', alignItems: 'flex-end', gap: 0 },
   stateCard: { gap: 12, alignItems: 'center', paddingVertical: 40 },
   form: { gap: 24 },
   formHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },

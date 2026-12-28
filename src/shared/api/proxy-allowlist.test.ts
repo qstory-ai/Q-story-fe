@@ -168,3 +168,13 @@ test('겨울방학 사전신청은 상태·내 신청·신청·비회원 신청�
   assert.equal(isAllowedRoute('GET', 'v1/winter-prereg'), false);
   assert.equal(isAllowedRoute('DELETE', 'v1/winter-prereg'), false);
 });
+
+test('관리자 모험대 이용권 프록시는 찾기, 주기, 주문 동작만 연다', async () => {
+  const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
+  assert.equal(isAllowedRoute('GET', 'v1/admin/winter-passes'), true);
+  assert.equal(isAllowedRoute('POST', `v1/admin/winter-passes/${SAMPLE_ID}/grant`), true);
+  assert.equal(isAllowedRoute('POST', `v1/admin/winter-orders/${SAMPLE_ID}/actions`), true);
+  assert.equal(isAllowedRoute('GET', `v1/admin/winter-passes/${SAMPLE_ID}/grant`), false);
+  assert.equal(isAllowedRoute('POST', 'v1/admin/winter-passes/not-a-uuid/grant'), false);
+  assert.equal(isAllowedRoute('DELETE', `v1/admin/winter-orders/${SAMPLE_ID}`), false);
+});

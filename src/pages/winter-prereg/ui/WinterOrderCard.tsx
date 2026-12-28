@@ -29,7 +29,7 @@ import { Card, CardButton, CardTitle, InfoBox, NoticeCard, Row, Rows } from './w
 import { WinterCheck, WinterField, WinterLink, WinterToggle, useWinterText } from './winter-kit';
 
 /**
- * 1월 4일부터 /winter 신청 단계 카드 자리에 들어가는 구매 카드. 보호자만 주문한다(BE winter-order).
+ * /winter?step=buy(사전 신청 완료 화면의 "할인가로 구매하기")와 주문이 있는 보호자의 신청 단계에 들어가는 구매 카드. 보호자만 주문한다(BE winter-order).
  * - quote로 금액과 판매 기간을, me로 지금 주문 상태를 읽는다. 둘 다 보호자 토큰이 있을 때만 부른다.
  * - 결제는 계좌이체다. 주문하면 입금 대기(PENDING)가 되고, 입금이 확인되면 운영자가 PAID로 바꾼다.
  * - 상품은 기본형과 프리미엄 중에서 고른다. 프리미엄 실물책 배송지는 주문 뒤 따로 받는다.
@@ -149,7 +149,7 @@ export function WinterOrderArea({
     );
   }
   if (view === 'before') {
-    return <NoticeCard title="1월 4일부터 구매할 수 있어요" body="1월 4일 0시에 이 화면에서 4주 이용권을 구매할 수 있어요." />;
+    return <NoticeCard title="12월 28일부터 구매할 수 있어요" body="12월 28일 0시에 이 화면에서 4주 이용권을 구매할 수 있어요." />;
   }
   if (view === 'closed') {
     return (

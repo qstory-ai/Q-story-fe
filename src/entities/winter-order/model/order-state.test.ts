@@ -14,7 +14,7 @@ import {
 
 const quote = (open: boolean): WinterOrderQuote => ({
   open,
-  opensAt: '2027-01-04T00:00+09:00',
+  opensAt: '2026-12-28T00:00+09:00',
   closesAt: '2027-01-12T00:00+09:00',
   product: 'BASIC',
   listPrice: 24900,
@@ -54,10 +54,10 @@ const mine = (status: WinterOrderStatus | null): WinterOrderMine => ({
 });
 const none: WinterOrderMine = { order: null, bank: null, passOpen: false, schedule: null };
 
-test('판매 열림은 quote가 있으면 서버 값을, 없으면 1/4~1/11 기기 시각을 따른다', () => {
+test('판매 열림은 quote가 있으면 서버 값을, 없으면 12/28~1/11 기기 시각을 따른다', () => {
   assert.equal(winterSaleOpen(quote(true), new Date('2026-12-30T00:00:00+09:00')), true);
-  assert.equal(winterSaleOpen(null, new Date('2027-01-03T23:59:00+09:00')), false);
-  assert.equal(winterSaleOpen(null, new Date('2027-01-04T00:00:00+09:00')), true);
+  assert.equal(winterSaleOpen(null, new Date('2026-12-27T23:59:00+09:00')), false);
+  assert.equal(winterSaleOpen(null, new Date('2026-12-28T00:00:00+09:00')), true);
   assert.equal(winterSaleOpen(null, new Date('2027-01-11T23:59:00+09:00')), true);
   assert.equal(winterSaleOpen(null, new Date('2027-01-12T00:00:00+09:00')), false);
 });

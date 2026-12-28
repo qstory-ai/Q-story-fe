@@ -80,7 +80,7 @@ export function selectWinterPreregView(input: {
   return guestVerificationAvailable ? 'guest-form' : 'guest-login-only';
 }
 
-/** 사전신청 페이지 주소. from과 utm만 이어 붙인다. */
+/** 사전신청 페이지 주소. from과 utm만 이어 붙인다. 구매 카드(step=buy)에서 로그인하러 갔으면 구매 카드로 돌아온다. */
 const CARRIED_KEYS = ['from', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
 
 export function winterPreregPath(search = ''): string {
@@ -90,6 +90,7 @@ export function winterPreregPath(search = ''): string {
     const value = params.get(key);
     if (value) kept.set(key, value);
   }
+  if (params.get('step') === 'buy') kept.set('step', 'buy');
   const qs = kept.toString();
   return qs ? `/winter?${qs}` : '/winter';
 }

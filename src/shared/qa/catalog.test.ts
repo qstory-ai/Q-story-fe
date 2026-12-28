@@ -55,13 +55,16 @@ test('user-flow steps keep valid unique ids and open sample screens with known p
 
 test('winter pre-registration steps sit at the end of the user flow and open /winter states', () => {
   const winter = QA_TRIAL_ACTIVITY.checkpoints.filter(checkpoint => checkpoint.group === '6 겨울 사전신청');
-  assert.equal(winter.length, 11);
+  assert.equal(winter.length, 17);
   assert.deepEqual(QA_TRIAL_ACTIVITY.checkpoints.slice(-winter.length), winter);
   const urls = new Set(winter.map(checkpoint => checkpoint.url));
-  for (const url of ['/winter', '/winter?step=apply', '/winter?view=me', '/winter?from=trial']) assert.ok(urls.has(url), url);
+  for (const url of ['/winter', '/winter?step=apply', '/winter?step=buy', '/winter?view=me', '/winter?from=trial']) assert.ok(urls.has(url), url);
   // 회원 폼은 보호자 테스트 계정으로, 비회원 폼은 로그인 없이 연다.
   const apply = winter.filter(checkpoint => checkpoint.url === '/winter?step=apply');
-  assert.deepEqual(apply.map(checkpoint => checkpoint.login ?? null), ['보호자', null]);
+  assert.deepEqual(apply.map(checkpoint => checkpoint.login ?? null), ['보호자', null, null]);
+  // 구매 단계는 주문 화면(step=buy)으로 연다. 비회원 단계 하나만 로그인 없이 연다.
+  const buy = winter.filter(checkpoint => checkpoint.url === '/winter?step=buy');
+  assert.deepEqual(buy.map(checkpoint => checkpoint.login ?? null), ['보호자', null, '보호자', '보호자', '보호자']);
 });
 
 test('website steps open qstory.ai.kr and send its buttons back to the same QA window', () => {

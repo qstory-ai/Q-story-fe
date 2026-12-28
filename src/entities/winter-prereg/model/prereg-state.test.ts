@@ -67,6 +67,10 @@ test('보호자가 아닌 회원은 열린 기간에 폼 대신 안내를 보고
 test('로그인·가입 주소는 사전신청 페이지로 돌아오고 from과 utm을 지킨다', () => {
   assert.equal(winterPreregPath('?from=landing&utm_source=insta&x=1'), '/winter?from=landing&utm_source=insta');
   assert.equal(winterPreregPath(''), '/winter');
+  // 구매 카드에서 로그인하러 가면 구매 카드로 돌아온다. 사전 신청 단계(step=apply)는 이어 붙이지 않는다.
+  assert.equal(winterPreregPath('?step=buy&from=email'), '/winter?from=email&step=buy');
+  assert.equal(winterPreregPath('?step=apply'), '/winter');
+  assert.equal(winterLoginPath('?step=buy'), '/?flow=sign-in&next=%2Fwinter%3Fstep%3Dbuy');
   assert.equal(winterLoginPath('?from=email'), '/?flow=sign-in&next=%2Fwinter%3Ffrom%3Demail');
   assert.equal(winterLoginPath(''), '/?flow=sign-in&next=%2Fwinter');
   assert.equal(

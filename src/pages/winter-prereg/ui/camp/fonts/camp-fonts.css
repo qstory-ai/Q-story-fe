@@ -2,7 +2,9 @@
    앱 전체에 걸린 `* { font-family: ... !important }`(app/global.css)를 이기려고 data 속성 선택자로 덮는다.
    글자에 붙이는 법은 camp-kit의 CAMP_FONT를 쓴다(dataSet={CAMP_FONT.title}).
    - 큰 제목: 카페24 써라운드(SIL OFL 1.1). 이 페이지에 나오는 글자만 남긴 파일이다. 라이선스는 OFL-Cafe24Ssurround.txt.
-   - 손글씨: 개구(Gaegu, SIL OFL 1.1). 계획표와 표지, 봉투 글자만 남겼다. 라이선스는 OFL-Gaegu.txt.
+   - 손글씨: 나눔손글씨 펜(SIL OFL 1.1). 계획표와 표지, 봉투 글자만 남겼다.
+     OFL의 예약 이름(Nanum)을 피하려고 잘라낸 파일 안 이름을 CampPen으로 바꿨다. 라이선스는 OFL-NanumPenScript.txt.
+     시안의 개구는 "이"를 ㅇ과 막대로 떨어뜨려 써서 화면에서 깨진 글자처럼 보여 쓰지 않는다.
    페이지에 없던 글자가 새로 들어가면 그 글자만 나눔스퀘어라운드로 나온다. 파일을 다시 잘라야 한다(ADR 2026-12-28 겨울 상세 글꼴). */
 @font-face {
   font-family: 'CampTitle';
@@ -12,14 +14,8 @@
 }
 @font-face {
   font-family: 'CampHand';
-  src: url('./Gaegu-Regular-camp.woff2') format('woff2');
-  font-weight: 100 600;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'CampHand';
-  src: url('./Gaegu-Bold-camp.woff2') format('woff2');
-  font-weight: 700 900;
+  src: url('./CampPen-camp.woff2') format('woff2');
+  font-weight: 100 900;
   font-display: swap;
 }
 

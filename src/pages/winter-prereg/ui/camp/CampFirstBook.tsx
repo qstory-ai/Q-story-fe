@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   // 그림책 표지 - 하늘색 700 바탕, 반지름 4.9, 그림자 두 겹.
   cover: { borderRadius: 4.943, overflow: 'hidden', backgroundColor: '#2f7cb0', ...webOnly({ boxShadow: '0px 3px 6px rgba(24, 16, 80, 0.25), 0px 14px 30px rgba(24, 16, 80, 0.45)' }) },
   spine: { backgroundColor: CAMP.neutral900, opacity: 0.18 },
-  // 시안 손글씨(류뚱체, PDH)는 개구(CAMP_FONT.hand)로 대신한다.
+  // 시안 손글씨(류뚱체, PDH)는 나눔손글씨 펜(CAMP_FONT.hand)으로 대신한다.
   coverTitle: { fontSize: 28.835, lineHeight: 28.835, fontWeight: '400', color: '#000000', letterSpacing: -0.29 },
   face: { borderRadius: 26, overflow: 'hidden' },
   bubble: { position: 'absolute', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 20 },

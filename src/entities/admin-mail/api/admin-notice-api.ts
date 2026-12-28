@@ -3,8 +3,8 @@ import { requestJson } from '@/shared/api';
 
 import { AdminMailApiError, type MailAudience as AnyMailAudience } from './admin-mail-api';
 
-/** 앱 알림 받는 사람. 사전신청자는 비회원이 섞여 있어 메일로만 보낸다. */
-export type NoticeTarget = Exclude<AnyMailAudience, 'WINTER_PREREG_PURCHASE'>;
+/** 앱 알림 받는 사람. 사전신청 관련 받는 사람(구매 안내, 오픈 안내)은 메일로만 보낸다. */
+export type NoticeTarget = Exclude<AnyMailAudience, 'WINTER_PREREG_PURCHASE' | 'MARKETING_NOT_PREREG'>;
 type MailAudience = NoticeTarget;
 
 /**

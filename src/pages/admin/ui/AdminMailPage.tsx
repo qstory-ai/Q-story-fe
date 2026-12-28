@@ -42,14 +42,18 @@ const SERVICE_FOOTER = '이 메일은 큐스토리 회원께 보내드리는 서
 const SENDER_LINE = '큐스토리 | qstoryai@gmail.com';
 const WINTER_PREREG_FOOTER = '이 메일은 겨울방학 그림책 모험대 사전 신청 때 1월 4일 구매 안내 받기(광고성 정보 수신)를 고르신 분께 보내드렸어요.\n더 받고 싶지 않으시면 사전 신청 내역에서 구매 안내 메일을 끄거나 qstoryai@gmail.com으로 수신 거부를 알려 주세요.';
 /** 제목에 (광고)를 붙이는 받는 사람. 사전신청 구매 안내도 신청 폼에서 (광고) 수신 동의로 받았다. */
-const isAd = (audience: MailAudience) => audience === 'MARKETING' || audience === 'WINTER_PREREG_PURCHASE';
+const isAd = (audience: MailAudience) => audience !== 'ALL';
 const audienceLabels: Record<MailAudience, string> = {
   MARKETING: '마케팅 수신 동의 회원', ALL: '전체 회원', WINTER_PREREG_PURCHASE: '모험대 사전 신청자(구매 안내 받기)',
+  MARKETING_NOT_PREREG: '마케팅 수신 동의 회원 중 사전 신청 안 한 분',
 };
 const footerFor = (audience: MailAudience) =>
-  audience === 'MARKETING' ? MARKETING_FOOTER : audience === 'WINTER_PREREG_PURCHASE' ? WINTER_PREREG_FOOTER : SERVICE_FOOTER;
+  audience === 'WINTER_PREREG_PURCHASE' ? WINTER_PREREG_FOOTER : audience === 'ALL' ? SERVICE_FOOTER : MARKETING_FOOTER;
 const countFor = (counts: MailAudienceCounts, audience: MailAudience) =>
-  audience === 'MARKETING' ? counts.marketing : audience === 'WINTER_PREREG_PURCHASE' ? counts.winterPrereg ?? 0 : counts.all;
+  audience === 'MARKETING' ? counts.marketing
+    : audience === 'WINTER_PREREG_PURCHASE' ? counts.winterPrereg ?? 0
+    : audience === 'MARKETING_NOT_PREREG' ? counts.marketingNotPrereg ?? 0
+    : counts.all;
 const date = (value: string | null) => value ? new Date(value).toLocaleString('ko-KR') : '—';
 const message = (cause: unknown, fallback: string) => cause instanceof AdminMailApiError && cause.message ? cause.message : fallback;
 
@@ -266,13 +270,15 @@ function CampaignComposer({ token, counts, letter, onLetter, onSent }: {
       <TemplateShelf token={token} letter={letter} onLoad={load} />
       <fieldset className="qa-mail-audience">
         <legend className="qa-field-label">받는 사람</legend>
-        {(['MARKETING', 'ALL', 'WINTER_PREREG_PURCHASE'] as const).map(value => <label key={value}>
+        {(['MARKETING', 'MARKETING_NOT_PREREG', 'ALL', 'WINTER_PREREG_PURCHASE'] as const).map(value => <label key={value}>
           <input type="radio" name="audience" checked={audience === value} onChange={() => setAudience(value)} />
           {audienceLabels[value]} <strong>{countFor(counts, value)}명</strong>
         </label>)}
       </fieldset>
       <p className="qa-mail-help">{audience === 'MARKETING'
         ? '홍보 메일이에요. 제목 앞에 (광고)가 붙고 아래에 수신 거부 방법이 들어가요.'
+        : audience === 'MARKETING_NOT_PREREG'
+        ? '사전 신청 오픈 안내용이에요. 마케팅 수신 동의 회원 중 이미 사전 신청한 분(회원 계정이나 같은 이메일)은 빠져요. 제목 앞에 (광고)가 붙고 아래에 수신 거부 방법이 들어가요.'
         : audience === 'WINTER_PREREG_PURCHASE'
         ? '사전 신청 때 1월 4일 구매 안내 받기(광고)를 고른 분께 가요. 비회원 신청도 받고 이미 주문한 분은 빠져요. 제목 앞에 (광고)가 붙고 아래에 수신 거부 방법이 들어가요.'
         : '전체 회원에게는 서비스 안내(점검, 약관 변경, 이용 방법)만 보낼 수 있어요. 할인·이벤트 같은 홍보 내용은 마케팅 수신 동의 회원에게 보내 주세요.'}</p>

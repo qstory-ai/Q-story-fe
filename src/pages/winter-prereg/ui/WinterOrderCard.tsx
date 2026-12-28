@@ -535,6 +535,8 @@ function WaitingCard({
 }) {
   const t = useWinterText();
   const missingShipping = order.product === 'PREMIUM' && !order.shipping;
+  // 입금 전에도 주소를 바꿀 수 있다(서버는 PENDING·CHECKING·PAID에서 받는다). 취소하고 다시 주문하지 않아도 된다.
+  const canEditShipping = order.product === 'PREMIUM' && Boolean(order.shipping);
   const [copied, setCopied] = useState<'account' | 'order' | null>(null);
   const ready = Boolean(bank?.ready && bank.accountNumber);
 
@@ -566,6 +568,7 @@ function WaitingCard({
         {missingShipping ? <ShippingMissing onShipping={onShipping} /> : null}
         <View style={styles.links}>
           <WinterLink label="입금 정보 다시 보내기" onPress={onDeposit} text={t.link} />
+          {canEditShipping ? <WinterLink label="배송지 고치기" onPress={onShipping} text={t.link} /> : null}
           <WinterLink label="주문 취소" tone="muted" onPress={onCancel} text={t.linkMuted} />
         </View>
       </Card>
@@ -607,6 +610,7 @@ function WaitingCard({
       />
       <View style={styles.links}>
         <WinterLink label="입금 문의" onPress={onDeposit} text={t.link} />
+        {canEditShipping ? <WinterLink label="배송지 고치기" onPress={onShipping} text={t.link} /> : null}
         <WinterLink label="주문 취소" tone="muted" onPress={onCancel} text={t.linkMuted} />
       </View>
     </Card>

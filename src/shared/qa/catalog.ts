@@ -242,9 +242,9 @@ const WINTER_PREREG_CHECKPOINTS: QaAppCheckpoint[] = [
   { id: 'winter06b', group: '6 겨울 사전신청', label: 'PRE-09 비회원 인증 시간 만료', url: '/winter?step=apply', hint: `인증번호를 받고 10분이 지난 뒤 넣으면 만료 카드가 보여요(PRE-08 틀린 번호는 앞 단계). ${WINTER_LIVE_HINT}` },
   { id: 'winter10', group: '6 겨울 사전신청', label: 'PAY-01·02 할인가로 구매하기 → 이용권 선택·주문 확인', url: '/winter?step=buy', login: '보호자', hint: `사전 신청 완료 화면(D)의 "할인가로 구매하기"와 같은 화면이에요. 기본형·프리미엄을 고르면 금액과 이용 기간이 바뀌어요. 1월 4일 전 주문은 이용 기간이 1월 4일부터예요. ${WINTER_ORDER_HINT}` },
   { id: 'winter11', group: '6 겨울 사전신청', label: '구매하기 · 비회원 → 로그인 안내', url: '/winter?step=buy', hint: '로그인하거나 가입하면 이 구매 화면으로 돌아와요.' },
-  { id: 'winter12', group: '6 겨울 사전신청', label: 'PAY-03 입금 안내 · ORD-04 입금 정보 보내기 · ORD-01 주문 취소', url: '/winter?step=buy', login: '보호자', hint: `주문하면 계좌, 입금 기한, 입금 정보 보내기, 주문 취소가 보여요. 주문 취소는 한 번 더 물어요. ${WINTER_ORDER_HINT}` },
+  { id: 'winter12', group: '6 겨울 사전신청', label: 'PAY-03 입금 안내 · ORD-03 입금 문의 · ORD-04 입금 정보 보냄 · ORD-01 주문 취소', url: '/winter?step=buy', login: '보호자', hint: `주문하면 계좌, 통장에 적을 주문번호, 입금 기한, 입금 문의, 주문 취소가 보여요. 입금 문의를 보내면 ORD-04로 바뀌어요. 주문 취소는 한 번 더 물어요. ${WINTER_ORDER_HINT}` },
   { id: 'winter13', group: '6 겨울 사전신청', label: 'PAY-04 이용권 개통 · RFD-01·02 환불 요청', url: '/winter?step=buy', login: '보호자', hint: `관리자 화면 겨울 이용권에서 입금 확인을 누르면 개통 카드가 보여요. 환불 요청은 한 번 더 물어요. ${WINTER_ORDER_HINT}` },
-  { id: 'winter14', group: '6 겨울 사전신청', label: 'ORD-02 입금 기한 지남 · ORD-03 이미 입금했어요', url: '/winter?step=buy', login: '보호자', hint: `입금 기한(24시간)이 지난 주문이 있어야 보여요. 관리자 화면에서 만료 처리한 주문으로 확인해요. ${WINTER_ORDER_HINT}` },
+  { id: 'winter14', group: '6 겨울 사전신청', label: 'ORD-02 입금 기한 지남', url: '/winter?step=buy', login: '보호자', hint: `입금 기한(24시간)이 지난 주문이 있어야 보여요. 관리자 화면에서 만료 처리한 주문으로 확인해요. 입금 문의하기를 누르면 ORD-03이 열려요. ${WINTER_ORDER_HINT}` },
   { id: 'winter09', group: '6 겨울 사전신청', label: 'A 완독 리포트 배너', url: '/reports', login: '보호자', hint: '독서 기록을 하나 열면 리포트 아래에 아이 이름과 책 표지가 들어간 배너가 보여요. 기록이 없는 계정이면 배너를 볼 수 없어요.' },
 ];
 

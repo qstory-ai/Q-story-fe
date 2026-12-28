@@ -194,6 +194,7 @@ const DYNAMIC_ROUTES = [
   { method: 'PUT', pattern: /^v1\/admin\/mail\/system-templates\/[a-z0-9-]{1,60}$/ },
   { method: 'DELETE', pattern: /^v1\/admin\/mail\/system-templates\/[a-z0-9-]{1,60}$/ },
   { method: 'POST', pattern: /^v1\/admin\/mail\/system-templates\/[a-z0-9-]{1,60}\/test$/ },
+  { method: 'POST', pattern: /^v1\/admin\/mail\/system-templates\/[a-z0-9-]{1,60}\/preview$/ },
   { method: 'GET', pattern: /^v1\/admin\/mail\/photos\/[a-z0-9]{8}$/ },
   { method: 'POST', pattern: new RegExp(`^v1/admin/subscriptions/(?:PERSONAL|ORGANIZATION)/${UUID_SEGMENT}/changes$`) },
   { method: 'GET', pattern: new RegExp(`^v1/admin/records/sessions/${UT_SESSION_CODE_SEGMENT}/(?:turns|journey)$`) },

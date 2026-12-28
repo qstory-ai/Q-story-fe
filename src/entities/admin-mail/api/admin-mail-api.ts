@@ -197,21 +197,29 @@ export async function fetchMailPhoto(token: string, key: string, signal?: AbortS
 
 /** 자동 메일 자리표시(BE SystemMail.Token). name은 중괄호 없이, required면 제목이나 본문에 꼭 있어야 한다. */
 export type SystemMailToken = { name: string; description: string; required: boolean; sample: string };
+/** HTML 자동 메일의 문구 칸 하나(BE SystemMailSlots). value는 지금 나가는 값이고 저장 안 했으면 defaultValue와 같다. */
+export type SystemMailSlot = { name: string; label: string; description: string; defaultValue: string; value: string; multiline: boolean };
 /**
- * 서버가 자동으로 보내는 글자 메일(가입 인증 코드, 비밀번호 재설정, 꼬마 기자단 기사 도착).
- * subject·body는 지금 나가는 문구이고, customized가 false면 기본 문구와 같다.
+ * 서버가 자동으로 보내는 메일. subject·body는 지금 나가는 문구이고, customized가 false면 기본 문구와 같다.
+ * html이면 디자인된 HTML로 나가는 메일(가입 인증번호, 사전신청 인증번호, 사전신청 완료)이라 본문 대신 slots를 칸별로 고친다.
+ * 이때 body는 칸 값으로 만든 글자 본문이라 읽기만 한다.
  */
 export type SystemMailTemplate = {
   key: string; label: string; description: string; subject: string; body: string;
   defaultSubject: string; defaultBody: string; tokens: SystemMailToken[]; customized: boolean; updatedAt: string | null;
+  html?: boolean; slots?: SystemMailSlot[];
 };
+/** 저장 전 문구로 만든 미리보기. html은 그림까지 넣은 HTML 문서(글자 메일이면 null), problem은 저장을 막는 문제(없으면 null). */
+export type SystemMailPreview = { subject: string; text: string; html: string | null; problem: string | null };
+/** HTML 메일이면 slots를 쓰고 body는 서버가 무시한다. */
+export type SystemMailInput = { subject: string; body: string; slots?: Record<string, string> };
 
 export function listSystemMailTemplates(token: string, signal?: AbortSignal) {
   return requestJson<SystemMailTemplate[], AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/system-templates', { method: 'GET', signal, cache: 'no-store' }, options(token));
 }
 
 /** 저장하면 다음에 나가는 메일부터 바로 바뀐다. 꼭 필요한 자리표시가 빠지거나 모르는 자리표시가 있으면 400. */
-export function saveSystemMailTemplate(token: string, key: string, input: { subject: string; body: string }) {
+export function saveSystemMailTemplate(token: string, key: string, input: SystemMailInput) {
   return requestJson<SystemMailTemplate, AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/system-templates/${encodeURIComponent(key)}`, {
     method: 'PUT', body: JSON.stringify(input),
   }, options(token));
@@ -225,8 +233,15 @@ export function resetSystemMailTemplate(token: string, key: string) {
 }
 
 /** 저장 전 문구에 견본 값을 채워 한 통 보낸다. 제목 앞에 [시험]이 붙는다. */
-export function sendSystemMailTest(token: string, key: string, input: { subject: string; body: string; target: TestTarget }) {
+export function sendSystemMailTest(token: string, key: string, input: SystemMailInput & { target: TestTarget }) {
   return requestJson<{ sentTo: string }, AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/system-templates/${encodeURIComponent(key)}/test`, {
     method: 'POST', body: JSON.stringify(input),
+  }, options(token));
+}
+
+/** 저장 전 문구에 견본 값을 채운 미리보기. 문제가 있어도 400 없이 problem에 담아 준다. */
+export function previewSystemMailTemplate(token: string, key: string, input: SystemMailInput, signal?: AbortSignal) {
+  return requestJson<SystemMailPreview, AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/system-templates/${encodeURIComponent(key)}/preview`, {
+    method: 'POST', body: JSON.stringify(input), signal,
   }, options(token));
 }

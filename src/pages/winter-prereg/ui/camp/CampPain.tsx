@@ -94,7 +94,7 @@ function Notebook({ memos }: { memos: boolean }) {
         </View>
       ))}
 
-      {/* 손글씨(개구 Bold). 시안 크기 그대로 쓰고 혹시 넘치면 한 줄에서 자른다. */}
+      {/* 손글씨(CAMP_FONT.hand). 펜 글씨가 시안 글꼴보다 작게 보여 크기를 조금 키웠다. 넘치면 한 줄에서 자른다. */}
       <Text numberOfLines={1} dataSet={CAMP_FONT.hand} style={[styles.planTitle, at(176, 51.9, 348, 61, -2)]}>아름이의 방학 계획표</Text>
 
       <Image source={{ uri: campImg('pain-pie.webp') }} resizeMode="contain" style={at(79, 120, 497, 497) as ImageStyle} />
@@ -155,9 +155,9 @@ const styles = StyleSheet.create({
   lineH: { position: 'absolute', left: 0, width: 1232, height: 1, backgroundColor: '#e3eefb' },
   hole: { position: 'absolute', top: 16, width: 16, height: 16, borderRadius: 8, backgroundColor: '#d9d3ff' },
   spring: { position: 'absolute', top: -16, width: 8, height: 42, borderRadius: 4, backgroundColor: '#8272ff' },
-  planTitle: { fontSize: 42, lineHeight: 61, fontWeight: '700', color: CAMP.ink, textAlign: 'center' },
-  pieLabel: { fontSize: 27, lineHeight: 32, fontWeight: '700', color: CAMP.ink, letterSpacing: -1.08 },
-  pieAlert: { fontSize: 30, lineHeight: 36, fontWeight: '700', color: '#c2185b', letterSpacing: -1.2 },
+  planTitle: { fontSize: 50, lineHeight: 61, fontWeight: '700', color: CAMP.ink, textAlign: 'center' },
+  pieLabel: { fontSize: 32, lineHeight: 32, fontWeight: '700', color: CAMP.ink },
+  pieAlert: { fontSize: 36, lineHeight: 36, fontWeight: '700', color: '#c2185b' },
   memo: { borderRadius: 4, ...webOnly({ filter: 'drop-shadow(3px 8px 7px rgba(74, 63, 154, 0.2))' }) },
   tape: { position: 'absolute', left: 118, top: -14, width: 94, height: 28, borderRadius: 2 },
   memoTitle: { fontSize: 27, lineHeight: 39, fontWeight: '800', color: CAMP.ink },

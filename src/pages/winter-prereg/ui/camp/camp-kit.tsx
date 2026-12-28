@@ -13,7 +13,7 @@ import './fonts/camp-fonts.css';
 /**
  * 이 페이지 전용 글꼴. Text에 dataSet으로 붙인다(<Text dataSet={CAMP_FONT.title}>).
  * 앱 전역 글꼴 규칙이 !important라 style의 fontFamily로는 바꿀 수 없어 fonts/camp-fonts.css의 data 속성 규칙으로 덮는다.
- * title은 카페24 써라운드, hand는 손글씨(개구)다. 시안의 류뚱체와 PDH 손글씨도 hand로 대신한다.
+ * title은 카페24 써라운드, hand는 손글씨(나눔손글씨 펜)다. 시안의 개구, 류뚱체, PDH 손글씨 자리에 쓴다.
  */
 export const CAMP_FONT = {
   title: { campFont: 'title' },

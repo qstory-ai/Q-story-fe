@@ -119,7 +119,7 @@ export function CampPrice({ phone, sale, applied, onApply }: { phone: boolean; s
   );
 }
 
-/** 실물책 목업(3439:12101). 덮은 책과 펼친 책. 704×410 시안 좌표. 손글씨는 시안 류뚱체 대신 개구(CAMP_FONT.hand)로 쓴다. */
+/** 실물책 목업(3439:12101). 덮은 책과 펼친 책. 704×410 시안 좌표. 손글씨는 시안 류뚱체 대신 나눔손글씨 펜(CAMP_FONT.hand)으로 쓴다. */
 function BookMockup() {
   return (
     <>

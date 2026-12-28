@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   AdminMailApiError, NOTICE_MAX_BODY, NOTICE_MAX_TITLE, fetchNoticeAudience, listNoticeCampaigns, sendTestNotice, startNoticeCampaign,
-  type MailAudience, type NoticeAudience, type NoticeCampaign, type NoticeLink,
+  type NoticeAudience, type NoticeTarget, type NoticeCampaign, type NoticeLink,
 } from '@/entities/admin-mail';
 import './app-notice.css';
 
@@ -12,7 +12,7 @@ import './app-notice.css';
  */
 const AD_PREFIX = '(광고) ';
 const AD_FOOTER = '\n수신 거부: 마이페이지 > 설정에서 끌 수 있어요.';
-const audienceLabels: Record<MailAudience, string> = { MARKETING: '마케팅 수신 동의 고객', ALL: '고객 계정 전체' };
+const audienceLabels: Record<NoticeTarget, string> = { MARKETING: '마케팅 수신 동의 고객', ALL: '고객 계정 전체' };
 const date = (value: string | null) => value ? new Date(value).toLocaleString('ko-KR') : '—';
 const message = (cause: unknown, fallback: string) => cause instanceof AdminMailApiError && cause.message ? cause.message : fallback;
 
@@ -23,7 +23,7 @@ export function noticeTitleProblem(title: string) {
   return '';
 }
 
-function NoticePreview({ audience, title, body }: { audience: MailAudience; title: string; body: string }) {
+function NoticePreview({ audience, title, body }: { audience: NoticeTarget; title: string; body: string }) {
   const shownTitle = `${audience === 'MARKETING' ? AD_PREFIX : ''}${title.trim() || '제목을 써 주세요'}`;
   const shownBody = `${body.trim() || '본문을 써 주세요'}${audience === 'MARKETING' ? AD_FOOTER : ''}`;
   return <section className="qa-mail-preview" aria-label="받는 사람이 보는 모양">
@@ -73,7 +73,7 @@ function NoticeHistory({ token, version }: { token: string; version: number }) {
 
 export function AppNoticePanel({ token }: { token: string }) {
   const [counts, setCounts] = useState<NoticeAudience | null>(null);
-  const [audience, setAudience] = useState<MailAudience>('ALL');
+  const [audience, setAudience] = useState<NoticeTarget>('ALL');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [link, setLink] = useState<NoticeLink>('HOME');

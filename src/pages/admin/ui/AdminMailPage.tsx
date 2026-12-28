@@ -40,7 +40,14 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 const MARKETING_FOOTER = '이 메일은 큐스토리 새 동화·이벤트 소식 받기(광고성 정보 수신)에 동의하신 분께 보내드렸어요.\n더 받고 싶지 않으시면 큐스토리 마이페이지 > 알림 설정에서 마케팅 알림을 꺼 주세요.';
 const SERVICE_FOOTER = '이 메일은 큐스토리 회원께 보내드리는 서비스 안내 메일이에요.';
 const SENDER_LINE = '큐스토리 | qstoryai@gmail.com';
-const audienceLabels: Record<MailAudience, string> = { MARKETING: '마케팅 수신 동의 회원', ALL: '전체 회원' };
+const WINTER_PREREG_FOOTER = '이 메일은 겨울방학 그림책 모험대 사전 신청 때 구매 안내 메일 받기를 고르신 분께 보내드렸어요.\n더 받고 싶지 않으시면 사전 신청 내역에서 구매 안내 메일 받기를 꺼 주세요.';
+const audienceLabels: Record<MailAudience, string> = {
+  MARKETING: '마케팅 수신 동의 회원', ALL: '전체 회원', WINTER_PREREG_PURCHASE: '모험대 사전 신청자(구매 안내 받기)',
+};
+const footerFor = (audience: MailAudience) =>
+  audience === 'MARKETING' ? MARKETING_FOOTER : audience === 'WINTER_PREREG_PURCHASE' ? WINTER_PREREG_FOOTER : SERVICE_FOOTER;
+const countFor = (counts: MailAudienceCounts, audience: MailAudience) =>
+  audience === 'MARKETING' ? counts.marketing : audience === 'WINTER_PREREG_PURCHASE' ? counts.winterPrereg ?? 0 : counts.all;
 const date = (value: string | null) => value ? new Date(value).toLocaleString('ko-KR') : '—';
 const message = (cause: unknown, fallback: string) => cause instanceof AdminMailApiError && cause.message ? cause.message : fallback;
 
@@ -116,7 +123,7 @@ function MailPreview({ audience, subject, body, imageUrl, name, onBody }: {
       {imageUrl && <img src={imageUrl} alt="" />}
       <PreviewUnits text={body} show={value => value.replaceAll(NAME_TOKEN, who)} onChange={onBody} empty="본문을 써 주세요" />
       <hr />
-      <small>{audience === 'MARKETING' ? MARKETING_FOOTER : SERVICE_FOOTER}{'\n'}{SENDER_LINE}</small>
+      <small>{footerFor(audience)}{'\n'}{SENDER_LINE}</small>
     </div>
   </section>;
 }
@@ -218,7 +225,7 @@ function CampaignComposer({ token, counts, letter, onLetter, onSent }: {
   const [notice, setNotice] = useState('');
   const imageUrl = useObjectUrl(image);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
-  const count = audience === 'MARKETING' ? counts.marketing : counts.all;
+  const count = countFor(counts, audience);
   const markProblem = photoMarkProblem(body);
   const ready = subject.trim() && body.trim() && !markProblem;
   // 사진 표시를 본문 커서 자리에 넣고 커서를 표시 바로 뒤로 옮긴다.
@@ -257,13 +264,15 @@ function CampaignComposer({ token, counts, letter, onLetter, onSent }: {
       <TemplateShelf token={token} letter={letter} onLoad={load} />
       <fieldset className="qa-mail-audience">
         <legend className="qa-field-label">받는 사람</legend>
-        {(['MARKETING', 'ALL'] as const).map(value => <label key={value}>
+        {(['MARKETING', 'ALL', 'WINTER_PREREG_PURCHASE'] as const).map(value => <label key={value}>
           <input type="radio" name="audience" checked={audience === value} onChange={() => setAudience(value)} />
-          {audienceLabels[value]} <strong>{value === 'MARKETING' ? counts.marketing : counts.all}명</strong>
+          {audienceLabels[value]} <strong>{countFor(counts, value)}명</strong>
         </label>)}
       </fieldset>
       <p className="qa-mail-help">{audience === 'MARKETING'
         ? '홍보 메일이에요. 제목 앞에 (광고)가 붙고 아래에 수신 거부 방법이 들어가요.'
+        : audience === 'WINTER_PREREG_PURCHASE'
+        ? '사전 신청 때 구매 안내 메일 받기를 고른 분께 가요. 비회원 신청도 받고 이미 주문한 분은 빠져요. 구매·결제 안내만 쓰고 다른 홍보는 마케팅 수신 동의 회원에게 보내 주세요.'
         : '전체 회원에게는 서비스 안내(점검, 약관 변경, 이용 방법)만 보낼 수 있어요. 할인·이벤트 같은 홍보 내용은 마케팅 수신 동의 회원에게 보내 주세요.'}</p>
       <label className="qa-field-label" htmlFor="qa-mail-subject">제목</label>
       <input id="qa-mail-subject" maxLength={120} value={subject} onChange={event => setSubject(event.target.value)} placeholder="예: {이름}님, 겨울방학 동화 프로그램을 소개해요" />

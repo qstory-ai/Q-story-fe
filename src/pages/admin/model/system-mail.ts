@@ -1,11 +1,15 @@
-import type { SystemMailTemplate, SystemMailToken } from '@/entities/admin-mail';
+import type { SystemMailSlot, SystemMailTemplate, SystemMailToken } from '@/entities/admin-mail';
 
 /**
- * 자동 메일(가입 인증 코드, 비밀번호 재설정, 기사 도착) 문구 검사와 미리보기. 서버 SystemMail과 같은 규칙이다.
+ * 자동 메일 문구 검사와 미리보기. 글자 메일은 서버 SystemMail, HTML 메일 칸은 서버 SystemMailSlots와 같은 규칙이다.
  * 서버가 최종으로 다시 검사하므로 여기서는 저장 전에 미리 알려 주는 용도다.
  */
 export const SYSTEM_MAIL_MAX_SUBJECT = 120;
 export const SYSTEM_MAIL_MAX_BODY = 5000;
+export const SYSTEM_MAIL_MAX_LINE = 200;
+export const SYSTEM_MAIL_MAX_MULTILINE = 600;
+/** 받은편지함 미리보기 칸은 본문에 안 보여서 꼭 넣을 자리표시를 셀 때 빼고 본다. */
+const PREHEADER = 'preheader';
 const MARK = /\{([^{}\s]{1,10})\}/g;
 
 const mark = (token: SystemMailToken) => `{${token.name}}`;
@@ -33,10 +37,40 @@ export function fillSystemMail(subject: string, body: string, tokens: SystemMail
   return { subject: replace(subject).replace(/[\r\n]/g, ' '), body: replace(body) };
 }
 
-export type SystemMailDraft = { subject: string; body: string };
+/** HTML 메일 칸 검사. 칸이 비거나 길거나 한 줄 칸에 줄바꿈이 있으면, 꼭 넣을 자리표시가 본문 칸에 없으면 막는다. */
+export function htmlMailProblem(subject: string, slots: Record<string, string>, defs: SystemMailSlot[], tokens: SystemMailToken[]): string {
+  for (const def of defs) {
+    const value = slots[def.name] ?? '';
+    if (!value.trim()) return `'${def.label}' 칸이 비어 있어요. 기본 문구로 두려면 칸 되돌리기를 눌러 주세요.`;
+    const max = def.multiline ? SYSTEM_MAIL_MAX_MULTILINE : SYSTEM_MAIL_MAX_LINE;
+    if (value.length > max) return `'${def.label}' 칸은 ${max}자까지 쓸 수 있어요.`;
+    if (!def.multiline && /[\r\n]/.test(value)) return `'${def.label}' 칸은 한 줄로 써 주세요.`;
+  }
+  const body = defs.filter(def => def.name !== PREHEADER).map(def => slots[def.name] ?? '');
+  const missing = tokens.find(token => token.required && !body.some(value => value.includes(mark(token))));
+  if (missing) return `${mark(missing)}가 본문 칸 중 하나에 꼭 있어야 해요. ${missing.description}가 들어가는 자리예요.`;
+  return systemMailProblem(subject, defs.map(def => slots[def.name] ?? '').join('\n'), tokens);
+}
 
-export const draftOf = (item: SystemMailTemplate): SystemMailDraft => ({ subject: item.subject, body: item.body });
+export type SystemMailDraft = { subject: string; body: string; slots: Record<string, string> };
+
+const slotValues = (item: SystemMailTemplate, pick: (slot: SystemMailSlot) => string) =>
+  Object.fromEntries((item.slots ?? []).map(slot => [slot.name, pick(slot)]));
+const sameSlots = (item: SystemMailTemplate, a: Record<string, string>, b: Record<string, string>) =>
+  (item.slots ?? []).every(slot => (a[slot.name] ?? '') === (b[slot.name] ?? ''));
+
+export const isHtmlMail = (item: SystemMailTemplate) => Boolean(item.html && item.slots?.length);
+export const draftOf = (item: SystemMailTemplate): SystemMailDraft =>
+  ({ subject: item.subject, body: item.body, slots: slotValues(item, slot => slot.value) });
+export const defaultDraftOf = (item: SystemMailTemplate): SystemMailDraft =>
+  ({ subject: item.defaultSubject, body: item.defaultBody, slots: slotValues(item, slot => slot.defaultValue) });
 export const isDefaultDraft = (item: SystemMailTemplate, draft: SystemMailDraft) =>
-  draft.subject.trim() === item.defaultSubject && draft.body === item.defaultBody;
+  draft.subject.trim() === item.defaultSubject && (isHtmlMail(item)
+    ? sameSlots(item, draft.slots, slotValues(item, slot => slot.defaultValue))
+    : draft.body === item.defaultBody);
 export const isDirtyDraft = (item: SystemMailTemplate, draft: SystemMailDraft) =>
-  draft.subject !== item.subject || draft.body !== item.body;
+  draft.subject !== item.subject || (isHtmlMail(item)
+    ? !sameSlots(item, draft.slots, slotValues(item, slot => slot.value))
+    : draft.body !== item.body);
+/** 이 칸이 기본 문구와 다른지. 칸 옆 표시와 칸 되돌리기에 쓴다. */
+export const slotChanged = (slot: SystemMailSlot, draft: SystemMailDraft) => (draft.slots[slot.name] ?? '') !== slot.defaultValue;

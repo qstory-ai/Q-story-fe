@@ -4,13 +4,16 @@ import {
   type SystemMailTemplate, type TestTarget,
 } from '@/entities/admin-mail';
 import {
-  SYSTEM_MAIL_MAX_BODY, SYSTEM_MAIL_MAX_SUBJECT, draftOf, fillSystemMail, isDefaultDraft, isDirtyDraft, systemMailProblem, type SystemMailDraft,
+  SYSTEM_MAIL_MAX_BODY, SYSTEM_MAIL_MAX_SUBJECT, defaultDraftOf, draftOf, fillSystemMail, isDefaultDraft, isDirtyDraft, isHtmlMail,
+  systemMailProblem, type SystemMailDraft,
 } from '../model/system-mail';
+import { SystemHtmlMailEditor } from './SystemHtmlMailEditor';
 import { TestTargetPicker } from './TestTargetPicker';
 
 /**
- * 자동 메일 문구. 가입 인증 코드, 비밀번호 재설정, 꼬마 기자단 기사 도착 메일은 서버가 그때그때 보내는 글자 메일이라
- * 디자인 틀 없이 제목과 본문만 고친다. 저장하면 다음에 나가는 메일부터 바로 바뀐다.
+ * 자동 메일 문구. 저장하면 다음에 나가는 메일부터 바로 바뀐다.
+ * 가입 인증번호, 사전신청 인증번호, 사전신청 완료 메일은 디자인된 HTML로 나가서 칸별로 고친다(SystemHtmlMailEditor).
+ * 비밀번호 재설정, 기사 도착 같은 나머지는 글자 메일이라 제목과 본문을 고친다.
  */
 const message = (cause: unknown, fallback: string) => cause instanceof AdminMailApiError && cause.message ? cause.message : fallback;
 const date = (value: string | null) => value ? new Date(value).toLocaleString('ko-KR') : '';
@@ -40,13 +43,15 @@ export function SystemMailPanel({ token, teamAddress }: { token: string; teamAdd
   };
 
   return <>
-    <p className="qa-mail-help">서버가 상황에 맞춰 혼자 보내는 메일이에요. 디자인 없이 글자로만 나가고 제목과 본문을 고칠 수 있어요.</p>
+    <p className="qa-mail-help">서버가 상황에 맞춰 혼자 보내는 메일이에요. 디자인된 메일은 칸별로 문구를 고치고, 글자로만 나가는 메일은 제목과 본문을 고쳐요.</p>
     <div className="qa-mail-tabs" role="group" aria-label="자동 메일 종류">
       {items.map(value => <button key={value.key} aria-pressed={value.key === selected} onClick={() => setSelected(value.key)}>
         {value.label}{drafts[value.key] && isDirtyDraft(value, drafts[value.key]) ? ' •' : ''}
       </button>)}
     </div>
-    {item && draft && <SystemMailEditor key={item.key} token={token} teamAddress={teamAddress} item={item} draft={draft}
+    {item && draft && isHtmlMail(item) && <SystemHtmlMailEditor key={item.key} token={token} teamAddress={teamAddress} item={item} draft={draft}
+      onDraft={next => setDrafts(current => ({ ...current, [item.key]: next }))} onSaved={replaced} />}
+    {item && draft && !isHtmlMail(item) && <SystemMailEditor key={item.key} token={token} teamAddress={teamAddress} item={item} draft={draft}
       onDraft={next => setDrafts(current => ({ ...current, [item.key]: next }))} onSaved={replaced} />}
   </>;
 }
@@ -74,7 +79,7 @@ function SystemMailEditor({ token, teamAddress, item, draft, onDraft, onSaved }:
   const save = () => {
     if (problem) { setError(problem); return; }
     void run(async () => {
-      onSaved(await saveSystemMailTemplate(token, item.key, draft));
+      onSaved(await saveSystemMailTemplate(token, item.key, { subject: draft.subject, body: draft.body }));
       setNotice('저장했어요. 다음에 나가는 메일부터 이 문구로 나가요.');
     }, '저장하지 못했어요.');
   };
@@ -88,7 +93,7 @@ function SystemMailEditor({ token, teamAddress, item, draft, onDraft, onSaved }:
   const test = () => {
     if (problem) { setError(problem); return; }
     void run(async () => {
-      const result = await sendSystemMailTest(token, item.key, { ...draft, target });
+      const result = await sendSystemMailTest(token, item.key, { subject: draft.subject, body: draft.body, target });
       setNotice(`${result.sentTo}로 시험 메일을 보냈어요. 자리표시는 예시 값으로 바꿔서 보냈어요.${dirty ? ' 저장하지 않은 문구로 보냈어요.' : ''}`);
     }, '시험 메일을 보내지 못했어요.');
   };
@@ -125,7 +130,7 @@ function SystemMailEditor({ token, teamAddress, item, draft, onDraft, onSaved }:
       <small className="qa-mail-muted">{dirty ? '저장하지 않은 수정이 있어요.'
         : item.customized ? `저장한 문구로 나가요. 마지막 저장 ${date(item.updatedAt)}` : '기본 문구로 나가고 있어요.'}</small>
       {!atDefault && <button type="button" className="qa-system-mail-load" disabled={busy}
-        onClick={() => onDraft({ subject: item.defaultSubject, body: item.defaultBody })}>기본 문구를 칸에 불러오기</button>}
+        onClick={() => onDraft(defaultDraftOf(item))}>기본 문구를 칸에 불러오기</button>}
     </form>
     <section className="qa-mail-preview" aria-label="받는 사람이 보는 모양">
       <p className="qa-field-label">미리보기 (자리표시는 예시 값)</p>

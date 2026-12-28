@@ -13,9 +13,10 @@ export class AdminMailApiError extends Error {
   }
 }
 
-export type MailAudience = 'MARKETING' | 'ALL';
+/** WINTER_PREREG_PURCHASE: 겨울방학 모험대 사전신청 때 구매 안내 메일 받기를 고른 분(비회원 포함, 이미 산 분은 뺌). 메일 전용이다. */
+export type MailAudience = 'MARKETING' | 'ALL' | 'WINTER_PREREG_PURCHASE';
 /** teamAddress: 시험 메일을 팀 메일함으로 보낼 때 쓰는 주소(서버 설정). 없으면 null이고 팀 메일 선택지를 숨긴다. */
-export type MailAudienceCounts = { marketing: number; all: number; mailEnabled: boolean; teamAddress: string | null };
+export type MailAudienceCounts = { marketing: number; all: number; mailEnabled: boolean; teamAddress: string | null; winterPrereg?: number };
 /** 시험 메일 받는 곳. ME는 내 계정 주소, TEAM은 서버에 정해 둔 팀 메일 주소. 화면에서 주소를 직접 받지 않는다. */
 export type TestTarget = 'ME' | 'TEAM';
 /**

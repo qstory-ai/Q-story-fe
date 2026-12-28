@@ -1,0 +1,653 @@
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { Image, Pressable, StyleSheet, Text, TextInput, View, type ImageStyle, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+
+import { kidAsset, kidBuddyJumpStyle, useKidViewport } from '@/shared/ui';
+
+/**
+ * 모험 화면 공용 조각. 시안은 1920×1080 한 장이라 그 크기 무대를 화면에 맞춰 줄이고 가운데 둔다.
+ * 모든 좌표와 크기는 시안 px로 적고 px()가 지금 화면 크기로 바꾼다.
+ */
+
+export const A = {
+  purple50: '#f5f1fd',
+  purple100: '#eae2fa',
+  purple200: '#d5c5f5',
+  purple500: '#7550d3',
+  purple600: '#6340c0',
+  purple700: '#512fa8',
+  sky100: '#ddf1ff',
+  sky200: '#bfe4ff',
+  sky400: '#78c4fa',
+  sky500: '#5eb6f6',
+  sky700: '#2f7cb0',
+  sky800: '#236089',
+  yellow50: '#fffcef',
+  yellow100: '#fff6d2',
+  yellow200: '#ffeea8',
+  yellow300: '#ffe37a',
+  yellow600: '#e6bb2f',
+  pink100: '#ffe0e8',
+  pink500: '#ff6685',
+  pink800: '#922742',
+  orange100: '#ffe5d4',
+  orange500: '#fd7b26',
+  orange900: '#632806',
+  ivory: '#fffdf8',
+  white: '#ffffff',
+  neutral50: '#faf8fc',
+  neutral100: '#f3f0f7',
+  neutral200: '#e8e2ee',
+  neutral300: '#d6cedf',
+  neutral400: '#b5abbf',
+  neutral600: '#766b80',
+  neutral700: '#5a5062',
+  neutral800: '#3f3846',
+  neutral900: '#27222d',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+} as const;
+
+/** public/kid/adventure 안 파일. PNG는 optimize-kid-images가 WebP로 바꿔 두었다. */
+export const adv = (name: string) => kidAsset(`adventure/${name}`);
+
+type Px = (value: number) => number;
+const StageContext = createContext<Px>((value) => value);
+
+export function usePx(): Px {
+  return useContext(StageContext);
+}
+
+export function Stage({ background, children }: { background: string; children: ReactNode }) {
+  const { width, height } = useKidViewport();
+  const scale = width > 0 && height > 0 ? Math.min(width / 1920, height / 1080) : 1;
+  const px = useMemo<Px>(() => (value) => Math.round(value * scale * 100) / 100, [scale]);
+  return (
+    <View style={[styles.outer, { backgroundColor: background }]}>
+      <View style={{ width: 1920 * scale, height: 1080 * scale, overflow: 'hidden', backgroundColor: background }}>
+        <StageContext.Provider value={px}>{children}</StageContext.Provider>
+      </View>
+    </View>
+  );
+}
+
+/** 시안 좌표 그대로 놓는 상자. */
+export function Abs({
+  x,
+  y,
+  w,
+  h,
+  style,
+  children,
+  pointerEvents,
+}: {
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+  pointerEvents?: 'box-none' | 'none' | 'auto';
+}) {
+  const px = usePx();
+  return (
+    <View
+      pointerEvents={pointerEvents}
+      style={[{ position: 'absolute', left: px(x), top: px(y) }, w != null && { width: px(w) }, h != null && { height: px(h) }, style]}
+    >
+      {children}
+    </View>
+  );
+}
+
+type Weight = 'b' | 'eb';
+
+/** 나눔스퀘어라운드 글자. 줄 높이는 시안처럼 1.5배, 자간 -1%. */
+export function T({
+  size,
+  weight = 'eb',
+  color = A.neutral900,
+  lh = 1.5,
+  align,
+  style,
+  children,
+  lines,
+}: {
+  size: number;
+  weight?: Weight;
+  color?: string;
+  lh?: number;
+  align?: TextStyle['textAlign'];
+  style?: StyleProp<TextStyle>;
+  children: ReactNode;
+  lines?: number;
+}) {
+  const px = usePx();
+  return (
+    <Text
+      numberOfLines={lines}
+      style={[
+        {
+          fontSize: px(size),
+          lineHeight: px(size * lh),
+          letterSpacing: px(-size * 0.01),
+          fontWeight: weight === 'eb' ? '800' : '700',
+          color,
+          textAlign: align,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** 시안 크기 그대로 그리는 그림. */
+export function Img({ src, x, y, w, h, fit = 'cover', style, label }: { src: string; x: number; y: number; w: number; h: number; fit?: 'cover' | 'contain' | 'stretch'; style?: StyleProp<ImageStyle>; label?: string }) {
+  const px = usePx();
+  return (
+    <Image
+      source={{ uri: src }}
+      resizeMode={fit}
+      accessibilityLabel={label}
+      accessibilityElementsHidden={!label}
+      style={[{ position: 'absolute', left: px(x), top: px(y), width: px(w), height: px(h) }, style]}
+    />
+  );
+}
+
+/** 틀 안에서 그림 일부만 보이게(피그마의 이미지 잘라 넣기). 안쪽 좌표는 틀 기준이다. */
+export function Crop({
+  src,
+  w,
+  h,
+  inner,
+  radius = 0,
+  style,
+}: {
+  src: string;
+  w: number;
+  h: number;
+  inner: { x: number; y: number; w: number; h: number };
+  radius?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const px = usePx();
+  return (
+    <View style={[{ width: px(w), height: px(h), borderRadius: px(radius), overflow: 'hidden' }, style]}>
+      <Image
+        source={{ uri: src }}
+        resizeMode="stretch"
+        style={{ position: 'absolute', left: px(inner.x), top: px(inner.y), width: px(inner.w), height: px(inner.h) }}
+      />
+    </View>
+  );
+}
+
+/** 흐린 배경(피그마 blur). 가장자리가 비지 않게 시안처럼 조금 크게 깐다. */
+export function Background({ src, blur = 0 }: { src: string; blur?: number }) {
+  const px = usePx();
+  return (
+    <Image
+      source={{ uri: src }}
+      resizeMode="cover"
+      accessibilityElementsHidden
+      style={[
+        { position: 'absolute', left: px(-20), top: px(-11), width: px(1960), height: px(1102) },
+        blur > 0 && ({ filter: `blur(${px(blur)}px)` } as never),
+      ]}
+    />
+  );
+}
+
+function shadow(px: Px, y = 10, color: string = A.shadow): ViewStyle {
+  return { boxShadow: `0px ${px(y)}px 0px ${color}` } as never;
+}
+
+/* -------------------------------------------------------------- 상단 바 */
+
+function CircleButton({ icon, label, onPress }: { icon: 'home' | 'pause'; label: string; onPress: () => void }) {
+  const px = usePx();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.center,
+        { width: px(88), height: px(88), borderRadius: px(44), borderWidth: Math.max(1.5, px(3)), borderColor: A.white, backgroundColor: A.purple500 },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Image source={{ uri: kidAsset(`${icon}.svg`) }} style={{ width: px(44), height: px(44) }} resizeMode="contain" />
+    </Pressable>
+  );
+}
+
+/** 상단 바(시안 1332:1702). 홈·일시정지 88 동그라미를 x90, y90에 둔다. */
+export function TopBar({ onHome, onPause, center }: { onHome: () => void; onPause: () => void; center?: ReactNode }) {
+  return (
+    <Abs x={90} y={90} w={1740} h={88} pointerEvents="box-none" style={styles.topBar}>
+      <CircleButton icon="home" label="홈" onPress={onHome} />
+      <View style={styles.topCenter} pointerEvents="box-none">
+        {center}
+      </View>
+      <CircleButton icon="pause" label="일시정지" onPress={onPause} />
+    </Abs>
+  );
+}
+
+/* -------------------------------------------------------------- 버튼 */
+
+/** 큰 보라 알약(h88, Bold 34, 화살표). */
+export function PrimaryCta({ label, onPress, arrow = true, disabled }: { label: string; onPress: () => void; arrow?: boolean; disabled?: boolean }) {
+  const px = usePx();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { height: px(88), paddingLeft: px(43), paddingRight: px(arrow ? 36 : 43), gap: px(14), borderRadius: px(999), backgroundColor: A.purple500 },
+        disabled && styles.disabled,
+        pressed && styles.pressed,
+      ]}
+    >
+      <T size={34} weight="b" color={A.white}>
+        {label}
+      </T>
+      {arrow ? <Image source={{ uri: adv('arrow.svg') }} style={{ width: px(29), height: px(25) }} resizeMode="contain" /> : null}
+    </Pressable>
+  );
+}
+
+type SecondaryTone = 'purple' | 'white' | 'orange' | 'plain';
+
+const SECONDARY: Record<SecondaryTone, { bg: string; border: string }> = {
+  purple: { bg: A.purple100, border: A.purple500 },
+  white: { bg: A.white, border: A.purple200 },
+  orange: { bg: A.orange100, border: A.orange500 },
+  plain: { bg: A.white, border: A.purple200 },
+};
+
+/** 보조 알약(h72, 테두리 3, 48 아이콘, Bold 36). */
+export function SecondaryButton({ label, onPress, icon, tone = 'white' }: { label: string; onPress: () => void; icon?: string; tone?: SecondaryTone }) {
+  const px = usePx();
+  const look = SECONDARY[tone];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          height: px(72),
+          paddingLeft: px(icon ? 12 : 32),
+          paddingRight: px(32),
+          gap: px(14),
+          borderRadius: px(36),
+          borderWidth: Math.max(1.5, px(3)),
+          borderColor: look.border,
+          backgroundColor: look.bg,
+        },
+        pressed && styles.pressed,
+      ]}
+    >
+      {icon ? <Image source={{ uri: icon }} style={{ width: px(48), height: px(48) }} resizeMode="contain" /> : null}
+      <T size={36} weight="b">
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+/** 글자 꼬리표(배경 알약, ExtraBold). */
+export function Tag({ label, bg = A.purple500, size = 32, border }: { label: string; bg?: string; size?: number; border?: boolean }) {
+  const px = usePx();
+  return (
+    <View
+      style={[
+        styles.center,
+        { backgroundColor: bg, paddingHorizontal: px(24), paddingVertical: px(8), borderRadius: px(36) },
+        border && { borderWidth: Math.max(1.5, px(3)), borderColor: A.white },
+      ]}
+    >
+      <T size={size} color={A.white}>
+        {label}
+      </T>
+    </View>
+  );
+}
+
+/** 가로 가운데에 놓는 줄(버튼 묶음 등). */
+export function CenterRow({ y, gap = 24, children }: { y: number; gap?: number; children: ReactNode }) {
+  const px = usePx();
+  return (
+    <Abs x={0} y={y} w={1920} pointerEvents="box-none" style={[styles.row, styles.centerRow, { gap: px(gap) }]}>
+      {children}
+    </Abs>
+  );
+}
+
+/** 화면 제목(ExtraBold 56, y92)과 안내(Bold 26, y184). */
+export function Title({ title, subtitle, y = 92 }: { title: string; subtitle?: string; y?: number }) {
+  return (
+    <>
+      <Abs x={360} y={y} w={1200} pointerEvents="none">
+        <T size={56} align="center">
+          {title}
+        </T>
+      </Abs>
+      {subtitle ? (
+        <Abs x={260} y={y + 92} w={1400} pointerEvents="none">
+          <T size={26} weight="b" color={A.neutral800} align="center">
+            {subtitle}
+          </T>
+        </Abs>
+      ) : null}
+    </>
+  );
+}
+
+/* -------------------------------------------------------------- 말풍선 */
+
+type Speaker = 'qdori' | 'donggle' | 'me';
+
+const SPEAKER: Record<Speaker, { name: string; border: string; nameColor: string; face?: string; tail: string }> = {
+  qdori: { name: '큐돌이', border: A.purple500, nameColor: A.purple600, face: 'qdori-face.png', tail: 'tail-down-purple.svg' },
+  donggle: { name: '동글이', border: A.sky500, nameColor: A.sky700, face: 'donggle-face.png', tail: 'tail-left-sky.svg' },
+  me: { name: '나', border: A.purple200, nameColor: A.purple600, tail: '' },
+};
+
+/**
+ * 말풍선(흰 바탕, 테두리 6, 둥글기 48, 그림자 0 10 0).
+ * 이름 줄은 50 얼굴과 Bold 26 이름, 본문은 ExtraBold 44 · 줄 높이 1.5다.
+ * 꼬리는 큐돌이가 아래, 동글이가 왼쪽이다.
+ */
+export function Bubble({
+  speaker,
+  text,
+  size = 44,
+  tail,
+  align = 'left',
+  noName = false,
+  tailX,
+  style,
+}: {
+  speaker: Speaker;
+  text: string;
+  size?: number;
+  tail?: 'down' | 'left' | 'none';
+  align?: 'left' | 'center';
+  /** 이름 줄 없이 본문만(MON-02). */
+  noName?: boolean;
+  /** 아래 꼬리 가로 위치(말풍선 왼쪽 기준). 없으면 가운데. */
+  tailX?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const px = usePx();
+  const look = SPEAKER[speaker];
+  const side = tail ?? (speaker === 'donggle' ? 'left' : speaker === 'qdori' ? 'down' : 'none');
+  return (
+    <View style={style}>
+      <View
+        style={[
+          {
+            backgroundColor: speaker === 'me' ? A.purple100 : A.white,
+            borderWidth: Math.max(2, px(6)),
+            borderColor: look.border,
+            borderRadius: px(48),
+            paddingHorizontal: px(60),
+            paddingVertical: px(36),
+            gap: px(8),
+          },
+          shadow(px),
+        ]}
+      >
+        {speaker !== 'me' && !noName ? (
+          <View style={[styles.row, { gap: px(12) }, align === 'center' && styles.selfCenter]}>
+            {look.face ? <Image source={{ uri: adv(look.face) }} style={{ width: px(50), height: px(50), borderRadius: px(25) }} resizeMode="cover" /> : null}
+            <T size={26} weight="b" color={look.nameColor}>
+              {look.name}
+            </T>
+          </View>
+        ) : null}
+        <T size={size} align={align}>
+          {text}
+        </T>
+      </View>
+      {side === 'down' ? (
+        <Image source={{ uri: adv(look.tail) }} style={[{ position: 'absolute', bottom: px(-34), width: px(68), height: px(40) }, tailX != null ? { left: px(tailX) } : { left: '50%', marginLeft: px(-34) }]} />
+      ) : null}
+      {side === 'left' ? (
+        <Image source={{ uri: adv(look.tail) }} style={{ position: 'absolute', left: px(-34), top: px(60), width: px(40), height: px(68) }} />
+      ) : null}
+    </View>
+  );
+}
+
+/** 이야기 상대 카드(480×514, x90 y210)와 아래 이름표(y689). */
+export function CharacterCard({ src, inner, tag, tagBg = A.sky700 }: { src: string; inner: { x: number; y: number; w: number; h: number }; tag: string; tagBg?: string }) {
+  const px = usePx();
+  return (
+    <>
+      <Abs x={90} y={210} w={480} h={514} style={{ borderRadius: px(48), borderWidth: Math.max(1.5, px(3)), borderColor: A.white, backgroundColor: A.neutral100, overflow: 'hidden' }}>
+        <Crop src={src} w={474} h={508} inner={inner} />
+      </Abs>
+      <Abs x={90} y={689} w={480} pointerEvents="none" style={styles.centerRow}>
+        <Tag label={tag} bg={tagBg} border />
+      </Abs>
+    </>
+  );
+}
+
+/** 사진 카드(흰 바탕, 둥글기 24, 안쪽 사진, 아래 설명, 위 노란 테이프). */
+export function PhotoCard({
+  src,
+  w,
+  h,
+  inner,
+  caption,
+  rotate = 0,
+  captionSize = 30,
+  padding = 24,
+}: {
+  src: string;
+  w: number;
+  h: number;
+  inner?: { x: number; y: number; w: number; h: number };
+  caption?: string;
+  rotate?: number;
+  captionSize?: number;
+  padding?: number;
+}) {
+  const px = usePx();
+  return (
+    <View
+      style={[
+        { backgroundColor: A.white, borderRadius: px(24), padding: px(padding), gap: px(14), alignItems: 'center' },
+        { boxShadow: `0px ${px(10)}px ${px(12)}px rgba(38, 33, 46, 0.16)` } as never,
+        rotate ? { transform: [{ rotate: `${rotate}deg` }] } : null,
+      ]}
+    >
+      <Crop src={src} w={w} h={h} inner={inner ?? { x: 0, y: 0, w, h }} radius={12} style={{ backgroundColor: A.neutral100 }} />
+      {caption ? (
+        <T size={captionSize} align="center">
+          {caption}
+        </T>
+      ) : null}
+      <View style={{ position: 'absolute', top: px(-22), left: '50%', marginLeft: px(-90), width: px(180), height: px(44), backgroundColor: A.yellow300, opacity: 0.9, transform: [{ rotate: '-2deg' }] }} />
+    </View>
+  );
+}
+
+/** 자막 바(1480×144, 아이보리, 테두리 6). 말하는 이 얼굴 칸과 이름 알약이 왼쪽에 붙는다. */
+export function SubtitleBar({ text, speaker = 'donggle', y = 811 }: { text: string; speaker?: 'donggle' | 'qdori' | null; y?: number }) {
+  const px = usePx();
+  const border = speaker === 'qdori' ? A.purple500 : speaker === 'donggle' ? A.sky700 : A.neutral400;
+  const cell = speaker === 'qdori' ? A.purple100 : A.sky100;
+  return (
+    <Abs x={90} y={y} w={1480} h={144} pointerEvents="none">
+      <View
+        style={[
+          styles.row,
+          { flex: 1, backgroundColor: A.ivory, borderWidth: Math.max(2, px(6)), borderColor: border, borderRadius: px(48), overflow: 'hidden' },
+          shadow(px),
+        ]}
+      >
+        {speaker ? (
+          <View style={{ width: px(196), alignSelf: 'stretch', backgroundColor: cell, overflow: 'hidden' }}>
+            <Image source={{ uri: adv(speaker === 'qdori' ? 'qdori-face.png' : 'donggle-face.png') }} style={{ position: 'absolute', left: px(-9), top: px(-12), width: px(214), height: px(214) }} resizeMode="cover" />
+          </View>
+        ) : null}
+        <View style={{ flex: 1, paddingHorizontal: px(speaker ? 40 : 61) }}>
+          <T size={speaker ? 40 : 45} weight={speaker ? 'eb' : 'b'} color={speaker ? A.neutral900 : A.neutral800} lines={2} lh={1.3}>
+            {text}
+          </T>
+        </View>
+      </View>
+      {speaker ? (
+        <View style={[styles.center, { position: 'absolute', left: px(28), top: px(111), height: px(52), paddingHorizontal: px(20), borderRadius: px(26), backgroundColor: border }]}>
+          <T size={30} color={A.white} lh={1.2}>
+            {speaker === 'qdori' ? '큐돌이' : '동글이'}
+          </T>
+        </View>
+      ) : null}
+    </Abs>
+  );
+}
+
+/** 큐돌이 도와줘 버튼(168 동그라미, x1662 y792)과 꼬리표. */
+export function HelpBuddy({ onPress, lab = false, glow = false, label = '도와줘!' }: { onPress: () => void; lab?: boolean; glow?: boolean; label?: string | null }) {
+  const px = usePx();
+  return (
+    <>
+      <Abs x={1662} y={792} w={168} h={168}>
+        {glow ? (
+          <>
+            <Image source={{ uri: adv('glow-outer.svg') }} style={{ position: 'absolute', left: px(-80), top: px(-80), width: px(328), height: px(328) }} />
+            <Image source={{ uri: adv('glow-inner.svg') }} style={{ position: 'absolute', left: px(-30), top: px(-30), width: px(228), height: px(228) }} />
+          </>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label ?? '큐돌이'}
+          onPress={onPress}
+          style={({ pressed }) => [
+            { width: px(168), height: px(168), borderRadius: px(84), backgroundColor: glow ? A.white : A.ivory, overflow: 'hidden' },
+            !glow && { borderWidth: Math.max(1.5, px(3)), borderColor: A.neutral200 },
+            pressed && styles.pressed,
+          ]}
+        >
+          <Image source={{ uri: adv(lab ? 'qdori-lab.png' : glow ? 'qdori-plain.png' : 'qdori-face.png') }} style={{ position: 'absolute', left: px(-5), top: px(-5), width: px(171), height: px(171) }} resizeMode={lab ? 'contain' : 'cover'} />
+        </Pressable>
+      </Abs>
+      {label ? (
+        <Abs x={1662} y={929} w={168} pointerEvents="none" style={styles.centerRow}>
+          <Tag label={label} size={26} />
+        </Abs>
+      ) : null}
+    </>
+  );
+}
+
+/** 마이크(144)와 "눌러서 말해줘!". 누르면 듣는 중으로 바뀐다. */
+export function MicPrompt({ x, y, listening, onPress, label = '눌러서 말해줘!' }: { x: number; y: number; listening: boolean; onPress: () => void; label?: string }) {
+  const px = usePx();
+  return (
+    <Abs x={x} y={y} w={144} style={{ alignItems: 'center', gap: px(18) }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={listening ? '듣는 중이에요. 다시 누르면 멈춰요' : label}
+        onPress={onPress}
+        style={({ pressed }) => [{ width: px(144), height: px(144) }, listening && kidBuddyJumpStyle, pressed && styles.pressed]}
+      >
+        <Image source={{ uri: adv('mic.svg') }} style={{ width: px(144), height: px(144) }} />
+      </Pressable>
+      <View style={{ width: px(400), alignItems: 'center' }}>
+        <T size={26} weight="b" color={A.neutral800} align="center">
+          {listening ? '응응, 듣고 있어…' : label}
+        </T>
+      </View>
+    </Abs>
+  );
+}
+
+/* -------------------------------------------------------------- 글로 쓰기 */
+
+/**
+ * 글로 쓰기 덮개. 말하기가 어려운 아이를 위해 같은 대답을 글로 받는다.
+ * 시안에는 글쓰기 화면이 따로 없어 큐돌이 말풍선 모양 카드에 입력 칸 하나를 둔다.
+ */
+export function WriteSheet({ prompt, initial, onDone, onCancel }: { prompt: string; initial?: string; onDone: (value: string) => void; onCancel: () => void }) {
+  const px = usePx();
+  const [value, setValue] = useState(initial ?? '');
+  return (
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, styles.dim]}>
+      <Abs x={360} y={220} w={1200} style={[{ backgroundColor: A.ivory, borderRadius: px(48), borderWidth: Math.max(2, px(6)), borderColor: A.purple500, padding: px(56), gap: px(28) }, shadow(px)]}>
+        <T size={40}>{prompt}</T>
+        <TextInput
+          autoFocus
+          multiline
+          value={value}
+          onChangeText={setValue}
+          placeholder="여기에 써 줘"
+          accessibilityLabel={prompt}
+          style={{
+            minHeight: px(200),
+            borderRadius: px(24),
+            borderWidth: Math.max(1.5, px(3)),
+            borderColor: A.purple200,
+            backgroundColor: A.white,
+            padding: px(28),
+            fontSize: px(40),
+            lineHeight: px(56),
+            fontWeight: '700',
+            color: A.neutral900,
+          }}
+        />
+        <View style={[styles.row, styles.centerRow, { gap: px(24) }]}>
+          <SecondaryButton label="닫기" onPress={onCancel} />
+          <PrimaryCta label="다 썼어!" arrow={false} disabled={!value.trim()} onPress={() => onDone(value.trim())} />
+        </View>
+      </Abs>
+    </View>
+  );
+}
+
+/** 아이가 한 말 말풍선(오른쪽, 주황 테두리). */
+export function ChildBubble({ text, style }: { text: string; style?: StyleProp<ViewStyle> }) {
+  return <Bubble speaker="me" text={text} style={style} />;
+}
+
+/** 일시정지 덮개. 이어 하기와 홈으로. */
+export function PauseOverlay({ onResume, onHome }: { onResume: () => void; onHome: () => void }) {
+  const px = usePx();
+  return (
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, styles.dim, styles.center, { gap: px(32) }]}>
+      <PrimaryCta label="이어 하기" onPress={onResume} />
+      <SecondaryButton label="홈으로 가기" onPress={onHome} />
+    </View>
+  );
+}
+
+export const stageStyles = StyleSheet.create({
+  dim: { backgroundColor: 'rgba(39, 34, 45, 0.6)' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  center: { alignItems: 'center', justifyContent: 'center' },
+});
+
+const styles = StyleSheet.create({
+  outer: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  centerRow: { justifyContent: 'center', alignItems: 'center' },
+  selfCenter: { alignSelf: 'center' },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
+  disabled: { opacity: 0.45 },
+  dim: { backgroundColor: 'rgba(39, 34, 45, 0.6)' },
+});

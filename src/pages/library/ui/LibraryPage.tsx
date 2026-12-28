@@ -35,6 +35,7 @@ import {
 } from '../model/library-list';
 import { againPathFor, collectWorks, libraryPathFor, libraryViewFrom, printableWork, type LibraryView } from '../model/my-works';
 import { LibraryViewSwitch, MyWorksEmpty, MyWorksList, WorkDetail, type MyWork } from './my-works';
+import { AdventureBookShelf, AdventureShelf, useAdventureLibrary } from './adventure-shelf';
 
 type CatalogLoad = { status: 'loading' } | { status: 'ready'; stories: StoryCatalogEntry[] } | { status: 'error'; message: string };
 type CompletionsLoad = { status: 'loading' } | { status: 'ready'; completions: StoryCompletionSummary[] } | { status: 'error' };
@@ -210,6 +211,9 @@ export function LibraryPage() {
     [allStories, readStoryIds, inProgressStoryIds, query],
   );
 
+  // 그림책 모험대 이용권이 있으면 책장 위에 4주 카드(LIB-12), 내 작품 위에 모험록(LIB-14)을 붙인다.
+  const adventure = useAdventureLibrary(token, selectedChildId);
+
   if (state.status !== 'authenticated') return null;
   const auth = state;
 
@@ -335,7 +339,15 @@ export function LibraryPage() {
 
   const shelfBody = (
     <>
+      {adventure ? (
+        <AdventureShelf library={adventure} stories={allStories} childId={selectedChildId} width={width} compact={compact} navigate={navigate} />
+      ) : null}
       <DashCard style={compact && styles.cardCompact}>
+        {adventure ? (
+          <Text accessibilityRole="header" style={styles.shelfHeading}>
+            내 책장
+          </Text>
+        ) : null}
         <View style={styles.toolbar}>
           <View accessibilityRole="tablist" style={styles.segment}>
             {TABS.map((entry) => {
@@ -396,7 +408,11 @@ export function LibraryPage() {
                   서재
                 </Text>
                 <Text style={styles.subtitle}>
-                  {view === 'works' ? '아이가 만든 신문, 동화, 로봇을 모아 둔 곳이에요.' : '아이와 함께 읽을 이야기를 골라 보세요.'}
+                  {view === 'works'
+                    ? adventure
+                      ? '아이가 만든 작품과 모험록을 모아 둔 곳이에요.'
+                      : '아이가 만든 신문, 동화, 로봇을 모아 둔 곳이에요.'
+                    : '아이와 함께 읽을 이야기를 골라 보세요.'}
                 </Text>
               </View>
               <View style={[styles.headTools, compact && styles.headToolsCompact]}>
@@ -424,7 +440,16 @@ export function LibraryPage() {
               </View>
             </DashCard>
 
-            {view === 'works' ? worksBody : shelfBody}
+            {view === 'works' ? (
+              <>
+                {adventure ? (
+                  <AdventureBookShelf library={adventure} stories={allStories} childId={selectedChildId} childName={childName} width={width} compact={compact} navigate={navigate} />
+                ) : null}
+                {worksBody}
+              </>
+            ) : (
+              shelfBody
+            )}
           </>
         )}
       </View>
@@ -604,6 +629,7 @@ const styles = StyleSheet.create({
   },
   searchCompact: { width: '100%' },
   searchInput: { flex: 1, minWidth: 0, height: 60, ...dashText.bodyMRegular, color: C.neutral900, outlineStyle: 'none' } as never,
+  shelfHeading: { fontSize: 26, lineHeight: 36, fontWeight: '800', color: C.neutral900, marginBottom: 20 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   segment: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 6, borderRadius: 999, backgroundColor: C.neutral100 },
   segmentItem: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 54, borderRadius: 999, paddingHorizontal: 24, paddingVertical: 12 },

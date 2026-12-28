@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon">
+<path d="M0 24C0 10.7452 10.7452 0 24 0V0C37.2548 0 48 10.7452 48 24V24C48 37.2548 37.2548 48 24 48V48C10.7452 48 0 37.2548 0 24V24Z" fill="#7550D3"/>
+<path id="redo" d="M31.2341 21.1077C29.2341 17.1077 23.2341 15.1077 19.2341 19.1077C15.2341 23.1077 16.2341 29.1077 21.2341 31.1077C25.2341 33.1077 30.2341 31.1077 31.2341 27.1077M26.2341 21.1077H31.2341V16.1077" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</svg>

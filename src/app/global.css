@@ -22,6 +22,13 @@
   font-weight: 800;
   font-display: swap;
 }
+/* 모험대 편지 손글씨(온글잎 류뤼). 한글 2,350자와 영문만 남긴 부분 글꼴이다. 편지가 그려질 때만 받는다. */
+@font-face {
+  font-family: 'OwnglyphRyurue';
+  src: url('./fonts/Ownglyph_ryurue-Rg.subset.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
 
 :root {
   --font-display:
@@ -69,6 +76,12 @@ body,
 [data-kid],
 [data-kid] * {
   font-family: var(--font-kid) !important;
+}
+
+/* 손글씨 범위(모험대 편지 봉투가 data-hand를 붙인다). */
+[data-hand],
+[data-hand] * {
+  font-family: 'OwnglyphRyurue', var(--font-display) !important;
 }
 
 body {

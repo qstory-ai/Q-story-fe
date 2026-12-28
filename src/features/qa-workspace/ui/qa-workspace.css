@@ -492,6 +492,12 @@
 .qa-subs-search { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; max-width: 560px; }
 .qa-subs-search input { flex: 1; min-width: 0; }
 .qa-subs-search button { flex: none; }
+.qa-prereg-summary { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 16px 0; padding: 0; }
+.qa-prereg-summary li { display: flex; flex-direction: column; min-width: 96px; padding: 10px 14px; border-radius: 8px; background: #f4f4f8; color: #697085; font-size: 12px; }
+.qa-prereg-summary strong { color: #262a36; font-size: 20px; }
+.qa-prereg-tools { max-width: 900px; flex-wrap: wrap; }
+.qa-prereg-tools label { display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 13px; }
+.qa-shell .qa-prereg-tools input[type="checkbox"] { flex: none; width: 16px; height: 16px; display: inline-block; margin: 0; padding: 0; accent-color: #6550d8; }
 .qa-subs-form { max-width: 560px; margin-bottom: 24px; }
 .qa-subs-form h2 { margin: 0; font-size: 18px; }
 .qa-subs-days { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

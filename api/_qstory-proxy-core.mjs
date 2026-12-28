@@ -95,6 +95,8 @@ const ALLOWED_ROUTES = new Map([
   // 관리자 이용권 관리(BE 168) - 목록·검색, 변경 기록. 바꾸기는 아래 DYNAMIC_ROUTES.
   ['GET v1/admin/subscriptions', true],
   ['GET v1/admin/subscriptions/logs', true],
+  // 관리자 사전신청 목록(BE winterorder WinterPreregAdminController) - 승인 관리자만. 쿼리는 includeCanceled 하나.
+  ['GET v1/admin/winter-preregs', true],
   // 관리자 기록 열람(BE adminrecords) - 종류별 목록. 회차 대화·흐름은 아래 DYNAMIC_ROUTES.
   ['GET v1/admin/records/SIGNUPS', true],
   ['GET v1/admin/records/SURVEYS', true],

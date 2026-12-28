@@ -7,15 +7,19 @@ import {
 import { useAuth } from '@/entities/auth';
 import { AdminSidebar, useQaAccess } from '@/features/qa-workspace';
 import { QA_SERVERS, qaServerForHost } from '@/shared/qa';
+import { AdminWinterPassPanel } from './AdminWinterPassPanel';
 
 /**
  * 관리자 이용권 관리. 개인(보호자·선생님)과 기관 이용권을 찾아서 새로 주기, 연장, 끝내기를 한다.
+ * 세 번째 탭은 그림책 모험대 이용권(AdminWinterPassPanel)이다. 모험대는 구독과 따로 주문으로 열린다.
  * 서버가 매 요청마다 이용권을 다시 읽으므로 바꾼 내용은 그 회원의 다음 요청부터 바로 적용된다.
  * 바꿀 때 목록에서 본 만료 시각을 같이 보내고, 그 사이 다른 관리자나 결제가 바꿨으면 서버가 막는다(그때는 목록을 다시 읽는다).
  */
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY_PRESETS = [7, 30, 90, 365];
 const kindLabels: Record<SubscriptionTarget, string> = { PERSONAL: '개인 이용권', ORGANIZATION: '기관 이용권' };
+type Tab = SubscriptionTarget | 'WINTER';
+const tabLabels: Record<Tab, string> = { ...kindLabels, WINTER: '모험대 이용권' };
 const statusLabels: Record<SubscriptionStatus, string> = { NONE: '없음', TRIALING: '체험 중', ACTIVE: '이용 중', EXPIRED: '끝남' };
 const actionLabels: Record<SubscriptionAction, string> = { GRANT: '새로 주기', EXTEND: '연장', TERMINATE: '끝내기' };
 const date = (value: string | null) => value ? new Date(value).toLocaleString('ko-KR') : '—';
@@ -123,7 +127,16 @@ function SubscriptionLogs({ token, version }: { token: string; version: number }
 }
 
 function SubscriptionWorkspace({ token }: { token: string }) {
-  const [kind, setKind] = useState<SubscriptionTarget>('PERSONAL');
+  const [tab, setTab] = useState<Tab>('PERSONAL');
+  return <>
+    <div className="qa-mail-tabs" role="group" aria-label="이용권 종류">
+      {(['PERSONAL', 'ORGANIZATION', 'WINTER'] as const).map(value => <button key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>{tabLabels[value]}</button>)}
+    </div>
+    {tab === 'WINTER' ? <AdminWinterPassPanel token={token} /> : <SubscriptionList key={tab} token={token} kind={tab} />}
+  </>;
+}
+
+function SubscriptionList({ token, kind }: { token: string; kind: SubscriptionTarget }) {
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -141,10 +154,6 @@ function SubscriptionWorkspace({ token }: { token: string }) {
   }, [token, kind, query, page, version]);
 
   const reload = () => { setResult(null); setVersion(value => value + 1); };
-  const switchKind = (next: SubscriptionTarget) => {
-    if (next === kind) return;
-    setKind(next); setPage(0); setResult(null); setDraft(null); setNotice('');
-  };
   const done = (text: string, stale: boolean) => {
     setNotice(stale ? '' : text);
     setError(stale ? text : '');
@@ -153,9 +162,6 @@ function SubscriptionWorkspace({ token }: { token: string }) {
   };
 
   return <>
-    <div className="qa-mail-tabs" role="group" aria-label="이용권 종류">
-      {(['PERSONAL', 'ORGANIZATION'] as const).map(value => <button key={value} aria-pressed={kind === value} onClick={() => switchKind(value)}>{kindLabels[value]}</button>)}
-    </div>
     <form className="qa-subs-search" role="search" onSubmit={event => { event.preventDefault(); setPage(0); setResult(null); setQuery(input.trim()); }}>
       <label className="qa-sr-only" htmlFor="qa-subs-query">검색</label>
       <input id="qa-subs-query" maxLength={100} value={input} placeholder={kind === 'PERSONAL' ? '이름, 아이디, 이메일' : '기관 이름, 기관 관리자 이름'} onChange={event => setInput(event.target.value)} />

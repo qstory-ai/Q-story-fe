@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { QA_ACCOUNT_ACTIVITY, QA_ACCOUNT_STORY_ID, QA_PAGES_ACTIVITY, QA_TRIAL_ACTIVITY, qaActivityEnabled, qaAppActivity, qaAppStoryAllowed, qaAppUrl, qaPath, qaSelection } from './catalog';
+import { QA_ACCOUNT_ACTIVITY, QA_ACCOUNT_STORY_ID, QA_PAGES_ACTIVITY, QA_TRIAL_ACTIVITY, QA_WEBSITE, qaActivityEnabled, qaAppActivity, qaAppStoryAllowed, qaAppUrl, qaPath, qaSelection } from './catalog';
 import { QA_ACCOUNT_SANDBOX_NAME, isQaAccountSandbox, provideQaTestLogin, qaSandboxAuth, qaSandboxParam, qaSetupPreview, qaSignupFormStep, qaSignupSample, qaTestLogin, resetQaSandboxAuth } from './sandbox';
 
 const frameOf = (name: string, hostname: string, top = false) => {
@@ -53,7 +53,9 @@ test('trial checkpoints follow the Figma user flow and open on any book', () => 
   }
   for (const checkpoint of QA_TRIAL_ACTIVITY.checkpoints) {
     assert.match(checkpoint.id, /^[A-Za-z][A-Za-z0-9]{0,39}$/);
-    assert.ok(checkpoint.url.startsWith('/') && !checkpoint.url.startsWith('//') && !/^\/(?:qa|admin)(?:[/?]|$)/.test(checkpoint.url));
+    // 웹사이트 단계만 랜딩 자리표시(:website)이고 나머지는 같은 주소의 앱 화면이다.
+    if (checkpoint.url.startsWith(QA_WEBSITE)) assert.match(checkpoint.url, /^:website(?:\?[^/]*)?$/);
+    else assert.ok(checkpoint.url.startsWith('/') && !checkpoint.url.startsWith('//') && !/^\/(?:qa|admin)(?:[/?]|$)/.test(checkpoint.url));
     assert.equal(qaSelection('trial', checkpoint.id)?.checkpoint, checkpoint);
   }
   assert.equal(qaPath('HG', 'trial', 'start'), '/qa/HG/trial?step=start');

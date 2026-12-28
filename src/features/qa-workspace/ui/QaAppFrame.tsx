@@ -150,7 +150,7 @@ export function QaAppFrame({ activity }: { activity: QaAppActivity }) {
   if (!checkpoint) return <main className="qa-shell qa-center"><h1>없는 QA 단계예요</h1><Link to="/qa">QA 목록으로</Link></main>;
   const trial = activity.id === 'trial';
   // 무료 체험은 책 정보를 불러온 뒤 연다. 마지막 장면 주소를 채워야 해서다.
-  const url = story ? qaAppUrl(checkpoint.url, activity.storyId, story.lastSceneId) : null;
+  const url = story ? qaAppUrl(checkpoint.url, activity.storyId, story.lastSceneId, window.location.hostname) : null;
   const index = points.indexOf(checkpoint);
   const move = (step: string) => navigate(qaPath(activity.storyId, activity.id, step), { state: { qaReturnTo: returnTo } });
   const screen: QaScreen = { storyId: activity.storyId, storyTitle: trial ? story?.title ?? activity.storyId : activity.title, activity: activity.id, step: checkpoint.id, scenario: 'normal', runtimeStage: (path || url || checkpoint.url).slice(0, 80) };

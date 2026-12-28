@@ -22,6 +22,8 @@ export type WinterOrderView =
   | 'loading'
   /** 비회원. 로그인이나 가입 뒤 산다. */
   | 'login'
+  /** 판매가 끝난 뒤 들어온 비회원(ERR-03). 이미 산 보호자는 로그인해서 이용권을 본다. */
+  | 'closed-login'
   /** 보호자가 아닌 회원. 서버가 403으로 막는다. */
   | 'not-parent'
   | 'before'
@@ -44,7 +46,7 @@ export function selectWinterOrderView(input: {
 }): WinterOrderView {
   const { auth, parent, mine, quote, now = new Date() } = input;
   if (auth === 'loading') return 'loading';
-  if (auth === 'anonymous') return 'login';
+  if (auth === 'anonymous') return now.getTime() >= Date.parse(WINTER_ORDER_CLOSES_AT) ? 'closed-login' : 'login';
   if (!parent) return 'not-parent';
   if (!mine || !quote) return 'loading';
   const status = mine.order?.status;

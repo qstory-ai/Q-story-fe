@@ -35,7 +35,7 @@ import { normalizeEmail, useEmailVerification } from '@/features/onboarding';
 
 import { WINTER_PRICES, WINTER_PRICE_ANCHOR, WinterDetail } from './WinterDetail';
 import { Card, CardButton, CardTitle, InfoBox, NoticeCard, Row, Rows } from './winter-card';
-import { WinterOrderArea, useWinterOrder } from './WinterOrderCard';
+import { WINTER_CLOSED_NOTICE, WinterOrderArea, useWinterOrder } from './WinterOrderCard';
 import {
   WinterButton,
   WinterCheck,
@@ -218,10 +218,16 @@ export function WinterPreregPage() {
   };
   const goLogin = () => navigate(winterLoginPath(search));
   const goSignup = () => navigate(winterSignupPath(search));
-  // 마감 카드의 "구매 조건 확인하기". 상세로 돌아가 가격 자리로 내린다.
-  const toPrices = () => {
-    setStep('detail');
-    setTimeout(() => scrollToId(WINTER_PRICE_ANCHOR, 'smooth'), 150);
+  // 마감 카드(ERR-03)의 "이용권 확인하기". 비회원은 로그인한 뒤 구매 화면(step=buy)으로 돌아오고, 회원은 바로 구매 화면을 연다.
+  // 구매 화면은 산 보호자에게 이용권을, 사지 않은 보호자에게 마감 안내를 보인다.
+  const toPass = () => {
+    if (state.status !== 'authenticated') {
+      const next = new URLSearchParams(search);
+      next.set('step', 'buy');
+      navigate(winterLoginPath(`?${next.toString()}`));
+      return;
+    }
+    setStep('buy');
   };
 
   const created = done ? done.created : false;
@@ -294,12 +300,8 @@ export function WinterPreregPage() {
     card = <NoticeCard title="12월 28일부터 신청할 수 있어요" body="12월 28일 0시에 이 화면에서 결제 없이 사전신청을 받아요." />;
   } else if (view === 'closed') {
     card = (
-      <NoticeCard
-        chip={{ label: '사전신청 마감', tone: 'purple' }}
-        title="사전신청이 끝났어요"
-        body="사전신청하셨다면 신청할 때 사용한 이메일로 로그인하거나 가입해 주세요. 할인 적용 여부를 확인할 수 있어요."
-      >
-        <CardButton label="구매 조건 확인하기" onPress={toPrices} />
+      <NoticeCard chip={{ label: WINTER_CLOSED_NOTICE.chip, tone: 'purple' }} title={WINTER_CLOSED_NOTICE.title} body={WINTER_CLOSED_NOTICE.body}>
+        <CardButton label={WINTER_CLOSED_NOTICE.button} onPress={toPass} />
       </NoticeCard>
     );
   } else if (view === 'not-parent' && state.status === 'authenticated') {
@@ -375,16 +377,14 @@ export function WinterPreregPage() {
       </View>
     ) : (
       <WinterSize value={wide ? 'lg' : 'sm'}>
-        <View nativeID={TOP_ANCHOR} style={[styles.apply, wide && styles.applyWide, phone && styles.applyPhone]}>
+        <View nativeID={TOP_ANCHOR} style={[styles.apply, wide && styles.applyWide, wide && orderMode && styles.applyOrderWide, phone && styles.applyPhone]}>
           <WinterLink label={back.label} onPress={back.onPress} text={wide ? tx(20, 30, '700') : tx(15, 23, '700')} />
-          {wide ? (
-            <View style={styles.applyRow}>
-              <ProgramPanel kind={panel} />
-              <View style={styles.applyCardWide}>{card}</View>
-            </View>
-          ) : (
-            card
-          )}
+          {/* 폭이 1100을 넘나들어도 카드가 같은 자리에 있게 한다. 갈래를 나누면 카드가 새로 그려져 적던 주문 칸이 지워진다.
+              구매 화면(PAY)은 왼쪽 프로그램 칸 없이 898 폭 가운데에 둔다. */}
+          <View style={wide && !orderMode ? styles.applyRow : styles.applyColumn}>
+            {wide && !orderMode ? <ProgramPanel kind={panel} /> : null}
+            <View style={wide && !orderMode ? styles.applyCardWide : styles.applyCardFull}>{card}</View>
+          </View>
         </View>
       </WinterSize>
     );
@@ -1091,6 +1091,9 @@ const styles = StyleSheet.create({
   applyPhone: { paddingHorizontal: 20, paddingVertical: 16 },
   applyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
   applyCardWide: { flex: 1, minWidth: 0 },
+  applyColumn: { width: '100%' },
+  applyCardFull: { width: '100%' },
+  applyOrderWide: { maxWidth: 898 + 48 },
   panel: { width: 492, flexShrink: 0, gap: 25, paddingHorizontal: 38, paddingVertical: 46, borderRadius: 30, backgroundColor: C.skyblue50, alignItems: 'flex-start' },
   panelChip: { paddingHorizontal: 18, paddingVertical: 7, borderRadius: 100, backgroundColor: C.skyblue200 },
   photoBox: { width: 416, height: 303, alignItems: 'center', justifyContent: 'center' },

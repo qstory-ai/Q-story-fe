@@ -63,7 +63,8 @@ test('판매 열림은 quote가 있으면 서버 값을, 없으면 12/28~1/11 �
 });
 
 test('비회원은 로그인, 다른 역할은 안내, 보호자는 주문 상태대로 화면을 고른다', () => {
-  assert.equal(selectWinterOrderView({ auth: 'anonymous', parent: false, mine: null, quote: null }), 'login');
+  assert.equal(selectWinterOrderView({ auth: 'anonymous', parent: false, mine: null, quote: null, now: new Date('2027-01-11T23:59:00+09:00') }), 'login');
+  assert.equal(selectWinterOrderView({ auth: 'anonymous', parent: false, mine: null, quote: null, now: new Date('2027-01-12T00:00:00+09:00') }), 'closed-login');
   assert.equal(selectWinterOrderView({ auth: 'authenticated', parent: false, mine: null, quote: null }), 'not-parent');
   assert.equal(selectWinterOrderView({ auth: 'authenticated', parent: true, mine: null, quote: quote(true) }), 'loading');
   assert.equal(selectWinterOrderView({ auth: 'authenticated', parent: true, mine: none, quote: quote(true) }), 'form');

@@ -65,7 +65,7 @@ export function CampStart({ phone }: { phone: boolean }) {
       </View>
 
       <Text style={[pick(phone, ct(17, 26, '400'), ct(12, 18, '400')), styles.ink, styles.center]}>
-        이용권은 입금이 확인된 날 바로 열려요. 다른 요일에 시작하면 그날 모험 1이 열리고, 이틀 간격으로 다음 모험이 이어져요.
+        1월 4일 전에 입금하면 1월 4일에 열리고, 그 뒤에는 입금이 확인된 날 열려요. 다른 요일에 시작하면 그날 모험 1이 열리고, 이틀 간격으로 다음 모험이 이어져요.
       </Text>
     </CampSection>
   );

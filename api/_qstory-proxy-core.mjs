@@ -97,6 +97,8 @@ const ALLOWED_ROUTES = new Map([
   ['GET v1/admin/subscriptions/logs', true],
   // 관리자 사전신청 목록(BE winterorder WinterPreregAdminController) - 승인 관리자만. 쿼리는 includeCanceled 하나.
   ['GET v1/admin/winter-preregs', true],
+  // 관리자 모험대 이용권(BE winterorder WinterOrderAdminController) - 보호자 찾기. 주기·바꾸기는 아래 DYNAMIC_ROUTES.
+  ['GET v1/admin/winter-passes', true],
   // 관리자 기록 열람(BE adminrecords) - 종류별 목록. 회차 대화·흐름은 아래 DYNAMIC_ROUTES.
   ['GET v1/admin/records/SIGNUPS', true],
   ['GET v1/admin/records/SURVEYS', true],
@@ -199,6 +201,8 @@ const DYNAMIC_ROUTES = [
   { method: 'POST', pattern: /^v1\/admin\/mail\/system-templates\/[a-z0-9-]{1,60}\/preview$/ },
   { method: 'GET', pattern: /^v1\/admin\/mail\/photos\/[a-z0-9]{8}$/ },
   { method: 'POST', pattern: new RegExp(`^v1/admin/subscriptions/(?:PERSONAL|ORGANIZATION)/${UUID_SEGMENT}/changes$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/admin/winter-passes/${UUID_SEGMENT}/grant$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/admin/winter-orders/${UUID_SEGMENT}/actions$`) },
   { method: 'GET', pattern: new RegExp(`^v1/admin/records/sessions/${UT_SESSION_CODE_SEGMENT}/(?:turns|journey)$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },

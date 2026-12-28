@@ -1,6 +1,6 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { CAMP, CampSection, campImg, ct, pick, webOnly } from './camp-kit';
+import { CAMP, CAMP_FONT, CampSection, campImg, ct, pick, webOnly } from './camp-kit';
 
 /**
  * 4주 모험 일정(Figma "3 · 4주 모험 일정" 3371:12496).
@@ -38,7 +38,7 @@ export function CampWeeks({ phone }: { phone: boolean }) {
       style={[styles.section, phone && styles.sectionPhone, webOnly({ backgroundImage: 'linear-gradient(180deg, #6fb4ff, #c4e9ff)' })]}
       innerStyle={[styles.inner, phone && styles.innerPhone]}
     >
-      <Text accessibilityRole="header" aria-level={2} style={[styles.title, phone && styles.titlePhone]}>
+      <Text accessibilityRole="header" aria-level={2} dataSet={CAMP_FONT.title} style={[styles.title, phone && styles.titlePhone]}>
         {'텅 비었던 방학 계획표가\n4주 동안 이렇게 채워져요'}
       </Text>
 
@@ -46,7 +46,7 @@ export function CampWeeks({ phone }: { phone: boolean }) {
         {WEEKS.map((item) => (
           <View key={item.week} style={[styles.card, phone && styles.cardPhone]}>
             <View style={[styles.head, phone && styles.headPhone, { backgroundColor: item.tone }]}>
-              <Text style={[styles.headWeek, phone && styles.headWeekPhone]}>{item.week}</Text>
+              <Text dataSet={CAMP_FONT.title} style={[styles.headWeek, phone && styles.headWeekPhone]}>{item.week}</Text>
               <Text style={[pick(phone, ct(19, 28, '800'), ct(14, 20, '800')), styles.white]}>{item.date}</Text>
             </View>
             {/* 달력 고리 두 개 */}
@@ -61,13 +61,13 @@ export function CampWeeks({ phone }: { phone: boolean }) {
                   style={phone ? styles.iconPhone : styles.icon}
                 />
               </View>
-              <Text style={[styles.cardTitle, phone && styles.cardTitlePhone]}>{item.title}</Text>
+              <Text dataSet={CAMP_FONT.title} style={[styles.cardTitle, phone && styles.cardTitlePhone]}>{item.title}</Text>
               <Text style={[pick(phone, ct(20, 29, '700'), ct(14, 20, '700')), styles.body, styles.center]}>{item.body}</Text>
               <View style={[styles.days, phone && styles.daysPhone]}>
                 {DAYS.map((d) => (
                   <View key={d.day} style={styles.day}>
                     <View style={[styles.stamp, phone && styles.stampPhone, { backgroundColor: item.tone }]}>
-                      <Text style={[styles.stampText, phone && styles.stampTextPhone]}>{d.day}</Text>
+                      <Text dataSet={CAMP_FONT.title} style={[styles.stampText, phone && styles.stampTextPhone]}>{d.day}</Text>
                     </View>
                     <Text style={[pick(phone, ct(17, 25, '800'), ct(12, 17, '800')), styles.ink]}>{d.label}</Text>
                   </View>
@@ -88,7 +88,7 @@ export function CampWeeks({ phone }: { phone: boolean }) {
           {RESULTS.map((r) => (
             <View key={r.label} style={[styles.resultItem, phone && styles.resultItemPhone]}>
               <Text style={[pick(phone, ct(24, 35, '800'), ct(14, 20, '800')), styles.white]}>{r.label}</Text>
-              <Text style={[styles.resultCount, phone && styles.resultCountPhone]}>{r.count}</Text>
+              <Text dataSet={CAMP_FONT.title} style={[styles.resultCount, phone && styles.resultCountPhone]}>{r.count}</Text>
             </View>
           ))}
         </View>
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   sectionPhone: { paddingTop: 48, paddingBottom: 56 },
   inner: { alignItems: 'center', gap: 44 },
   innerPhone: { alignItems: 'stretch', gap: 24 },
-  // 제목 - 56, 흰 글자에 아래 4 파란 그림자. 시안 Cafe24 Ssurround 대신 ExtraBold.
+  // 제목 - 56, 흰 글자에 아래 4 파란 그림자. 글꼴은 Cafe24 Ssurround(CAMP_FONT.title).
   title: { ...ct(56, 73, '800'), color: CAMP.white, textAlign: 'center', textShadowColor: 'rgba(47, 111, 201, 0.45)', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 0 },
   titlePhone: { ...ct(26, 34, '800'), textShadowOffset: { width: 0, height: 2 } },
   // 달력 카드 - 290 폭, 반지름 28, 사이 24.

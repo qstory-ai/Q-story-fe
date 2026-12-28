@@ -1,6 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { CAMP, campImg, ct, pick, webOnly } from './camp-kit';
+import { CAMP, CAMP_FONT, campImg, ct, pick, webOnly } from './camp-kit';
 
 /**
  * 마지막 신청 안내(Figma 7 · 마지막 신청 안내 3371:12561).
@@ -28,7 +28,7 @@ export function CampFinal({
       <Image source={{ uri: campImg('final-circle-left.svg') }} style={[styles.circle, phone ? styles.leftPhone : styles.left]} accessibilityElementsHidden importantForAccessibility="no" />
       <Image source={{ uri: campImg('final-circle-right.svg') }} style={[styles.circle, phone ? styles.rightPhone : styles.right]} accessibilityElementsHidden importantForAccessibility="no" />
 
-      <Text accessibilityRole="header" aria-level={2} style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.3) }]}>
+      <Text accessibilityRole="header" aria-level={2} dataSet={CAMP_FONT.title} style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.3) }]}>
         <Text style={styles.pink}>의미 있는</Text>
         {' 겨울방학,\n그림책 모험대와 시작해 보세요'}
       </Text>

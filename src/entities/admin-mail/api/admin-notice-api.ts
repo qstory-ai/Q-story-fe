@@ -1,7 +1,11 @@
 import { apiBaseUrl } from '@/shared/config';
 import { requestJson } from '@/shared/api';
 
-import { AdminMailApiError, type MailAudience } from './admin-mail-api';
+import { AdminMailApiError, type MailAudience as AnyMailAudience } from './admin-mail-api';
+
+/** 앱 알림 받는 사람. 사전신청자는 비회원이 섞여 있어 메일로만 보낸다. */
+export type NoticeTarget = Exclude<AnyMailAudience, 'WINTER_PREREG_PURCHASE'>;
+type MailAudience = NoticeTarget;
 
 /**
  * 관리자 앱 알림(BE adminnotice, db/schema 173). 모두 승인 관리자만 부를 수 있다.

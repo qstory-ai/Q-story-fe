@@ -33,6 +33,7 @@ const QaAccountsPage = page(() => import('@/pages/admin'), 'QaAccountsPage');
 const AdminMailPage = page(() => import('@/pages/admin'), 'AdminMailPage');
 const AdminSubscriptionsPage = page(() => import('@/pages/admin'), 'AdminSubscriptionsPage');
 const AdminRecordsPage = page(() => import('@/pages/admin'), 'AdminRecordsPage');
+const AdminWinterPreregPage = page(() => import('@/pages/admin'), 'AdminWinterPreregPage');
 const QaIssuesPage = page(() => import('@/pages/admin'), 'QaIssuesPage');
 const OnboardingParentPage = page(() => import('@/pages/onboarding-parent'), 'OnboardingParentPage');
 const OnboardingParentDonePage = page(() => import('@/pages/onboarding-parent'), 'OnboardingParentDonePage');
@@ -198,6 +199,7 @@ export function App() {
             <Route path="/admin/mail" element={<AdminGate><AdminMailPage /></AdminGate>} />
             <Route path="/admin/subscriptions" element={<AdminGate><AdminSubscriptionsPage /></AdminGate>} />
             <Route path="/admin/records" element={<AdminGate><AdminRecordsPage /></AdminGate>} />
+            <Route path="/admin/winter-prereg" element={<AdminGate><AdminWinterPreregPage /></AdminGate>} />
             {/* 12-19 QA는 /qa, 관리자 화면은 /admin으로 나눴다. 저장해 둔 예전 QA 링크는 /qa 같은 화면으로 보낸다. */}
             <Route path="/admin" element={<AdminGate><AdminHome /></AdminGate>} />
             <Route path="/admin/issues" element={<LegacyQaRedirect />} />

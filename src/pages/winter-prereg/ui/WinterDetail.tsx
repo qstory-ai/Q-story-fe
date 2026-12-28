@@ -86,6 +86,8 @@ export function WinterDetail({
   // 판매 기간에는 접수 완료 띠를 숨긴다. 할인은 구매 카드가 서버 값으로 보여 준다.
   const showApplied = !sale && applied && Boolean(onOpenHistory);
   const barLabel = sale ? ' 이용권 구매하기' : applied ? ' 내 사전 신청 보기' : ' 사전 신청하기';
+  // 시안 3393:12279. 신청 전에만 할인 문구를 앞에 붙인다(폰은 CampStickyBar가 뺀다).
+  const barLead = sale || applied ? undefined : '최대 10,000원 할인';
 
   return (
     <View style={[styles.page, phone ? styles.pagePhone : null]}>
@@ -109,7 +111,7 @@ export function WinterDetail({
       <CampFaq phone={phone} />
       <CampFinal phone={phone} sale={sale} applied={applied} onApply={onApply} onTrial={onTrial} />
 
-      <CampStickyBar phone={phone} label={barLabel} onPress={onApply} />
+      <CampStickyBar phone={phone} label={barLabel} lead={barLead} onPress={onApply} />
     </View>
   );
 }

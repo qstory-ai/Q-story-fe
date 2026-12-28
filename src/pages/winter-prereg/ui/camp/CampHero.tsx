@@ -147,16 +147,18 @@ function Envelope() {
 /**
  * 아래 고정 신청 바(3393:12232). 웹은 화면 아래에 붙어 따라다닌다.
  * label은 노란 "그림책 모험대" 뒤에 붙는 흰 글자다(예: " 사전 신청하기").
+ * lead는 그 앞에 붙는 노란 글자다(시안 "최대 10,000원 할인 받고"). 폰은 폭이 좁아 lead를 빼고 그린다.
  * 본문 맨 아래가 가려지지 않게 바깥에서 CAMP_STICKY_SPACE만큼 아래 여백을 둔다.
  * 페이지를 감싼 화면 전환 틀에 transform이 걸려 있어 그 안의 fixed는 화면이 아니라 페이지 끝에 붙는다.
  * 그래서 웹에서는 body 바로 아래로 꺼내 그린다.
  */
-export function CampStickyBar({ phone, label, onPress }: { phone: boolean; label: string; onPress: () => void }) {
+export function CampStickyBar({ phone, label, lead, onPress }: { phone: boolean; label: string; lead?: string; onPress: () => void }) {
+  const shownLead = phone ? undefined : lead;
   const bar = (
     <View pointerEvents="box-none" style={[styles.barDock, phone && styles.barDockPhone, webOnly({ position: 'fixed' })]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`그림책 모험대${label}`}
+        accessibilityLabel={`${shownLead ? `${shownLead} 받고 ` : ''}그림책 모험대${label}`}
         onPress={onPress}
         style={({ pressed }) => [styles.bar, phone && styles.barPhone, webOnly({ filter: 'drop-shadow(0px -6px 12px rgba(42, 35, 80, 0.22))' }), pressed && styles.pressed]}
       >
@@ -168,6 +170,12 @@ export function CampStickyBar({ phone, label, onPress }: { phone: boolean; label
         )}
         <View style={[styles.barRow, phone && styles.barRowPhone]}>
           <Text style={[pick(phone, ct(34, 40, '800'), ct(19, 24, '800')), styles.white]}>
+            {shownLead ? (
+              <>
+                <Text style={styles.yellow}>{shownLead}</Text>
+                {' 받고 '}
+              </>
+            ) : null}
             <Text style={styles.yellow}>그림책 모험대</Text>
             {label}
           </Text>

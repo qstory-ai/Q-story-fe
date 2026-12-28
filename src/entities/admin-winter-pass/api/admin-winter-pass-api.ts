@@ -21,6 +21,10 @@ export type WinterOrderItem = {
   id: string; orderNo: string; status: WinterOrderStatus; product: WinterProduct; accountEmail: string | null;
   amount: number; discount: number; accessStartsOn: string; accessEndsOn: string; createdAt: string | null;
   paidAt: string | null; adminNote: string | null; entryFrom: string | null;
+  /** 입금 기한과 보호자가 보낸 입금 정보(ORD-03). 보내지 않았으면 null이다. */
+  depositDeadlineAt?: string | null; depositorName?: string | null; depositedAt?: string | null; depositedAmount?: string | null;
+  /** 프리미엄 실물책을 만들 아이. 기본형이나 관리자 부여 주문은 null이다. */
+  bookChildName?: string | null;
 };
 export type WinterPassItem = {
   userId: string; name: string | null; detail: string | null; qaTestAccount: boolean; prereg: boolean; passOpen: boolean;
@@ -32,6 +36,8 @@ export type WinterPassPage = { items: WinterPassItem[]; hasNext: boolean; produc
 
 export type WinterPassGrant = { product: WinterProduct; note: string; startsOn: string | null; expectedOrderId: string | null };
 export type WinterOrderAction =
+  | { action: 'CONFIRM'; note?: string | null }
+  | { action: 'CANCEL'; note?: string | null }
   | { action: 'SET_START'; startsOn: string }
   | { action: 'CHANGE_PRODUCT'; product: WinterProduct }
   | { action: 'REFUND'; note?: string | null };
@@ -62,7 +68,7 @@ export function winterActionBody(status: WinterOrderStatus, request: WinterOrder
   return {
     action: request.action,
     expectedStatus: status,
-    note: request.action === 'REFUND' ? request.note ?? null : null,
+    note: request.action === 'REFUND' || request.action === 'CONFIRM' || request.action === 'CANCEL' ? request.note ?? null : null,
     startsOn: request.action === 'SET_START' ? request.startsOn : null,
     product: request.action === 'CHANGE_PRODUCT' ? request.product : null,
   };
@@ -75,9 +81,13 @@ export function winterPassQuery(query: string, page: number) {
   return params.toString();
 }
 
-/** 1일 차부터 28일 차까지. 서버 WinterAdventure.lastDay와 같다. */
+/**
+ * 1일 차부터 한 달. 서버 WinterAdventure.lastDay(firstDay.plusMonths(1).minusDays(1))와 같다.
+ * 다음 달에 같은 날이 없으면 그 달 마지막 날로 맞춘 뒤 하루 뺀다(1/31 → 2/27, java plusMonths와 같다).
+ */
 export function winterLastDay(startsOn: string) {
   const [year, month, day] = startsOn.split('-').map(Number);
-  const end = new Date(Date.UTC(year, month - 1, day + 27));
+  const daysInNext = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const end = new Date(Date.UTC(year, month, Math.min(day, daysInNext) - 1));
   return end.toISOString().slice(0, 10);
 }

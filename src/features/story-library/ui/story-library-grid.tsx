@@ -8,6 +8,7 @@ import { useAuth, type AuthState } from '@/entities/auth';
 import {
   StoryApiError,
   listStories,
+  ADVENTURE_LOCK_CAPTION,
   opensOnLabel,
   unlockStateFor,
   type StoryCatalogEntry,
@@ -175,7 +176,8 @@ export function StoryLibraryGrid() {
                 locked={locked}
                 lockedCaption={
                   !locked ? undefined
-                    : opensOn ?? (auth.status === 'authenticated' ? '이용권으로 잠금 해제' : '로그인하고 잠금 해제')
+                    : story.adventureLocked ? ADVENTURE_LOCK_CAPTION
+                      : opensOn ?? (auth.status === 'authenticated' ? '이용권으로 잠금 해제' : '로그인하고 잠금 해제')
                 }
                 onPress={() => navigate(storyDestination(story, auth))}
               />

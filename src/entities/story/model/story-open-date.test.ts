@@ -40,3 +40,10 @@ test('모험대 이용권 이야기는 구독이 없어도 이 가정의 공개�
   assert.equal(unlockStateFor(opened, parent), 'unlocked-paid');
   assert.equal(unlockStateFor({ ...opened, adventurePass: false }, parent), 'locked');
 });
+
+test('모험대 이야기는 이용권이 없으면 구독이나 전체 무료 개방이 있어도 잠근다', () => {
+  const story = { storyId: 'SN', requiresEntitlement: true, adventureLocked: true, opensAt: null } as Parameters<typeof unlockStateFor>[0];
+  const paid = { status: 'authenticated', user: { role: 'PARENT', grantsAccess: true } } as unknown as Parameters<typeof unlockStateFor>[1];
+  assert.equal(unlockStateFor(story, paid), 'locked');
+  assert.equal(unlockStateFor({ ...story, adventureLocked: false }, paid), 'unlocked-paid');
+});

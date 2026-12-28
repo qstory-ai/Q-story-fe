@@ -31,7 +31,7 @@ export type WinterOrderQuote = {
   preregApplied: boolean;
   accountEmail: string | null;
   cohort: 'REGULAR' | 'ENCORE';
-  /** 지금 주문하고 바로 입금이 확인되면 받는 1일 차와 28일 차. 실제 날짜는 입금 확인 날로 정해진다. */
+  /** 지금 주문하고 바로 입금이 확인되면 받는 1일 차와 마지막 날(한 달 뒤 전날). 실제 날짜는 입금 확인 날로 정해진다. */
   accessStartsOn: string;
   accessEndsOn: string;
   depositHours: number;
@@ -62,6 +62,9 @@ export type WinterOrder = {
   createdAt: string;
   paidAt: string | null;
   refundRequestedAt: string | null;
+  /** 프리미엄 실물책을 만들 아이. 기본형은 null이다. */
+  bookChildId?: string | null;
+  bookChildName?: string | null;
 };
 
 export type WinterScheduleNext = { week: number; step: string; label: string; opensOn: string };
@@ -91,6 +94,8 @@ export type WinterOrderPlaceInput = {
   utmSource: string | null;
   utmMedium: string | null;
   utmCampaign: string | null;
+  /** 프리미엄 맞춤 PDF·실물책을 만들 아이. 프리미엄이면 필수, 기본형은 보내지 않는다. */
+  childId?: string | null;
 };
 
 export type WinterDepositInput = { depositorName: string; depositedAt?: string; amount?: string };

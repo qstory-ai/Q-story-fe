@@ -10,6 +10,7 @@ import { CampPain } from './camp/CampPain';
 import { CampPlan } from './camp/CampPlan';
 import { CampPrice } from './camp/CampPrice';
 import { CampRecord } from './camp/CampRecord';
+import { CampStart } from './camp/CampStart';
 import { CampWeeks } from './camp/CampWeeks';
 import { CAMP, ct, pick } from './camp/camp-kit';
 import { WinterBookExample, WinterReportExample, WinterTrialReturnBanner } from './WinterExamples';
@@ -18,7 +19,7 @@ export { WINTER_PRICES, WINTER_PRICE_ANCHOR } from './winter-prices';
 
 /**
  * 프로그램 상세 수정안 3(Figma CAMP-01F 3371:11898).
- * 첫 화면 → 방학 고민 세 칸 → 첫 번째 그림책 → 4주 일정 → 아이의 기록 → 이용권 → 자주 묻는 질문 → 마지막 안내 순서다.
+ * 첫 화면 → 방학 고민 세 칸 → 첫 번째 그림책 → 4주 일정 → 언제 시작하면 좋을까요 → 아이의 기록 → 이용권 → 자주 묻는 질문 → 마지막 안내 순서다.
  * 칸마다 camp/ 아래 파일 하나다. 화면 아래에는 신청 바가 붙어 있다.
  * phone(720 미만)은 칸마다 글을 한 줄로 쌓고 그림은 폭에 맞게 줄인다.
  */
@@ -104,6 +105,7 @@ export function WinterDetail({
       <CampPad phone={phone} />
       <CampFirstBook phone={phone} />
       <CampWeeks phone={phone} />
+      <CampStart phone={phone} />
       <View nativeID={WINTER_RECORD_ANCHOR}>
         <CampRecord phone={phone} onOpenReport={() => openExample('report')} onOpenBook={() => openExample('book')} />
       </View>

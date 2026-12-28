@@ -10,7 +10,8 @@ import { fallbackWinterPreregStatus, winterPreregPhase, type WinterPreregPhase }
  */
 export function useWinterPreregSummary(token: string | null): { phase: WinterPreregPhase; applied: boolean } {
   const [phase, setPhase] = useState<WinterPreregPhase>(() => winterPreregPhase(fallbackWinterPreregStatus()));
-  const [applied, setApplied] = useState(false);
+  // 어느 토큰으로 받은 값인지 같이 둔다. 계정이 바뀌면 새 값을 받기 전까지 이전 계정의 신청 여부를 쓰지 않는다.
+  const [applied, setApplied] = useState<{ token: string; applied: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -26,12 +27,12 @@ export function useWinterPreregSummary(token: string | null): { phase: WinterPre
     if (!token) return undefined;
     let alive = true;
     fetchMyWinterPrereg(token)
-      .then((me) => alive && setApplied(Boolean(me.applied)))
+      .then((me) => alive && setApplied({ token, applied: Boolean(me.applied) }))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
   }, [token]);
 
-  return { phase, applied: Boolean(token) && applied };
+  return { phase, applied: Boolean(token) && applied?.token === token && applied.applied };
 }

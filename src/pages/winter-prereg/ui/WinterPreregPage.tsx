@@ -51,7 +51,7 @@ import {
 } from './winter-kit';
 
 /**
- * 겨울방학 그림책 모험대 1기 사전신청(/winter). 12/28 00:00 KST부터 1/3까지 받는다.
+ * 겨울방학 그림책 모험대 1기 사전신청(/winter). 12/28 00:00 KST부터 1/11까지 받는다(1/12 00:00 KST 마감).
  *
  * - 처음에는 프로그램 상세(Figma B)를 보인다. 신청 버튼을 누르면 ?step=apply로 신청 단계(C)로 바꾼다.
  *   단계를 주소에 담아 브라우저 뒤로 가기가 상세로 돌아온다.
@@ -77,6 +77,9 @@ export function WinterPreregPage() {
   const parent = state.status === 'authenticated' && state.user.role === 'PARENT';
   // /me는 보호자만 부른다. 다른 역할은 서버가 늘 applied=false를 돌려준다.
   const meToken = parent ? token : null;
+  // 화면에 든 신청 정보가 누구 것인지. 다른 탭에서 로그아웃하거나 다른 계정으로 들어와도 이 화면은 그대로 떠 있으니
+  // 신청·완료·취소 값에 주인을 붙여 두고 지금 계정과 같을 때만 쓴다. 비회원은 null이다(주문 훅도 토큰으로 같은 일을 한다).
+  const owner = state.status === 'authenticated' ? state.user.id : null;
   // 신청 중 403을 받으면(역할 정보가 낡았을 때) 그 자리에서 안내 화면으로 바꾼다.
   const [forbidden, setForbidden] = useState(false);
 
@@ -105,13 +108,18 @@ export function WinterPreregPage() {
   };
 
   const [status, setStatus] = useState<WinterPreregStatus | null>(null);
-  const [me, setMe] = useState<{ applied: boolean; application: WinterPreregApplication | null } | null>(null);
+  const [meState, setMeState] = useState<{ owner: string | null; applied: boolean; application: WinterPreregApplication | null } | null>(null);
   // 방금 신청한 결과. 있으면 완료 화면을 보인다(비회원은 /me가 없어 이것만 쓴다).
-  const [done, setDone] = useState<{ application: WinterPreregApplication; created: boolean; guest: boolean } | null>(null);
+  const [doneState, setDoneState] = useState<{ owner: string | null; application: WinterPreregApplication; created: boolean; guest: boolean } | null>(null);
   // 완료 카드에서 연 하위 화면. 메일 설정(22621)과 취소 확인(22513)은 카드 자리를 통째로 바꾼다.
   const [doneMode, setDoneMode] = useState<'view' | 'mail' | 'confirm'>('view');
   // 방금 취소한 신청. 있으면 취소 완료(22567)를 보인다.
-  const [cancelled, setCancelled] = useState<WinterPreregApplication | null>(null);
+  const [cancelledState, setCancelledState] = useState<{ owner: string | null; application: WinterPreregApplication } | null>(null);
+  const me = meState && meState.owner === owner ? meState : null;
+  const done = doneState && doneState.owner === owner ? doneState : null;
+  const cancelled = cancelledState && cancelledState.owner === owner ? cancelledState.application : null;
+  const setMe = (next: { applied: boolean; application: WinterPreregApplication | null }) => setMeState({ owner, ...next });
+  const setCancelled = (next: WinterPreregApplication | null) => setCancelledState(next ? { owner, application: next } : null);
 
   // 화면을 열 때 한 번. 앱 안에서 배너를 눌러 들어오면 app-entry가 다시 돌지 않으니 여기서도 경로를 적어 둔다.
   const tracked = useRef(false);
@@ -133,14 +141,18 @@ export function WinterPreregPage() {
   useEffect(() => {
     if (!meToken) return undefined;
     let alive = true;
+    const forUser = owner;
     fetchMyWinterPrereg(meToken)
-      .then((result) => alive && setMe({ applied: Boolean(result.applied && result.application), application: result.application }))
+      .then(
+        (result) =>
+          alive && setMeState({ owner: forUser, applied: Boolean(result.applied && result.application), application: result.application }),
+      )
       // 못 읽으면 폼을 보인다. 이미 신청했다면 서버가 created=false로 기존 신청을 돌려준다.
-      .catch(() => alive && setMe({ applied: false, application: null }));
+      .catch(() => alive && setMeState({ owner: forUser, applied: false, application: null }));
     return () => {
       alive = false;
     };
-  }, [meToken]);
+  }, [meToken, owner]);
 
   // 단계가 바뀌면 맨 위에서 시작한다. 회원 화면은 문서가, 비회원 화면은 ScrollView가 스크롤하니 둘 다 맞춘다.
   // 처음 그릴 때는 건너뛴다. 개발 모드 StrictMode가 효과를 두 번 돌려도 같은 단계면 움직이지 않게 이전 값과 비교한다.
@@ -171,7 +183,7 @@ export function WinterPreregPage() {
 
   const onSubmitted = (application: WinterPreregApplication, created: boolean, guest: boolean) => {
     if (created) void trackWinterPreregSubmitted();
-    setDone({ application, created, guest });
+    setDoneState({ owner, application, created, guest });
     setDoneMode('view');
     if (!guest) setMe({ applied: true, application });
     scrollToId(TOP_ANCHOR, 'auto');
@@ -179,7 +191,7 @@ export function WinterPreregPage() {
 
   // 완료 화면에서 안내 메일 수신을 바꾸면 화면에 든 신청도 같이 바꾼다.
   const onMailChanged = (next: WinterPreregApplication) => {
-    setDone((current) => (current ? { ...current, application: next } : current));
+    setDoneState((current) => (current && current.owner === owner ? { ...current, application: next } : current));
     setMe({ applied: true, application: next });
     setDoneMode('view');
   };
@@ -188,7 +200,7 @@ export function WinterPreregPage() {
 
   const onCancelled = () => {
     setCancelled(application);
-    setDone(null);
+    setDoneState(null);
     setDoneMode('view');
     setMe({ applied: false, application: null });
     scrollToId(TOP_ANCHOR, 'auto');
@@ -330,11 +342,14 @@ export function WinterPreregPage() {
   const content =
     step === 'detail' ? (
       <View nativeID={TOP_ANCHOR}>
-        {member ? (
-          <View style={[styles.backRow, phone && styles.backRowPhone]}>
-            <WinterLink label={fromReport ? '←   리포트로 돌아가기' : '←   홈으로 돌아가기'} onPress={goBack} text={phone ? tx(15, 23, '700') : tx(20, 30, '700')} />
-          </View>
-        ) : null}
+        {/* 비회원도 돌아가기를 보인다(Figma CAMP-01F). 들어온 곳이 없으면(전단지 QR 등) 첫 화면으로 간다. */}
+        <View style={[styles.backRow, phone && styles.backRowPhone]}>
+          <WinterLink
+            label={member ? (fromReport ? '←   리포트로 돌아가기' : '←   홈으로 돌아가기') : '←   돌아가기'}
+            onPress={goBack}
+            text={phone ? tx(15, 23, '700') : tx(20, 30, '700')}
+          />
+        </View>
         <WinterDetail
           phone={phone}
           applied={Boolean(application)}
@@ -954,7 +969,7 @@ function CancelledCard({
 }) {
   return (
     <Card>
-      <CardTitle chip={{ label: '취소 완료', tone: 'pink' }} title="신청을 취소했어요" subtitle="1월 3일까지 다시 신청할 수 있어요." />
+      <CardTitle chip={{ label: '취소 완료', tone: 'pink' }} title="신청을 취소했어요" subtitle="1월 11일까지 다시 신청할 수 있어요." />
       <BasicRows application={application} />
       <View style={styles.gap10}>
         <CardButton label="다시 사전신청하기" onPress={onApplyAgain} />

@@ -11,7 +11,8 @@ import { ArtBoard, CAMP, CAMP_FONT, CampSection, at, campImg, ct, pick, webOnly 
  */
 export function CampPrice({ phone, sale, applied, onApply }: { phone: boolean; sale: boolean; applied: boolean; onApply: () => void }) {
   const button = sale ? '이용권 구매하기' : applied ? '내 사전 신청 보기' : '사전 신청하고 할인받기';
-  const headline = sale ? `사전 신청한 이메일로 구매하면 최대 ${WINTER_PRICES.PREMIUM.discount}` : `1월 3일까지 신청하면 최대 ${WINTER_PRICES.PREMIUM.discount}`;
+  // 1월 11일까지는 사전 신청 여부와 상관없이 누구나 할인가다(2026-12-28 결정). 판매 기간 문구에 사전 신청 조건을 붙이지 않는다.
+  const headline = sale ? `1월 11일까지 구매하면 최대 ${WINTER_PRICES.PREMIUM.discount}` : `1월 11일까지 신청하면 최대 ${WINTER_PRICES.PREMIUM.discount}`;
   return (
     <CampSection phone={phone} bg="#e6e4ff" nativeID={WINTER_PRICE_ANCHOR} style={pick(phone, styles.sectionDesk, styles.sectionPhone)}>
       <View style={[styles.head, phone && styles.headPhone]}>
@@ -88,8 +89,8 @@ export function CampPrice({ phone, sale, applied, onApply }: { phone: boolean; s
 
           <Text style={[pick(phone, ct(20, 30, '400'), ct(13, 20, '400')), styles.note, styles.center]}>
             {sale
-              ? '사전 신청한 이메일로 로그인하면 할인가로 구매할 수 있어요. 계좌이체로 결제하고, 4주 뒤 자동으로 결제되지 않아요.'
-              : '사전 신청은 무료예요. 1월 4일부터 신청한 이메일로 로그인하거나 가입해 구매를 결정하세요. 자동 결제되지 않아요.'}
+              ? '1월 11일까지 할인가로 구매할 수 있어요. 계좌이체로 결제하고, 이용 기간이 끝나도 자동으로 결제되지 않아요.'
+              : '사전 신청은 무료예요. 신청한 이메일로 로그인하거나 가입해 1월 11일까지 구매를 결정하세요. 자동 결제되지 않아요.'}
           </Text>
 
           <Pressable

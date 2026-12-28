@@ -5,8 +5,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AppNavShell, ErrorState, Icon, LoadingState, WebPillButton, kidWebColor, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
-import { afterReadingKinds, fetchStoryChapters, listStories, opensOnLabel, orderedChapters, unlockStateFor, type StoryCatalogEntry, type StoryChapter } from '@/entities/story';
-import { startFromLibraryCard, storyPlayPath } from '@/features/story-library';
+import { ADVENTURE_LOCK_CAPTION, afterReadingKinds, fetchStoryChapters, listStories, opensOnLabel, orderedChapters, unlockStateFor, type StoryCatalogEntry, type StoryChapter } from '@/entities/story';
+import { ADVENTURE_GUIDE_PATH, startFromLibraryCard, storyPlayPath } from '@/features/story-library';
 import { ChildPickerModal } from '@/features/child-selector';
 import { primeResponseAudio } from '@/shared/lib';
 import { ChildAvatar, useChildren, type Child } from '@/entities/child';
@@ -229,6 +229,10 @@ export function LibraryPage() {
   };
   const bookCardProps = (story: StoryCatalogEntry): Pick<BookCardProps, 'chips' | 'actions' | 'locked' | 'onOpen'> => {
     const storyId = story.storyId;
+    // 이용권 없는 계정의 모험대 이야기는 잠금 칩만 달고 모험대 안내로 보낸다. 공통 공개일 칩을 달면 그날 열리는 줄 안다.
+    if (story.adventureLocked) {
+      return { chips: [{ label: ADVENTURE_LOCK_CAPTION, tone: 'sky' }], locked: true, onOpen: () => navigate(ADVENTURE_GUIDE_PATH), actions: [] };
+    }
     // 공개일 전인 책은 날짜 칩만 달고 상세로 보낸다. 상세가 「M월 d일에 열려요」를 보여 준다.
     const opensOn = opensOnLabel(story);
     if (opensOn) {
@@ -504,8 +508,8 @@ function BookCard({ story, width, locked, chips, actions, onOpen }: BookCardProp
           {chips.length > 0 ? (
             <View style={styles.chips}>
               {chips.map((chip) => (
-                <View key={chip.label} style={[styles.chip, { backgroundColor: CHIP_TONES[chip.tone].backgroundColor }]}>
-                  <Text style={[styles.chipText, { color: CHIP_TONES[chip.tone].color }]}>{chip.label}</Text>
+                <View key={chip.label} style={[styles.chip, narrow && styles.chipNarrow, { backgroundColor: CHIP_TONES[chip.tone].backgroundColor }]}>
+                  <Text style={[styles.chipText, narrow && styles.chipTextNarrow, { color: CHIP_TONES[chip.tone].color }]}>{chip.label}</Text>
                 </View>
               ))}
             </View>
@@ -625,8 +629,11 @@ const styles = StyleSheet.create({
   cardCopy: { gap: 14, alignSelf: 'stretch' },
   // 시안 LIB-01 칩: 좌우 14 · 위아래 5, 글 17 굵게. 칩 · 제목 · 소개 · 버튼 사이는 모두 14다(LIB-01 ~ 03).
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999 },
-  chipText: { fontSize: 17, lineHeight: 26, fontWeight: '700' },
+  // 칩은 글 칸보다 넓어지지 않는다. 좁은 카드(폰)에서는 "모험대 이용권으로 열려요"처럼 긴 칩이 카드 밖으로 나가지 않게 글을 줄이고 넘치면 줄을 바꾼다.
+  chip: { maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999 },
+  chipNarrow: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  chipText: { flexShrink: 1, fontSize: 17, lineHeight: 26, fontWeight: '700' },
+  chipTextNarrow: { fontSize: 14, lineHeight: 20 },
   cardTitle: { ...dashText.h3s, color: C.neutral900 },
   cardDescription: { ...dashText.bodySRegular, color: kidWebColor.neutral600 },
   cardActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },

@@ -57,6 +57,8 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/winter-order/me/refund', true],
   // 프리미엄 실물책 배송지 입력·고치기(환불 요청 전까지).
   ['PUT v1/winter-order/me/shipping', true],
+  // 모험대 진행 기록(BE winteradventure WinterAdventureController). 아이별 경로는 아래 DYNAMIC_ROUTES.
+  ['GET v1/winter-adventure/progress', true],
   ['GET v1/qa/access', true],
   ['GET v1/qa/checks', true],
   ['POST v1/qa/checks', true],
@@ -205,6 +207,10 @@ const DYNAMIC_ROUTES = [
   { method: 'POST', pattern: new RegExp(`^v1/admin/subscriptions/(?:PERSONAL|ORGANIZATION)/${UUID_SEGMENT}/changes$`) },
   { method: 'POST', pattern: new RegExp(`^v1/admin/winter-passes/${UUID_SEGMENT}/grant$`) },
   { method: 'POST', pattern: new RegExp(`^v1/admin/winter-orders/${UUID_SEGMENT}/actions$`) },
+  // 모험대 아이 기록·모험 마치기·주간 리포트(BE winteradventure). 주차가 틀리면 BE가 400을 준다. 리포트 정리 글 PUT은 관리 도구 전용이라 열지 않는다.
+  { method: 'GET', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}/steps$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}/weeks/[0-9a-fA-F-]{1,36}/report$`) },
   { method: 'GET', pattern: new RegExp(`^v1/admin/records/sessions/${UT_SESSION_CODE_SEGMENT}/(?:turns|journey)$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },

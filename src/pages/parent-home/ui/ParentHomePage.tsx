@@ -15,6 +15,16 @@ import { AGE_BAND_CATEGORY_HINTS, useChildren, type AgeBand } from '@/entities/c
 import { hasKoreanBatchim } from '@/entities/narration';
 import { loadLocalStoryProgress, progressForSelectedChild } from '@/entities/analytics';
 import { WinterAdventureBanner } from '@/features/winter-banner';
+import { AdventureHome } from '@/widgets/winter-adventure-home';
+import {
+  adventureStepPath,
+  adventureWeek,
+  adventureWeekPath,
+  fetchAdventureProgress,
+  fetchMyWinterOrder,
+  type AdventureProgress,
+  type WinterSchedule,
+} from '@/entities/winter-order';
 import { clearTrialSavedNote, readTrialSavedNote } from '@/entities/trial-session';
 import { isExitedSession, listStoryCompletions, type StoryCompletionSummary } from '@/entities/story-completion';
 import { listParentTutorReports, type TutorReportSummary } from '@/entities/tutor';
@@ -133,6 +143,26 @@ export function ParentHomePage() {
     };
   }, [token, childrenLoading, selectedChildId, claimTick]);
 
+  // 겨울 모험대 이용권이 열려 있으면 홈 본문을 모험대 홈(HOME-08 · 09 · 11)으로 바꾼다.
+  // 못 받아 오면 예전 홈 그대로 둔다.
+  const [adventure, setAdventure] = useState<{ schedule: WinterSchedule; progress: AdventureProgress } | null>(null);
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    fetchMyWinterOrder(token)
+      .then(async (mine) => {
+        if (!mine.passOpen || !mine.schedule?.weeks?.length) return;
+        const progress = await fetchAdventureProgress(token);
+        if (!cancelled && progress.passOpen) setAdventure({ schedule: mine.schedule, progress });
+      })
+      .catch(() => {
+        // 모험대 정보가 없어도 홈은 그대로 쓸 수 있다.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
@@ -188,6 +218,12 @@ export function ParentHomePage() {
     return newest ? { kind: 'completion' as const, storyId: newest.storyId, completionId: newest.id } : null;
   }, [completions, progress]);
 
+  const adventureState = useMemo(() => {
+    if (!adventure || !selectedChild) return null;
+    const done = adventure.progress.children.find((row) => row.childId === selectedChild.id)?.done ?? [];
+    return adventureWeek(adventure.schedule, done);
+  }, [adventure, selectedChild]);
+
   if (state.status !== 'authenticated') return null;
 
   const follow = (decision: StartDecision, storyId: string, resume: boolean) => {
@@ -212,7 +248,10 @@ export function ParentHomePage() {
       <Text accessibilityRole="header" style={styles.recentHeading}>최근 읽은 동화</Text>
       <DashCover uri={recentStory?.coverImageUrl} width="100%" height={176} radius={16} label={recentStory ? `${recentStory.title} 표지 그림` : undefined} />
       <Text style={styles.recentTitle} numberOfLines={2}>{recentStory?.title ?? '읽은 이야기'}</Text>
-      {recentRead.kind === 'completion' ? (
+      {adventureState && selectedChild && recentRead.storyId === adventureState.storyId ? (
+        // 모험대 기간에는 이번 주 그림책을 월요일 모험(그림책 세계)으로 다시 연다(시안 HOME-09).
+        <ArrowLink label="그림책 다시 읽기" onPress={() => navigate(adventureStepPath(adventureState.week, 'READ', selectedChild.id))} />
+      ) : recentRead.kind === 'completion' ? (
         <ArrowLink label="리포트 보기" onPress={() => navigate(`/reports/${recentRead.completionId}?from=home_card`)} />
       ) : progress ? (
         // 끝까지 읽지 않은 이야기는 리포트가 없어서 이어서 읽기로 보낸다(예전 이어서 읽기 카드 자리).
@@ -248,6 +287,20 @@ export function ParentHomePage() {
               />
             ) : null}
 
+            {adventureState && selectedChild ? (
+              <AdventureHome
+                childName={selectedChild.name}
+                week={adventureState}
+                storyTitle={adventureState.storyId ? stories?.find((story) => story.storyId === adventureState.storyId)?.title ?? null : null}
+                storyCover={adventureState.storyId ? coverOf(adventureState.storyId) : null}
+                compact={compact}
+                onStep={(step) => navigate(adventureStepPath(adventureState.week, step, selectedChild.id))}
+                onWeek={() => navigate(adventureWeekPath(adventureState.week))}
+                greetingAccessory={bellInGreeting ? <NotificationBell token={state.token} size="default" /> : null}
+                after={sideBySide ? null : recentCard}
+              />
+            ) : (
+            <>
             {/* 시안 인사 - 카드 없이 글자만. 아이가 없으면 "오늘의 이야기"만 둔다. */}
             <View style={styles.greeting}>
               <View style={styles.headerText}>
@@ -286,9 +339,12 @@ export function ParentHomePage() {
 
             {/* 겨울방학 사전신청 배너 - 서버 상태로 열림을 보고, 이미 신청했으면 신청 내역 확인으로 바꾼다. */}
             <WinterAdventureBanner from="home_banner" compact={compact} />
+            </>
+            )}
 
             {/* 반 수업 리포트가 이미 오는 보호자에게는 반 연결 안내를 띄우지 않는다. */}
-            {reportsDone && tutorReports.length === 0 ? (
+            {/* 모험대 홈(시안 HOME-08·09·11)에는 반 연결 안내가 없다. */}
+            {!adventureState && reportsDone && tutorReports.length === 0 ? (
               <View style={[styles.notice, styles.classNotice, compact && styles.noticeCompact]}>
                 <View style={styles.noticeText}>
                   <Text style={styles.noticeTitle}>유치원·학원에서 반 코드를 받으셨나요?</Text>

@@ -5,8 +5,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AppNavShell, ErrorState, Icon, LoadingState, WebPillButton, kidWebColor, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
-import { afterReadingKinds, fetchStoryChapters, listStories, opensOnLabel, orderedChapters, unlockStateFor, type StoryCatalogEntry, type StoryChapter } from '@/entities/story';
-import { startFromLibraryCard, storyPlayPath } from '@/features/story-library';
+import { ADVENTURE_LOCK_CAPTION, afterReadingKinds, fetchStoryChapters, listStories, opensOnLabel, orderedChapters, unlockStateFor, type StoryCatalogEntry, type StoryChapter } from '@/entities/story';
+import { ADVENTURE_GUIDE_PATH, startFromLibraryCard, storyPlayPath } from '@/features/story-library';
 import { ChildPickerModal } from '@/features/child-selector';
 import { primeResponseAudio } from '@/shared/lib';
 import { ChildAvatar, useChildren, type Child } from '@/entities/child';
@@ -229,6 +229,10 @@ export function LibraryPage() {
   };
   const bookCardProps = (story: StoryCatalogEntry): Pick<BookCardProps, 'chips' | 'actions' | 'locked' | 'onOpen'> => {
     const storyId = story.storyId;
+    // 이용권 없는 계정의 모험대 이야기는 잠금 칩만 달고 모험대 안내로 보낸다. 공통 공개일 칩을 달면 그날 열리는 줄 안다.
+    if (story.adventureLocked) {
+      return { chips: [{ label: ADVENTURE_LOCK_CAPTION, tone: 'sky' }], locked: true, onOpen: () => navigate(ADVENTURE_GUIDE_PATH), actions: [] };
+    }
     // 공개일 전인 책은 날짜 칩만 달고 상세로 보낸다. 상세가 「M월 d일에 열려요」를 보여 준다.
     const opensOn = opensOnLabel(story);
     if (opensOn) {

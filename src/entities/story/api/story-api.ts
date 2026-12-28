@@ -35,6 +35,11 @@ export type StoryCatalogEntry = {
    * 공개일이 지나면 구독 없이도 열린다. 옛 서버나 이용권이 없으면 없다.
    */
   adventurePass?: boolean;
+  /**
+   * 그림책 모험대 이야기인데 이 계정에 열린 이용권이 없다(BE EntitlementService.adventureLocked).
+   * 전체 무료 개방 중이어도 잠근다. 서버도 이때 내용을 402로 막는다. 옛 서버에는 없다.
+   */
+  adventureLocked?: boolean;
 };
 
 export type StoryActivityKind = 'reporter' | 'author' | 'robot';

@@ -11,7 +11,7 @@ import { QA_SERVERS, qaServerForHost } from '@/shared/qa';
 /**
  * 관리자 사전신청 목록(겨울방학 그림책 모험대 1기). 승인 관리자만 본다.
  * 서버가 목록을 한 번에 보내고, 이메일 검색과 '메일 대상만' 거르기는 화면에서 한다. CSV는 지금 보이는 줄 그대로 받는다.
- * 위 숫자는 늘 취소하지 않은 신청 기준이다. 메일 대상은 1월 4일 안내 메일을 받기로 했고 아직 살아 있는 주문이 없는 신청이다.
+ * 위 숫자는 늘 취소하지 않은 신청 기준이다. 메일 대상은 구매 안내 메일을 받기로 했고 아직 살아 있는 주문이 없는 신청이다.
  */
 const entryLabels: Record<string, string> = { email: '메일', home_banner: '홈 배너', report: '리포트 배너', landing: '웹사이트' };
 const message = (cause: unknown) => cause instanceof AdminWinterPreregApiError && cause.message ? cause.message : '사전신청 목록을 불러오지 못했어요.';
@@ -57,7 +57,7 @@ function PreregWorkspace({ token, serverKey }: { token: string; serverKey: strin
       <li><strong>{s.guests}</strong>비회원</li>
       <li><strong>{s.mailOptIn}</strong>안내 메일 받기</li>
       <li><strong>{s.ordered}</strong>주문함</li>
-      <li><strong>{s.mailTargets}</strong>1월 4일 메일 대상</li>
+      <li><strong>{s.mailTargets}</strong>구매 안내 메일 대상</li>
       <li><strong>{s.canceled}</strong>취소</li>
     </ul>}
     <form className="qa-subs-search qa-prereg-tools" role="search" onSubmit={event => event.preventDefault()}>
@@ -74,7 +74,7 @@ function PreregWorkspace({ token, serverKey }: { token: string; serverKey: strin
       <p className="qa-mail-help">{rows.length}건 보는 중</p>
       <div className="qa-table-wrap"><table className="qa-accounts-table">
         <caption className="qa-sr-only">사전신청 목록</caption>
-        <thead><tr><th scope="col">신청</th><th scope="col">이메일</th><th scope="col">1월 4일 안내 메일</th><th scope="col">유입</th><th scope="col">주문</th></tr></thead>
+        <thead><tr><th scope="col">신청</th><th scope="col">이메일</th><th scope="col">구매 안내 메일</th><th scope="col">유입</th><th scope="col">주문</th></tr></thead>
         <tbody>{rows.map(item => <tr key={item.id}>
           <td>{kstText(item.createdAt)}
             {item.canceledAt ? <small>취소 {kstText(item.canceledAt)}</small> : <small>신청 중</small>}</td>

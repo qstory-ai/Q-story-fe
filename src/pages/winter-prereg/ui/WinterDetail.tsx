@@ -118,12 +118,12 @@ export function WinterDetail({
   );
 }
 
-/** 이미 신청한 보호자에게 맨 위에 띄우는 띠. 구매 시작일과 신청 내역 링크. */
+/** 이미 신청한 보호자에게 맨 위에 띄우는 띠. 구매 기간과 신청 내역 링크. */
 function AppliedStrip({ phone, onOpenHistory }: { phone: boolean; onOpenHistory: () => void }) {
   return (
     <View style={[styles.strip, phone && styles.stripPhone]}>
       <Text style={[pick(phone, ct(20, 30, '800'), ct(14, 21, '800')), styles.ink]}>
-        사전 신청을 마쳤어요. 1월 4일부터 신청한 이메일로 로그인하면 할인가로 구매할 수 있어요.
+        사전 신청을 마쳤어요. 신청한 이메일로 로그인하면 1월 11일까지 할인가로 구매할 수 있어요.
       </Text>
       <Pressable accessibilityRole="link" onPress={onOpenHistory} style={({ pressed }) => [styles.stripLink, pressed && styles.pressed]}>
         <Text style={[pick(phone, ct(20, 30, '800'), ct(14, 21, '800')), styles.brand]}>내 신청 내역 보기  →</Text>

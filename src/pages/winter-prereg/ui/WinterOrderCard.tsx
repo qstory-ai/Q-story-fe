@@ -133,7 +133,7 @@ export function WinterOrderArea({
     return (
       <NoticeCard
         title="로그인하고 구매해 주세요"
-        body="사전신청한 이메일로 로그인하거나 가입하면 할인가가 바로 적용돼요. 로그인하면 이 화면으로 돌아와요."
+        body="1월 11일까지는 누구나 할인가로 구매할 수 있어요. 로그인하거나 가입하면 이 화면으로 돌아와요."
       >
         <CardButton label="로그인" onPress={onLogin} />
         <CardButton label="회원가입" variant="outline" onPress={onSignup} />
@@ -289,7 +289,8 @@ function OrderForm({
   };
 
   let chip: { label: string; tone: 'green' | 'pink' | 'purple' } | undefined;
-  if (quote.preregApplied) chip = { label: '사전신청 할인 적용', tone: 'green' };
+  // 1월 11일까지는 누구나 할인가다(2026-12-28 결정). 할인 여부는 사전 신청 대신 서버가 준 할인액으로 본다.
+  if (quote.discount > 0) chip = { label: '할인가 적용', tone: 'green' };
   let warning: string | null = null;
   if (cancelled) warning = '주문을 취소했어요. 다시 주문하려면 아래에서 진행해 주세요.';
   else if (last?.status === 'EXPIRED') warning = `지난 주문(${last.orderNo})은 입금 기한이 지나 취소됐어요. 새로 주문해 주세요.`;
@@ -299,7 +300,7 @@ function OrderForm({
       <CardTitle
         chip={chip}
         title="4주 이용권을 구매해요"
-        subtitle={quote.preregApplied ? '사전신청한 계정이라 할인가로 구매해요.' : '로그인한 보호자 계정으로 구매해요.'}
+        subtitle={quote.discount > 0 ? '1월 11일까지는 누구나 할인가로 구매해요.' : '로그인한 보호자 계정으로 구매해요.'}
       />
       {warning ? <StatusBanner variant="warning" label={warning} /> : null}
       {prices.length > 1 ? (
@@ -344,11 +345,11 @@ function OrderForm({
         <Row label="주문 계정" value={quote.accountEmail ?? '-'} />
         <Row label="정가" value={formatWon(price.listPrice)} />
         {premium && bookChild ? <Row label="책 만들 아이" value={kids?.find((kid) => kid.id === bookChild)?.name ?? '-'} /> : null}
-        {price.discount > 0 ? <Row label="사전신청 할인" value={`-${formatWon(price.discount)}`} /> : null}
+        {price.discount > 0 ? <Row label="할인" value={`-${formatWon(price.discount)}`} /> : null}
         <Row label="결제 금액" value={formatWon(price.amount)} brand />
         <Row label="이용 기간" value={`${formatWinterDate(quote.accessStartsOn)} ~ ${formatWinterDate(quote.accessEndsOn)}`} />
       </Rows>
-      <Text style={[t.hint, styles.muted]}>입금이 확인된 날이 1일 차예요. 그날부터 28일 동안 이용해요.</Text>
+      <Text style={[t.hint, styles.muted]}>입금이 확인된 날이 1일 차예요. 그날부터 한 달 동안 이용해요.</Text>
       <InfoBox
         head="계좌이체로 결제해요"
         body={`주문하면 입금 계좌를 알려드려요. ${quote.depositHours}시간 안에 입금하지 않으면 주문이 자동으로 취소돼요. 자동 결제는 없어요.`}

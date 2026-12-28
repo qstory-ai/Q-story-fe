@@ -25,11 +25,12 @@ test('열림은 서버 값을 따르고, 닫혀 있으면 마감 시각으로 �
   assert.equal(winterPreregPhase({ open: false, closesAt: 'bad' }, new Date('2027-02-01T00:00:00+09:00')), 'before');
 });
 
-test('상태 API를 못 읽으면 12/28 00:00 KST부터 1/3까지 열린 것으로 본다', () => {
+test('상태 API를 못 읽으면 12/28 00:00 KST부터 1/11까지 열린 것으로 본다', () => {
   assert.equal(fallbackWinterPreregStatus(new Date('2026-12-27T23:59:59+09:00')).open, false);
   assert.equal(fallbackWinterPreregStatus(new Date('2026-12-28T00:00:00+09:00')).open, true);
-  assert.equal(fallbackWinterPreregStatus(new Date('2027-01-03T23:59:59+09:00')).open, true);
-  assert.equal(fallbackWinterPreregStatus(new Date('2027-01-04T00:00:00+09:00')).open, false);
+  assert.equal(fallbackWinterPreregStatus(new Date('2027-01-04T00:00:00+09:00')).open, true);
+  assert.equal(fallbackWinterPreregStatus(new Date('2027-01-11T23:59:59+09:00')).open, true);
+  assert.equal(fallbackWinterPreregStatus(new Date('2027-01-12T00:00:00+09:00')).open, false);
 });
 
 test('화면 상태 고르기', () => {
@@ -80,7 +81,7 @@ test('배너 버튼은 오픈 전 예고, 열리면 상세로, 신청했으면 �
   assert.deepEqual(winterBannerCta('open', false, 'report'), { kind: 'apply', label: '4주 프로그램과 할인 혜택 보기', path: '/winter?from=report' });
   assert.deepEqual(winterBannerCta('open', true, 'home_banner'), { kind: 'applied', label: '내 신청 내역 확인하기', path: '/winter?view=me&back=home' });
   assert.deepEqual(winterBannerCta('open', true, 'report'), { kind: 'applied', label: '내 신청 내역 확인하기', path: '/winter?view=me&back=report' });
-  assert.deepEqual(winterBannerCta('closed', false, 'report'), { kind: 'closed', label: '1월 4일부터 구매 안내 보기', path: '/winter?from=report' });
+  assert.deepEqual(winterBannerCta('closed', false, 'report'), { kind: 'closed', label: '겨울 모험대 안내 보기', path: '/winter?from=report' });
 });
 
 test('희망 상품 이름', () => {

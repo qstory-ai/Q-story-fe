@@ -15,11 +15,11 @@ const WEEKS = [
   { week: '4주차', date: '1월 25일~', title: '그림책 작가', body: '잃어버린 꿈의 조각으로\n결말을 지어요.', topic: '이야기 짓기', tone: '#8272ff', soft: '#eae6ff', icon: 'weeks-4-book.svg' },
 ] as const;
 
-/** 요일 도장. 월 읽기, 수 대화, 금 만들기. */
+/** 모험 도장. 1 읽기, 2 대화, 3 만들기. 요일 대신 순서로 적는다(시작한 날 모험 1이 열린다). */
 const DAYS = [
-  { day: '월', label: '읽기' },
-  { day: '수', label: '대화' },
-  { day: '금', label: '만들기' },
+  { day: '1', label: '읽기' },
+  { day: '2', label: '대화' },
+  { day: '3', label: '만들기' },
 ] as const;
 
 /** 4주 뒤 남는 것. */

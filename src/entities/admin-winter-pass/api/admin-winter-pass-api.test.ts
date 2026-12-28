@@ -3,10 +3,13 @@ import test from 'node:test';
 
 import { winterActionBody, winterLastDay, winterPassQuery } from './admin-winter-pass-api';
 
-test('28일 차는 1일 차에서 27일 뒤다(달과 해를 넘겨도)', () => {
-  assert.equal(winterLastDay('2027-01-04'), '2027-01-31');
-  assert.equal(winterLastDay('2027-01-13'), '2027-02-09');
-  assert.equal(winterLastDay('2026-12-30'), '2027-01-26');
+test('마지막 날은 1일 차에서 한 달 뒤 전날이다(달과 해를 넘겨도, 서버 plusMonths와 같다)', () => {
+  assert.equal(winterLastDay('2027-01-04'), '2027-02-03');
+  assert.equal(winterLastDay('2027-01-13'), '2027-02-12');
+  assert.equal(winterLastDay('2026-12-30'), '2027-01-29');
+  assert.equal(winterLastDay('2027-01-31'), '2027-02-27');
+  assert.equal(winterLastDay('2027-01-29'), '2027-02-27');
+  assert.equal(winterLastDay('2027-01-01'), '2027-01-31');
 });
 
 test('보호자 찾기는 검색어가 있을 때만 q를 붙인다', () => {

@@ -43,7 +43,7 @@ export function CampHero({ phone, sale, onBenefits }: { phone: boolean; sale: bo
 
       <View style={[styles.copy, phone && styles.copyPhone]}>
         <View style={[styles.ribbon, phone && styles.ribbonPhone]}>
-          <Text style={[pick(phone, ct(24, 34, '800'), ct(15, 21, '800')), styles.white, styles.center]}>겨울방학 그림책 모험대 1기</Text>
+          <Text style={[pick(phone, ct(24, 34, '800'), ct(15, 21, '800')), styles.white, styles.center]}>겨울방학 그림책 모험대 1기 - 1월 4일부터</Text>
         </View>
         <Text accessibilityRole="header" aria-level={1} dataSet={CAMP_FONT.title} style={[styles.title, phone && styles.titlePhone]}>
           {phone ? '겨울방학,\n어떻게 보내야\n의미 있을지\n고민이신가요?' : '겨울방학, 어떻게 보내야\n의미 있을지 고민이신가요?'}

@@ -23,6 +23,7 @@ import {
   winterProductName,
   winterProductPrices,
 } from '@/entities/winter-order';
+import { listChildren, type Child } from '@/entities/child';
 
 import { Card, CardButton, CardTitle, InfoBox, NoticeCard, Row, Rows } from './winter-card';
 import { WinterCheck, WinterField, WinterLink, WinterToggle, useWinterText } from './winter-kit';
@@ -240,9 +241,30 @@ function OrderForm({
   const [agreed, setAgreed] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const premium = price.product === 'PREMIUM';
+  const [children, setChildren] = useState<{ token: string; value: Child[] | null } | null>(null);
+  const [childId, setChildId] = useState<string | null>(null);
+  const kids = children?.token === token ? children.value : undefined;
+  // 프리미엄 맞춤 책은 아이 한 명 몫이라 이 계정에 등록된 아이 중 한 명을 고른다. 한 명뿐이면 그 아이로 정한다.
+  const bookChild = kids?.length === 1 ? kids[0].id : kids?.some((kid) => kid.id === childId) ? childId : null;
+
+  useEffect(() => {
+    if (!premium || children?.token === token) return undefined;
+    let alive = true;
+    listChildren(token)
+      .then((value) => alive && setChildren({ token, value }))
+      .catch(() => alive && setChildren({ token, value: null }));
+    return () => {
+      alive = false;
+    };
+  }, [premium, token, children?.token]);
 
   const place = async () => {
     setError(null);
+    if (premium && !bookChild) {
+      setError('프리미엄은 그림책을 만들 아이를 한 명 골라 주세요.');
+      return;
+    }
     setPlacing(true);
     try {
       const entry = winterPreregEntryBody();
@@ -253,6 +275,7 @@ function OrderForm({
         utmSource: entry.utmSource ?? null,
         utmMedium: entry.utmMedium ?? null,
         utmCampaign: entry.utmCampaign ?? null,
+        childId: premium ? bookChild : null,
       });
       onPlaced(result);
     } catch (failure) {
@@ -296,10 +319,31 @@ function OrderForm({
           </Text>
         </View>
       ) : null}
+      {premium ? (
+        <View style={styles.gap10}>
+          {kids === undefined ? <ActivityIndicator /> : null}
+          {kids === null ? <StatusBanner variant="warning" label="아이 목록을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요." /> : null}
+          {kids?.length === 0 ? <StatusBanner variant="warning" label="프리미엄 책을 만들려면 아이를 먼저 등록해 주세요. 아이를 등록한 뒤 다시 주문하면 돼요." /> : null}
+          {kids && kids.length > 0 ? (
+            <>
+              <WinterToggle
+                label="그림책을 만들 아이"
+                options={kids.map((kid) => ({ value: kid.id, label: kid.name }))}
+                value={bookChild}
+                onChange={(next) => setChildId(next)}
+              />
+              <Text style={[t.hint, styles.muted]}>
+                {kids.length === 1 ? `${kids[0].name}의 모험으로 맞춤 PDF와 실물책을 만들어요.` : '맞춤 PDF와 실물책은 아이 한 명 몫이에요. 책에 담을 아이를 골라 주세요.'}
+              </Text>
+            </>
+          ) : null}
+        </View>
+      ) : null}
       <Rows>
         <Row label="상품" value={`${winterProductName(price.product)} 4주 이용권`} />
         <Row label="주문 계정" value={quote.accountEmail ?? '-'} />
         <Row label="정가" value={formatWon(price.listPrice)} />
+        {premium && bookChild ? <Row label="책 만들 아이" value={kids?.find((kid) => kid.id === bookChild)?.name ?? '-'} /> : null}
         {price.discount > 0 ? <Row label="사전신청 할인" value={`-${formatWon(price.discount)}`} /> : null}
         <Row label="결제 금액" value={formatWon(price.amount)} brand />
         <Row label="이용 기간" value={`${formatWinterDate(quote.accessStartsOn)} ~ ${formatWinterDate(quote.accessEndsOn)}`} />
@@ -312,8 +356,9 @@ function OrderForm({
       <WinterCheck checked={agreed} onChange={setAgreed} label="[필수] 이용 기간, 금액, 취소·환불 규정을 확인했어요" />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
       <View style={styles.gap10}>
-        <CardButton label={`${formatWon(price.amount)} 계좌이체로 주문하기`} onPress={() => void place()} disabled={!agreed} loading={placing} />
+        <CardButton label={`${formatWon(price.amount)} 계좌이체로 주문하기`} onPress={() => void place()} disabled={!agreed || (premium && !bookChild)} loading={placing} />
         {agreed ? null : <Text style={[t.hint, styles.muted, styles.center]}>필수 항목에 동의하면 주문할 수 있어요.</Text>}
+        {agreed && premium && !bookChild ? <Text style={[t.hint, styles.muted, styles.center]}>그림책을 만들 아이를 고르면 주문할 수 있어요.</Text> : null}
       </View>
       <View style={styles.links}>
         {last?.status === 'EXPIRED' && !cancelled ? <WinterLink label="이미 입금했어요" onPress={onLateDeposit} text={t.link} /> : null}

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { SystemMailSlot, SystemMailTemplate, SystemMailToken } from '@/entities/admin-mail';
-import { defaultDraftOf, draftOf, fillSystemMail, htmlMailProblem, isDefaultDraft, isDirtyDraft, isHtmlMail, slotChanged, systemMailProblem } from './system-mail';
+import {
+  PURCHASE_GUIDE_KEY, defaultDraftOf, draftOf, fillSystemMail, htmlMailProblem, isDefaultDraft, isDirtyDraft, isHtmlMail, productField, slotChanged,
+  systemMailProblem, usesProduct,
+} from './system-mail';
 
 const tokens: SystemMailToken[] = [
   { name: '코드', description: '인증 코드 여섯 자리', required: true, sample: '482913' },
@@ -65,4 +68,15 @@ test('html draft compares slots for dirty, default and per-slot change', () => {
   assert.equal(isDefaultDraft(htmlItem, defaultDraftOf(htmlItem)), true);
   assert.equal(slotChanged(slots[1], draft), true);
   assert.equal(slotChanged(slots[2], draft), false);
+});
+
+test('only the winter mails carry a product, and 미선택 goes as null', () => {
+  assert.equal(usesProduct('system-winter-prereg-confirmed'), true);
+  assert.equal(usesProduct('system-winter-order-paid'), true);
+  assert.equal(usesProduct(PURCHASE_GUIDE_KEY), true);
+  assert.equal(usesProduct('system-email-verification'), false);
+  assert.deepEqual(productField('system-winter-order-paid', 'BASIC'), { product: 'BASIC' });
+  assert.deepEqual(productField('system-winter-order-paid', 'PREMIUM'), { product: 'PREMIUM' });
+  assert.deepEqual(productField('system-winter-order-paid', 'NONE'), { product: null });
+  assert.deepEqual(productField('system-email-verification', 'PREMIUM'), {});
 });

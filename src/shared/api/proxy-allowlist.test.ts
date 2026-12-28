@@ -110,7 +110,9 @@ test('관리자 회원 메일 프록시는 화면이 쓰는 경로만 연다', a
     'GET v1/admin/mail/system-templates', 'PUT v1/admin/mail/system-templates/system-email-verification',
     'DELETE v1/admin/mail/system-templates/system-password-reset',
     'POST v1/admin/mail/system-templates/system-reporter-article/test',
-    'POST v1/admin/mail/system-templates/system-winter-prereg-confirmed/preview']) {
+    'POST v1/admin/mail/system-templates/system-winter-prereg-confirmed/preview',
+    'GET v1/admin/mail/system-templates/system-winter-purchase-guide/audience',
+    'POST v1/admin/mail/system-templates/system-winter-purchase-guide/send']) {
     const [method, path] = route.split(' ');
     assert.equal(isAllowedRoute(method, path), true, route);
   }
@@ -122,6 +124,8 @@ test('관리자 회원 메일 프록시는 화면이 쓰는 경로만 연다', a
   assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/saved-templates/not-a-uuid'), false);
   assert.equal(isAllowedRoute('DELETE', 'v1/admin/mail/events/0f8fad5b-d9cb-469f-a165-70867728950e'), false);
   assert.equal(isAllowedRoute('PUT', 'v1/admin/mail/events/winter-2027-1'), false);
+  assert.equal(isAllowedRoute('POST', 'v1/admin/mail/system-templates/system-password-reset/send'), false);
+  assert.equal(isAllowedRoute('GET', 'v1/admin/mail/system-templates/system-password-reset/audience'), false);
 });
 
 test('관리자 앱 알림 프록시는 화면이 쓰는 경로만 연다', async () => {

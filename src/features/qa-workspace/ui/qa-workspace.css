@@ -533,6 +533,23 @@
 .qa-event-phases td { vertical-align: top; }
 .qa-shell .qa-event-phases input, .qa-shell .qa-event-phases textarea { min-width: 150px; margin-bottom: 6px; }
 .qa-shell .qa-event-phases textarea { min-width: 220px; }
+/* 단계 아래 줄: 강조 문구, 가격표, 기간. */
+.qa-event-phase-extra td { background: #fafbfd; }
+.qa-event-phase-extra .qa-field-label { display: block; margin: 10px 0 4px; }
+.qa-event-phase-extra .qa-field-label:first-child { margin-top: 0; }
+.qa-event-phase-extra small { display: block; margin-bottom: 4px; }
+.qa-shell .qa-event-phase-extra .qa-event-row input { min-width: 110px; }
+/* 할인 구매 안내 한 번에 보내기(PurchaseGuideSendPanel). */
+.qa-guide-send { display: grid; gap: 8px; margin-top: 16px; padding: 14px 16px; border: 1px solid #e3e6ef; border-radius: 12px; background: #fafbfd; }
+.qa-guide-send h3 { margin: 0; font-size: 16px; }
+.qa-guide-send-count { margin: 0; font-size: 15px; }
+.qa-guide-send-count strong { font-size: 20px; color: #5b3fd6; }
+.qa-guide-send-confirm { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid #b9a8f0; border-radius: 10px; background: #faf8ff; }
+.qa-guide-send-confirm p { margin: 0; }
+/* 겨울 모험대 메일 상품 고르기(SystemHtmlMailEditor). */
+.qa-system-mail-product { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.qa-system-mail-product .qa-field-label, .qa-system-mail-product .qa-mail-tabs { margin: 0; }
+.qa-system-mail-product small { flex-basis: 100%; }
 .qa-shell .qa-mail-target strong { font-weight: 600; overflow-wrap: anywhere; }
 .qa-mail-library { border: 1px solid #e0e3ed; border-radius: 10px; margin: 0 0 8px; padding: 10px 12px 4px; display: grid; gap: 8px; background: #fafbfd; }
 .qa-mail-library legend { padding: 0 4px; }

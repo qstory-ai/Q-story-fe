@@ -37,3 +37,4 @@ npm-debug.log*
 # 예외: 작업·결정 기록(docs/adr)과 PR 템플릿은 저장소에 둔다 (docs/adr/README.md)
 !docs/**/*.md
 !.github/pull_request_template.md
+tsconfig.tsbuildinfo

@@ -1,11 +1,11 @@
 import type { WinterOrderMine, WinterOrderQuote, WinterOrderStatus, WinterProductPrice } from '../api/winter-order-api';
 
 /**
- * 구매 화면(/winter 1/4부터)이 쓰는 판단과 글자 만들기. 서버 호출 없이 값만 받아 정하므로 테스트로 확인한다.
+ * 구매 화면(/winter?step=buy, 12/28부터)이 쓰는 판단과 글자 만들기. 서버 호출 없이 값만 받아 정하므로 테스트로 확인한다.
  */
 
-/** 1/4 00:00 KST부터 1/11까지 판다(1/12 00:00 KST 마감). 비회원처럼 quote를 못 부를 때 화면 문구에만 쓴다. */
-export const WINTER_ORDER_OPENS_AT = '2027-01-04T00:00:00+09:00';
+/** 12/28 00:00 KST부터 1/11까지 판다(1/12 00:00 KST 마감, 2026-12-28 결정). 비회원처럼 quote를 못 부를 때 화면 판단에만 쓴다. */
+export const WINTER_ORDER_OPENS_AT = '2026-12-28T00:00:00+09:00';
 export const WINTER_ORDER_CLOSES_AT = '2027-01-12T00:00:00+09:00';
 
 /**

@@ -81,7 +81,7 @@ export function submitGuestWinterPrereg(
   return request('/v1/winter-prereg/guest', { method: 'POST', body: JSON.stringify(input) }, null, options);
 }
 
-/** 1월 4일 할인 구매 안내 메일(광고성)을 받을지 바꾼다. 할인 자격과는 상관없다. 신청이 없으면 404. */
+/** 할인 구매 안내 메일(광고성)을 받을지 바꾼다. 할인 자격과는 상관없다. 신청이 없으면 404. */
 export function updateMyWinterPreregMail(token: string, purchaseMailOptIn: boolean, options?: RequestOptions): Promise<WinterPreregMe> {
   return request('/v1/winter-prereg/me', { method: 'PATCH', body: JSON.stringify({ purchaseMailOptIn }) }, token, options);
 }

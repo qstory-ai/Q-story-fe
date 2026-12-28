@@ -1,6 +1,6 @@
 import { Image, StyleSheet, Text, View, type ImageStyle } from 'react-native';
 
-import { ArtBoard, CAMP, CampSection, at, campImg, ct, pick, webOnly } from './camp-kit';
+import { ArtBoard, CAMP, CAMP_FONT, CampSection, at, campImg, ct, pick, webOnly } from './camp-kit';
 
 /** 그림 조각 위치. at()과 같고 Image 스타일 타입으로 맞춘다. */
 const imgAt = (...args: Parameters<typeof at>) => at(...args) as ImageStyle;
@@ -28,7 +28,7 @@ export function CampPad({ phone }: { phone: boolean }) {
     >
       <View style={[styles.wrap, phone && styles.wrapPhone]}>
         <View style={styles.head}>
-          <Text accessibilityRole="header" aria-level={2} style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.3) }]}>
+          <Text accessibilityRole="header" aria-level={2} dataSet={CAMP_FONT.title} style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.3) }]}>
             {'패드를 건네는 시간도\n'}
             <Text style={styles.accent}>의미 있게</Text>
             {' 보낼 수 있어요'}
@@ -93,7 +93,7 @@ function ReadCard({ left, top }: { left: number; top: number }) {
       <View style={[styles.chip, styles.abs, { left: 36, top: 34, backgroundColor: '#ffe27a' }]}>
         <Text style={[ct(20, 23, '800'), styles.ink]}>큐돌이와 읽는 그림책</Text>
       </View>
-      <Text style={[ct(32, 44, '800'), styles.abs, { left: 36, top: 94, color: CAMP.white }]}>{'아이가 물으면 멈추고,\n대답하며 이야기를 이어 가요'}</Text>
+      <Text dataSet={CAMP_FONT.title} style={[ct(32, 44, '800'), styles.abs, { left: 36, top: 94, color: CAMP.white }]}>{'아이가 물으면 멈추고,\n대답하며 이야기를 이어 가요'}</Text>
 
       <View {...hidden} style={[at(36, 206, 732, 412), styles.tablet]}>
         <View style={[at(14, 13, 704, 386), styles.screen]}>
@@ -176,7 +176,7 @@ function RestCard({ phone }: { phone: boolean }) {
           <Image source={{ uri: campImg('pad-mom.webp') }} style={phone ? imgAt(2.7, 9, 84.6, 84.6) : imgAt(5.28, 17.6, 165.44, 165.44)} />
         </View>
         <View style={styles.restText}>
-          <Text style={[styles.restHead, { fontSize: headSize, lineHeight: Math.round(headSize * 1.35) }]}>
+          <Text dataSet={CAMP_FONT.title} style={[styles.restHead, { fontSize: headSize, lineHeight: Math.round(headSize * 1.35) }]}>
             {'그동안 부모님은 '}
             <Text style={styles.accent}>쉬세요</Text>
           </Text>

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View, type ImageStyle } from 'react-native';
 
-import { CAMP, CampSection, at, campImg, ct, pick } from './camp-kit';
+import { CAMP, CAMP_FONT, CampSection, at, campImg, ct, pick } from './camp-kit';
 
 /** 그림 조각 위치. at()과 같고 Image 스타일 타입으로 맞춘다. */
 const imgAt = (...args: Parameters<typeof at>) => at(...args) as ImageStyle;
@@ -54,7 +54,7 @@ export function CampPlan({ phone }: { phone: boolean }) {
   return (
     <CampSection phone={phone} bg={CAMP.white} style={pick(phone, styles.pad, styles.padPhone)}>
       <View style={[styles.wrap, phone && styles.wrapPhone]}>
-        <Text accessibilityRole="header" aria-level={2} style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.3) }]}>
+        <Text accessibilityRole="header" aria-level={2} dataSet={CAMP_FONT.title} style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.3) }]}>
           {'막막했던 방학 계획,\n4주 치를 '}
           <Text style={styles.accent}>미리 짜</Text>
           {' 두었어요'}

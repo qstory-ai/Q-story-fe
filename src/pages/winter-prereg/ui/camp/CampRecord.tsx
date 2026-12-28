@@ -1,6 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View, type ImageStyle } from 'react-native';
 
-import { ArtBoard, CAMP, CampSection, at, campImg, ct, pick, webOnly } from './camp-kit';
+import { ArtBoard, CAMP, CAMP_FONT, CampSection, at, campImg, ct, pick, webOnly } from './camp-kit';
 /** 그림 조각 위치. at()은 View 스타일이라 Image에 넣을 때 형을 맞춘다. */const atImg = (...args: Parameters<typeof at>) => at(...args) as ImageStyle;
 
 /**
@@ -12,7 +12,7 @@ export function CampRecord({ phone, onOpenReport, onOpenBook }: { phone: boolean
   return (
     <CampSection phone={phone} bg={CAMP.white} style={pick(phone, styles.sectionDesk, styles.sectionPhone)}>
       <View style={[styles.head, phone && styles.headPhone]}>
-        <Text accessibilityRole="header" aria-level={2} style={[pick(phone, ct(56, 73, '800'), ct(26, 34, '800')), styles.brand, styles.center]}>
+        <Text accessibilityRole="header" aria-level={2} dataSet={CAMP_FONT.title} style={[pick(phone, ct(56, 73, '800'), ct(26, 34, '800')), styles.brand, styles.center]}>
           {'방학이 끝나도\n아이의 '}
           <Text style={styles.pink}>말과 작품</Text>
           이 남아요
@@ -159,7 +159,7 @@ function OpenRecordBook() {
 
       <View style={[styles.reply, { position: 'absolute', left: 163, top: 426 }, webOnly({ boxShadow: '0px 8px 20px rgba(42, 35, 80, 0.18)' })]}>
         <Image source={{ uri: campImg('record-donggeul.webp') }} style={styles.replyFace} accessibilityElementsHidden importantForAccessibility="no" />
-        <Text style={[ct(23, 30, '800'), styles.ink]}>“나한테도 여름이 생겼네.”</Text>
+        <Text dataSet={CAMP_FONT.title} style={[ct(23, 30, '800'), styles.ink]}>“나한테도 여름이 생겼네.”</Text>
       </View>
     </>
   );
@@ -171,7 +171,7 @@ function BookPage({ left, chip, chipBg, chipColor, title, image, quote }: { left
       <View style={[styles.bookChip, { backgroundColor: chipBg }]}>
         <Text style={[ct(16, 20, '800'), { color: chipColor }]}>{chip}</Text>
       </View>
-      <Text style={[ct(22, 31, '800'), styles.ink, styles.center, { marginTop: 10 }]}>{title}</Text>
+      <Text dataSet={CAMP_FONT.title} style={[ct(22, 31, '800'), styles.ink, styles.center, { marginTop: 10 }]}>{title}</Text>
       <Image source={{ uri: campImg(image) }} resizeMode="cover" style={styles.bookImage} />
       <Text style={[ct(18, 25, '800'), styles.ink, styles.center, { marginTop: 18 }]}>{quote}</Text>
     </View>

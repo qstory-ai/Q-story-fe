@@ -1,7 +1,7 @@
 import { Image, Pressable, StyleSheet, Text, View, type ImageStyle } from 'react-native';
 
 import { WINTER_PRICES, WINTER_PRICE_ANCHOR } from '../winter-prices';
-import { ArtBoard, CAMP, CampSection, at, campImg, ct, pick, webOnly } from './camp-kit';
+import { ArtBoard, CAMP, CAMP_FONT, CampSection, at, campImg, ct, pick, webOnly } from './camp-kit';
 /** 그림 조각 위치. at()은 View 스타일이라 Image에 넣을 때 형을 맞춘다. */const atImg = (...args: Parameters<typeof at>) => at(...args) as ImageStyle;
 
 /**
@@ -15,7 +15,7 @@ export function CampPrice({ phone, sale, applied, onApply }: { phone: boolean; s
   return (
     <CampSection phone={phone} bg="#e6e4ff" nativeID={WINTER_PRICE_ANCHOR} style={pick(phone, styles.sectionDesk, styles.sectionPhone)}>
       <View style={[styles.head, phone && styles.headPhone]}>
-        <Text accessibilityRole="header" aria-level={2} style={[pick(phone, ct(56, 73, '800'), ct(26, 34, '800')), styles.brand, styles.center]}>
+        <Text accessibilityRole="header" aria-level={2} dataSet={CAMP_FONT.title} style={[pick(phone, ct(56, 73, '800'), ct(26, 34, '800')), styles.brand, styles.center]}>
           {'우리 아이 겨울방학,\n지금 '}
           <Text style={styles.pink}>미리 준비</Text>
           해 두세요
@@ -28,7 +28,7 @@ export function CampPrice({ phone, sale, applied, onApply }: { phone: boolean; s
       {/* 선물 상자 */}
       <View style={[styles.box, phone && styles.boxPhone, webOnly({ filter: 'drop-shadow(0px 6px 0px rgba(142, 134, 216, 0.35))' })]}>
         <View style={[styles.boxHead, phone && styles.boxHeadPhone, webOnly({ backgroundImage: 'linear-gradient(90deg, #dd6cf2, #8a5bfa)' })]}>
-          <Text style={[pick(phone, ct(34, 48, '800'), ct(18, 25, '800')), styles.white, styles.center]}>{headline}</Text>
+          <Text dataSet={CAMP_FONT.title} style={[pick(phone, ct(34, 48, '800'), ct(18, 25, '800')), styles.white, styles.center]}>{headline}</Text>
         </View>
 
         <View style={[styles.boxBody, phone && styles.boxBodyPhone]}>
@@ -53,6 +53,7 @@ export function CampPrice({ phone, sale, applied, onApply }: { phone: boolean; s
                     </Text>
                     <Text
                       accessibilityLabel={`${sale ? '할인가' : '사전 신청가'} ${item.prereg}`}
+                      dataSet={CAMP_FONT.title}
                       style={[pick(phone, ct(52, 66, '800'), ct(30, 40, '800')), { color: premium ? '#c445e8' : CAMP.brand }]}
                     >
                       {item.prereg}
@@ -68,7 +69,7 @@ export function CampPrice({ phone, sale, applied, onApply }: { phone: boolean; s
           <View style={[styles.panel, phone && styles.panelPhone]}>
             <View style={[styles.panelCopy, phone && styles.panelCopyPhone]}>
               <Text style={[pick(phone, ct(17, 26), ct(13, 20)), { color: '#6a530e' }]}>오직 프리미엄에서만</Text>
-              <Text style={[pick(phone, ct(31, 41, '800'), ct(21, 29, '800')), styles.n900]}>
+              <Text dataSet={CAMP_FONT.title} style={[pick(phone, ct(31, 41, '800'), ct(21, 29, '800')), styles.n900]}>
                 {'우리 아이가 겪은 이야기가\n'}
                 <Text style={styles.pink}>한 권의 책</Text>이 돼요
               </Text>
@@ -118,7 +119,7 @@ export function CampPrice({ phone, sale, applied, onApply }: { phone: boolean; s
   );
 }
 
-/** 실물책 목업(3439:12101). 덮은 책과 펼친 책. 704×410 시안 좌표. 손글씨 글꼴은 앱에 없어 기본 글꼴로 쓴다. */
+/** 실물책 목업(3439:12101). 덮은 책과 펼친 책. 704×410 시안 좌표. 손글씨는 시안 류뚱체 대신 나눔손글씨 펜(CAMP_FONT.hand)으로 쓴다. */
 function BookMockup() {
   return (
     <>
@@ -131,7 +132,7 @@ function BookMockup() {
         <View style={[at(1, 2.4, 199, 261), styles.sheetLight]} />
         <View style={[at(0, 0, 200, 262), styles.cover, webOnly({ backgroundImage: 'linear-gradient(180deg, #ffffff, #f8f7f3)' })]} />
         <View style={[at(9, 0, 7, 262), webOnly({ backgroundImage: 'linear-gradient(90deg, rgba(138,135,126,0), rgba(138,135,126,0.22), rgba(255,255,255,0))' })]} />
-        <Text style={[ct(25, 25, '400'), styles.ink, { position: 'absolute', left: 30, top: 22, width: 150 }]}>{'아름이의\n그림책 모험록'}</Text>
+        <Text dataSet={CAMP_FONT.hand} style={[ct(25, 25, '400'), styles.ink, { position: 'absolute', left: 30, top: 22, width: 150 }]}>{'아름이의\n그림책 모험록'}</Text>
         <Image source={{ uri: campImg('price-cover.webp') }} resizeMode="cover" style={[atImg(30, 90, 146, 146), styles.r2]} />
       </View>
 
@@ -154,12 +155,12 @@ function BookMockup() {
         <Image source={{ uri: campImg('record-summer-gift.webp') }} resizeMode="cover" style={[atImg(99, 128, 76, 96), styles.r15]} />
         <Text style={[ct(6, 9, '400'), styles.pageNum, { position: 'absolute', left: 18, top: 238 }]}>12</Text>
         <Text style={[ct(6, 9, '400'), styles.pageNum, { position: 'absolute', left: 376, top: 238 }]}>13</Text>
-        <Text style={[ct(20, 22, '400'), styles.ink, { position: 'absolute', left: 225, top: 30.4, width: 160 }]}>{'동글이에게\n여름을 선물한 날'}</Text>
-        <Text style={[ct(11, 16, '400'), styles.pink, { position: 'absolute', left: 222, top: 94, width: 155 }]}>“수박 껍질로 미끄럼틀도 만들어 줘!”</Text>
+        <Text dataSet={CAMP_FONT.hand} style={[ct(20, 22, '400'), styles.ink, { position: 'absolute', left: 225, top: 30.4, width: 160 }]}>{'동글이에게\n여름을 선물한 날'}</Text>
+        <Text dataSet={CAMP_FONT.hand} style={[ct(11, 16, '400'), styles.pink, { position: 'absolute', left: 222, top: 94, width: 155 }]}>“수박 껍질로 미끄럼틀도 만들어 줘!”</Text>
         <Text style={[ct(10, 16, '400'), { color: '#55506e', position: 'absolute', left: 223.6, top: 133.4, width: 163 }]}>
           {'물 대신 수박 맛 얼음 주스를 넣었더니\n동글이가 신나게 미끄러졌어.'}
         </Text>
-        <Text style={[ct(11, 16, '400'), styles.ink, { position: 'absolute', left: 224.5, top: 193.2, width: 155 }]}>{'“나한테도 여름이 생겼네.”\n- 동글이가'}</Text>
+        <Text dataSet={CAMP_FONT.hand} style={[ct(11, 16, '400'), styles.ink, { position: 'absolute', left: 224.5, top: 193.2, width: 155 }]}>{'“나한테도 여름이 생겼네.”\n- 동글이가'}</Text>
       </View>
 
       <Text style={[ct(14, 21), styles.mockNote, styles.center, { position: 'absolute', left: 0, top: 376, width: 704 }]}>

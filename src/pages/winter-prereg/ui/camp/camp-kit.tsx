@@ -1,12 +1,24 @@
 import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
+import './fonts/camp-fonts.css';
+
 /**
  * 상세 페이지 수정안 3(Figma CAMP-01F 3371:11898) 공통 조각.
  * 시안은 1920 폭 화면에 본문 1232 폭이다. 배경은 화면 끝까지 칠하고 글과 카드는 가운데 1232 안에 둔다.
- * 시안 글꼴은 앱 글꼴과 같은 NanumSquareRound라 굵기를 그대로 쓴다(Bold 700, ExtraBold 800).
- * 큰 제목의 Cafe24 Ssurround는 앱에 없어 NanumSquareRound ExtraBold로 대신한다.
+ * 본문 글꼴은 앱 글꼴과 같은 NanumSquareRound라 굵기를 그대로 쓴다(Bold 700, ExtraBold 800).
+ * 큰 제목(Cafe24 Ssurround)과 손글씨는 이 페이지 전용 글꼴을 CAMP_FONT로 붙인다.
  */
+
+/**
+ * 이 페이지 전용 글꼴. Text에 dataSet으로 붙인다(<Text dataSet={CAMP_FONT.title}>).
+ * 앱 전역 글꼴 규칙이 !important라 style의 fontFamily로는 바꿀 수 없어 fonts/camp-fonts.css의 data 속성 규칙으로 덮는다.
+ * title은 카페24 써라운드, hand는 손글씨(나눔손글씨 펜)다. 시안의 개구, 류뚱체, PDH 손글씨 자리에 쓴다.
+ */
+export const CAMP_FONT = {
+  title: { campFont: 'title' },
+  hand: { campFont: 'hand' },
+} as const satisfies Record<string, Record<string, string>>;
 
 export const CAMP = {
   ink: '#2a2350',
@@ -118,13 +130,14 @@ export function CampPill({ phone, label, bg = CAMP.brand, color = CAMP.white }: 
   );
 }
 
-/** 칸 큰 제목. 시안은 Cafe24 Ssurround라 ExtraBold로 대신한다. */
+/** 칸 큰 제목(시안 Cafe24 Ssurround). */
 export function CampTitle({ phone, children, color = CAMP.ink, size, align = 'center' }: { phone: boolean; children: string; color?: string; size?: [number, number]; align?: 'center' | 'left' }) {
   const [desktop, mobile] = size ?? [56, 26];
   return (
     <Text
       accessibilityRole="header"
       aria-level={2}
+      dataSet={CAMP_FONT.title}
       style={[{ fontSize: pick(phone, desktop, mobile), lineHeight: Math.round(pick(phone, desktop, mobile) * 1.3), fontWeight: '800', color, textAlign: align }]}
     >
       {children}

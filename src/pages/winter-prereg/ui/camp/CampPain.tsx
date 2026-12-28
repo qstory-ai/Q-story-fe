@@ -1,6 +1,6 @@
 import { Image, StyleSheet, Text, View, type ImageStyle } from 'react-native';
 
-import { ArtBoard, CAMP, CampSection, CampTitle, at, campImg, ct, pick, webOnly } from './camp-kit';
+import { ArtBoard, CAMP, CAMP_FONT, CampSection, CampTitle, at, campImg, ct, pick, webOnly } from './camp-kit';
 
 /**
  * 고민 1 · 방학 중 하루(Figma 3387:12261).
@@ -58,7 +58,7 @@ export function CampPain({ phone }: { phone: boolean }) {
             {MEMOS.map((memo) => (
               <View key={memo.title} style={[styles.memoPhone, { backgroundColor: memo.bg }]}>
                 <View style={[styles.tapePhone, { backgroundColor: memo.tape }]} />
-                <Text style={[ct(18, 26, '800'), styles.ink]}>{memo.title}</Text>
+                <Text dataSet={CAMP_FONT.title} style={[ct(18, 26, '800'), styles.ink]}>{memo.title}</Text>
                 <Text style={[ct(14, 21, '700'), styles.memoBody]}>{memo.body.replace('\n', ' ')}</Text>
               </View>
             ))}
@@ -94,12 +94,12 @@ function Notebook({ memos }: { memos: boolean }) {
         </View>
       ))}
 
-      {/* 시안 손글씨 글꼴은 폭이 좁다. 대신 쓰는 ExtraBold는 넓어서 칸을 넓히고 글자를 줄여 한 줄에 맞춘다. */}
-      <Text numberOfLines={1} style={[styles.planTitle, at(130, 51.9, 440, 61, -2)]}>아름이의 방학 계획표</Text>
+      {/* 손글씨(CAMP_FONT.hand). 펜 글씨가 시안 글꼴보다 작게 보여 크기를 조금 키웠다. 넘치면 한 줄에서 자른다. */}
+      <Text numberOfLines={1} dataSet={CAMP_FONT.hand} style={[styles.planTitle, at(176, 51.9, 348, 61, -2)]}>아름이의 방학 계획표</Text>
 
       <Image source={{ uri: campImg('pain-pie.webp') }} resizeMode="contain" style={at(79, 120, 497, 497) as ImageStyle} />
       {PIE_LABELS.map((label) => (
-        <Text key={label.text} style={[label.alert ? styles.pieAlert : styles.pieLabel, { position: 'absolute', left: label.left, top: label.top }]}>
+        <Text key={label.text} dataSet={CAMP_FONT.hand} style={[label.alert ? styles.pieAlert : styles.pieLabel, { position: 'absolute', left: label.left, top: label.top }]}>
           {label.text}
         </Text>
       ))}
@@ -108,14 +108,14 @@ function Notebook({ memos }: { memos: boolean }) {
         ? MEMOS.map((memo) => (
             <View key={memo.title} style={[at(memo.left, memo.top, 330, 176, memo.rotate), styles.memo, { backgroundColor: memo.bg }]}>
               <View style={[styles.tape, { backgroundColor: memo.tape }]} />
-              <Text style={[styles.memoTitle, at(28, 30, 290, 40)]}>{memo.title}</Text>
+              <Text dataSet={CAMP_FONT.title} style={[styles.memoTitle, at(28, 30, 290, 40)]}>{memo.title}</Text>
               <Text style={[styles.memoText, at(28, 78, 280, 64)]}>{memo.body}</Text>
             </View>
           ))
         : null}
 
       {MARKS.filter((mark) => memos || !mark.memo).map((mark) => (
-        <Text key={`${mark.left}`} style={[at(mark.left, mark.top, mark.width, mark.height, mark.rotate), styles.mark, { fontSize: mark.size, lineHeight: mark.height, color: mark.color }]}>
+        <Text key={`${mark.left}`} dataSet={CAMP_FONT.title} style={[at(mark.left, mark.top, mark.width, mark.height, mark.rotate), styles.mark, { fontSize: mark.size, lineHeight: mark.height, color: mark.color }]}>
           ?
         </Text>
       ))}
@@ -155,9 +155,9 @@ const styles = StyleSheet.create({
   lineH: { position: 'absolute', left: 0, width: 1232, height: 1, backgroundColor: '#e3eefb' },
   hole: { position: 'absolute', top: 16, width: 16, height: 16, borderRadius: 8, backgroundColor: '#d9d3ff' },
   spring: { position: 'absolute', top: -16, width: 8, height: 42, borderRadius: 4, backgroundColor: '#8272ff' },
-  planTitle: { fontSize: 36, lineHeight: 61, fontWeight: '800', color: CAMP.ink, textAlign: 'center' },
-  pieLabel: { fontSize: 27, lineHeight: 32, fontWeight: '700', color: CAMP.ink, letterSpacing: -1.08 },
-  pieAlert: { fontSize: 30, lineHeight: 36, fontWeight: '700', color: '#c2185b', letterSpacing: -1.2 },
+  planTitle: { fontSize: 50, lineHeight: 61, fontWeight: '700', color: CAMP.ink, textAlign: 'center' },
+  pieLabel: { fontSize: 32, lineHeight: 32, fontWeight: '700', color: CAMP.ink },
+  pieAlert: { fontSize: 36, lineHeight: 36, fontWeight: '700', color: '#c2185b' },
   memo: { borderRadius: 4, ...webOnly({ filter: 'drop-shadow(3px 8px 7px rgba(74, 63, 154, 0.2))' }) },
   tape: { position: 'absolute', left: 118, top: -14, width: 94, height: 28, borderRadius: 2 },
   memoTitle: { fontSize: 27, lineHeight: 39, fontWeight: '800', color: CAMP.ink },

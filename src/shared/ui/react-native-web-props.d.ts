@@ -7,6 +7,9 @@ declare module 'react-native' {
   interface ViewProps {
     dataSet?: Record<string, string>;
   }
+  interface TextProps {
+    dataSet?: Record<string, string>;
+  }
   interface TextInputProps {
     dataSet?: Record<string, string>;
     'aria-describedby'?: AriaAttributes['aria-describedby'];

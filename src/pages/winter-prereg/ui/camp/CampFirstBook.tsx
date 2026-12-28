@@ -1,6 +1,6 @@
 import { Image, StyleSheet, Text, View, type ImageStyle, type ViewStyle } from 'react-native';
 
-import { ArtBoard, CAMP, CampSection, at, campImg, ct, pick, webOnly } from './camp-kit';
+import { ArtBoard, CAMP, CAMP_FONT, CampSection, at, campImg, ct, pick, webOnly } from './camp-kit';
 
 /**
  * 첫 번째 그림책 한 주(Figma "2 · 첫 번째 그림책" 3371:12480).
@@ -19,7 +19,7 @@ export function CampFirstBook({ phone }: { phone: boolean }) {
   return (
     <CampSection phone={phone} bg="#e6e4ff" style={phone ? styles.sectionPhone : styles.section} innerStyle={phone ? styles.innerPhone : styles.inner}>
       <View style={phone ? styles.headPhone : styles.head}>
-        <Text accessibilityRole="header" aria-level={2} style={[phone ? styles.titlePhone : styles.title]}>
+        <Text accessibilityRole="header" aria-level={2} dataSet={CAMP_FONT.title} style={[phone ? styles.titlePhone : styles.title]}>
           {'첫째 주에는 눈사람 동글이에게\n'}
           <Text style={styles.pink}>여름을 선물</Text>
           해요
@@ -41,7 +41,7 @@ export function CampFirstBook({ phone }: { phone: boolean }) {
           <View style={styles.replyPhone}>
             <Image source={{ uri: campImg('book-donggeul.webp') }} accessibilityElementsHidden importantForAccessibility="no" style={styles.replyFacePhone} />
             <View style={styles.replyTextPhone}>
-              <Text style={[ct(19, 26, '800'), styles.white]}>“나한테도 여름이 생겼네.”</Text>
+              <Text dataSet={CAMP_FONT.title} style={[ct(19, 26, '800'), styles.white]}>“나한테도 여름이 생겼네.”</Text>
               <Text style={[ct(13, 19), styles.lavender]}>선물을 받은 동글이가 아이에게 답장을 보내요.</Text>
             </View>
           </View>
@@ -54,7 +54,7 @@ export function CampFirstBook({ phone }: { phone: boolean }) {
           {/* 동글이의 답장 */}
           <View style={[at(0, TOP + 690, 1232, 110), styles.reply]}>
             <Image source={{ uri: campImg('book-donggeul.webp') }} accessibilityElementsHidden importantForAccessibility="no" style={imgAt(56, -44, 154, 154)} />
-            <Text style={[styles.abs, { left: 236, top: 31 }, ct(34, 49, '800'), styles.white]}>“나한테도 여름이 생겼네.”</Text>
+            <Text dataSet={CAMP_FONT.title} style={[styles.abs, { left: 236, top: 31 }, ct(34, 49, '800'), styles.white]}>“나한테도 여름이 생겼네.”</Text>
             <Text style={[styles.abs, { left: 700, top: 38 }, ct(22, 32), styles.lavender]}>선물을 받은 동글이가 아이에게 답장을 보내요.</Text>
           </View>
         </ArtBoard>
@@ -81,7 +81,7 @@ function MonCard({ origin }: { origin: ViewStyle }) {
         <View style={[at(0, 0, 572, 440), webOnly({ backgroundImage: 'linear-gradient(134.27deg, rgba(58, 44, 150, 0) 28.571%, rgba(58, 44, 150, 0) 51.429%, rgba(58, 44, 150, 0.82) 100%)' })]} />
       </View>
       <DayChip label="월요일" bg={CAMP.brand} left={36} top={36} />
-      <Text style={[styles.abs, { left: 36, top: 482 }, ct(36, 52, '800'), styles.ink]}>그림책을 읽어요</Text>
+      <Text dataSet={CAMP_FONT.title} style={[styles.abs, { left: 36, top: 482 }, ct(36, 52, '800'), styles.ink]}>그림책을 읽어요</Text>
       <Text style={[styles.abs, { left: 36, top: 544, width: 540 }, ct(21, 30), styles.body]}>
         {'여름이 궁금한 눈사람 동글이를 만나요.\n궁금한 장면에서는 언제든 멈춰 물어볼 수 있어요.'}
       </Text>
@@ -89,7 +89,7 @@ function MonCard({ origin }: { origin: ViewStyle }) {
       <View style={[at(356.66 + (251.221 - 217.5) / 2, 206 + (314.345 - 290) / 2, 217.5, 290, 7), styles.cover]}>
         <View style={[at(0, 0, 7.415, 290), styles.spine]} />
         <Image source={{ uri: campImg('book-cover-01.webp') }} resizeMode="cover" accessibilityLabel="첫 번째 그림책 표지" style={imgAt(-8.78, 0, 235.053, 290)} />
-        <Text style={[styles.abs, { left: 19.99, top: 28.78 }, styles.coverTitle]}>{'눈사람은\n여름에 뭘 할까?'}</Text>
+        <Text dataSet={CAMP_FONT.hand} style={[styles.abs, { left: 19.99, top: 28.78 }, styles.coverTitle]}>{'눈사람은\n여름에 뭘 할까?'}</Text>
       </View>
     </View>
   );
@@ -100,7 +100,7 @@ function WedCard({ origin }: { origin: ViewStyle }) {
   return (
     <View style={[origin, styles.card, styles.cardShadow, { backgroundColor: '#ffd9e5' }]}>
       <DayChip label="수요일" bg="#e0457f" left={32} top={30} />
-      <Text style={[styles.abs, { left: 32, top: 86 }, ct(32, 46, '800'), styles.ink]}>동글이에게 편지가 와요</Text>
+      <Text dataSet={CAMP_FONT.title} style={[styles.abs, { left: 32, top: 86 }, ct(32, 46, '800'), styles.ink]}>동글이에게 편지가 와요</Text>
       {/* 시안 바깥 상자(377.07, -22, 209.5×145.5) 가운데에 196×122.5 봉투를 7도 돌린다. */}
       <Envelope style={at(377.07 + (209.468 - 196) / 2, -22 + (145.473 - 122.5) / 2, 196, 122.5, 7)} />
       <View style={[at(32, 156, 52, 52), styles.face, { backgroundColor: CAMP.white }]}>
@@ -127,7 +127,7 @@ function FriCard({ origin }: { origin: ViewStyle }) {
         <Image source={{ uri: campImg('book-fri-scene.webp') }} resizeMode="cover" accessibilityLabel="수박 껍질 미끄럼틀을 타는 아이와 동글이" style={imgAt(-106.79, 0, 464, 286)} />
       </View>
       <DayChip label="금요일" bg={CAMP.orangeBottom} left={32} top={30} />
-      <Text style={[styles.abs, { left: 32, top: 86 }, ct(32, 46, '800'), styles.ink]}>여름을 선물해요</Text>
+      <Text dataSet={CAMP_FONT.title} style={[styles.abs, { left: 32, top: 86 }, ct(32, 46, '800'), styles.ink]}>여름을 선물해요</Text>
       <Text style={[styles.abs, { left: 32, top: 142, width: 250 }, ct(21, 30), styles.body]}>{'아이의 말이 그대로\n동글이의 수영장이 돼요.'}</Text>
       <View style={[styles.bubble, styles.bubbleLeft, { left: 32, top: 222, backgroundColor: CAMP.white }]}>
         <Text style={[ct(18, 25, '800'), styles.ink]}>{'“수박 껍질로\n미끄럼틀도 만들어 줘!”'}</Text>
@@ -151,9 +151,9 @@ function Envelope({ style }: { style: ViewStyle }) {
         <Image key={`b${i}`} source={{ uri: campImg(i % 2 ? 'book-stripe-b.svg' : 'book-stripe-a.svg') }} style={imgAt(-2.45 + i * 15.19, 116.13, 14.21, 6.37)} />
       ))}
       <Text style={[styles.abs, { left: 15.68, top: 20.58 }, styles.envLabel]}>보낸 친구</Text>
-      <Text style={[styles.abs, { left: 15.68, top: 29.4 }, styles.envName]}>눈사람 동글이</Text>
+      <Text dataSet={CAMP_FONT.hand} style={[styles.abs, { left: 15.68, top: 29.4 }, styles.envName]}>눈사람 동글이</Text>
       <Text style={[styles.abs, { left: 15.68, top: 57.82 }, styles.envLabel]}>받는 사람</Text>
-      <Text style={[styles.abs, { left: 15.68, top: 66.64 }, styles.envTo]}>아름 대원에게</Text>
+      <Text dataSet={CAMP_FONT.hand} style={[styles.abs, { left: 15.68, top: 66.64 }, styles.envTo]}>아름 대원에게</Text>
       <View style={[at(140.63, 17.64, 39.2, 46.55), styles.stamp]}>
         <View style={[at(2.94 - 0.98, 2.94 - 0.98, 31.36, 38.71), styles.stampArt]}>
           <Image source={{ uri: campImg('book-stamp-donggeul.webp') }} resizeMode="cover" style={imgAt(-8.19, 0, 41.16, 41.16)} />
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   innerPhone: { gap: 24 },
   head: { alignItems: 'center', gap: 14 },
   headPhone: { alignItems: 'center', gap: 8 },
-  // 제목 - 56 보라, "여름을 선물"만 분홍. 시안 Cafe24 Ssurround 대신 ExtraBold.
+  // 제목 - 56 보라, "여름을 선물"만 분홍. 글꼴은 Cafe24 Ssurround(CAMP_FONT.title).
   title: { ...ct(56, 73, '800'), color: CAMP.brand, textAlign: 'center' },
   titlePhone: { ...ct(26, 34, '800'), color: CAMP.brand, textAlign: 'center' },
   stackPhone: { gap: 16 },
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   // 그림책 표지 - 하늘색 700 바탕, 반지름 4.9, 그림자 두 겹.
   cover: { borderRadius: 4.943, overflow: 'hidden', backgroundColor: '#2f7cb0', ...webOnly({ boxShadow: '0px 3px 6px rgba(24, 16, 80, 0.25), 0px 14px 30px rgba(24, 16, 80, 0.45)' }) },
   spine: { backgroundColor: CAMP.neutral900, opacity: 0.18 },
-  // 시안 손글씨(Ownglyph ryurue)는 앱에 없어 기본 글꼴로 대신한다.
+  // 시안 손글씨(류뚱체, PDH)는 나눔손글씨 펜(CAMP_FONT.hand)으로 대신한다.
   coverTitle: { fontSize: 28.835, lineHeight: 28.835, fontWeight: '400', color: '#000000', letterSpacing: -0.29 },
   face: { borderRadius: 26, overflow: 'hidden' },
   bubble: { position: 'absolute', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 20 },

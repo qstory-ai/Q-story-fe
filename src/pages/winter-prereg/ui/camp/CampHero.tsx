@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { Image, Platform, Pressable, StyleSheet, Text, View, type ImageStyle } from 'react-native';
 
-import { ArtBoard, CAMP, OrangeButton, at, campImg, ct, pick, webOnly } from './camp-kit';
+import { ArtBoard, CAMP, CAMP_FONT, OrangeButton, at, campImg, ct, pick, webOnly } from './camp-kit';
 
 /**
  * 첫 화면(Figma "1 · 첫 화면" 3371:12377)과 아래 고정 신청 바(3393:12232).
@@ -45,7 +45,7 @@ export function CampHero({ phone, sale, onBenefits }: { phone: boolean; sale: bo
         <View style={[styles.ribbon, phone && styles.ribbonPhone]}>
           <Text style={[pick(phone, ct(24, 34, '800'), ct(15, 21, '800')), styles.white, styles.center]}>겨울방학 그림책 모험대 1기</Text>
         </View>
-        <Text accessibilityRole="header" aria-level={1} style={[styles.title, phone && styles.titlePhone]}>
+        <Text accessibilityRole="header" aria-level={1} dataSet={CAMP_FONT.title} style={[styles.title, phone && styles.titlePhone]}>
           {phone ? '겨울방학,\n어떻게 보내야\n의미 있을지\n고민이신가요?' : '겨울방학, 어떻게 보내야\n의미 있을지 고민이신가요?'}
         </Text>
         <Text style={[pick(phone, ct(24, 34, '700'), ct(15, 22, '700')), styles.ink, styles.center]}>
@@ -82,7 +82,7 @@ function HeroArt() {
       <View style={[at(493.1, 194.18, 176.25, 235, -10), styles.cover]}>
         <Image source={{ uri: campImg('hero-cover.webp') }} resizeMode="cover" style={at(-7.11, 0, 190.474, 235) as ImageStyle} />
         <View style={styles.spine} />
-        <Text style={styles.coverText}>{'눈사람은\n여름에 뭘 할까?'}</Text>
+        <Text dataSet={CAMP_FONT.hand} style={styles.coverText}>{'눈사람은\n여름에 뭘 할까?'}</Text>
       </View>
 
       <Envelope />
@@ -92,7 +92,7 @@ function HeroArt() {
       <Image source={{ uri: campImg('hero-dongle.webp') }} style={at(790, 76, 340, 340) as ImageStyle} />
 
       <Image source={{ uri: campImg('hero-bubble.svg') }} style={at(1248.75, 51.38, 328, 154) as ImageStyle} />
-      <Text style={[styles.bubbleText, at(1306.75, 89.88, 240, 40)]}>같이 모험 떠날래?</Text>
+      <Text dataSet={CAMP_FONT.title} style={[styles.bubbleText, at(1306.75, 89.88, 240, 40)]}>같이 모험 떠날래?</Text>
 
       {STARS.map((star) => (
         <Star key={star.file} file={star.file} left={star.left} top={star.top} size={star.size} rotate={star.rotate} />
@@ -132,9 +132,9 @@ function Envelope() {
         />
       ))}
       <Text style={[styles.envLabel, at(24, 31.5, 120, 15)]}>보낸 친구</Text>
-      <Text style={[styles.envName, at(24, 45, 180, 28)]}>눈사람 동글이</Text>
+      <Text dataSet={CAMP_FONT.hand} style={[styles.envName, at(24, 45, 180, 28)]}>눈사람 동글이</Text>
       <Text style={[styles.envLabel, at(24, 88.5, 120, 15)]}>받는 사람</Text>
-      <Text style={[styles.envTo, at(24, 102, 190, 40)]}>아름 대원에게</Text>
+      <Text dataSet={CAMP_FONT.hand} style={[styles.envTo, at(24, 102, 190, 40)]}>아름 대원에게</Text>
       <View style={[at(215.25, 27, 60, 71.25), styles.stamp]}>
         <View style={styles.stampArt}>
           <Image source={{ uri: campImg('hero-stamp-dongle.webp') }} style={at(-12.54, 0, 63, 63) as ImageStyle} />

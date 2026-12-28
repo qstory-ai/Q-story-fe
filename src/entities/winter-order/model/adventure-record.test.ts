@@ -13,6 +13,23 @@ test('reads the highlight first, then plain answers', () => {
   assert.equal(readAdventureRecord({ questions: ['첫 질문'] }).quote, '첫 질문');
 });
 
+test('reads dialogue turns and the friday work notes', () => {
+  const r = readAdventureRecord({
+    turns: [{ scene: '8장', from: 'qdori', text: '너는 눈이 오면 뭐 하고 놀아?' }, { speaker: 'child', text: '눈싸움!' }, { from: 'child', text: ' ' }],
+    design: ['수영장', ''],
+    pickedFrom: 2,
+    ideas: ['얼음 주스'],
+  });
+  assert.deepEqual(r.turns, [
+    { scene: '8장', from: 'guide', text: '너는 눈이 오면 뭐 하고 놀아?' },
+    { scene: null, from: 'child', text: '눈싸움!' },
+  ]);
+  assert.deepEqual(r.design, ['수영장', '']);
+  assert.equal(r.picked, true);
+  assert.deepEqual(r.ideas, ['얼음 주스']);
+  assert.equal(readAdventureRecord({}).picked, false);
+});
+
 test('missing or odd payloads come back empty, not broken', () => {
   for (const payload of [null, undefined, {}, { gifts: 'x', minutes: -1, imageUrl: 3 }]) {
     const r = readAdventureRecord(payload as Record<string, unknown> | null);

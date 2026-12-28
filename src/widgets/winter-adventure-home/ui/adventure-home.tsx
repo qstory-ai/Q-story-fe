@@ -214,7 +214,7 @@ export function WeekCard({ week, storyTitle, compact, onDay, onTitle, style }: {
       </Pressable>
       <View style={[styles.days, compact && styles.daysCompact]}>
         {week.days.map((day) => (
-          <DayCard key={day.step} day={day} compact={compact} onPress={() => onDay(day)} />
+          <AdventureDayCard key={day.step} day={day} compact={compact} onPress={() => onDay(day)} />
         ))}
       </View>
     </View>
@@ -235,7 +235,8 @@ function dayChipLabel(day: AdventureDay): string {
   return `${day.weekday}에 열려요`;
 }
 
-function DayCard({ day, compact, onPress }: { day: AdventureDay; compact: boolean; onPress: () => void }) {
+/** 요일 카드(시안 컴포넌트 "모험 요일 카드"). 주간 리포트 목록의 준비 중 카드(RPT-20)도 같은 카드를 쓴다. */
+export function AdventureDayCard({ day, compact, onPress }: { day: AdventureDay; compact: boolean; onPress: () => void }) {
   const locked = day.state === 'locked';
   const chip = DAY_CHIP[day.state];
   return (

@@ -20,7 +20,7 @@ export function CampFinal({
   onTrial: () => void;
 }) {
   const label = sale ? '1월 11일까지 구매하기' : applied ? '내 사전 신청 보기' : '최저가로 사전 신청하기';
-  const note = sale ? '사전 신청한 이메일로 로그인하면 할인가로 구매할 수 있어요' : '1월 3일까지 사전 신청하면 최대 10,000원 할인받아요';
+  const note = sale ? '1월 11일까지 할인가로 구매할 수 있어요' : '1월 11일까지 사전 신청하면 최대 10,000원 할인받아요';
   const titleSize = pick(phone, 60, 28);
 
   return (

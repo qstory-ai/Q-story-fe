@@ -24,7 +24,7 @@ const time = (value: string | null | undefined) => {
   const m = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
   return m ? `${Number(m[1])}월 ${Number(m[2])}일 ${m[3]}:${m[4]}` : value;
 };
-/** 결제 완료나 환불 요청 주문이 있으면 새로 주지 않고 그 주문을 바꾼다. 28일이 지난 주문도 1일 차를 바꾸면 다시 열린다. */
+/** 결제 완료나 환불 요청 주문이 있으면 새로 주지 않고 그 주문을 바꾼다. 이용 기간이 지난 주문도 1일 차를 바꾸면 다시 열린다. */
 const paidOrder = (item: WinterPassItem) => item.order && (item.order.status === 'PAID' || item.order.status === 'REFUND_REQUESTED') ? item.order : null;
 const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 const day = (value: string) => { const [, m, d] = value.split('-').map(Number); return `${m}월 ${d}일`; };
@@ -34,10 +34,10 @@ type DraftKind = 'GRANT' | 'CONFIRM' | 'CANCEL' | 'SET_START' | 'CHANGE_PRODUCT'
 type Draft = { item: WinterPassItem; kind: DraftKind };
 const draftLabels: Record<DraftKind, string> = { GRANT: '이용권 주기', CONFIRM: '입금 확인', CANCEL: '주문 취소', SET_START: '1일 차 바꾸기', CHANGE_PRODUCT: '상품 바꾸기', REFUND: '이용권 끝내기' };
 
-/** 사전신청으로 할인받는 계정이면 할인가, 아니면 정가. 서버 계산과 같다. */
+/** 할인받는 주문이면 할인가, 아니면 정가. 서버 계산과 같다. */
 function priceText(price: WinterProductPrice | undefined, applied: boolean) {
   if (!price) return '';
-  return applied && price.discount > 0 ? `${won(price.amount)} (정가 ${won(price.listPrice)}, 사전신청 할인 ${won(price.discount)})` : won(price.listPrice);
+  return applied && price.discount > 0 ? `${won(price.amount)} (정가 ${won(price.listPrice)}, 할인 ${won(price.discount)})` : won(price.listPrice);
 }
 
 function ProductChoice({ value, onChange, products, applied, disabled }: {
@@ -66,8 +66,8 @@ function PassForm({ token, draft, products, onDone, onCancel }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const waiting = kind === 'GRANT' && order && AWAITING.includes(order.status) ? order : null;
-  // 상품 바꾸기는 그 주문이 사전신청 할인을 받았는지로, 주기는 계정이 사전신청했는지로 금액을 보여 준다.
-  const applied = kind === 'CHANGE_PRODUCT' ? (order?.discount ?? 0) > 0 : item.prereg;
+  // 상품 바꾸기는 그 주문이 할인을 받았는지로 금액을 보여 준다. 주기는 1기 내내 누구나 할인가다(서버 grant와 같다).
+  const applied = kind === 'CHANGE_PRODUCT' ? (order?.discount ?? 0) > 0 || item.prereg : true;
   const ready = kind === 'GRANT' ? note.trim().length > 0
     : kind === 'SET_START' ? /^\d{4}-\d{2}-\d{2}$/.test(startsOn) && startsOn !== order?.accessStartsOn
       : kind === 'CHANGE_PRODUCT' ? product !== order?.product : true;
@@ -122,7 +122,7 @@ function PassForm({ token, draft, products, onDone, onCancel }: {
     {(kind === 'GRANT' || kind === 'SET_START') && <>
       <label className="qa-field-label" htmlFor="qa-winter-start">1일 차{kind === 'GRANT' && ' (비우면 오늘, 1월 4일 전이면 1월 4일)'}</label>
       <input id="qa-winter-start" type="date" value={startsOn} onChange={event => setStartsOn(event.target.value)} />
-      {startsOn && <p className="qa-mail-help">{day(startsOn)}부터 {day(winterLastDay(startsOn))}까지 28일 동안 열려요.</p>}
+      {startsOn && <p className="qa-mail-help">{day(startsOn)}부터 {day(winterLastDay(startsOn))}까지 한 달 동안 열려요.</p>}
     </>}
 
     {kind === 'GRANT' && <>

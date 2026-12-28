@@ -81,9 +81,13 @@ export function winterPassQuery(query: string, page: number) {
   return params.toString();
 }
 
-/** 1일 차부터 28일 차까지. 서버 WinterAdventure.lastDay와 같다. */
+/**
+ * 1일 차부터 한 달. 서버 WinterAdventure.lastDay(firstDay.plusMonths(1).minusDays(1))와 같다.
+ * 다음 달에 같은 날이 없으면 그 달 마지막 날로 맞춘 뒤 하루 뺀다(1/31 → 2/27, java plusMonths와 같다).
+ */
 export function winterLastDay(startsOn: string) {
   const [year, month, day] = startsOn.split('-').map(Number);
-  const end = new Date(Date.UTC(year, month - 1, day + 27));
+  const daysInNext = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const end = new Date(Date.UTC(year, month, Math.min(day, daysInNext) - 1));
   return end.toISOString().slice(0, 10);
 }

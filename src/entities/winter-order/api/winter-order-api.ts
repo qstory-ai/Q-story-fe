@@ -31,7 +31,7 @@ export type WinterOrderQuote = {
   preregApplied: boolean;
   accountEmail: string | null;
   cohort: 'REGULAR' | 'ENCORE';
-  /** 지금 주문하고 바로 입금이 확인되면 받는 1일 차와 28일 차. 실제 날짜는 입금 확인 날로 정해진다. */
+  /** 지금 주문하고 바로 입금이 확인되면 받는 1일 차와 마지막 날(한 달 뒤 전날). 실제 날짜는 입금 확인 날로 정해진다. */
   accessStartsOn: string;
   accessEndsOn: string;
   depositHours: number;

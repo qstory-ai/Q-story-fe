@@ -32,6 +32,9 @@ const KIND_PRESENTATION: Record<string, Presentation> = {
   'lesson-report': { icon: 'report', tone: 'info' },
   // 수업 시작 30분 전 → 부모: 곧 시작 알림
   'lesson-reminder': { icon: 'clock', tone: 'info' },
+  // 그림책 모험대 - 그 가정의 모험이 열린 날(월·수·금)과 주간 리포트가 열린 날(일 오전 9시)
+  'adventure-open': { icon: 'book', tone: 'brand' },
+  'adventure-report': { icon: 'report', tone: 'info' },
   // 부모가 튜터 초대 수락 → 튜터: 새 연결 성사
   'tutor-invite-accepted': { icon: 'users', tone: 'positive' },
   // 튜터가 기관 초대 수락 → 원장: 새 소속 선생님

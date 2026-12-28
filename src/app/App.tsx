@@ -79,6 +79,10 @@ const ActivityAuthorPage = page(() => import('@/pages/activity-author'), 'Activi
 const ActivityRobotPage = page(() => import('@/pages/activity-robot'), 'ActivityRobotPage');
 const ActivityReporterPage = page(() => import('@/pages/activity-reporter'), 'ActivityReporterPage');
 const LibraryPage = page(() => import('@/pages/library'), 'LibraryPage');
+const AdventureWeekPage = page(() => import('@/pages/adventure-week'), 'AdventureWeekPage');
+const AdventureStepPage = page(() => import('@/pages/adventure-step'), 'AdventureStepPage');
+const AdventureReportPage = page(() => import('@/pages/adventure-report'), 'AdventureReportPage');
+const AdventureBookPage = page(() => import('@/pages/adventure-book'), 'AdventureBookPage');
 const TutorLibraryPage = page(() => import('@/pages/tutor-library'), 'TutorLibraryPage');
 const TutorLessonsPage = page(() => import('@/pages/tutor-lessons'), 'TutorLessonsPage');
 const TutorReportsPage = page(() => import('@/pages/tutor-reports'), 'TutorReportsPage');
@@ -227,6 +231,10 @@ export function App() {
             {/* 저장 완료 화면(TR-S03)은 12-21 시안에서 빠지고 홈 상단의 리포트 도착 카드(HOME-00)가 대신한다. 예전 링크는 홈으로. */}
             <Route path="/parent/trial-saved" element={<Navigate to="/parent" replace />} />
             <Route path="/library" element={<LibraryPage />} />
+            <Route path="/library/adventure/:week" element={<AdventureWeekPage />} />
+            <Route path="/library/adventure/:week/report" element={<ParentPinGate><AdventureReportPage /></ParentPinGate>} />
+            <Route path="/library/adventure-book" element={<AdventureBookPage />} />
+            <Route path="/adventure/:week/:step" element={<AdventureStepPage />} />
             <Route path="/tutor" element={<TutorHomePage />} />
             <Route path="/tutor/library" element={<TutorLibraryPage />} />
             <Route path="/tutor/classes" element={<TutorStudentsPage />} />

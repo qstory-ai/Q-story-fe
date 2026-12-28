@@ -98,11 +98,19 @@ export function winterRefundReasonLabel(reason: string | null | undefined): stri
 
 export type WinterScheduleNext = { week: number; step: string; label: string; opensOn: string };
 
+/** 한 주의 요일 활동. step은 READ(월) TALK(수) CREATE(금) REVIEW(토)다. */
+export type WinterScheduleStep = { step: string; label: string; opensOn: string; open: boolean };
+
+/** storyId는 그 주의 그림책이다. 아직 정하지 않은 주차는 null이다. */
+export type WinterScheduleWeek = { week: number; storyId: string | null; steps: WinterScheduleStep[] };
+
 export type WinterSchedule = {
   startsOn: string;
   endsOn: string;
   today: string;
   day: number | null;
+  /** 예전 서버는 보내지 않았다. 없으면 빈 목록으로 본다. */
+  weeks?: WinterScheduleWeek[];
   next: WinterScheduleNext | null;
 };
 

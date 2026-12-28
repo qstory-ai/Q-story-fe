@@ -51,7 +51,7 @@ import {
 } from './winter-kit';
 
 /**
- * 겨울방학 그림책 모험대 1기 사전신청(/winter). 12/28 00:00 KST부터 1/3까지 받는다.
+ * 겨울방학 그림책 모험대 1기 사전신청(/winter). 12/28 00:00 KST부터 1/11까지 받는다(1/12 00:00 KST 마감).
  *
  * - 처음에는 프로그램 상세(Figma B)를 보인다. 신청 버튼을 누르면 ?step=apply로 신청 단계(C)로 바꾼다.
  *   단계를 주소에 담아 브라우저 뒤로 가기가 상세로 돌아온다.
@@ -342,11 +342,14 @@ export function WinterPreregPage() {
   const content =
     step === 'detail' ? (
       <View nativeID={TOP_ANCHOR}>
-        {member ? (
-          <View style={[styles.backRow, phone && styles.backRowPhone]}>
-            <WinterLink label={fromReport ? '←   리포트로 돌아가기' : '←   홈으로 돌아가기'} onPress={goBack} text={phone ? tx(15, 23, '700') : tx(20, 30, '700')} />
-          </View>
-        ) : null}
+        {/* 비회원도 돌아가기를 보인다(Figma CAMP-01F). 들어온 곳이 없으면(전단지 QR 등) 첫 화면으로 간다. */}
+        <View style={[styles.backRow, phone && styles.backRowPhone]}>
+          <WinterLink
+            label={member ? (fromReport ? '←   리포트로 돌아가기' : '←   홈으로 돌아가기') : '←   돌아가기'}
+            onPress={goBack}
+            text={phone ? tx(15, 23, '700') : tx(20, 30, '700')}
+          />
+        </View>
         <WinterDetail
           phone={phone}
           applied={Boolean(application)}
@@ -966,7 +969,7 @@ function CancelledCard({
 }) {
   return (
     <Card>
-      <CardTitle chip={{ label: '취소 완료', tone: 'pink' }} title="신청을 취소했어요" subtitle="1월 3일까지 다시 신청할 수 있어요." />
+      <CardTitle chip={{ label: '취소 완료', tone: 'pink' }} title="신청을 취소했어요" subtitle="1월 11일까지 다시 신청할 수 있어요." />
       <BasicRows application={application} />
       <View style={styles.gap10}>
         <CardButton label="다시 사전신청하기" onPress={onApplyAgain} />

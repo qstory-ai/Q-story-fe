@@ -64,7 +64,7 @@ export function WinterAdventureBanner({ from, compact = false, childName = null 
           )}
         </View>
         {cta.kind === 'teaser' ? <Text style={styles.winterAccent}>12월 28일 사전 신청 시작</Text> : null}
-        {cta.kind === 'apply' && !report ? <Text style={styles.winterAccent}>1월 3일까지 사전 신청</Text> : null}
+        {cta.kind === 'apply' && !report ? <Text style={styles.winterAccent}>1월 11일까지 사전 신청</Text> : null}
         {cta.kind === 'teaser' ? null : <ArrowLink label={cta.label} />}
       </View>
       {compact ? null : report ? <AdventureBookCover /> : <TiltedPhoto />}

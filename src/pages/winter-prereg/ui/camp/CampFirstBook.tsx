@@ -4,7 +4,7 @@ import { ArtBoard, CAMP, CAMP_FONT, CampSection, at, campImg, ct, pick, webOnly 
 
 /**
  * 첫 번째 그림책 한 주(Figma "2 · 첫 번째 그림책" 3371:12480).
- * 월요일 큰 카드, 오른쪽에 수요일과 금요일 카드, 아래 보라 띠에 동글이의 답장을 둔다.
+ * 모험 1 큰 카드, 오른쪽에 모험 2와 모험 3 카드, 아래 보라 띠에 동글이의 답장을 둔다.
  * 카드는 시안 좌표 그대로 그림판(ArtBoard)에 놓고 폭에 맞게 줄인다.
  * 폰은 카드마다 따로 그림판을 만들어 한 장씩 쌓고, 답장 띠는 폰 크기로 다시 짠다.
  */
@@ -12,7 +12,7 @@ import { ArtBoard, CAMP, CAMP_FONT, CampSection, at, campImg, ct, pick, webOnly 
 const BODY = '#55506e';
 /** 그림 조각 위치. at()과 같고 Image 스타일 타입으로 돌려준다. */
 const imgAt = (...args: Parameters<typeof at>) => at(...args) as ImageStyle;
-/** 수요일 편지 봉투가 카드 위로 10px 넘게 올라와서 그림판 위에 여유를 둔다. */
+/** 모험 2 편지 봉투가 카드 위로 10px 넘게 올라와서 그림판 위에 여유를 둔다. */
 const TOP = 12;
 
 export function CampFirstBook({ phone }: { phone: boolean }) {
@@ -63,7 +63,7 @@ export function CampFirstBook({ phone }: { phone: boolean }) {
   );
 }
 
-/** 요일 칩(월 보라, 수 진분홍, 금 주황). */
+/** 모험 칩(모험 1 보라, 모험 2 진분홍, 모험 3 주황). 요일 대신 순서로 적는다(언제 시작해도 모험 1부터 열린다). */
 function DayChip({ label, bg, left, top }: { label: string; bg: string; left: number; top: number }) {
   return (
     <View style={[styles.chip, { left, top, backgroundColor: bg }]}>
@@ -72,7 +72,7 @@ function DayChip({ label, bg, left, top }: { label: string; bg: string; left: nu
   );
 }
 
-/** 월요일 - 흰 카드, 그림책 장면 위에 첫 번째 그림책 표지를 기울여 올린다. */
+/** 모험 1 - 흰 카드, 그림책 장면 위에 첫 번째 그림책 표지를 기울여 올린다. */
 function MonCard({ origin }: { origin: ViewStyle }) {
   return (
     <View style={[origin, styles.card, styles.cardShadow, { backgroundColor: CAMP.white }]}>
@@ -80,7 +80,7 @@ function MonCard({ origin }: { origin: ViewStyle }) {
         <Image source={{ uri: campImg('book-mon-scene.webp') }} resizeMode="cover" accessibilityLabel="트럭 짐칸에 앉은 아이와 눈사람 동글이" style={imgAt(0, -120, 572, 716)} />
         <View style={[at(0, 0, 572, 440), webOnly({ backgroundImage: 'linear-gradient(134.27deg, rgba(58, 44, 150, 0) 28.571%, rgba(58, 44, 150, 0) 51.429%, rgba(58, 44, 150, 0.82) 100%)' })]} />
       </View>
-      <DayChip label="월요일" bg={CAMP.brand} left={36} top={36} />
+      <DayChip label="모험 1" bg={CAMP.brand} left={36} top={36} />
       <Text dataSet={CAMP_FONT.title} style={[styles.abs, { left: 36, top: 482 }, ct(36, 52, '800'), styles.ink]}>그림책을 읽어요</Text>
       <Text style={[styles.abs, { left: 36, top: 544, width: 540 }, ct(21, 30), styles.body]}>
         {'여름이 궁금한 눈사람 동글이를 만나요.\n궁금한 장면에서는 언제든 멈춰 물어볼 수 있어요.'}
@@ -95,11 +95,11 @@ function MonCard({ origin }: { origin: ViewStyle }) {
   );
 }
 
-/** 수요일 - 분홍 카드, 동글이 편지와 아이·동글이 말풍선. */
+/** 모험 2 - 분홍 카드, 동글이 편지와 아이·동글이 말풍선. */
 function WedCard({ origin }: { origin: ViewStyle }) {
   return (
     <View style={[origin, styles.card, styles.cardShadow, { backgroundColor: '#ffd9e5' }]}>
-      <DayChip label="수요일" bg="#e0457f" left={32} top={30} />
+      <DayChip label="모험 2" bg="#e0457f" left={32} top={30} />
       <Text dataSet={CAMP_FONT.title} style={[styles.abs, { left: 32, top: 86 }, ct(32, 46, '800'), styles.ink]}>동글이에게 편지가 와요</Text>
       {/* 시안 바깥 상자(377.07, -22, 209.5×145.5) 가운데에 196×122.5 봉투를 7도 돌린다. */}
       <Envelope style={at(377.07 + (209.468 - 196) / 2, -22 + (145.473 - 122.5) / 2, 196, 122.5, 7)} />
@@ -119,14 +119,14 @@ function WedCard({ origin }: { origin: ViewStyle }) {
   );
 }
 
-/** 금요일 - 노란 카드, 수박 미끄럼틀 장면. */
+/** 모험 3 - 노란 카드, 수박 미끄럼틀 장면. */
 function FriCard({ origin }: { origin: ViewStyle }) {
   return (
     <View style={[origin, styles.card, styles.cardShadow, { backgroundColor: '#ffe9a6' }]}>
       <View style={[at(290, 16, 298, 286), styles.scene]}>
         <Image source={{ uri: campImg('book-fri-scene.webp') }} resizeMode="cover" accessibilityLabel="수박 껍질 미끄럼틀을 타는 아이와 동글이" style={imgAt(-106.79, 0, 464, 286)} />
       </View>
-      <DayChip label="금요일" bg={CAMP.orangeBottom} left={32} top={30} />
+      <DayChip label="모험 3" bg={CAMP.orangeBottom} left={32} top={30} />
       <Text dataSet={CAMP_FONT.title} style={[styles.abs, { left: 32, top: 86 }, ct(32, 46, '800'), styles.ink]}>여름을 선물해요</Text>
       <Text style={[styles.abs, { left: 32, top: 142, width: 250 }, ct(21, 30), styles.body]}>{'아이의 말이 그대로\n동글이의 수영장이 돼요.'}</Text>
       <View style={[styles.bubble, styles.bubbleLeft, { left: 32, top: 222, backgroundColor: CAMP.white }]}>

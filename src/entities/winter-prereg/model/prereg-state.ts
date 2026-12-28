@@ -4,9 +4,9 @@ import type { WinterPreregStatus } from '../api/winter-prereg-api';
  * 사전신청 화면과 배너가 함께 쓰는 판단. 서버 호출 없이 값만 받아 정하므로 테스트로 확인한다.
  */
 
-/** 12/28 00:00 KST 오픈, 1/3까지 신청(1/4 00:00 KST 마감). 상태 API를 못 읽었을 때만 쓴다. */
+/** 12/28 00:00 KST 오픈, 1/11까지 신청(1/12 00:00 KST 마감, 판매 마감과 같다). 상태 API를 못 읽었을 때만 쓴다. */
 export const WINTER_PREREG_OPENS_AT = '2026-12-28T00:00:00+09:00';
-export const WINTER_PREREG_CLOSES_AT = '2027-01-04T00:00:00+09:00';
+export const WINTER_PREREG_CLOSES_AT = '2027-01-12T00:00:00+09:00';
 
 export type WinterPreregPhase = 'before' | 'open' | 'closed';
 
@@ -139,7 +139,7 @@ export function winterBannerCta(phase: WinterPreregPhase, applied: boolean, from
   const back: WinterBackTo = from === 'report' ? 'report' : 'home';
   if (applied) return { kind: 'applied', label: '내 신청 내역 확인하기', path: winterHistoryPath(back) };
   if (phase === 'before') return { kind: 'teaser' };
-  if (phase === 'closed') return { kind: 'closed', label: '1월 4일부터 구매 안내 보기', path: `/winter?from=${encodeURIComponent(from)}` };
+  if (phase === 'closed') return { kind: 'closed', label: '겨울 모험대 안내 보기', path: `/winter?from=${encodeURIComponent(from)}` };
   const label = from === 'report' ? '4주 프로그램과 할인 혜택 보기' : '4주 일정과 사전 신청 혜택 보기';
   return { kind: 'apply', label, path: `/winter?from=${encodeURIComponent(from)}` };
 }

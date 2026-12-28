@@ -109,7 +109,8 @@ test('관리자 회원 메일 프록시는 화면이 쓰는 경로만 연다', a
     'GET v1/admin/mail/photos', 'POST v1/admin/mail/photos', 'GET v1/admin/mail/photos/abcd2345',
     'GET v1/admin/mail/system-templates', 'PUT v1/admin/mail/system-templates/system-email-verification',
     'DELETE v1/admin/mail/system-templates/system-password-reset',
-    'POST v1/admin/mail/system-templates/system-reporter-article/test']) {
+    'POST v1/admin/mail/system-templates/system-reporter-article/test',
+    'POST v1/admin/mail/system-templates/system-winter-prereg-confirmed/preview']) {
     const [method, path] = route.split(' ');
     assert.equal(isAllowedRoute(method, path), true, route);
   }

@@ -608,3 +608,12 @@
 .qa-system-mail-tokens code { font-weight: 700; color: #5b3fd6; }
 .qa-system-mail-tokens small { color: #888; }
 .qa-system-mail-load { justify-self: start; background: none; border: none; padding: 0; color: #5b3fd6; text-decoration: underline; cursor: pointer; font-size: 13px; }
+/* HTML 자동 메일 칸별 편집(SystemHtmlMailEditor). */
+.qa-system-mail-slots { display: grid; gap: 12px; margin: 8px 0 0; padding: 0; border: none; }
+.qa-system-mail-slot { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid #e3e6ef; border-radius: 10px; background: #fff; }
+.qa-system-mail-slot[data-changed] { border-color: #b9a8f0; background: #faf8ff; }
+.qa-system-mail-slot-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qa-system-mail-slot-head label { font-weight: 700; font-size: 14px; }
+.qa-system-mail-slot-badge { font-size: 12px; font-weight: 700; color: #5b3fd6; background: #ece6ff; border-radius: 999px; padding: 2px 8px; }
+.qa-system-mail-slot-head .qa-system-mail-load { margin-left: auto; }
+.qa-system-mail-frame { display: block; width: 100%; height: 78vh; min-height: 560px; border: 1px solid #e0e3ed; border-radius: 0 0 14px 14px; background: #f3f1fa; }

@@ -48,13 +48,15 @@ const ALLOWED_ROUTES = new Map([
   ['PATCH v1/winter-prereg/me', true],
   ['POST v1/winter-prereg', true],
   ['POST v1/winter-prereg/guest', true],
-  // 모험대 1기 구매(BE winter-order) - 보호자 견적·내 주문·주문·취소·입금 정보·환불 요청. 1월 4일부터 /winter에서 쓴다.
+  // 모험대 1기 구매(BE winter-order) - 보호자 견적·내 주문·주문·취소·입금 정보·환불 요청·배송지. 12월 28일부터 /winter에서 쓴다.
   ['GET v1/winter-order/quote', true],
   ['GET v1/winter-order/me', true],
   ['POST v1/winter-order', true],
   ['POST v1/winter-order/me/cancel', true],
   ['POST v1/winter-order/me/deposit-check', true],
   ['POST v1/winter-order/me/refund', true],
+  // 프리미엄 실물책 배송지 입력·고치기(환불 요청 전까지).
+  ['PUT v1/winter-order/me/shipping', true],
   ['GET v1/qa/access', true],
   ['GET v1/qa/checks', true],
   ['POST v1/qa/checks', true],

@@ -3,6 +3,7 @@ import {
   AdminWinterPassApiError, actOnWinterOrder, grantWinterPass, listWinterPasses, winterLastDay,
   type WinterOrderItem, type WinterOrderStatus, type WinterPassItem, type WinterPassPage, type WinterProduct, type WinterProductPrice,
 } from '@/entities/admin-winter-pass';
+import { winterRefundReasonLabel } from '@/entities/winter-order';
 
 /**
  * 이용권 관리의 "모험대 이용권" 탭. 보호자 계정을 찾아 그림책 모험대 이용권(기본형·프리미엄)을 바로 준다.
@@ -110,6 +111,8 @@ function PassForm({ token, draft, products, onDone, onCancel }: {
       {order.orderNo} · {productLabels[order.product]} · {won(order.amount)} · {day(order.accessStartsOn)}부터 {day(order.accessEndsOn)}까지
       {order.bookChildName && ` · 책 만들 아이 ${order.bookChildName}`}
     </p>}
+    {order && kind !== 'GRANT' && order.shipping && <p className="qa-mail-help">배송지: {shippingText(order.shipping)}</p>}
+    {order && kind !== 'GRANT' && winterRefundReasonLabel(order.refundReason) && <p className="qa-mail-help">취소 이유: {winterRefundReasonLabel(order.refundReason)}</p>}
     {order && (kind === 'CONFIRM' || kind === 'CANCEL') && <p className="qa-mail-help">
       {statusLabels[order.status]}{order.depositDeadlineAt && ` · 입금 기한 ${time(order.depositDeadlineAt)}`}
       {order.depositorName && ` · 보호자가 보낸 입금 정보: ${order.depositorName}`}{order.depositedAt && `, ${order.depositedAt}`}{order.depositedAmount && `, ${order.depositedAmount}`}
@@ -203,7 +206,9 @@ export function AdminWinterPassPanel({ token }: { token: string }) {
             <td>{order ? <>{order.orderNo} {productLabels[order.product]}<small>{statusLabels[order.status]} · {won(order.amount)}</small>
               {order.entryFrom === 'admin' && <small>관리자 부여</small>}
               {order.status === 'CHECKING' && order.depositorName && <small>입금자 {order.depositorName}</small>}
-              {order.bookChildName && <small>책 만들 아이 {order.bookChildName}</small>}</> : '—'}</td>
+              {order.bookChildName && <small>책 만들 아이 {order.bookChildName}</small>}
+              {order.product === 'PREMIUM' && <small>{order.shipping ? `배송지 ${shippingText(order.shipping)}` : '배송지 아직 없음'}</small>}
+              {winterRefundReasonLabel(order.refundReason) && <small>취소 이유 {winterRefundReasonLabel(order.refundReason)}</small>}</> : '—'}</td>
             <td>{paid
               ? <>{day(paid.accessStartsOn)} ~ {day(paid.accessEndsOn)}<span className={`qa-access-badge ${item.passOpen ? 'qa-subs-active' : 'qa-subs-expired'}`}>{item.passOpen ? '열림' : '끝남'}</span></>
               : '—'}</td>
@@ -224,4 +229,10 @@ export function AdminWinterPassPanel({ token }: { token: string }) {
       </nav>
     </>}
   </>;
+}
+
+/** 받는 분, 연락처, (우편번호) 주소 상세. 관리자 표에서 한 줄로 본다. */
+function shippingText(shipping: NonNullable<WinterOrderItem['shipping']>): string {
+  const detail = shipping.addressDetail ? ` ${shipping.addressDetail}` : '';
+  return `${shipping.name} · ${shipping.phone} · (${shipping.zip}) ${shipping.address}${detail}`;
 }

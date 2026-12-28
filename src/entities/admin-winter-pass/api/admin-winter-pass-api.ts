@@ -25,6 +25,11 @@ export type WinterOrderItem = {
   depositDeadlineAt?: string | null; depositorName?: string | null; depositedAt?: string | null; depositedAmount?: string | null;
   /** 프리미엄 실물책을 만들 아이. 기본형이나 관리자 부여 주문은 null이다. */
   bookChildName?: string | null;
+  /** 프리미엄 실물책 배송지와 동의 시각. 기본형이거나 아직 받지 않았으면 null이다. */
+  shipping?: { name: string; phone: string; zip: string; address: string; addressDetail: string | null } | null;
+  shippingAgreedAt?: string | null;
+  /** 보호자가 환불 요청 때 고른 사유 코드(SCHEDULE 등). 고르지 않았으면 null이다. */
+  refundReason?: string | null;
 };
 export type WinterPassItem = {
   userId: string; name: string | null; detail: string | null; qaTestAccount: boolean; prereg: boolean; passOpen: boolean;

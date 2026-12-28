@@ -30,7 +30,7 @@ import {
   type WinterPreregStatus,
   type WinterPreregSubmitInput,
 } from '@/entities/winter-prereg';
-import { WINTER_ORDER_OPENS_AT, winterSaleOpen } from '@/entities/winter-order';
+import { winterSaleOpen } from '@/entities/winter-order';
 import { normalizeEmail, useEmailVerification } from '@/features/onboarding';
 
 import { WINTER_PRICES, WINTER_PRICE_ANCHOR, WinterDetail } from './WinterDetail';
@@ -86,14 +86,17 @@ export function WinterPreregPage() {
   const params = new URLSearchParams(search);
   const historyView = params.get('view') === 'me';
   const backTo = winterBackTo(search);
-  const step: 'detail' | 'apply' = historyView || params.get('step') === 'apply' ? 'apply' : 'detail';
+  const stepParam = params.get('step');
+  // buy는 구매 카드다. 사전 신청 완료 화면의 "할인가로 구매하기"가 연다. 그 밖의 신청 단계는 사전 신청 폼이다.
+  const buying = !historyView && stepParam === 'buy';
+  const step: 'detail' | 'apply' = historyView || stepParam === 'apply' || buying ? 'apply' : 'detail';
   const pushedApply = Boolean((location.state as { winterApply?: boolean } | null)?.winterApply);
-  const setStep = (next: 'detail' | 'apply') => {
+  const setStep = (next: 'detail' | 'apply' | 'buy') => {
     const nextParams = new URLSearchParams(search);
     nextParams.delete('view');
     nextParams.delete('back');
-    if (next === 'apply') {
-      nextParams.set('step', 'apply');
+    if (next === 'apply' || next === 'buy') {
+      nextParams.set('step', next);
       navigate({ pathname, search: `?${nextParams.toString()}` }, { state: { winterApply: true } });
       return;
     }
@@ -163,14 +166,13 @@ export function WinterPreregPage() {
     scrollToId(TOP_ANCHOR, 'auto');
   }, [step]);
 
-  // 1월 4일부터는 같은 주소에서 구매를 받는다. 전단지 QR 주소(/winter?utm_...)를 그대로 쓰기 위해서다.
-  // 보호자는 서버 quote.open을 따르고, 그 밖에는 기기 시각으로 고른다. 주문이 하나라도 있으면 판매가 끝나도 주문 카드를 보인다.
+  // 12월 28일부터 1월 11일까지 사전 신청과 구매를 같이 받는다(2026-12-28 결정, 피그마 PRE-03 수정본).
+  // 신청 단계는 사전 신청 폼이고, 완료 화면의 "할인가로 구매하기"(?step=buy)가 구매 카드를 연다.
+  // 주문이 하나라도 있으면 신청 단계에서 바로 주문 카드를 보인다. 신청 내역(?view=me)은 주문이 있어도 신청 내역이다.
   const order = useWinterOrder(meToken);
-  const [openedAt] = useState(() => Date.now());
-  const orderMode =
-    winterSaleOpen(order.quote) ||
-    (!order.quote && openedAt >= Date.parse(WINTER_ORDER_OPENS_AT)) ||
-    Boolean(order.mine?.order);
+  const saleOpen = winterSaleOpen(order.quote);
+  const hasOrder = Boolean(order.mine?.order);
+  const orderMode = buying || (!historyView && hasOrder);
 
   const phase = status ? winterPreregPhase(status) : null;
   const view = selectWinterPreregView({
@@ -226,7 +228,7 @@ export function WinterPreregPage() {
   const guestDone = done ? done.guest : false;
 
   let card: ReactNode;
-  // 왼쪽 요약 칸. 신청을 마친 화면은 "1월 4일에 다시 만나요!"로 바꾼다.
+  // 왼쪽 요약 칸. 신청을 마친 화면은 "지금 바로 구매할 수 있어요!"로 바꾼다.
   let panel: 'pitch' | 'again' = 'pitch';
   if (orderMode) {
     card = (
@@ -262,13 +264,21 @@ export function WinterPreregPage() {
   } else if (application) {
     panel = 'again';
     const memberDone = Boolean(token) && !guestDone;
+    // 판매 기간이면 완료 화면 첫 버튼은 구매하기다(피그마 PRE-03·03B·04). 비회원은 구매 카드에서 로그인을 안내한다.
+    let mainLabel = created ? (memberDone ? '우리 아이 서재로 돌아가기' : '프로그램 다시 보기') : '프로그램으로 돌아가기';
+    let onMain = created && memberDone ? () => navigate('/library') : () => setStep('detail');
+    if (saleOpen) {
+      mainLabel = '할인가로 구매하기';
+      onMain = () => setStep('buy');
+    }
     card = (
       <DoneCard
         application={application}
         created={created}
+        again={Boolean(done) && !created}
         member={memberDone}
-        mainLabel={created ? (memberDone ? '우리 아이 서재로 돌아가기' : '프로그램 다시 보기') : '프로그램으로 돌아가기'}
-        onMain={created && memberDone ? () => navigate('/library') : () => setStep('detail')}
+        mainLabel={mainLabel}
+        onMain={onMain}
         onMail={() => setDoneMode('mail')}
         onCancel={() => setDoneMode('confirm')}
         onSignup={goSignup}
@@ -353,7 +363,7 @@ export function WinterPreregPage() {
         <WinterDetail
           phone={phone}
           applied={Boolean(application)}
-          sale={orderMode}
+          sale={hasOrder}
           onBenefits={() => scrollToId(WINTER_PRICE_ANCHOR, 'smooth')}
           onApply={() => setStep('apply')}
           onTrial={() => navigate('/demo')}
@@ -438,9 +448,9 @@ function ProgramPanel({ kind }: { kind: 'pitch' | 'again' }) {
       <View style={styles.panelChip}>
         <Text style={[tx(19, 29, '700'), styles.sky700]}>겨울방학 그림책 모험대 1기</Text>
       </View>
-      <Text style={[tx(38, 54, '900'), styles.ink]}>{kind === 'again' ? '1월 4일에\n다시 만나요!' : '방학 내내\n“오늘은 또 뭐 해 주지?”'}</Text>
+      <Text style={[tx(38, 54, '900'), styles.ink]}>{kind === 'again' ? '지금 바로\n구매할 수 있어요!' : '방학 내내\n“오늘은 또 뭐 해 주지?”'}</Text>
       <Text style={[tx(19, 31, '500'), styles.body700]}>
-        {kind === 'again' ? '그때 구매를 결정하셔도 돼요.\n자동으로 결제되지 않아요.' : '매주 그림책 한 권을 읽고 주인공과 이야기하며\n아이만의 작품을 만들어요.'}
+        {kind === 'again' ? '1월 11일까지 결정하면 돼요.\n자동으로 결제되지 않아요.' : '매주 그림책 한 권을 읽고 주인공과 이야기하며\n아이만의 작품을 만들어요.'}
       </Text>
       <View style={styles.photoBox}>
         <View style={styles.photoFrame}>
@@ -522,12 +532,12 @@ function ApplyChoices({ choices }: { choices: ApplyChoices }) {
           label="[필수] 개인정보 수집·이용 동의"
           trailing={<WinterLink label="보기" tone="muted" onPress={() => choices.setSheet(true)} text={t.linkMuted} />}
         />
-        <WinterCheck checked={choices.mail} onChange={choices.setMail} label="[선택] 1월 4일에 할인가와 구매 링크를 이메일로 한 번 받기 (광고)" />
+        <WinterCheck checked={choices.mail} onChange={choices.setMail} label="[선택] 할인가와 구매 링크를 이메일로 한 번 받기 (광고)" />
         <Text style={[t.hint, styles.muted]}>구매 안내를 받지 않아도 할인은 그대로예요.</Text>
       </View>
       <InfoBox
         head="오늘 결제할 금액  0원"
-        body={`1월 4일부터 이 이메일로 구매할 수 있어요.\n기본형 ${WINTER_PRICES.BASIC.prereg}  ·  프리미엄 ${WINTER_PRICES.PREMIUM.prereg}`}
+        body={`신청하면 1월 11일까지 할인가로 구매할 수 있어요.\n기본형 ${WINTER_PRICES.BASIC.prereg}  ·  프리미엄 ${WINTER_PRICES.PREMIUM.prereg}`}
       />
     </>
   );
@@ -859,6 +869,7 @@ function BasicRows({ application }: { application: WinterPreregApplication }) {
 function DoneCard({
   application,
   created,
+  again,
   member,
   mainLabel,
   onMain,
@@ -868,6 +879,8 @@ function DoneCard({
 }: {
   application: WinterPreregApplication;
   created: boolean;
+  /** 신청했는데 이미 신청한 이메일이었다(피그마 PRE-04). */
+  again: boolean;
   member: boolean;
   mainLabel: string;
   onMain: () => void;
@@ -878,22 +891,26 @@ function DoneCard({
   const t = useWinterText();
   const optIn = application.purchaseMailOptIn;
   let title = '나의 사전신청 내역';
-  if (created) title = optIn ? '1월 4일에 메일로 알려드릴게요' : '그림책 모험대 사전신청 완료!';
-  let subtitle = '1월 4일부터 신청한 이메일로 로그인하거나 가입해 주세요.';
-  if (member) subtitle = '1월 4일부터 이 계정으로 구매하면 사전신청 할인이 적용돼요.';
-  else if (created) subtitle = '1월 4일부터 신청한 이메일로 로그인하거나 가입하면 할인가로 구매할 수 있어요.';
-  let infoHead = optIn ? '신청 이메일로 할인이 적용돼요.' : '구매 안내 메일을 받지 않아요.';
-  if (created) infoHead = '접수 확인 메일을 보냈어요.';
-  const infoBody = optIn ? '구매 안내는 신청한 이메일로 딱 한 번 발송돼요.' : '안내 메일을 받지 않아도 할인은 유지돼요.';
+  if (created) title = optIn ? '구매 링크를 메일로 보내 드릴게요' : '그림책 모험대 사전 신청 완료!';
+  else if (again) title = '이미 사전 신청을 마쳤어요';
+  let subtitle = member
+    ? '이 계정으로 1월 11일까지 할인가로 구매할 수 있어요.'
+    : '신청한 이메일로 로그인하거나 가입하면 1월 11일까지 할인가로 구매할 수 있어요.';
+  if (again) subtitle = '기존 신청 내역을 불러왔어요. 다시 신청할 필요가 없어요.';
+  const infoHead = created ? '접수 확인 메일을 보냈어요.' : '신청 이메일로 할인이 적용돼요.';
+  const infoBody = optIn ? '구매 안내는 신청한 이메일로 딱 한 번 발송돼요.' : '구매 안내 메일을 받지 않아도 할인은 유지돼요.';
+  let chip = '사전신청 완료';
+  if (created) chip = '접수 완료';
+  else if (again) chip = '기존 신청 내역';
   return (
     <Card>
-      <CardTitle chip={{ label: created ? '접수 완료' : '사전신청 완료', tone: 'green' }} title={title} subtitle={subtitle} />
+      <CardTitle chip={{ label: chip, tone: 'green' }} title={title} subtitle={subtitle} />
       <Rows>
         <Row label="신청 이메일" value={application.email} />
         <Row label="프로그램" value="겨울방학 그림책 모험대 1기" />
         <Row label={created ? '오늘 결제한 금액' : '사전신청 비용'} value="0원" brand />
-        <Row label="구매 시작일" value="1월 4일" />
-        <Row label="구매 안내 메일" value={optIn ? '1월 4일 한 번 받기' : '받지 않음'} />
+        <Row label="구매 기간" value="지금부터 1월 11일까지" />
+        <Row label="구매 안내 메일" value={optIn ? '한 번 받기' : '받지 않음'} />
         <Row label={WINTER_PRICES.BASIC.name} value={WINTER_PRICES.BASIC.prereg} brand />
         <Row label={WINTER_PRICES.PREMIUM.name} value={WINTER_PRICES.PREMIUM.prereg} brand />
       </Rows>
@@ -913,7 +930,7 @@ function DoneCard({
   );
 }
 
-/** 취소 전 확인(Figma 22513). 할인과 1월 4일 안내가 함께 사라진다는 걸 먼저 보인다. */
+/** 취소 전 확인(Figma 22513, PRE-06). 할인과 구매 안내 메일이 함께 사라진다는 걸 먼저 보인다. */
 function CancelConfirmCard({
   application,
   token,
@@ -945,7 +962,7 @@ function CancelConfirmCard({
       <CardTitle
         chip={{ label: '취소 전 확인', tone: 'pink' }}
         title="사전신청을 취소할까요?"
-        subtitle="취소하면 이 이메일의 사전신청 할인이 사라져요. 1월 4일 구매 안내도 발송되지 않아요."
+        subtitle="취소하면 이 이메일의 사전 신청 할인이 사라져요. 구매 안내 메일도 발송되지 않아요."
       />
       <BasicRows application={application} />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
@@ -980,7 +997,7 @@ function CancelledCard({
 }
 
 /**
- * 1월 4일 할인 구매 안내 메일 수신 바꾸기(Figma 22621, PATCH /v1/winter-prereg/me). 회원만 쓴다.
+ * 할인 구매 안내 메일 수신 바꾸기(Figma 22621, PATCH /v1/winter-prereg/me). 회원만 쓴다.
  * 메일을 끊어도 할인 자격은 그대로라는 걸 같이 알려 준다. 입금 안내 같은 주문 메일은 이 설정과 상관없이 간다.
  */
 function MailCard({
@@ -1015,10 +1032,10 @@ function MailCard({
     <Card>
       <CardTitle
         chip={{ label: '구매 안내 메일 설정', tone: 'purple' }}
-        title={optIn ? '구매 안내 메일을 그만 받을까요?' : '1월 4일에 알려드릴까요?'}
+        title={optIn ? '구매 안내 메일을 그만 받을까요?' : '구매 안내를 메일로 받을까요?'}
         subtitle={
           optIn
-            ? '지금은 1월 4일에 할인가와 구매 링크를 한 번 받아요. 메일을 받지 않아도 할인은 유지돼요.'
+            ? '지금은 할인가와 구매 링크를 한 번 받아요. 메일을 받지 않아도 할인은 유지돼요.'
             : '할인가와 구매 링크를 이메일로 한 번 보내 드려요. 광고 메일을 받지 않아도 할인은 유지돼요.'
         }
       />

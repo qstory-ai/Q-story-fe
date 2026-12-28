@@ -81,7 +81,7 @@ function AppliedBanner({ cta, compact, onOpen }: { cta: Extract<WinterBannerCta,
           <Text style={styles.appliedChipText}>겨울방학 그림책 모험대 1기</Text>
         </View>
         <Text style={[styles.appliedTitle, compact && styles.winterTitleCompact]}>그림책 모험대 사전신청 완료!</Text>
-        <Text style={[styles.appliedBody, compact && styles.winterBodyCompact]}>1월 4일부터 사전신청 혜택으로 구매할 수 있어요.</Text>
+        <Text style={[styles.appliedBody, compact && styles.winterBodyCompact]}>1월 11일까지 할인가로 구매할 수 있어요.</Text>
         <View style={styles.appliedLink}>
           <Text style={styles.appliedLinkText}>{cta.label}</Text>
           <Icon name="next" size={24} color={C.purple600} strokeWidth={2.4} />

@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View, type ImageStyle } from 'react-native';
+import { createPortal } from 'react-dom';
+import { Image, Platform, Pressable, StyleSheet, Text, View, type ImageStyle } from 'react-native';
 
 import { ArtBoard, CAMP, OrangeButton, at, campImg, ct, pick, webOnly } from './camp-kit';
 
@@ -147,9 +148,11 @@ function Envelope() {
  * 아래 고정 신청 바(3393:12232). 웹은 화면 아래에 붙어 따라다닌다.
  * label은 노란 "그림책 모험대" 뒤에 붙는 흰 글자다(예: " 사전 신청하기").
  * 본문 맨 아래가 가려지지 않게 바깥에서 CAMP_STICKY_SPACE만큼 아래 여백을 둔다.
+ * 페이지를 감싼 화면 전환 틀에 transform이 걸려 있어 그 안의 fixed는 화면이 아니라 페이지 끝에 붙는다.
+ * 그래서 웹에서는 body 바로 아래로 꺼내 그린다.
  */
 export function CampStickyBar({ phone, label, onPress }: { phone: boolean; label: string; onPress: () => void }) {
-  return (
+  const bar = (
     <View pointerEvents="box-none" style={[styles.barDock, phone && styles.barDockPhone, webOnly({ position: 'fixed' })]}>
       <Pressable
         accessibilityRole="button"
@@ -175,6 +178,7 @@ export function CampStickyBar({ phone, label, onPress }: { phone: boolean; label
       </Pressable>
     </View>
   );
+  return Platform.OS === 'web' && typeof document !== 'undefined' ? createPortal(bar, document.body) : bar;
 }
 
 /** 고정 바 높이만큼 본문 아래에 둘 여백. */

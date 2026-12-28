@@ -3,7 +3,7 @@ import {
   AdminWinterPassApiError, actOnWinterOrder, grantWinterPass, listWinterPasses, winterLastDay,
   type WinterOrderItem, type WinterOrderStatus, type WinterPassItem, type WinterPassPage, type WinterProduct, type WinterProductPrice,
 } from '@/entities/admin-winter-pass';
-import { winterRefundReasonLabel } from '@/entities/winter-order';
+import { formatPhone, winterRefundReasonLabel } from '@/entities/winter-order';
 
 /**
  * 이용권 관리의 "모험대 이용권" 탭. 보호자 계정을 찾아 그림책 모험대 이용권(기본형·프리미엄)을 바로 준다.
@@ -234,5 +234,5 @@ export function AdminWinterPassPanel({ token }: { token: string }) {
 /** 받는 분, 연락처, (우편번호) 주소 상세. 관리자 표에서 한 줄로 본다. */
 function shippingText(shipping: NonNullable<WinterOrderItem['shipping']>): string {
   const detail = shipping.addressDetail ? ` ${shipping.addressDetail}` : '';
-  return `${shipping.name} · ${shipping.phone} · (${shipping.zip}) ${shipping.address}${detail}`;
+  return `${shipping.name} · ${formatPhone(shipping.phone)} · (${shipping.zip}) ${shipping.address}${detail}`;
 }

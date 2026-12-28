@@ -16,7 +16,7 @@ export function Card({ children }: { children: ReactNode }) {
   return <View style={[styles.card, lg && styles.cardLg]}>{children}</View>;
 }
 
-export type ChipSpec = { label: string; tone: 'green' | 'pink' | 'purple' };
+export type ChipSpec = { label: string; tone: 'green' | 'pink' | 'purple' | 'sky' };
 
 export function CardTitle({ title, subtitle, chip }: { title: string; subtitle: string; chip?: ChipSpec }) {
   const t = useWinterText();

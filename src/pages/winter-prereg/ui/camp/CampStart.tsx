@@ -5,7 +5,7 @@ import { CAMP, CAMP_FONT, CampSection, ct, pick, webOnly } from './camp-kit';
 /**
  * 언제 시작하면 좋을까요(Figma "3-2 · 언제 시작하면 좋을까요" 3527:12127).
  * 4주 일정 아래에 둔다. 월요일에 시작한 한 주(모험 1·2·3과 리포트)와 구매 기간·이용 기간·늦은 시작 카드 셋이다.
- * 이용 기간은 서버와 같다. 입금 확인일부터 한 달이고 1월 4일에 시작하면 2월 3일까지 열린다.
+ * 이용 기간은 이용권이 열린 날부터 28일이다. 1월 4일에 시작하면 1월 31일까지 열린다(피그마 CAMP-01F).
  * 폰은 카드를 한 줄에 한 장씩 쌓는다.
  */
 
@@ -18,7 +18,7 @@ const WEEK = [
 
 const FACTS = [
   { label: '구매 기간', title: '1월 11일까지', body: '1월 이용권은 1월 11일까지만\n구매할 수 있어요.', tone: CAMP.brand },
-  { label: '이용 기간', title: '시작한 날부터 한 달', body: '1월 4일에 시작하면\n2월 3일까지 열려 있어요.', tone: '#e0457f' },
+  { label: '이용 기간', title: '시작한 날부터 28일', body: '1월 4일에 시작하면\n1월 31일까지 열려 있어요.', tone: '#e0457f' },
   { label: '늦게 시작한다면', title: '그래도 괜찮아요', body: '언제 시작해도 모험 1부터\n차례대로 만나요.', tone: CAMP.orangeBottom },
 ] as const;
 
@@ -65,7 +65,7 @@ export function CampStart({ phone }: { phone: boolean }) {
       </View>
 
       <Text style={[pick(phone, ct(17, 26, '400'), ct(12, 18, '400')), styles.ink, styles.center]}>
-        1월 4일 전에 입금하면 1월 4일에 열리고, 그 뒤에는 입금이 확인된 날 열려요. 다른 요일에 시작하면 그날 모험 1이 열리고, 이틀 간격으로 다음 모험이 이어져요.
+        이용권은 입금이 확인된 날 바로 열려요. 다른 요일에 시작하면 그날 모험 1이 열리고, 이틀 간격으로 다음 모험이 이어져요.
       </Text>
     </CampSection>
   );

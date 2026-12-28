@@ -65,7 +65,36 @@ export type WinterOrder = {
   /** 프리미엄 실물책을 만들 아이. 기본형은 null이다. */
   bookChildId?: string | null;
   bookChildName?: string | null;
+  /** 프리미엄 실물책 배송지. 기본형이거나 아직 받지 않았으면 null이다. */
+  shipping?: WinterShipping | null;
+  /** 환불 요청 때 고른 사유. 고르지 않았으면 null이다. */
+  refundReason?: WinterRefundReason | null;
 };
+
+export type WinterShipping = {
+  name: string;
+  phone: string;
+  zip: string;
+  address: string;
+  addressDetail: string | null;
+};
+
+/** 배송지 입력. agreed는 배송 정보 수집·이용 동의(필수)다. */
+export type WinterShippingInput = WinterShipping & { agreed: true };
+
+export type WinterRefundReason = 'SCHEDULE' | 'NOT_INTERESTED' | 'HARD_TO_USE' | 'OTHER';
+
+/** 환불 사유 칩(RFD-01). 고르지 않아도 된다. */
+export const WINTER_REFUND_REASONS: { value: WinterRefundReason; label: string }[] = [
+  { value: 'SCHEDULE', label: '일정이 맞지 않아요' },
+  { value: 'NOT_INTERESTED', label: '아이가 흥미를 느끼지 않아요' },
+  { value: 'HARD_TO_USE', label: '사용하기 어려워요' },
+  { value: 'OTHER', label: '다른 이유가 있어요' },
+];
+
+export function winterRefundReasonLabel(reason: string | null | undefined): string | null {
+  return WINTER_REFUND_REASONS.find((item) => item.value === reason)?.label ?? null;
+}
 
 export type WinterScheduleNext = { week: number; step: string; label: string; opensOn: string };
 
@@ -96,6 +125,8 @@ export type WinterOrderPlaceInput = {
   utmCampaign: string | null;
   /** 프리미엄 맞춤 PDF·실물책을 만들 아이. 프리미엄이면 필수, 기본형은 보내지 않는다. */
   childId?: string | null;
+  /** 프리미엄 실물책 배송지. 프리미엄이면 필수다. */
+  shipping?: WinterShippingInput | null;
 };
 
 export type WinterDepositInput = { depositorName: string; depositedAt?: string; amount?: string };
@@ -134,6 +165,11 @@ export function sendWinterDepositCheck(token: string, input: WinterDepositInput,
   return request('/v1/winter-order/me/deposit-check', { method: 'POST', body: JSON.stringify(input) }, token, options);
 }
 
-export function requestWinterRefund(token: string, options?: RequestOptions): Promise<WinterOrderMine> {
-  return request('/v1/winter-order/me/refund', { method: 'POST' }, token, options);
+export function requestWinterRefund(token: string, reason: WinterRefundReason | null = null, options?: RequestOptions): Promise<WinterOrderMine> {
+  return request('/v1/winter-order/me/refund', { method: 'POST', body: JSON.stringify({ reason }) }, token, options);
+}
+
+/** 프리미엄 배송지 넣기·고치기. 입금 대기, 확인 중, 이용 중 주문만 된다. */
+export function saveWinterShipping(token: string, input: WinterShippingInput, options?: RequestOptions): Promise<WinterOrderMine> {
+  return request('/v1/winter-order/me/shipping', { method: 'PUT', body: JSON.stringify(input) }, token, options);
 }

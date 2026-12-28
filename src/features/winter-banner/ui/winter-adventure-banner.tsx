@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
@@ -11,6 +11,15 @@ import { shouldShowWinterBanner, winterReportTitle } from '../model/winter-banne
 
 const PHOTO = '/guardian/winter-adventure.webp';
 const PHOTO_LABEL = '눈 덮인 산에서 그림책을 들고 뛰는 큐돌이';
+// 리포트 배너(RPT-13 3196:26116) 그림. 피그마에서 받아 두 배 크기 webp로 줄였다.
+const REPORT_ART = {
+  summer: '/guardian/winter/report-work-summer.webp',
+  icecream: '/guardian/winter/report-work-icecream.webp',
+  cover: '/guardian/winter/report-cover-art.webp',
+  qdori: '/guardian/winter/report-cover-qdori.webp',
+};
+/** 리포트 배너 폭이 이만큼은 돼야 오른쪽 그림(660×420)이 글과 겹치지 않는다. 좁으면 그림 없이 글과 버튼만 둔다. */
+const REPORT_ART_MIN_WIDTH = 1100;
 
 /**
  * 겨울방학 모험대 안내(피그마 사전신청 준비 테스크 A 3208:20799 · 20939 · 20965).
@@ -40,6 +49,7 @@ export function WinterAdventureBanner({ from, compact = false, childName = null 
 
   const report = from === 'report';
   const onOpen = cta.kind === 'teaser' ? null : () => navigate(cta.path);
+  if (report && cta.kind === 'apply') return <ReportBanner label={cta.label} childName={childName} compact={compact} onOpen={onOpen ?? (() => undefined)} />;
   return (
     <BannerFrame onOpen={onOpen} label={cta.kind === 'teaser' ? undefined : cta.label} style={[styles.winter, compact && styles.winterCompact]}>
       <View style={styles.winterText}>
@@ -50,9 +60,7 @@ export function WinterAdventureBanner({ from, compact = false, childName = null 
           {report ? (
             <>
               <Text style={[styles.winterTitle, styles.reportTitle, compact && styles.winterTitleCompact]}>{winterReportTitle(childName)}</Text>
-              <Text style={[styles.winterBody, styles.reportBody, compact && styles.winterBodyCompact]}>
-                {'매주 그림책 속 친구와 이야기하고, 나만의 작품을 만들어요.\n질문과 작품은 서재의 디지털 모험록에 남아요.\n프리미엄은 아이 한 명의 모험책 한 권을 집으로 보내 드려요.'}
-              </Text>
+              <Text style={[styles.winterBody, styles.reportBodyOld, compact && styles.winterBodyCompact]}>매주 그림책을 읽고 만든 작품이 디지털 모험록에 쌓여요.</Text>
             </>
           ) : (
             <>
@@ -69,6 +77,73 @@ export function WinterAdventureBanner({ from, compact = false, childName = null 
       </View>
       {compact ? null : report ? <AdventureBookCover /> : <TiltedPhoto />}
     </BannerFrame>
+  );
+}
+
+/**
+ * 완독 리포트 배너(RPT-13 3196:26116). 한 줄 설명과 보라 버튼, 오른쪽에 작품 사진 두 장과 모험록 표지, 분홍 "실물책 증정" 띠.
+ * 리포트는 좁은 칸에서도 쓰여 compact로 부른다. 그래서 그림은 compact와 상관없이 배너 실제 폭으로 정한다.
+ */
+function ReportBanner({ label, childName, compact, onOpen }: { label: string; childName: string | null; compact: boolean; onOpen: () => void }) {
+  const [width, setWidth] = useState(0);
+  const art = width >= REPORT_ART_MIN_WIDTH;
+  const small = compact && !art;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      onPress={onOpen}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={({ pressed }) => [styles.winter, small && styles.winterCompact, art && styles.reportWide, pressed && styles.pressed]}
+    >
+      <View style={[styles.reportText, art && styles.reportTextWide]}>
+        <View style={styles.reportCopy}>
+          <View style={[styles.winterChip, styles.reportChip]}>
+            <Text style={styles.winterChipText}>그림책 모험대 1기</Text>
+          </View>
+          <Text style={[styles.winterTitle, small && styles.winterTitleCompact]}>{winterReportTitle(childName)}</Text>
+          <Text style={[styles.reportBody, small && styles.winterBodyCompact]}>매주 그림책을 읽고 만든 작품이 디지털 모험록에 쌓여요.</Text>
+        </View>
+        <View style={styles.reportButton}>
+          <Text style={styles.reportButtonText}>{label}</Text>
+          <Icon name="next" size={22} color={C.white} strokeWidth={2.4} />
+        </View>
+      </View>
+      {art ? <ReportArt /> : null}
+    </Pressable>
+  );
+}
+
+/** 오른쪽 그림 묶음. 피그마 660×420 칸 좌표를 그대로 쓴다(작품 사진 두 장 → 표지 → 분홍 띠 순서로 겹친다). */
+function ReportArt() {
+  return (
+    <View style={styles.artLayer} pointerEvents="none">
+      <View style={styles.artBox}>
+        <WorkPhoto uri={REPORT_ART.summer} style={styles.workLeft} rotate="-6deg" label="아이 작품 예시. 여름휴가" />
+        <WorkPhoto uri={REPORT_ART.icecream} style={styles.workRight} rotate="6deg" label="아이 작품 예시. 아이스크림 가게" />
+        <View style={styles.coverSlot}>
+          <View style={styles.cover}>
+            <Image source={{ uri: REPORT_ART.cover }} resizeMode="cover" style={styles.coverArt} accessibilityLabel="모험록 표지 예시. 큐돌이의 눈나라 모험" />
+            <Image source={{ uri: REPORT_ART.qdori }} resizeMode="cover" style={styles.coverQdori} />
+            <View style={styles.coverSpine} />
+            <Text style={styles.coverTitle}>{'큐돌이의\n눈나라 모험'}</Text>
+          </View>
+        </View>
+        <View style={styles.premiumBadge}>
+          <Text style={styles.premiumBadgeText}>프리미엄 멤버십 실물책 증정</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function WorkPhoto({ uri, style, rotate, label }: { uri: string; style: object; rotate: string; label: string }) {
+  return (
+    <View style={[styles.workSlot, style]}>
+      <View style={[styles.workCard, { transform: [{ rotate }] }]}>
+        <Image source={{ uri }} resizeMode="cover" style={styles.workImage} accessibilityLabel={label} />
+      </View>
+    </View>
   );
 }
 
@@ -149,6 +224,10 @@ const text = {
   bodySRegular: { fontSize: 17, lineHeight: 26, fontWeight: '400' as const },
 };
 
+// 피그마 purple/800, purple/900. webColors에 없는 단계라 여기만 쓴다.
+const COVER_PURPLE_800 = '#40278a';
+const COVER_PURPLE_900 = '#302068';
+
 const shadow = webOnly({ filter: 'drop-shadow(0px 12px 14px rgba(48, 33, 105, 0.18))' });
 
 const styles = StyleSheet.create({
@@ -177,7 +256,44 @@ const styles = StyleSheet.create({
   winterBodyCompact: { ...text.bodySRegular },
   // 리포트 배너(A-04)는 제목 Bold · 본문 Medium, 자간 -2%.
   reportTitle: { fontWeight: '700', letterSpacing: -0.64 },
-  reportBody: { fontWeight: '500', letterSpacing: -0.4 },
+  reportBodyOld: { fontWeight: '500', letterSpacing: -0.4 },
+
+  // RPT-13 리포트 배너. 글 묶음 gap 32, 문구 gap 20, 칩은 하늘 700, 설명 22/32, 버튼은 보라 500 높이 56.
+  reportWide: { minHeight: 497, paddingRight: 0 },
+  reportText: { flex: 1, minWidth: 0, gap: 32, alignItems: 'flex-start' },
+  reportTextWide: { maxWidth: 520 },
+  reportCopy: { gap: 20, alignItems: 'flex-start', alignSelf: 'stretch' },
+  reportChip: { backgroundColor: C.skyblue700 },
+  reportBody: { fontSize: 22, lineHeight: 32, fontWeight: '400', color: C.neutral700 },
+  reportButton: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 56, paddingHorizontal: 28, borderRadius: 999, backgroundColor: C.purple500 },
+  reportButtonText: { ...text.bodyS, color: C.neutral50 },
+  artLayer: { position: 'absolute', top: 0, bottom: 0, right: 13, width: 660, justifyContent: 'center' },
+  artBox: { width: 660, height: 420 },
+  workSlot: { position: 'absolute', width: 266.4, height: 195.2, alignItems: 'center', justifyContent: 'center' },
+  workLeft: { left: 6.8, top: 27.4 },
+  workRight: { left: 376.8, top: 177.4 },
+  workCard: { width: 250, height: 170, padding: 10, borderRadius: 12, backgroundColor: C.white, ...webOnly({ filter: 'drop-shadow(0px 8px 10px rgba(48, 33, 105, 0.16))' }) },
+  workImage: { width: 230, height: 150, borderRadius: 6 },
+  coverSlot: { position: 'absolute', left: 193, top: 13.4, width: 286, height: 342.6, alignItems: 'center', justifyContent: 'center' },
+  cover: {
+    width: 264,
+    height: 325,
+    overflow: 'hidden',
+    borderTopLeftRadius: 10,
+    borderBottomLeftRadius: 10,
+    borderTopRightRadius: 24,
+    borderBottomRightRadius: 24,
+    backgroundColor: COVER_PURPLE_800,
+    transform: [{ rotate: '4deg' }],
+    ...webOnly({ boxShadow: '0px 12px 28px rgba(48, 33, 105, 0.22)' }),
+  },
+  coverArt: { position: 'absolute', left: 0, top: -3, width: 264, height: 330 },
+  coverQdori: { position: 'absolute', left: 48, top: 149, width: 169, height: 169, ...webOnly({ mixBlendMode: 'multiply' }) },
+  coverSpine: { position: 'absolute', left: 0, top: 0, width: 10, height: 325, opacity: 0.45, backgroundColor: COVER_PURPLE_900 },
+  // 피그마는 손글씨체(Ownglyph ryurue)다. 프로젝트에 없는 글꼴이라 기본 글꼴로 쓴다.
+  coverTitle: { position: 'absolute', left: 56.8, top: 25.3, fontSize: 40, lineHeight: 50, fontWeight: '700', color: C.white },
+  premiumBadge: { position: 'absolute', left: 192.8, top: 344, paddingHorizontal: 18, paddingVertical: 6, borderRadius: 16, backgroundColor: C.pink500 },
+  premiumBadgeText: { fontSize: 20, lineHeight: 30, fontWeight: '800', color: C.white },
   winterAccent: { ...text.bodyM, color: C.skyblue600 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pressed: { opacity: 0.85 },

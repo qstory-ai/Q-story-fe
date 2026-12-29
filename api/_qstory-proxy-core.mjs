@@ -85,6 +85,9 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/admin/mail/templates/welcome/test', true],
   // 자동 메일 3종(가입 인증 코드, 비밀번호 재설정, 기사 도착) 문구. 저장·되돌리기·시험은 아래 DYNAMIC_ROUTES의 키 경로.
   ['GET v1/admin/mail/system-templates', true],
+  // 1월 4일 할인 구매 안내만 관리자가 한 번에 보낸다. 받는 사람 수와 보내기는 이 키 하나만 연다.
+  ['GET v1/admin/mail/system-templates/system-winter-purchase-guide/audience', true],
+  ['POST v1/admin/mail/system-templates/system-winter-purchase-guide/send', true],
   // 메일 이벤트(BE 174) - 목록과 만들기. 고치기와 켜고 끄기는 아래 UUID 경로.
   ['GET v1/admin/mail/events', true],
   ['POST v1/admin/mail/events', true],

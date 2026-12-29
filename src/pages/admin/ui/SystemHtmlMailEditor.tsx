@@ -4,8 +4,8 @@ import {
   type SystemMailTemplate, type TestTarget,
 } from '@/entities/admin-mail';
 import {
-  SYSTEM_MAIL_MAX_LINE, SYSTEM_MAIL_MAX_MULTILINE, SYSTEM_MAIL_MAX_SUBJECT, defaultDraftOf, draftOf, htmlMailProblem, isDefaultDraft,
-  isDirtyDraft, slotChanged, type SystemMailDraft,
+  PRODUCT_CHOICES, SYSTEM_MAIL_MAX_LINE, SYSTEM_MAIL_MAX_MULTILINE, SYSTEM_MAIL_MAX_SUBJECT, defaultDraftOf, draftOf, htmlMailProblem,
+  isDefaultDraft, isDirtyDraft, productField, slotChanged, usesProduct, type ProductChoice, type SystemMailDraft,
 } from '../model/system-mail';
 import { TestTargetPicker } from './TestTargetPicker';
 
@@ -13,6 +13,7 @@ import { TestTargetPicker } from './TestTargetPicker';
  * HTML로 나가는 자동 메일(가입 인증번호, 사전신청 인증번호, 사전신청 완료)의 칸별 편집.
  * 칸은 서버가 시안 순서대로 내려 준다. 오른쪽 미리보기는 서버가 견본 값을 채워 만든 HTML을 iframe에 그대로 띄운다.
  * iframe은 sandbox라 메일 안 스크립트·링크 이동이 막힌다.
+ * 겨울 모험대 메일(사전신청 완료, 이용권 열림, 할인 구매 안내)은 상품에 따라 문구가 달라서 미리보기·시험 메일을 그릴 상품을 고른다. 저장에는 안 쓴다.
  */
 const message = (cause: unknown, fallback: string) => cause instanceof AdminMailApiError && cause.message ? cause.message : fallback;
 const date = (value: string | null) => value ? new Date(value).toLocaleString('ko-KR') : '';
@@ -24,6 +25,8 @@ export function SystemHtmlMailEditor({ token, teamAddress, item, draft, onDraft,
 }) {
   const slots = useMemo(() => item.slots ?? [], [item.slots]);
   const [target, setTarget] = useState<TestTarget>('ME');
+  const [product, setProduct] = useState<ProductChoice>('BASIC');
+  const withProduct = usesProduct(item.key);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -37,12 +40,12 @@ export function SystemHtmlMailEditor({ token, teamAddress, item, draft, onDraft,
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      previewSystemMailTemplate(token, item.key, { subject: draft.subject, body: '', slots: draft.slots }, controller.signal)
+      previewSystemMailTemplate(token, item.key, { subject: draft.subject, body: '', slots: draft.slots, ...productField(item.key, product) }, controller.signal)
         .then(result => { setPreview({ subject: result.subject, html: result.html ?? '' }); setPreviewError(''); })
         .catch(cause => { if (!controller.signal.aborted) setPreviewError(message(cause, '미리보기를 만들지 못했어요.')); });
     }, PREVIEW_DELAY_MS);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [token, item.key, draft.subject, draft.slots]);
+  }, [token, item.key, draft.subject, draft.slots, product]);
 
   const run = async (work: () => Promise<void>, fallback: string) => {
     setError(''); setNotice('');
@@ -67,8 +70,9 @@ export function SystemHtmlMailEditor({ token, teamAddress, item, draft, onDraft,
   const test = () => {
     if (problem) { setError(problem); return; }
     void run(async () => {
-      const result = await sendSystemMailTest(token, item.key, { ...input(), target });
-      setNotice(`${result.sentTo}로 HTML 시험 메일을 보냈어요. 자리표시는 예시 값으로 바꿔서 보냈어요.${dirty ? ' 저장하지 않은 문구로 보냈어요.' : ''}`);
+      const result = await sendSystemMailTest(token, item.key, { ...input(), target, ...productField(item.key, product) });
+      const productNote = withProduct ? ` ${PRODUCT_CHOICES.find(choice => choice.value === product)?.label} 기준으로 보냈어요.` : '';
+      setNotice(`${result.sentTo}로 HTML 시험 메일을 보냈어요. 자리표시는 예시 값으로 바꿔서 보냈어요.${productNote}${dirty ? ' 저장하지 않은 문구로 보냈어요.' : ''}`);
     }, '시험 메일을 보내지 못했어요.');
   };
   const setSlot = (name: string, value: string) => onDraft({ ...draft, slots: { ...draft.slots, [name]: value } });
@@ -113,6 +117,7 @@ export function SystemHtmlMailEditor({ token, teamAddress, item, draft, onDraft,
       {problem && <p className="qa-mail-muted" role="note">{problem}</p>}
       {error && <p role="alert">{error}</p>}
       <p role="status">{notice}</p>
+      {withProduct && <ProductPicker value={product} onChange={setProduct} />}
       <TestTargetPicker name={`system-mail-target-${item.key}`} target={target} teamAddress={teamAddress} onChange={setTarget} />
       <div className="qa-mail-actions">
         <button type="button" disabled={busy} onClick={test}>시험 메일 보내기</button>
@@ -128,7 +133,7 @@ export function SystemHtmlMailEditor({ token, teamAddress, item, draft, onDraft,
         onClick={() => onDraft(defaultDraftOf(item))}>모든 칸에 기본 문구 불러오기</button>}
     </form>
     <section className="qa-mail-preview" aria-label="받는 사람이 보는 모양">
-      <p className="qa-field-label">미리보기 (자리표시는 예시 값)</p>
+      <p className="qa-field-label">미리보기 (자리표시는 예시 값){withProduct ? ` · ${PRODUCT_CHOICES.find(choice => choice.value === product)?.label}` : ''}</p>
       <div className="qa-mail-preview-subject">{preview?.subject || '제목을 써 주세요'}</div>
       {previewError && <p role="alert">{previewError}</p>}
       {preview?.html
@@ -136,5 +141,17 @@ export function SystemHtmlMailEditor({ token, teamAddress, item, draft, onDraft,
         : <div className="qa-mail-preview-body"><p>미리보기를 만들고 있어요…</p></div>}
       <small className="qa-mail-muted">HTML을 못 보는 메일 앱에서는 같은 칸 문구로 만든 글자 본문이 나가요.</small>
     </section>
+  </div>;
+}
+
+/** 미리보기와 시험 메일을 어느 상품으로 그릴지. 바꾸면 미리보기를 다시 만든다. */
+function ProductPicker({ value, onChange }: { value: ProductChoice; onChange: (value: ProductChoice) => void }) {
+  return <div className="qa-system-mail-product">
+    <span className="qa-field-label" id="qa-system-mail-product-label">미리보기·시험 메일 상품</span>
+    <div className="qa-mail-tabs" role="group" aria-labelledby="qa-system-mail-product-label">
+      {PRODUCT_CHOICES.map(choice => <button key={choice.value} type="button" aria-pressed={choice.value === value}
+        onClick={() => onChange(choice.value)}>{choice.label}</button>)}
+    </div>
+    <small className="qa-mail-muted">고른 상품에 맞는 문구로 그려요. 저장에는 안 쓰여요.</small>
   </div>;
 }

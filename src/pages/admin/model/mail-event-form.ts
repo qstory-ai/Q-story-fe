@@ -1,4 +1,4 @@
-import type { MailEvent, MailEventInput, MailEventScheduleItem, WelcomeEdition } from '@/entities/admin-mail';
+import type { MailEvent, MailEventInput, MailEventPeriod, MailEventPrice, MailEventScheduleItem, WelcomeEdition } from '@/entities/admin-mail';
 import { photoMarkProblem } from './mail-photo';
 
 /**
@@ -9,13 +9,20 @@ export const EVENT_MAX_PHASES = 10;
 export const EVENT_MAX_SCHEDULE = 7;
 export const EVENT_MAX_LINE = 120;
 export const EVENT_MAX_BODY = 2000;
+/** 단계 티켓 안 가격표와 기간은 각각 4줄까지. 칸은 한 줄로, 가격표 칸은 20자, 기간 칸은 30자까지. */
+export const EVENT_MAX_ROWS = 4;
+export const EVENT_MAX_PRICE_CELL = 20;
+export const EVENT_MAX_PERIOD_CELL = 30;
 /** 기본 그림. 이 밖에 올린 사진 키(8자)도 쓸 수 있다. */
 export const EVENT_ICONS = [{ value: 'snow', label: '겨울 사진 (시안)' }] as const;
 
 const SEOUL_MS = 9 * 60 * 60 * 1000;
 const URL_RE = /^https:\/\/[^\s<>"']+$/;
 
-export type PhaseDraft = { name: string; startsAt: string; endsAt: string; notice: string; buttonLabel: string; buttonUrl: string };
+export type PhaseDraft = {
+  name: string; startsAt: string; endsAt: string; notice: string; buttonLabel: string; buttonUrl: string;
+  badge: string; prices: MailEventPrice[]; periods: MailEventPeriod[];
+};
 /** 편집 중인 이벤트. 시각 칸은 datetime-local 모양의 서울 시각 글자(YYYY-MM-DDTHH:mm)다. */
 export type EventDraft = {
   code: string; name: string; enabled: boolean; startsAt: string; endsAt: string;
@@ -42,7 +49,11 @@ export function formatSeoul(iso: string | null | undefined) {
   return toSeoulInput(iso).replace('T', ' ') || '—';
 }
 
-export const emptyPhase = (startsAt = ''): PhaseDraft => ({ name: '', startsAt, endsAt: '', notice: '', buttonLabel: '', buttonUrl: '' });
+export const emptyPhase = (startsAt = ''): PhaseDraft => ({
+  name: '', startsAt, endsAt: '', notice: '', buttonLabel: '', buttonUrl: '', badge: '', prices: [], periods: [],
+});
+export const emptyPrice = (): MailEventPrice => ({ name: '', discount: '', list: '', sale: '' });
+export const emptyPeriod = (): MailEventPeriod => ({ label: '', value: '' });
 
 export function emptyDraft(): EventDraft {
   return {
@@ -59,6 +70,8 @@ export function draftFromEvent(event: MailEvent): EventDraft {
     phases: event.phases.map(phase => ({
       name: phase.name, startsAt: toSeoulInput(phase.startsAt), endsAt: toSeoulInput(phase.endsAt),
       notice: phase.notice, buttonLabel: phase.buttonLabel, buttonUrl: phase.buttonUrl,
+      // 예전 이벤트는 셋이 없이 올 수 있다. 없으면 빈 값으로 본다.
+      badge: phase.badge ?? '', prices: (phase.prices ?? []).map(row => ({ ...row })), periods: (phase.periods ?? []).map(row => ({ ...row })),
     })),
   };
 }
@@ -78,7 +91,9 @@ export function draftToInput(draft: EventDraft): MailEventInput {
     },
     phases: draft.phases.map(phase => ({
       name: phase.name, startsAt: fromSeoulInput(phase.startsAt) ?? '', endsAt: fromSeoulInput(phase.endsAt),
-      notice: phase.notice, buttonLabel: phase.buttonLabel, buttonUrl: phase.buttonUrl.trim(),
+      notice: phase.notice, buttonLabel: phase.buttonLabel, buttonUrl: phase.buttonUrl.trim(), badge: phase.badge,
+      prices: phase.prices.map(row => ({ name: row.name.trim(), discount: row.discount.trim(), list: row.list.trim(), sale: row.sale.trim() })),
+      periods: phase.periods.map(row => ({ label: row.label.trim(), value: row.value.trim() })),
     })),
   };
 }
@@ -131,6 +146,19 @@ export function eventDraftProblems(draft: EventDraft): string[] {
     else if (phase.buttonUrl.trim()) {
       line(`${n} 버튼 글자`, phase.buttonLabel, true);
       if (!URL_RE.test(phase.buttonUrl.trim())) out.push(`${n} 버튼 링크는 https://로 시작하는 주소로 써 주세요.`);
+    }
+    line(`${n} 강조 문구`, phase.badge, false);
+    if (/[\r\n]/.test(phase.badge)) out.push(`${n} 강조 문구는 한 줄로 써 주세요.`);
+    const cellBad = (value: string, max: number) => value.trim().length > max || /[\r\n]/.test(value);
+    if (phase.prices.length > EVENT_MAX_ROWS) out.push(`${n} 가격표는 ${EVENT_MAX_ROWS}줄까지 쓸 수 있어요.`);
+    if (phase.prices.some(row => !row.name.trim() || !row.sale.trim())) out.push(`${n} 가격표 줄마다 상품 이름과 판매가를 채워 주세요.`);
+    else if (phase.prices.some(row => [row.name, row.discount, row.list, row.sale].some(value => cellBad(value, EVENT_MAX_PRICE_CELL)))) {
+      out.push(`${n} 가격표 칸은 한 줄 ${EVENT_MAX_PRICE_CELL}자까지 쓸 수 있어요.`);
+    }
+    if (phase.periods.length > EVENT_MAX_ROWS) out.push(`${n} 기간은 ${EVENT_MAX_ROWS}줄까지 쓸 수 있어요.`);
+    if (phase.periods.some(row => !row.label.trim() || !row.value.trim())) out.push(`${n} 기간 줄마다 이름과 날짜를 채워 주세요.`);
+    else if (phase.periods.some(row => [row.label, row.value].some(value => cellBad(value, EVENT_MAX_PERIOD_CELL)))) {
+      out.push(`${n} 기간 칸은 한 줄 ${EVENT_MAX_PERIOD_CELL}자까지 쓸 수 있어요.`);
     }
   });
   return out;

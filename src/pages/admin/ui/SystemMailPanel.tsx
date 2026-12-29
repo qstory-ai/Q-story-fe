@@ -4,9 +4,10 @@ import {
   type SystemMailTemplate, type TestTarget,
 } from '@/entities/admin-mail';
 import {
-  SYSTEM_MAIL_MAX_BODY, SYSTEM_MAIL_MAX_SUBJECT, defaultDraftOf, draftOf, fillSystemMail, isDefaultDraft, isDirtyDraft, isHtmlMail,
-  systemMailProblem, type SystemMailDraft,
+  PURCHASE_GUIDE_KEY, SYSTEM_MAIL_MAX_BODY, SYSTEM_MAIL_MAX_SUBJECT, defaultDraftOf, draftOf, fillSystemMail, isDefaultDraft, isDirtyDraft,
+  isHtmlMail, systemMailProblem, type SystemMailDraft,
 } from '../model/system-mail';
+import { PurchaseGuideSendPanel } from './PurchaseGuideSendPanel';
 import { SystemHtmlMailEditor } from './SystemHtmlMailEditor';
 import { TestTargetPicker } from './TestTargetPicker';
 
@@ -14,6 +15,7 @@ import { TestTargetPicker } from './TestTargetPicker';
  * 자동 메일 문구. 저장하면 다음에 나가는 메일부터 바로 바뀐다.
  * 가입 인증번호, 사전신청 인증번호, 사전신청 완료 메일은 디자인된 HTML로 나가서 칸별로 고친다(SystemHtmlMailEditor).
  * 비밀번호 재설정, 기사 도착 같은 나머지는 글자 메일이라 제목과 본문을 고친다.
+ * 1월 4일 할인 구매 안내는 자동으로 안 나가서 편집 칸 아래에 한 번에 보내기 칸(PurchaseGuideSendPanel)이 붙는다.
  */
 const message = (cause: unknown, fallback: string) => cause instanceof AdminMailApiError && cause.message ? cause.message : fallback;
 const date = (value: string | null) => value ? new Date(value).toLocaleString('ko-KR') : '';
@@ -53,6 +55,7 @@ export function SystemMailPanel({ token, teamAddress }: { token: string; teamAdd
       onDraft={next => setDrafts(current => ({ ...current, [item.key]: next }))} onSaved={replaced} />}
     {item && draft && !isHtmlMail(item) && <SystemMailEditor key={item.key} token={token} teamAddress={teamAddress} item={item} draft={draft}
       onDraft={next => setDrafts(current => ({ ...current, [item.key]: next }))} onSaved={replaced} />}
+    {item && draft && item.key === PURCHASE_GUIDE_KEY && <PurchaseGuideSendPanel key={item.key} token={token} dirty={isDirtyDraft(item, draft)} />}
   </>;
 }
 

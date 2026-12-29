@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { StatusBanner, webColors as C } from '@/shared/ui';
+import { Modal, StatusBanner, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { winterPreregEntryBody } from '@/entities/analytics';
 import {
@@ -11,6 +11,8 @@ import {
   fetchWinterOrderQuote,
   formatWinterDate,
   formatWinterDateTime,
+  formatWinterDay,
+  formatWinterDotDate,
   formatPhone,
   formatWon,
   placeWinterOrder,
@@ -37,8 +39,11 @@ import {
 import { listChildren, type Child } from '@/entities/child';
 
 import { Card, CardButton, CardTitle, InfoBox, NoticeCard, Row, Rows } from './winter-card';
-import { WinterCheck, WinterChip, WinterField, WinterLink, WinterToggle, tx, useWinterText } from './winter-kit';
-import { OrderBox, OrderColumns, OrderHead, PricePanel, ProductTicket, StepIndicator, productLine } from './winter-order-parts';
+import { ct, webOnly } from './camp/camp-kit';
+import { WinterCheck, WinterChip, WinterField, WinterLink, WinterToggle, tx, useWinterSize, useWinterText } from './winter-kit';
+import { OrderBox, OrderColumns, OrderHead, PreregAskBox, PricePanel, ProductTicket, productDetail } from './winter-order-parts';
+import { Divider, DoneLink, InfoRow, PanelCard, SkyBox, TotalRow } from './winter-prereg-parts';
+import { WINTER_PRICES } from './winter-prices';
 import { ShippingFields } from './winter-shipping';
 
 /**
@@ -106,6 +111,8 @@ export function WinterOrderArea({
   onHome,
   onLibrary,
   onProgram,
+  preferredProduct = null,
+  preregClosesAt = null,
 }: {
   auth: 'loading' | 'anonymous' | 'authenticated';
   parent: boolean;
@@ -117,6 +124,10 @@ export function WinterOrderArea({
   onHome: () => void;
   onLibrary: () => void;
   onProgram: () => void;
+  /** 사전 신청 때 고른 희망 이용권. 이용권 고르기(PAY-01)에서 먼저 골라 둔다. */
+  preferredProduct?: WinterProduct | null;
+  /** 사전 신청 마감 시각(GET /v1/winter-prereg/status). 할인 없는 계정 안내(PAY-01C)가 날짜를 적는다. */
+  preregClosesAt?: string | null;
 }) {
   const { quote, mine, failed, reload, setMine } = order;
   // reorder: 입금 기한이 지난 주문 카드(ORD-02)에서 "다시 주문하기"를 눌렀다.
@@ -133,9 +144,11 @@ export function WinterOrderArea({
 
   if (view === 'loading' && failed && parent) {
     return (
-      <NoticeCard title="구매 정보를 불러오지 못했어요" body="잠시 후 다시 시도해 주세요.">
-        <CardButton label="다시 불러오기" onPress={reload} />
-      </NoticeCard>
+      <Single>
+        <NoticeCard title="구매 정보를 불러오지 못했어요" body="잠시 후 다시 시도해 주세요.">
+          <CardButton label="다시 불러오기" onPress={reload} />
+        </NoticeCard>
+      </Single>
     );
   }
   if (view === 'loading') {
@@ -147,38 +160,55 @@ export function WinterOrderArea({
   }
   if (view === 'login') {
     return (
-      <NoticeCard
-        title="로그인하고 구매해 주세요"
-        body="1월 11일까지는 누구나 할인가로 구매할 수 있어요. 로그인하거나 가입하면 이 화면으로 돌아와요."
-      >
-        <CardButton label="로그인" onPress={onLogin} />
-        <CardButton label="회원가입" variant="outline" onPress={onSignup} />
-      </NoticeCard>
+      <Single>
+        <NoticeCard
+          chip={{ label: '구매 시작', tone: 'purple' }}
+          title="사전 신청한 이메일로 로그인해 주세요"
+          body={'신청한 이메일과 같은 계정이어야 할인이 적용돼요.\n아직 회원이 아니라면 같은 이메일로 가입해 주세요.'}
+        >
+          <CardButton label="로그인하기" onPress={onLogin} />
+          <CardButton label="회원가입하기" variant="outline" onPress={onSignup} />
+        </NoticeCard>
+      </Single>
     );
   }
   if (view === 'closed-login') {
     return (
-      <NoticeCard chip={{ label: WINTER_CLOSED_NOTICE.chip, tone: 'purple' }} title={WINTER_CLOSED_NOTICE.title} body={WINTER_CLOSED_NOTICE.body}>
-        <CardButton label={WINTER_CLOSED_NOTICE.button} onPress={onLogin} />
-      </NoticeCard>
+      <Single>
+        <NoticeCard chip={{ label: WINTER_CLOSED_NOTICE.chip, tone: 'purple' }} title={WINTER_CLOSED_NOTICE.title} body={WINTER_CLOSED_NOTICE.body}>
+          <CardButton label={WINTER_CLOSED_NOTICE.button} onPress={onLogin} />
+        </NoticeCard>
+      </Single>
     );
   }
   if (view === 'not-parent') {
     return (
-      <NoticeCard title="보호자 계정에서만 구매할 수 있어요" body="그림책 모험대는 보호자 계정으로 구매해요. 로그아웃하고 보호자 계정으로 로그인해 주세요.">
-        <CardButton label="로그아웃하기" onPress={onLogout} />
-        <CardButton label="내 홈으로" variant="outline" onPress={onHome} />
-      </NoticeCard>
+      <Single>
+        <NoticeCard title="보호자 계정에서만 구매할 수 있어요" body="그림책 모험대는 보호자 계정으로 구매해요. 로그아웃하고 보호자 계정으로 로그인해 주세요.">
+          <CardButton label="로그아웃하기" onPress={onLogout} />
+          <CardButton label="내 홈으로" variant="outline" onPress={onHome} />
+        </NoticeCard>
+      </Single>
     );
   }
   if (view === 'before') {
-    return <NoticeCard title="12월 28일부터 구매할 수 있어요" body="12월 28일 0시에 이 화면에서 4주 이용권을 구매할 수 있어요." />;
+    const day = formatWinterDay(quote?.opensAt);
+    return (
+      <Single>
+        <NoticeCard
+          title={day ? `${day}부터 구매할 수 있어요` : '곧 구매할 수 있어요'}
+          body={day ? `${day} 0시에 이 화면에서 4주 이용권을 구매할 수 있어요.` : '구매가 열리면 이 화면에서 4주 이용권을 구매할 수 있어요.'}
+        />
+      </Single>
+    );
   }
   if (view === 'closed') {
     return (
-      <NoticeCard chip={{ label: WINTER_CLOSED_NOTICE.chip, tone: 'purple' }} title={WINTER_CLOSED_NOTICE.title} body={WINTER_CLOSED_NOTICE.body}>
-        <CardButton label="내 홈으로" onPress={onHome} />
-      </NoticeCard>
+      <Single>
+        <NoticeCard chip={{ label: WINTER_CLOSED_NOTICE.chip, tone: 'purple' }} title={WINTER_CLOSED_NOTICE.title} body={WINTER_CLOSED_NOTICE.body}>
+          <CardButton label="내 홈으로" onPress={onHome} />
+        </NoticeCard>
+      </Single>
     );
   }
   if (!token || !mine || !quote) return null;
@@ -186,66 +216,92 @@ export function WinterOrderArea({
   const current = mine.order;
   const back = () => setMode('view');
   if ((view === 'paid' || view === 'waiting') && current && mode === 'shipping' && current.product === 'PREMIUM') {
-    return <ShippingEditCard token={token} order={current} onClose={back} onSaved={update} />;
+    return (
+      <Single>
+        <ShippingEditCard token={token} order={current} onClose={back} onSaved={update} />
+      </Single>
+    );
   }
   if ((view === 'paid' || view === 'waiting' || view === 'refund') && current && mode === 'detail') {
-    return <OrderDetailCard order={current} mine={mine} onBack={back} onShipping={view === 'refund' ? null : () => setMode('shipping')} />;
+    return (
+      <Single>
+        <OrderDetailCard order={current} mine={mine} onBack={back} onShipping={view === 'refund' ? null : () => setMode('shipping')} />
+      </Single>
+    );
   }
   if (view === 'paid' && current) {
     if (mode === 'refund') {
-      return <RefundConfirmCard token={token} order={current} onKeep={back} onDone={update} />;
-    }
-    return (
-      <Staged step={3}>
-        <PaidCard
-          order={current}
-          mine={mine}
-          onLibrary={onLibrary}
-          onRefund={() => setMode('refund')}
-          onDetail={() => setMode('detail')}
-          onShipping={() => setMode('shipping')}
-        />
-      </Staged>
-    );
-  }
-  if (view === 'refund' && current) {
-    return <RefundCard order={current} onLibrary={onLibrary} />;
-  }
-  if (view === 'waiting' && current) {
-    if (mode === 'deposit') {
-      return <DepositCard token={token} order={current} onClose={() => setMode('view')} onSent={update} />;
-    }
-    if (mode === 'cancel') {
       return (
-        <CancelOrderCard
-          token={token}
-          order={current}
-          onKeep={() => setMode('view')}
-          onCancelled={(next) => {
-            setCancelled(true);
-            update(next);
-          }}
-        />
+        <Single>
+          <RefundConfirmCard token={token} order={current} onKeep={back} onDone={update} />
+        </Single>
       );
     }
     return (
-      <Staged step={2}>
-        <WaitingCard
-          order={current}
-          bank={mine.bank}
-          onDeposit={() => setMode('deposit')}
-          onCancel={() => setMode('cancel')}
-          onShipping={() => setMode('shipping')}
-        />
-      </Staged>
+      <PaidCard
+        order={current}
+        mine={mine}
+        onLibrary={onLibrary}
+        onRefund={() => setMode('refund')}
+        onDetail={() => setMode('detail')}
+        onShipping={() => setMode('shipping')}
+      />
+    );
+  }
+  if (view === 'refund' && current) {
+    return (
+      <Single>
+        <RefundCard order={current} onLibrary={onLibrary} />
+      </Single>
+    );
+  }
+  if (view === 'waiting' && current) {
+    if (mode === 'deposit') {
+      return (
+        <Single>
+          <DepositCard token={token} order={current} onClose={() => setMode('view')} onSent={update} />
+        </Single>
+      );
+    }
+    if (mode === 'cancel') {
+      return (
+        <Single>
+          <CancelOrderCard
+            token={token}
+            order={current}
+            onKeep={() => setMode('view')}
+            onCancelled={(next) => {
+              setCancelled(true);
+              update(next);
+            }}
+          />
+        </Single>
+      );
+    }
+    return (
+      <WaitingCard
+        order={current}
+        bank={mine.bank}
+        onDeposit={() => setMode('deposit')}
+        onCancel={() => setMode('cancel')}
+        onShipping={() => setMode('shipping')}
+      />
     );
   }
   // 입금 기한이 지난 뒤 입금한 보호자. 서버는 EXPIRED 주문도 입금 정보를 받아 확인 중으로 돌린다.
   if (mode === 'deposit' && current?.status === 'EXPIRED') {
-    return <DepositCard token={token} order={current} onClose={() => setMode('view')} onSent={update} />;
+    return (
+      <Single>
+        <DepositCard token={token} order={current} onClose={() => setMode('view')} onSent={update} />
+      </Single>
+    );
   }
   if (current?.status === 'EXPIRED' && !cancelled && mode !== 'reorder') {
-    return <ExpiredCard order={current} onReorder={() => setMode('reorder')} onLateDeposit={() => setMode('deposit')} />;
+    return (
+      <Single>
+        <ExpiredCard order={current} onReorder={() => setMode('reorder')} onLateDeposit={() => setMode('deposit')} />
+      </Single>
+    );
   }
   return (
     <OrderForm
@@ -260,6 +316,9 @@ export function WinterOrderArea({
       onClosed={reload}
       onExists={reload}
       onProgram={onProgram}
+      onRelogin={onLogout}
+      preferredProduct={preferredProduct}
+      preregClosesAt={preregClosesAt}
     />
   );
 }
@@ -272,16 +331,9 @@ export const WINTER_CLOSED_NOTICE = {
   button: '이용권 확인하기',
 } as const;
 
-/** 단계 표시를 위에 둔 가운데 정렬 칸. 입금(2)과 이용권 시작(3) 화면에 쓴다. */
-function Staged({ step, children }: { step: 1 | 2 | 3; children: ReactNode }) {
-  return (
-    <View style={styles.staged}>
-      <View style={styles.stagedSteps}>
-        <StepIndicator step={step} />
-      </View>
-      {children}
-    </View>
-  );
+/** 카드 하나짜리 화면(안내, 입금 문의, 취소 확인 등). 구매 화면은 1232 폭이라 카드만 768 폭 가운데에 둔다. */
+function Single({ children }: { children: ReactNode }) {
+  return <View style={styles.single}>{children}</View>;
 }
 
 const SHIPPING_CONSENT = [
@@ -333,9 +385,70 @@ function useBookChild(token: string, premium: boolean) {
   return { kids, bookChild, setChildId };
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** PAY-04 왼쪽 그림(피그마에서 내려받음). */
+const PAID_ART = '/winter/paid-art.webp';
+
+/** ISO 시각에 이용 기간(28일 중 남은 27일)을 더한 날. 못 읽으면 빈 글자. */
+function accessEndDay(iso: string | null | undefined, kind: 'open' | 'close'): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return '';
+  return formatWinterDay(new Date(t + 27 * DAY_MS).toISOString(), kind);
+}
+
+/**
+ * 구매 조건 창(PAY-02C). 이용 기간과 받는 것을 적는다.
+ * 피그마의 취소·환불과 판매자 정보 칸은 아직 "확정 후 입력" 자리라 넣지 않았다. 확정되면 여기에 더한다.
+ */
+function TermsModal({ visible, quote, onClose }: { visible: boolean; quote: WinterOrderQuote; onClose: () => void }) {
+  const t = useWinterText();
+  const first = formatWinterDay(quote.opensAt);
+  const last = formatWinterDay(quote.closesAt, 'close');
+  const firstEnd = accessEndDay(quote.opensAt, 'open');
+  const lastEnd = accessEndDay(quote.closesAt, 'close');
+  const example = first && last && firstEnd && lastEnd ? ` ${first}에 열리면 ${firstEnd}까지, ${last}이면 ${lastEnd}까지예요.` : '';
+  const sections = [
+    { head: '이용 기간', body: `이용권이 열린 날을 1일 차로 세어 28일 동안 이용해요.${example} 자동으로 다시 결제되지 않아요.` },
+    {
+      head: '받는 것',
+      body: '기본형은 그림책 4편, 활동 12회, 주간 리포트, 디지털 모험록이에요. 등록한 아이 모두 함께 이용해요. 프리미엄은 고른 아이 한 명의 맞춤 PDF, 실물 모험책 1권과 국내 기본 배송이 더해져요.',
+    },
+  ];
+  return (
+    <Modal visible={visible} size="dialog" title="구매 조건" accessibilityLabel="구매 조건" positiveAction={{ label: '확인했어요', onPress: onClose }}>
+      <View style={styles.gap16}>
+        {sections.map((item) => (
+          <View key={item.head} style={styles.gap4}>
+            <Text style={[t.label, styles.ink]}>{item.head}</Text>
+            <Text style={[t.hint, styles.body700]}>{item.body}</Text>
+          </View>
+        ))}
+      </View>
+    </Modal>
+  );
+}
+
+/** 주문 확인에 들어오면 잠깐 띄우는 알림(PAY-02 "사전 신청을 확인했어요"). 4초 뒤 사라진다. */
+function PreregToast({ discount }: { discount: number }) {
+  const lg = useWinterSize() === 'lg';
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const id = setTimeout(() => setShown(false), 4000);
+    return () => clearTimeout(id);
+  }, []);
+  if (!shown) return null;
+  return (
+    <View style={[styles.toast, lg && styles.toastLg]} accessibilityRole="alert">
+      <Text style={[lg ? tx(20, 30, '700') : tx(15, 22, '700'), styles.white]}>사전 신청을 확인했어요</Text>
+      <Text style={[lg ? tx(17, 26, '400') : tx(14, 21, '400'), styles.white]}>신청하신 계정이라 {formatWon(discount)} 할인을 적용했어요.</Text>
+    </View>
+  );
+}
+
 /**
  * 구매 두 단계. choose(PAY-01)에서 기본형과 프리미엄 티켓을 고르고, confirm(PAY-02·02P)에서 주문 내용과 동의를 확인한다.
  * 프리미엄은 confirm에서 책 만들 아이와 배송지를 받는다. 넓은 화면은 오른쪽에 결제 금액 칸이 붙고 좁은 화면은 그 칸이 아래로 간다.
+ * 할인이 없는 계정(PAY-01C·02B)은 결제 금액 아래에 사전 신청한 이메일로 다시 로그인하라는 안내를 붙인다.
  */
 function OrderForm({
   token,
@@ -345,6 +458,9 @@ function OrderForm({
   onClosed,
   onExists,
   onProgram,
+  onRelogin,
+  preferredProduct,
+  preregClosesAt,
 }: {
   token: string;
   quote: WinterOrderQuote;
@@ -353,12 +469,21 @@ function OrderForm({
   onClosed: () => void;
   onExists: () => void;
   onProgram: () => void;
+  /** 다른 이메일로 로그인한 보호자가 사전 신청한 이메일로 다시 로그인한다(로그아웃 뒤 로그인 안내). */
+  onRelogin: () => void;
+  preferredProduct: WinterProduct | null;
+  preregClosesAt: string | null;
 }) {
   const t = useWinterText();
   const prices = winterProductPrices(quote);
   const choosing = prices.length > 1;
   const [phase, setPhase] = useState<'choose' | 'confirm'>(choosing ? 'choose' : 'confirm');
-  const [product, setProduct] = useState<WinterProduct>('BASIC');
+  const [product, setProduct] = useState<WinterProduct>(() =>
+    preferredProduct && prices.some((item) => item.product === preferredProduct) ? preferredProduct : 'BASIC',
+  );
+  const [terms, setTerms] = useState(false);
+  const closeDay = formatWinterDay(quote.closesAt, 'close');
+  const preregEnd = formatWinterDay(preregClosesAt, 'close');
   const price = prices.find((item) => item.product === product) ?? prices[0];
   const premium = price.product === 'PREMIUM';
   const name = winterProductName(price.product);
@@ -409,25 +534,39 @@ function OrderForm({
     }
   };
 
+  const sale = price.discount > 0;
+  const ask = sale ? null : (
+    <PreregAskBox amount={WINTER_PRICES[price.product === 'PREMIUM' ? 'PREMIUM' : 'BASIC'].prereg} preregEnd={preregEnd} onLogin={phase === 'confirm' ? onRelogin : undefined} />
+  );
+  const until = closeDay ? `${closeDay} 23:59까지` : '판매 기간 안에';
   const warning = cancelled ? <StatusBanner variant="warning" label="주문을 취소했어요. 다시 주문하려면 아래에서 진행해 주세요." /> : null;
 
   if (phase === 'choose') {
     return (
       <View style={styles.order}>
-        <OrderHead title="이용권을 골라 주세요" subtitle="1월 11일까지는 누구나 할인가로 구매해요." step={null} />
+        <OrderHead
+          title="이용권을 골라 주세요"
+          subtitle={prices.some((item) => item.discount > 0) ? `${until} 입금한 주문에 사전 신청 할인가가 적용돼요.` : `${until} 주문과 입금을 마쳐 주세요.`}
+          step={null}
+        />
         {warning}
         <OrderColumns
           main={
             <View style={styles.gap16} accessibilityRole="radiogroup" accessibilityLabel="이용권 고르기">
               {prices.map((item) => (
-                <ProductTicket key={item.product} price={item} selected={item.product === price.product} onPress={() => setProduct(item.product)} />
+                <ProductTicket key={item.product} price={item} selected={item.product === price.product} until={closeDay} onPress={() => setProduct(item.product)} />
               ))}
               <View style={styles.linksStart}>
                 <WinterLink label="프로그램 다시 보기" tone="muted" onPress={onProgram} text={t.linkMuted} />
               </View>
             </View>
           }
-          side={<PricePanel price={price} buttonLabel={`${name} 주문하기`} onPress={() => setPhase('confirm')} />}
+          side={
+            <>
+              <PricePanel price={price} buttonLabel={`${name} 주문하기`} onPress={() => setPhase('confirm')} />
+              {ask}
+            </>
+          }
         />
       </View>
     );
@@ -444,14 +583,13 @@ function OrderForm({
               <WinterChip label={`4주 ${name}`} tone="purple" />
               <View style={styles.gap4}>
                 <Text style={[t.label, styles.ink]}>그림책 모험대 1기 4주 이용권</Text>
-                <Text style={[t.hint, styles.muted]}>{productLine(price.product)}</Text>
+                <Text style={[t.hint, styles.muted]}>{productDetail(price.product)}</Text>
               </View>
               <Rows>
                 <Row label="이용 계정" value={quote.accountEmail ?? '-'} />
-                <Row label="이용 기간" value={`${formatWinterDate(quote.accessStartsOn)} ~ ${formatWinterDate(quote.accessEndsOn)}`} />
+                <Row label="이용 기간" value="이용권이 열린 날부터 28일" />
                 <Row label="결제 방법" value="계좌이체" />
               </Rows>
-              <Text style={[t.hint, styles.muted]}>1월 4일 전에 입금하면 1월 4일부터, 그 뒤에는 입금이 확인된 날부터 한 달 동안 이용해요.</Text>
             </OrderBox>
             {premium ? (
               <OrderBox>
@@ -464,13 +602,14 @@ function OrderForm({
               </OrderBox>
             ) : null}
             <OrderBox>
-              <WinterCheck checked={agreed} onChange={setAgreed} label="[필수] 이용 기간과 금액, 취소·환불 규정을 확인했어요." />
+              <WinterCheck
+                checked={agreed}
+                onChange={setAgreed}
+                label="[필수] 이용 기간과 금액, 취소·환불 규정을 확인했어요."
+                trailing={<WinterLink label="보기" tone="muted" onPress={() => setTerms(true)} text={t.linkMuted} />}
+              />
               {premium ? <ShippingConsent checked={shipAgreed} onChange={setShipAgreed} /> : null}
             </OrderBox>
-            <InfoBox
-              head="계좌이체로 결제해요"
-              body={`주문하면 입금 계좌를 알려드려요. ${quote.depositHours}시간 안에 입금하지 않으면 주문이 자동으로 취소돼요. 자동 결제는 없어요.`}
-            />
             <View style={styles.linksStart}>
               {choosing ? (
                 <WinterLink label="이용권 다시 고르기" tone="muted" onPress={() => setPhase('choose')} text={t.linkMuted} />
@@ -481,15 +620,21 @@ function OrderForm({
           </>
         }
         side={
-          <PricePanel
-            price={price}
-            buttonLabel="주문하고 계좌 확인하기"
-            onPress={() => void place()}
-            loading={placing}
-            footer={error ? <StatusBanner variant="warning" label={error} /> : null}
-          />
+          <>
+            <PricePanel
+              price={price}
+              buttonLabel="주문하고 계좌 확인하기"
+              onPress={() => void place()}
+              confirm
+              loading={placing}
+              footer={error ? <StatusBanner variant="warning" label={error} /> : null}
+            />
+            {ask}
+          </>
         }
       />
+      <TermsModal visible={terms} quote={quote} onClose={() => setTerms(false)} />
+      {sale && quote.preregApplied ? <PreregToast discount={price.discount} /> : null}
     </View>
   );
 }
@@ -537,6 +682,7 @@ function WaitingCard({
   const missingShipping = order.product === 'PREMIUM' && !order.shipping;
   // 입금 전에도 주소를 바꿀 수 있다(서버는 PENDING·CHECKING·PAID에서 받는다). 취소하고 다시 주문하지 않아도 된다.
   const canEditShipping = order.product === 'PREMIUM' && Boolean(order.shipping);
+  const lg = useWinterSize() === 'lg';
   const [copied, setCopied] = useState<'account' | 'order' | null>(null);
   const ready = Boolean(bank?.ready && bank.accountNumber);
 
@@ -553,68 +699,95 @@ function WaitingCard({
 
   if (order.status === 'CHECKING') {
     return (
-      <Card>
-        <CardTitle
-          chip={{ label: '확인 중', tone: 'purple' }}
-          title="입금 정보를 보냈어요"
-          subtitle="담당자가 내역을 확인하고 메일로 알려 드릴게요. 그동안 다시 이체하지 않아도 돼요."
-        />
-        <Rows>
-          <Row label="주문번호" value={order.orderNo} />
-          <Row label="이용권" value={winterPassName(order.product)} />
-          <Row label="입금할 금액" value={formatWon(order.amount)} brand />
-          <Row label="안내받을 이메일" value={order.accountEmail ?? '-'} />
-        </Rows>
-        {missingShipping ? <ShippingMissing onShipping={onShipping} /> : null}
-        <View style={styles.links}>
-          <WinterLink label="입금 정보 다시 보내기" onPress={onDeposit} text={t.link} />
-          {canEditShipping ? <WinterLink label="배송지 고치기" onPress={onShipping} text={t.link} /> : null}
-          <WinterLink label="주문 취소" tone="muted" onPress={onCancel} text={t.linkMuted} />
-        </View>
-      </Card>
+      <Single>
+        <Card>
+          <CardTitle
+            chip={{ label: '확인 중', tone: 'purple' }}
+            title="입금 정보를 보냈어요"
+            subtitle="담당자가 내역을 확인하고 메일로 알려 드릴게요. 그동안 다시 이체하지 않아도 돼요."
+          />
+          <Rows>
+            <Row label="주문번호" value={order.orderNo} />
+            <Row label="이용권" value={winterPassName(order.product)} />
+            <Row label="입금할 금액" value={formatWon(order.amount)} brand />
+            <Row label="안내받을 이메일" value={order.accountEmail ?? '-'} />
+          </Rows>
+          {missingShipping ? <ShippingMissing onShipping={onShipping} /> : null}
+          <View style={styles.links}>
+            <WinterLink label="입금 정보 다시 보내기" onPress={onDeposit} text={t.link} />
+            {canEditShipping ? <WinterLink label="배송지 고치기" onPress={onShipping} text={t.link} /> : null}
+            <WinterLink label="주문 취소" tone="muted" onPress={onCancel} text={t.linkMuted} />
+          </View>
+        </Card>
+      </Single>
     );
   }
 
+  const account = `${bank?.bankName ?? ''} ${bank?.accountNumber ?? ''}`.trim();
   return (
-    <Card>
-      <CardTitle
-        chip={{ label: '입금 확인 전', tone: 'pink' }}
-        title="아래 계좌로 이체해 주세요"
-        subtitle={`받는 분 통장에 주문번호 ${order.orderNo}이 보이도록 적어 주세요.`}
-      />
-      <Rows>
-        <Row label="입금할 금액" value={formatWon(order.amount)} brand />
-        <Row label="이용권" value={winterPassName(order.product)} />
-        {ready ? (
+    <View style={styles.order}>
+      <OrderHead title="아래 계좌로 이체해 주세요" subtitle={`받는 분 통장에 주문번호 ${order.orderNo}${subjectJosa(order.orderNo)} 보이도록 적어 주세요.`} step={2} />
+      <OrderColumns
+        main={
           <>
-            <Row label="계좌번호" value={`${bank?.bankName ?? ''} ${bank?.accountNumber ?? ''}`.trim()} />
-            <Row label="예금주" value={bank?.holder ?? '-'} />
+            <PanelCard title="입금 계좌" aside={<WinterChip size="xs" label="입금 확인 전" tone="pink" />}>
+              <View style={styles.gap16}>
+                <View style={styles.lineRow}>
+                  <Text style={[t.label, styles.ink]}>입금할 금액</Text>
+                  <Text style={[lg ? ct(32, 42, '800') : ct(24, 32, '800'), styles.brand]}>{formatWon(order.amount)}</Text>
+                </View>
+                <InfoRow label="이용권" value={`그림책 모험대 1기 · 4주 ${winterProductName(order.product)}`} />
+              </View>
+              <Divider />
+              <View style={styles.gap16}>
+                <InfoRow label="계좌번호" value={ready ? account : '준비 중이에요. 곧 메일로 알려드려요.'} />
+                {ready ? <InfoRow label="예금주" value={bank?.holder ?? '-'} /> : null}
+                <View style={styles.lineRow}>
+                  <Text style={[t.sub, styles.muted]}>받는 분 통장 표시</Text>
+                  <View style={styles.copyRow}>
+                    <Text style={[t.label, styles.ink]}>{order.orderNo}</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="주문번호 복사"
+                      onPress={() => void copy('order')}
+                      style={({ pressed }) => [styles.copyPill, pressed && styles.pressed]}
+                    >
+                      <Text style={[t.label, styles.brand]}>{copied === 'order' ? '복사됨' : '복사'}</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+              {ready ? <CardButton label={copied === 'account' ? '계좌번호를 복사했어요' : '계좌번호 복사하기'} onPress={() => void copy('account')} /> : null}
+            </PanelCard>
+            {missingShipping ? <ShippingMissing onShipping={onShipping} /> : null}
           </>
-        ) : (
-          <Row label="입금 계좌" value="준비 중이에요. 곧 메일로 알려드려요." />
-        )}
-        <Row label="받는 분 통장 표시" value={order.orderNo} />
-        <Row label="입금 기한" value={`${formatWinterDateTime(order.depositDeadlineAt)}까지`} />
-      </Rows>
-      <Text style={[t.hint, styles.muted]}>기한이 지나면 주문이 자동으로 취소돼요.</Text>
-      {missingShipping ? <ShippingMissing onShipping={onShipping} /> : null}
-      <View style={styles.gap10}>
-        {ready ? (
-          <CardButton label={copied === 'account' ? '계좌번호를 복사했어요' : '계좌번호 복사하기'} onPress={() => void copy('account')} />
-        ) : null}
-        <CardButton label={copied === 'order' ? '주문번호를 복사했어요' : '주문번호 복사하기'} variant="outline" onPress={() => void copy('order')} />
-      </View>
-      <InfoBox
-        head="이체했다면 기다려 주세요"
-        body="따로 알려 주지 않아도 돼요. 입금을 확인하면 이 화면이 바뀌고 메일로도 알려 드려요. 이미 보냈다면 다시 이체하지 마세요."
+        }
+        side={
+          <>
+            <PanelCard title="입금 기한">
+              <Text style={[lg ? ct(26, 36, '800') : ct(20, 28, '800'), styles.ink]}>{`${formatWinterDateTime(order.depositDeadlineAt)}까지`}</Text>
+              <Text style={[t.hint, styles.muted]}>은행에 입금된 시각을 기준으로 봐요.</Text>
+            </PanelCard>
+            <SkyBox
+              head="이체했다면 기다려 주세요"
+              body={'따로 알려 주지 않아도 돼요. 입금을 확인하면\n이 화면이 바뀌고 메일로도 알려 드려요.\n이미 보냈다면 다시 이체하지 마세요.'}
+            />
+            <View style={styles.links}>
+              <DoneLink label="입금 문의" onPress={onDeposit} />
+              {canEditShipping ? <DoneLink label="배송지 고치기" onPress={onShipping} /> : null}
+              <DoneLink label="주문 취소" onPress={onCancel} />
+            </View>
+          </>
+        }
       />
-      <View style={styles.links}>
-        <WinterLink label="입금 문의" onPress={onDeposit} text={t.link} />
-        {canEditShipping ? <WinterLink label="배송지 고치기" onPress={onShipping} text={t.link} /> : null}
-        <WinterLink label="주문 취소" tone="muted" onPress={onCancel} text={t.linkMuted} />
-      </View>
-    </Card>
+    </View>
   );
+}
+
+/** 주문번호 뒤 조사. 끝 숫자를 읽는 소리로 이/가를 고른다(W0123이, W0125가). 숫자가 아니면 "이"로 둔다. */
+function subjectJosa(text: string): string {
+  const last = text.slice(-1);
+  return '2459'.includes(last) && last !== '' ? '가' : '이';
 }
 
 /** 입금 문의(ORD-03). 입금자 이름만 받는다. 날짜와 금액은 비워도 된다. */
@@ -759,7 +932,10 @@ function CancelOrderCard({
   );
 }
 
-/** 입금 확인 뒤(PAY-04). 이용 시작·종료와 다음 활동을 보인다. */
+/**
+ * 입금 확인 뒤(PAY-04·04B·04P). 왼쪽 그림, 오른쪽 영수증, 아래 가운데 "모험 시작하기"다.
+ * 피그마에 없는 취소·환불 요청과 배송지 고치기 링크는 기능을 지키려고 구매 내역 보기 옆에 그대로 둔다.
+ */
 function PaidCard({
   order,
   mine,
@@ -776,6 +952,7 @@ function PaidCard({
   onShipping: () => void;
 }) {
   const t = useWinterText();
+  const lg = useWinterSize() === 'lg';
   const schedule = mine.schedule;
   const startsOn = schedule?.startsOn ?? order.accessStartsOn;
   const endsOn = schedule?.endsOn ?? order.accessEndsOn;
@@ -785,27 +962,53 @@ function PaidCard({
   if (schedule?.day === 1) subtitle = '아이와 첫 그림책을 펼쳐 보세요.';
   else if (schedule?.day) subtitle = `오늘은 모험 ${schedule.day}일 차예요.`;
   return (
-    <Card>
-      <CardTitle chip={{ label: '입금을 확인했어요', tone: 'green' }} title="그림책 모험대 이용권이 열렸어요!" subtitle={subtitle} />
-      <Rows>
-        <Row label="이용권" value={winterPassName(order.product)} />
-        <Row label="주문번호" value={order.orderNo} />
-        <Row label="이용 시작" value={formatWinterDate(startsOn)} />
-        <Row label="이용 종료" value={formatWinterDate(endsOn)} />
-        <Row label="결제 금액" value={formatWon(order.amount)} brand />
-        {premium ? <Row label="실물 모험책" value={order.bookChildName ? `${order.bookChildName}의 모험책 1권` : '1권'} /> : null}
-        {premium && order.shipping ? <Row label="배송지" value={shippingLine(order.shipping)} /> : null}
-        {schedule?.next ? <Row label="다음 활동" value={`${schedule.next.label} · ${formatWinterDate(schedule.next.opensOn)}`} /> : null}
-      </Rows>
-      {premium && order.shipping ? <Text style={[t.hint, styles.muted]}>실물 모험책은 4주 모험이 끝나면 만들어서 보내 드려요.</Text> : null}
-      {premium && !order.shipping ? <ShippingMissing onShipping={onShipping} /> : null}
-      <CardButton label="모험 시작하기" onPress={onLibrary} />
-      <View style={styles.links}>
-        <WinterLink label="구매 내역 보기" onPress={onDetail} text={t.link} />
-        {premium && order.shipping ? <WinterLink label="배송지 고치기" onPress={onShipping} text={t.link} /> : null}
-        <WinterLink label="취소·환불 요청" tone="muted" onPress={onRefund} text={t.linkMuted} />
+    <View style={styles.order}>
+      <OrderHead title="그림책 모험대 이용권이 열렸어요!" subtitle={subtitle} step={3} />
+      <OrderColumns
+        main={
+          <>
+            {lg ? (
+              <Image
+                source={{ uri: PAID_ART }}
+                resizeMode="cover"
+                style={styles.paidArt}
+                accessibilityLabel="눈사람 동글이에게 손을 흔드는 아이와 냉동 트럭"
+              />
+            ) : null}
+            {premium && order.shipping ? <Text style={[t.sub, styles.body700]}>실물 모험책은 4주 모험이 끝나면 만들어서 보내 드려요</Text> : null}
+            {premium && !order.shipping ? <ShippingMissing onShipping={onShipping} /> : null}
+          </>
+        }
+        side={
+          <View style={styles.receipt}>
+            <View style={styles.receiptHead}>
+              <View style={styles.check}>
+                <Text style={[tx(22, 26, '700'), styles.white]}>✓</Text>
+              </View>
+              <Text style={[lg ? ct(26, 36, '800') : ct(20, 28, '800'), styles.ink, styles.center]}>입금을 확인했어요</Text>
+            </View>
+            <View style={styles.gap16}>
+              <InfoRow label="이용권" value={`4주 ${winterProductName(order.product)}`} />
+              <InfoRow label="주문번호" value={order.orderNo} />
+              <InfoRow label="이용 시작" value={formatWinterDotDate(startsOn)} />
+              <InfoRow label="이용 종료" value={formatWinterDotDate(endsOn)} />
+              {premium ? <InfoRow label="실물 모험책" value={order.bookChildName ? `${order.bookChildName} · 1권` : '1권'} /> : null}
+              {schedule?.next ? <InfoRow label="다음 활동" value={`${schedule.next.label} · ${formatWinterDate(schedule.next.opensOn)}`} /> : null}
+            </View>
+            <Divider />
+            <TotalRow label="결제 금액" value={formatWon(order.amount)} />
+          </View>
+        }
+      />
+      <View style={styles.paidActions}>
+        <CardButton label="모험 시작하기  →" onPress={onLibrary} />
+        <View style={styles.links}>
+          <DoneLink label="구매 내역 보기" onPress={onDetail} />
+          {premium && order.shipping ? <DoneLink label="배송지 고치기" onPress={onShipping} /> : null}
+          <DoneLink label="취소·환불 요청" onPress={onRefund} />
+        </View>
       </View>
-    </Card>
+    </View>
   );
 }
 
@@ -1032,8 +1235,35 @@ const styles = StyleSheet.create({
   gap4: { gap: 4 },
   gap16: { gap: 16 },
   order: { gap: 20, width: '100%' },
-  staged: { gap: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  stagedSteps: { alignItems: 'center' },
+  white: { color: C.white },
+  // 아래 가운데에 뜨는 알림(피그마 1232 폭, 높이 72, 둥근 끝).
+  toast: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 16,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: 14,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 999,
+    backgroundColor: C.neutral900,
+    ...webOnly({ position: 'fixed', left: 20, right: 20, maxWidth: 1232, marginHorizontal: 'auto', zIndex: 50 }),
+  },
+  toastLg: { minHeight: 72, bottom: 40 },
+  lineRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  copyRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  copyPill: { height: 48, paddingHorizontal: 24, borderRadius: 999, borderWidth: 1, borderColor: C.purple200, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
+  paidArt: { width: '100%', aspectRatio: 764 / 450, borderRadius: 24 },
+  receipt: { gap: 22, paddingHorizontal: 36, paddingVertical: 32 },
+  receiptHead: { alignItems: 'center', gap: 12 },
+  check: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.green500, alignItems: 'center', justifyContent: 'center' },
+  paidActions: { width: '100%', maxWidth: 360, alignSelf: 'center', gap: 8, paddingTop: 24 },
+  single: { width: '100%', maxWidth: 768, alignSelf: 'center' },
   linksStart: { flexDirection: 'row', gap: 24, flexWrap: 'wrap', paddingVertical: 4 },
   consentBox: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, backgroundColor: C.neutral50 },
   reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

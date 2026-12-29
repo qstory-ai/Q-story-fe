@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { AppNavShell, Icon, LoadingState, webColors as C } from '@/shared/ui';
+import { AppNavShell, Icon, LoadingState, kidAsset, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
 import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
@@ -25,12 +25,17 @@ import {
 import { DASHBOARD_CONTENT_MAX, DASHBOARD_CONTENT_PADDING, useDashboardWidth } from '@/widgets/parent-dashboard-kit';
 
 import {
+  childOwn,
+  createProcess,
+  dialogueScenes,
   fallbackHighlight,
   reportBookState,
   reportDays,
   reportStats,
   reportSummaryLine,
+  sceneShots,
   timelineLine,
+  type BookState,
   type ReportDay,
   type ReportStat,
 } from '../model/adventure-report';
@@ -44,6 +49,10 @@ const DAY_ART: Record<AdventureStep, string> = {
 const STEP_TITLE: Record<AdventureStep, string> = { READ: '그림책 세계로 출발!', TALK: '비밀 우체국', CREATE: '상상력 연구소' };
 const STEP_COLOR: Record<AdventureStep, string> = { READ: C.skyblue700, TALK: C.pink700, CREATE: C.orange700 };
 const SKY800 = '#236089';
+const PINK300 = '#ff9cb2';
+/** 펼친 대화에서 아이 말풍선 색과 한 줄 정리 화살표 색. */
+const CHILD_BUBBLE: Record<AdventureStep, string> = { READ: C.skyblue300, TALK: PINK300, CREATE: C.orange100 };
+const SUMMARY_ARROW: Record<AdventureStep, string> = { READ: C.skyblue600, TALK: C.pink600, CREATE: C.orange700 };
 
 const TOC = [
   { id: 'rpt-scene', label: '이번 주 아이의 한 장면' },
@@ -53,6 +62,11 @@ const TOC = [
   { id: 'rpt-talk', label: '이번 주말에 나눌 이야기' },
   { id: 'rpt-book', label: '모험록에 담겼어요' },
 ] as const;
+
+/** 06 제목. 목차에도 같은 말을 쓴다(RPT-18 · 24는 '모험록을 채우고 있어요', RPT-27은 '모험록에 아직 담지 못했어요'). */
+function bookSectionTitle(kind: BookState['kind']): string {
+  return kind === 'filled' ? '모험록에 담겼어요' : kind === 'notSaved' ? '모험록에 아직 담지 못했어요' : '모험록을 채우고 있어요';
+}
 
 type Load =
   | { status: 'loading' }
@@ -79,6 +93,8 @@ export function AdventureReportPage() {
   const { width, onLayout } = useDashboardWidth();
   const compact = width > 0 && width < 640;
   const stacked = width > 0 && width < 1100;
+  // 태블릿 폭에서는 03 요일 칸(180)을 기록 위로 올린다. 옆에 두면 대표 말이 몇 글자씩 꺾인다.
+  const narrow = width > 0 && width < 1000;
 
   const token = state.status === 'authenticated' ? state.token : null;
   const [stories, setStories] = useState<StoryCatalogEntry[] | null>(null);
@@ -129,6 +145,7 @@ export function AdventureReportPage() {
   const report = load.status === 'ready' ? load.report : null;
   const childName = report?.name ?? children.find((child) => child.id === childId)?.name ?? '아이';
   const story = report?.storyId ? stories?.find((item) => item.storyId === report.storyId) ?? null : null;
+  const bookLabel = report ? bookSectionTitle(reportBookState(reportDays(report)).kind) : TOC[5].label;
   const jump = (id: string) => {
     setActive(id);
     if (Platform.OS === 'web' && typeof document !== 'undefined') document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -178,7 +195,7 @@ export function AdventureReportPage() {
                   {TOC.map((item, index) => (
                     <Pressable key={item.id} accessibilityRole="link" onPress={() => jump(item.id)} style={[styles.tocItem, active === item.id && styles.tocActive]}>
                       <Text style={[styles.tocNum, active === item.id && styles.tocTextActive]}>{String(index + 1).padStart(2, '0')}</Text>
-                      <Text style={[styles.tocLabel, active === item.id && styles.tocTextActive]}>{item.label}</Text>
+                      <Text style={[styles.tocLabel, active === item.id && styles.tocTextActive]}>{item.id === 'rpt-book' ? bookLabel : item.label}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -186,7 +203,7 @@ export function AdventureReportPage() {
             ) : null}
             <View style={styles.main}>
               {heading}
-              <ReportBody report={report} childName={childName} compact={compact} navigate={navigate} childId={childId} />
+              <ReportBody report={report} story={story} childName={childName} compact={compact} narrow={narrow} navigate={navigate} childId={childId} />
             </View>
           </View>
         )}
@@ -199,14 +216,18 @@ export function AdventureReportPage() {
 
 function ReportBody({
   report,
+  story,
   childName,
   compact,
+  narrow,
   navigate,
   childId,
 }: {
   report: AdventureReport;
+  story: StoryCatalogEntry | null;
   childName: string;
   compact: boolean;
+  narrow: boolean;
   navigate: (to: string) => void;
   childId: string | null;
 }) {
@@ -214,9 +235,10 @@ function ReportBody({
   const insights = useMemo(() => readReportInsights(report.insights), [report.insights]);
   const highlight = insights.highlight ?? fallbackHighlight(days);
   const book = reportBookState(days);
-  const read = days.find((day) => day.step === 'READ');
-  const create = days.find((day) => day.step === 'CREATE');
-  const [open, setOpen] = useState<AdventureStep | null>(null);
+  const shots = sceneShots(days, childName);
+  // 여러 날을 함께 펼칠 수 있다(시안 3144:18324는 월요일과 수요일을 같이 펼친 모습).
+  const [open, setOpen] = useState<AdventureStep[]>([]);
+  const toggle = (step: AdventureStep) => setOpen((list) => (list.includes(step) ? list.filter((item) => item !== step) : [...list, step]));
 
   return (
     <>
@@ -230,10 +252,19 @@ function ReportBody({
         ) : (
           <EmptyBox title="이번 주 아이가 남긴 말이 아직 없어요" body="모험을 하면 아이가 한 말 가운데 한 장면을 골라 여기에 보여 드려요." />
         )}
-        <View style={[styles.pair, compact && styles.pairStacked]}>
-          <Shot uri={read?.record.imageUrl ?? (read?.done ? DAY_ART.READ : null)} day="월요일" title={read?.done ? '동글이가 선물한 겨울' : '아직 펼치지 않았어요'} />
-          <Shot uri={create?.record.imageUrl ?? null} day="금요일" title={create?.done ? `${childCalled(childName)} 선물한 여름` : '아직 만들지 않았어요'} />
-        </View>
+        {shots.length ? (
+          <View style={[styles.pair, compact && styles.pairStacked]}>
+            {shots.map((shot) => (
+              <Shot
+                key={shot.step}
+                uri={shot.imageUrl ?? DAY_ART[shot.step]}
+                day={ADVENTURE_DAY[shot.step].weekday}
+                title={shot.title}
+                single={shots.length === 1 && !compact}
+              />
+            ))}
+          </View>
+        ) : null}
       </Section>
 
       <Section id="rpt-stats" num={2} title="이번 주 모험 기록" compact={compact}>
@@ -251,11 +282,12 @@ function ReportBody({
             <TimelineRow
               key={day.step}
               day={day}
+              childName={childName}
               last={index === days.length - 1}
               compact={compact}
-              open={open === day.step}
-              onToggle={() => setOpen(open === day.step ? null : day.step)}
-              onResume={() => navigate(adventureStepPath(report.week, day.step, childId))}
+              narrow={narrow}
+              open={open.includes(day.step)}
+              onToggle={() => toggle(day.step)}
             />
           ))}
         </View>
@@ -331,13 +363,13 @@ function ReportBody({
       <Section
         id="rpt-book"
         num={6}
-        title={book.kind === 'filled' ? '모험록에 담겼어요' : book.kind === 'notSaved' ? '모험록에 아직 담지 못했어요' : '모험록을 채우고 있어요'}
+        title={bookSectionTitle(book.kind)}
         compact={compact}
       >
         {book.kind === 'filled' ? (
           <View style={[styles.bookRow, compact && styles.bookRowCompact]}>
             <View style={[styles.spread, compact && styles.spreadCompact]}>
-              <Image source={{ uri: book.leftImage ?? DAY_ART.READ }} style={[styles.page2, compact && styles.page2Compact, styles.pageLeft]} resizeMode="cover" />
+              <Image source={{ uri: story?.coverImageUrl ?? book.leftImage ?? DAY_ART.READ }} style={[styles.page2, compact && styles.page2Compact, styles.pageLeft]} resizeMode="cover" />
               <Image source={{ uri: book.rightImage }} style={[styles.page2, compact && styles.page2Compact, styles.pageRight]} resizeMode="cover" />
             </View>
             <View style={styles.flex}>
@@ -351,10 +383,14 @@ function ReportBody({
           </View>
         ) : (
           <View style={[styles.bookRow, compact && styles.bookRowCompact]}>
-            <Image source={{ uri: DAY_ART[book.kind === 'notSaved' ? 'CREATE' : book.next] }} style={[styles.bookThumb, compact && styles.bookThumbCompact]} resizeMode="cover" />
+            <Image
+              source={{ uri: book.kind === 'notSaved' ? DAY_ART.CREATE : story?.coverImageUrl ?? DAY_ART[book.next] }}
+              style={[styles.bookThumb, compact && styles.bookThumbCompact]}
+              resizeMode="cover"
+            />
             <View style={styles.flex}>
-              <Text style={styles.bookHint}>{book.kind === 'notSaved' ? '내가 더한 이야기' : '금요일 작품을 만들면 두 쪽으로 담겨요'}</Text>
-              <Text style={styles.bookName}>{book.kind === 'notSaved' ? book.title ?? '금요일 작품' : `${ADVENTURE_DAY[book.next].weekday} 모험이 남았어요`}</Text>
+              <Text style={styles.bookHint}>{book.kind === 'notSaved' ? '내가 더한 이야기' : '내가 만난 이야기'}</Text>
+              <Text style={styles.bookName}>{book.kind === 'notSaved' ? book.title ?? '금요일 작품' : story?.title ?? `${report.week}주차 그림책`}</Text>
             </View>
             <Pressable
               accessibilityRole="link"
@@ -362,7 +398,7 @@ function ReportBody({
               style={({ pressed }) => [styles.textLink, pressed && styles.pressed]}
             >
               <Text style={styles.textLinkText}>{book.kind === 'notSaved' ? '다시 담기' : `${ADVENTURE_DAY[book.next].weekday} 모험 이어 하기`}</Text>
-              <Icon name="next" size={20} color={C.purple600} strokeWidth={2.4} />
+              <Icon name="next" size={22} color={C.purple600} strokeWidth={2.4} />
             </Pressable>
           </View>
         )}
@@ -383,12 +419,6 @@ function ReportBody({
 }
 
 /* ------------------------------------------------------------ 조각 */
-
-/** "아름이가", "하루가". 이름 끝 글자에 받침이 있으면 '이'를 붙인다. */
-function childCalled(name: string): string {
-  const code = name.charCodeAt(name.length - 1) - 0xac00;
-  return code >= 0 && code <= 11171 && code % 28 !== 0 ? `${name}이가` : `${name}가`;
-}
 
 function Section({ id, num, title, compact, children }: { id: string; num: number; title: string; compact: boolean; children: ReactNode }) {
   return (
@@ -414,113 +444,195 @@ function Cover({ uri, style, label }: { uri: string | null; style: object; label
   );
 }
 
-function Shot({ uri, day, title }: { uri: string | null; day: string; title: string }) {
+/** 01 그림. 한 날만 했으면 한 장을 크게(RPT-18), 두 날 이상이면 두 장을 나란히 둔다. */
+function Shot({ uri, day, title, single }: { uri: string; day: string; title: string; single: boolean }) {
   return (
     <View style={styles.shot}>
-      {uri ? (
-        <Image source={{ uri }} style={styles.shotImage} resizeMode="cover" />
-      ) : (
-        <View style={[styles.shotImage, styles.shotEmpty]}>
-          <Text style={styles.shotEmptyText}>아직 그림이 없어요</Text>
-        </View>
-      )}
+      <Image source={{ uri }} style={[styles.shotImage, single && styles.shotSingle]} resizeMode="cover" />
       <View style={styles.shotText}>
         <Text style={styles.shotDay}>{day}</Text>
-        <Text style={[styles.shotTitle, !uri && styles.muted]}>{title}</Text>
+        <Text style={styles.shotTitle}>{title}</Text>
       </View>
     </View>
   );
 }
 
-const STAT_TONE: Record<ReportStat['key'], { bg: string; fg: string; icon: ReactNode }> = {
-  read: { bg: C.skyblue100, fg: SKY800, icon: <Icon name="book" size={24} color={SKY800} /> },
-  questions: { bg: C.purple100, fg: '#40278a', icon: <Icon name="chat" size={24} color="#40278a" /> },
-  talk: { bg: '#ffe0e8', fg: '#922742', icon: <Image source={{ uri: `${ART}/icon-mail.svg` }} style={{ width: 24, height: 24 }} /> },
-  gifts: { bg: '#ffe5d4', fg: '#8c3a09', icon: <Image source={{ uri: `${ART}/icon-gift.svg` }} style={{ width: 24, height: 24 }} /> },
-  minutes: { bg: '#dcf7e8', fg: '#317553', icon: <Icon name="clock" size={24} color="#317553" /> },
+const STAT_TONE: Record<ReportStat['key'], { bg: string; fg: string; icon: (color: string, empty: boolean) => ReactNode }> = {
+  read: { bg: C.skyblue100, fg: SKY800, icon: (color) => <Icon name="book" size={24} color={color} /> },
+  questions: { bg: C.purple100, fg: '#40278a', icon: (color) => <Icon name="chat" size={24} color={color} /> },
+  talk: { bg: '#ffe0e8', fg: '#922742', icon: (color, empty) => <Image source={{ uri: `${ART}/icon-mail.svg` }} style={[styles.statIcon, empty && { tintColor: color }]} /> },
+  gifts: { bg: '#ffe5d4', fg: '#8c3a09', icon: (color, empty) => <Image source={{ uri: `${ART}/icon-gift.svg` }} style={[styles.statIcon, empty && { tintColor: color }]} /> },
+  minutes: { bg: '#dcf7e8', fg: '#317553', icon: (color) => <Icon name="clock" size={24} color={color} /> },
 };
 
+/** 02 타일. 기록이 없으면 회색 바탕에 neutral600 글자다(RPT-18 · 23 · 24의 '0개' · '참여 전'). */
 function StatTile({ stat, compact }: { stat: ReportStat; compact: boolean }) {
   const tone = STAT_TONE[stat.key];
+  const fg = stat.empty ? C.neutral600 : tone.fg;
   return (
     <View style={[styles.stat, { backgroundColor: stat.empty ? C.neutral100 : tone.bg }, compact && styles.statCompact]}>
-      <View style={[styles.statHead, stat.empty && styles.dim]}>
-        {tone.icon}
+      <View style={styles.statHead}>
+        {tone.icon(fg, stat.empty)}
         <Text style={styles.statLabel}>{stat.label}</Text>
       </View>
-      <Text style={[styles.statValue, { color: stat.empty ? C.neutral500 : tone.fg }, compact && styles.statValueCompact]}>{stat.value}</Text>
+      <Text style={[styles.statValue, { color: fg }, compact && styles.statValueCompact]}>{stat.value}</Text>
     </View>
   );
 }
 
+/**
+ * 03 한 날. 접힌 줄(그림 · 대표 말 · 펼쳐 보기)이 기본이다.
+ * - 안 한 날은 회색 줄에 '아직 참여하지 않았어요'와 주말 안내만 쓴다(RPT-18 · 23 · 24). 이어 하기는 06 칸이 맡는다.
+ * - 월요일 · 수요일을 펼치면 장면별 대화와 한 줄 정리(3144:18324), 금요일을 펼치면 생각이 작품이 되기까지(3219:11428).
+ */
 function TimelineRow({
   day,
+  childName,
   last,
   compact,
+  narrow,
   open,
   onToggle,
-  onResume,
 }: {
   day: ReportDay;
+  childName: string;
   last: boolean;
   compact: boolean;
+  narrow: boolean;
   open: boolean;
   onToggle: () => void;
-  onResume: () => void;
 }) {
   const line = timelineLine(day);
   const color = STEP_COLOR[day.step];
-  const extra = day.record.questions.filter((q) => q !== line.text);
   return (
-    <View style={styles.tlRow}>
+    <View style={[styles.tlRow, compact && styles.tlRowCompact]}>
       <View style={styles.tlRail}>
-        <View style={[styles.tlDot, { borderColor: line.missing ? C.neutral300 : color }]} />
+        <View style={[styles.tlDot, { borderColor: color }]} />
         {!last ? <View style={styles.tlLine} /> : null}
       </View>
-      <View style={[styles.tlBody, compact && styles.tlBodyCompact, !last && styles.tlGap]}>
-        <View style={[styles.tlStep, compact && styles.tlStepCompact]}>
-          <Text style={[styles.tlDay, { color: line.missing ? C.neutral500 : color }]}>{ADVENTURE_DAY[day.step].weekday}</Text>
+      <View style={[styles.tlBody, (compact || narrow) && styles.tlBodyCompact, !last && styles.tlGap]}>
+        <View style={[styles.tlStep, (compact || narrow) && styles.tlStepCompact]}>
+          <Text style={[styles.tlDay, { color }]}>{ADVENTURE_DAY[day.step].weekday}</Text>
           <Text style={styles.tlTitle}>{STEP_TITLE[day.step]}</Text>
         </View>
-        <View style={[styles.record, line.missing && styles.recordMissing]}>
-          <View style={[styles.recordRow, compact && styles.recordRowCompact]}>
-            {!line.missing ? <Image source={{ uri: day.record.imageUrl ?? DAY_ART[day.step] }} style={[styles.recordImage, compact && styles.recordImageCompact]} resizeMode="cover" /> : null}
-            <View style={styles.flex}>
+        <View style={styles.tlRecord}>
+          {line.missing ? (
+            <View style={[styles.record, styles.recordMissing]}>
               <Text style={styles.recordContext}>{line.context}</Text>
-              <Text style={[styles.recordQuote, line.missing && styles.recordQuoteMissing]}>
-                {line.missing || !(day.record.quote || day.record.title) ? line.text : day.step === 'CREATE' && day.record.title ? line.text : `“${line.text}”`}
-              </Text>
+              <Text style={styles.recordMissingText}>{line.text}</Text>
             </View>
-            {line.missing ? (
-              <Pressable accessibilityRole="link" onPress={onResume} style={({ pressed }) => [styles.textLink, pressed && styles.pressed]}>
-                <Text style={styles.textLinkText}>이어 하기</Text>
-                <Icon name="next" size={18} color={C.purple600} strokeWidth={2.4} />
-              </Pressable>
-            ) : (
-              <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={({ pressed }) => [styles.textLink, pressed && styles.pressed]}>
-                <Text style={styles.textLinkText}>{open ? '접기' : '펼쳐 보기'}</Text>
-                <View style={open ? styles.flip : null}>
-                  <Icon name="chevronDown" size={18} color={C.purple600} strokeWidth={2.4} />
+          ) : open ? (
+            <View style={styles.expanded}>
+              {day.step === 'CREATE' ? <CreateDetail day={day} childName={childName} compact={compact || narrow} /> : <DialogueDetail day={day} />}
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: true }} onPress={onToggle} style={({ pressed }) => [styles.fold, pressed && styles.pressed]}>
+                <Text style={styles.foldText}>접기</Text>
+                <View style={styles.flip}>
+                  <Icon name="chevronDown" size={16} color={C.neutral700} strokeWidth={2.4} />
                 </View>
               </Pressable>
-            )}
-          </View>
-          {open && !line.missing ? (
-            <View style={styles.more}>
-              {day.record.imageUrl ? <Image source={{ uri: day.record.imageUrl }} style={styles.moreImage} resizeMode="contain" /> : null}
-              {extra.length ? (
-                <>
-                  <Text style={styles.recordContext}>아이의 질문</Text>
-                  {extra.map((q) => (
-                    <Text key={q} style={styles.moreText}>{`· ${q}`}</Text>
-                  ))}
-                </>
-              ) : null}
-              {!day.record.imageUrl && !extra.length ? <Text style={styles.moreText}>더 남긴 기록은 없어요.</Text> : null}
+            </View>
+          ) : (
+            <View style={[styles.record, styles.recordRow, compact && styles.recordRowCompact]}>
+              <Image source={{ uri: day.record.imageUrl ?? DAY_ART[day.step] }} style={[styles.recordImage, compact && styles.recordImageCompact]} resizeMode="cover" />
+              <View style={styles.flex}>
+                <Text style={styles.recordContext}>{line.context}</Text>
+                <Text style={styles.recordQuote}>{!(day.record.quote || day.record.title) || (day.step === 'CREATE' && day.record.title) ? line.text : `“${line.text}”`}</Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: false }} onPress={onToggle} style={({ pressed }) => [styles.textLink, pressed && styles.pressed]}>
+                <Text style={styles.textLinkText}>펼쳐 보기</Text>
+                <Icon name="chevronDown" size={16} color={C.purple600} strokeWidth={2.4} />
+              </Pressable>
+            </View>
+          )}
+          {open && !line.missing && day.record.summary ? (
+            <View style={styles.summary}>
+              <Text style={[styles.summaryArrow, { color: SUMMARY_ARROW[day.step] }]}>→</Text>
+              <Text style={styles.summaryText}>{day.record.summary}</Text>
             </View>
           ) : null}
         </View>
       </View>
+    </View>
+  );
+}
+
+/** 월요일은 큐돌이, 수요일은 동글이와 나눈 말. 아이 말은 오른쪽 색 말풍선이다. */
+function DialogueDetail({ day }: { day: ReportDay }) {
+  const scenes = dialogueScenes(day);
+  const guide = day.step === 'TALK' ? 'donggle' : 'qdori';
+  if (!scenes.length) {
+    return (
+      <View style={styles.dialogScene}>
+        <Text style={[styles.moreText, styles.dialogPad]}>더 남긴 대화는 없어요.</Text>
+      </View>
+    );
+  }
+  return (
+    <>
+      {scenes.map((scene, index) => (
+        <View key={`${scene.scene ?? ''}-${index}`} style={styles.dialogScene}>
+          {scene.scene ? <Text style={[styles.dialogSceneTitle, styles.dialogPad]}>{scene.scene}</Text> : null}
+          {scene.turns.map((turn, turnIndex) =>
+            turn.from === 'guide' ? (
+              <View key={turnIndex} style={[styles.dialogLine, styles.dialogPad]}>
+                <View style={[styles.avatar, guide === 'donggle' ? styles.avatarDonggle : styles.avatarQdori]}>
+                  <Image source={{ uri: kidAsset(`adventure/${guide}-face.png`) }} style={styles.avatarImage} resizeMode="cover" />
+                </View>
+                <View style={[styles.bubble, styles.bubbleGuide]}>
+                  <Text style={styles.bubbleGuideText}>{`“${turn.text}”`}</Text>
+                </View>
+              </View>
+            ) : (
+              <View key={turnIndex} style={[styles.dialogLine, styles.dialogChild, styles.dialogPad]}>
+                <View style={[styles.bubble, styles.bubbleChild, { backgroundColor: CHILD_BUBBLE[day.step] }]}>
+                  <Text style={styles.bubbleChildText}>{`“${turn.text}”`}</Text>
+                </View>
+              </View>
+            ),
+          )}
+        </View>
+      ))}
+    </>
+  );
+}
+
+/** 금요일 설계 노트 세 칸과 완성한 작품. */
+function CreateDetail({ day, childName, compact }: { day: ReportDay; childName: string; compact: boolean }) {
+  const { steps, ideas, added } = createProcess(day);
+  return (
+    <View style={styles.process}>
+      <Text style={styles.processTitle}>생각이 작품이 되기까지</Text>
+      {steps.map((item, index) => (
+        <View key={item.question} style={styles.processStep}>
+          <View style={styles.processNum}>
+            <Text style={styles.processNumText}>{index + 1}</Text>
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.processQuestion}>{item.question}</Text>
+            <Text style={styles.processAnswer}>{item.answer}</Text>
+          </View>
+        </View>
+      ))}
+      <View style={[styles.work, compact && styles.workCompact]}>
+        {day.record.imageUrl ? <Image source={{ uri: day.record.imageUrl }} style={[styles.workImage, compact && styles.workImageCompact]} resizeMode="cover" /> : null}
+        <View style={styles.workInfo}>
+          <View style={styles.workChip}>
+            <Text style={styles.workChipText}>완성한 작품</Text>
+          </View>
+          <Text style={styles.workTitle}>{day.record.title ?? '동글이에게 줄 여름'}</Text>
+          {ideas.length ? <WorkFact label={`${childOwn(childName)} 생각`} value={ideas.join(', ')} /> : null}
+          {added.length ? <WorkFact label="그림에 더해진 것" value={added.join(', ')} /> : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function WorkFact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.fact}>
+      <Text style={styles.factLabel}>{label}</Text>
+      <Text style={styles.factValue}>{value}</Text>
     </View>
   );
 }
@@ -591,8 +703,6 @@ const styles = StyleSheet.create({
   rowStacked: { flexDirection: 'column', alignItems: 'stretch' },
   flex: { flex: 1, minWidth: 0, gap: 4 },
   pressed: { opacity: 0.85 },
-  muted: { color: C.neutral500 },
-  dim: { opacity: 0.6 },
 
   // 왼쪽 - 너비 360, 스크롤해도 따라온다.
   side: { width: 360, flexShrink: 0, gap: 20, ...(Platform.OS === 'web' ? ({ position: 'sticky', top: 24 } as object) : null) },
@@ -643,9 +753,8 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 24 },
   pairStacked: { flexDirection: 'column' },
   shot: { flex: 1, minWidth: 0, gap: 16 },
-  shotImage: { width: '100%', height: 310, borderRadius: 24 },
-  shotEmpty: { backgroundColor: C.neutral100, alignItems: 'center', justifyContent: 'center' },
-  shotEmptyText: { ...B17, color: C.neutral500 },
+  shotImage: { width: '100%', height: 310, borderRadius: 24, backgroundColor: C.neutral100 },
+  shotSingle: { height: 560 },
   shotText: { alignItems: 'center', gap: 2 },
   shotDay: { ...B17, color: SKY800 },
   shotTitle: { ...B20, color: C.neutral900 },
@@ -656,37 +765,79 @@ const styles = StyleSheet.create({
   stat: { flex: 1, minWidth: 0, borderRadius: 40, paddingVertical: 28, paddingHorizontal: 16, gap: 8, alignItems: 'center' },
   statCompact: { flexBasis: '45%', borderRadius: 28, paddingVertical: 20 },
   statHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statIcon: { width: 24, height: 24 },
   statLabel: { ...B17, color: C.neutral800 },
   statValue: { fontSize: 32, lineHeight: 42, fontWeight: '800', textAlign: 'center' },
   statValueCompact: { fontSize: 24, lineHeight: 32 },
 
-  // 03 타임라인.
-  tlRow: { flexDirection: 'row', gap: 16 },
+  // 03 타임라인 - 축 19, 축과 요일 칸과 기록 사이 28, 날 사이 36.
+  tlRow: { flexDirection: 'row', gap: 28 },
+  tlRowCompact: { gap: 16 },
   tlRail: { width: 19, alignItems: 'center' },
   tlDot: { width: 19, height: 19, borderRadius: 10, borderWidth: 5, backgroundColor: C.white, marginTop: 4 },
   tlLine: { flex: 1, width: 2, backgroundColor: C.neutral200 },
-  tlBody: { flex: 1, minWidth: 0, flexDirection: 'row', gap: 24 },
+  tlBody: { flex: 1, minWidth: 0, flexDirection: 'row', gap: 28 },
   tlBodyCompact: { flexDirection: 'column', gap: 12 },
-  tlGap: { paddingBottom: 28 },
-  tlStep: { width: 180, gap: 2 },
+  tlGap: { paddingBottom: 36 },
+  tlStep: { width: 180, gap: 4 },
   tlStepCompact: { width: '100%' },
   tlDay: { ...B17 },
   tlTitle: { ...B20, color: C.neutral900 },
-  record: { flex: 1, minWidth: 0, backgroundColor: C.neutral50, borderRadius: 24, paddingTop: 18, paddingHorizontal: 18, paddingBottom: 18, paddingRight: 24, gap: 16 },
-  recordMissing: { borderWidth: 1, borderStyle: 'dashed', borderColor: C.neutral300, backgroundColor: C.white },
+  tlRecord: { flex: 1, minWidth: 0, gap: 10 },
+  record: { backgroundColor: C.neutral50, borderRadius: 24, paddingVertical: 18, paddingLeft: 18, paddingRight: 24, gap: 2 },
+  recordMissing: { paddingVertical: 24, paddingHorizontal: 18 },
+  recordMissingText: { ...B20, color: C.neutral700 },
   recordRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   recordRowCompact: { flexDirection: 'column', alignItems: 'stretch', gap: 12 },
   recordImageCompact: { width: '100%', height: 160 },
-  recordImage: { width: 160, height: 96, borderRadius: 14 },
+  recordImage: { width: 160, height: 96, borderRadius: 14, backgroundColor: C.neutral100 },
   recordContext: { ...B17, color: C.neutral700 },
   recordQuote: { fontSize: 22, lineHeight: 32, fontWeight: '700', color: C.neutral900 },
-  recordQuoteMissing: { ...R17, color: C.neutral600 },
-  more: { gap: 8, paddingTop: 4 },
-  moreImage: { width: '100%', height: 280, borderRadius: 16, backgroundColor: C.white },
   moreText: { ...R17, color: C.neutral800 },
   flip: { transform: [{ rotate: '180deg' }] },
-  textLink: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8, flexShrink: 0, alignSelf: 'flex-start' },
+  textLink: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8, flexShrink: 0 },
   textLinkText: { ...B17, color: C.purple600 },
+  // 펼친 기록 - 회색 카드, 아래 접기 줄(위 테두리 neutral200, 안쪽 16/20).
+  expanded: { backgroundColor: C.neutral50, borderRadius: 24, overflow: 'hidden' },
+  fold: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 16, paddingHorizontal: 20, borderTopWidth: 1, borderTopColor: C.neutral200 },
+  foldText: { ...B17, color: C.neutral700 },
+  summary: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  summaryArrow: { ...B17 },
+  summaryText: { ...R17, flex: 1, minWidth: 0, color: C.neutral700 },
+  // 대화 - 장면마다 위 20 아래 14, 줄마다 위아래 6, 좌우 24.
+  dialogScene: { paddingTop: 20, paddingBottom: 14, gap: 2 },
+  dialogPad: { paddingHorizontal: 24 },
+  dialogSceneTitle: { ...B17, color: C.neutral900, paddingBottom: 8 },
+  dialogLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 6 },
+  dialogChild: { justifyContent: 'flex-end' },
+  avatar: { width: 36, height: 36, borderRadius: 999, borderWidth: 1, overflow: 'hidden', flexShrink: 0 },
+  avatarQdori: { backgroundColor: C.purple50, borderColor: C.purple200 },
+  avatarDonggle: { backgroundColor: C.skyblue100, borderColor: C.skyblue200 },
+  avatarImage: { position: 'absolute', left: -3, top: -3, width: 40, height: 40 },
+  bubble: { paddingHorizontal: 18, paddingVertical: 12, maxWidth: '80%', borderRadius: 24 },
+  bubbleGuide: { backgroundColor: C.white, borderTopLeftRadius: 8 },
+  bubbleChild: { borderTopRightRadius: 8 },
+  bubbleGuideText: { ...R17, color: C.neutral900 },
+  bubbleChildText: { ...B17, color: C.neutral900 },
+  // 금요일 펼침 - 안쪽 28/28/24, 사이 18.
+  process: { paddingTop: 28, paddingHorizontal: 28, paddingBottom: 24, gap: 18 },
+  processTitle: { ...B20, color: C.neutral900 },
+  processStep: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  processNum: { width: 36, height: 36, borderRadius: 999, backgroundColor: C.orange100, alignItems: 'center', justifyContent: 'center' },
+  processNumText: { ...B17, color: C.orange700 },
+  processQuestion: { ...B17, color: C.orange700 },
+  processAnswer: { ...B20, color: C.neutral900 },
+  work: { flexDirection: 'row', alignItems: 'center', gap: 24, paddingTop: 6 },
+  workCompact: { flexDirection: 'column', alignItems: 'stretch', gap: 16 },
+  workImage: { width: 320, height: 200, borderRadius: 16 },
+  workImageCompact: { width: '100%', height: 180 },
+  workInfo: { flex: 1, minWidth: 0, gap: 10 },
+  workChip: { alignSelf: 'flex-start', backgroundColor: C.orange100, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  workChipText: { ...B17, color: C.orange700 },
+  workTitle: { fontSize: 24, lineHeight: 34, fontWeight: '800', color: C.neutral900 },
+  fact: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  factLabel: { ...B17, width: 128, color: C.neutral700 },
+  factValue: { ...R17, flex: 1, minWidth: 0, color: C.neutral700 },
 
   // 04 큐돌이 생각.
   insight: { flex: 1, minWidth: 0, backgroundColor: C.neutral50, borderRadius: 24, padding: 28, gap: 12 },

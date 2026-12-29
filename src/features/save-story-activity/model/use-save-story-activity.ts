@@ -69,11 +69,29 @@ export function useSaveStoryActivity(
   const save = useCallback((payload: StoryActivityPayload) => {
     if (!attempts.current.has(scope)) send(payload);
   }, [scope, send]);
+  /**
+   * 마지막 단계 전에 미리 저장하고, 내용이 바뀌면 다시 저장한다. 같은 내용이면 보내지 않는다.
+   * 아이가 마지막 버튼을 누르지 않고 나가도 리포트에 결과가 남게 하려는 것이다. 리포트는 같은 활동의 가장 최근 기록을 쓴다.
+   * 무료체험은 저장이 곧 활동 완료 표시라 미리 저장하지 않고, 마지막 단계(final)에서 save처럼 한 번만 저장한다.
+   */
+  const update = useCallback((payload: StoryActivityPayload, final = false) => {
+    if (trial) {
+      if (final && !attempts.current.has(scope)) send(payload);
+      return;
+    }
+    const withSession = { ...payload, ...(readingSessionId ? { readingSessionId } : {}) };
+    const attempt = attempts.current.get(scope);
+    // 같은 내용이 실패했으면 여기서 다시 보내지 않는다(화면이 다시 그려질 때마다 부르므로). 다시 시도는 retry로 한다.
+    if (attempt && JSON.stringify(attempt.payload) === JSON.stringify(withSession)) return;
+    // 저장 중이면 이번 것은 건너뛴다. 저장이 끝나 화면이 다시 그려질 때 화면이 최신 내용으로 다시 부른다.
+    if (attempt?.pending) return;
+    send(payload);
+  }, [trial, readingSessionId, scope, send]);
   const retry = () => {
     const attempt = attempts.current.get(scope);
     if (attempt && results[scope]?.status === 'error') send(attempt.payload);
   };
   const dismissError = () => setResults((previous) => ({ ...previous, [scope]: { ...previous[scope], showError: false } }));
 
-  return { save, retry, dismissError, status: results[scope]?.status ?? 'idle', showError: results[scope]?.showError ?? false };
+  return { save, update, retry, dismissError, status: results[scope]?.status ?? 'idle', showError: results[scope]?.showError ?? false };
 }

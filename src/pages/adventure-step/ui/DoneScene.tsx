@@ -4,6 +4,9 @@ import { DONE_COPY } from '../model/flow';
 import { AdventureTicket, type SceneApi } from './scene-kit';
 import { A, adv, CenterRow, Img, PrimaryCta, Title } from './stage';
 
+// 시안 바탕: MON-17 yellow100, WED-13 pink100(#ffe0e8), FRI-16 sky100(#ddf1ff).
+const DONE_BG: Record<SceneApi['step'], string> = { READ: A.yellow100, TALK: A.pink100, CREATE: A.sky100 };
+
 /**
  * 요일 모험 완료(시안 MON-17 · WED-13 · FRI-16).
  * 아래 모험 티켓(공용 컴포넌트)에 이번 주 세 모험 도장을 찍는다. 방금 마친 모험은 늘 찍혀 있다.
@@ -11,9 +14,9 @@ import { A, adv, CenterRow, Img, PrimaryCta, Title } from './stage';
 export function DoneScene({ api }: { api: SceneApi }) {
   const copy = DONE_COPY[api.step];
   const done = new Set([...api.doneSteps, api.step]);
-  const ticketY = api.step === 'TALK' ? 628 : 620;
-  // MON-17 바탕은 yellow100. 수 · 금 완료 화면은 각자 시안에 맞출 때까지 예전 yellow50을 둔다.
-  const background = api.step === 'READ' ? A.yellow100 : A.yellow50;
+  // 시안 티켓 y는 MON-17 620, WED-13 · FRI-16 628이다.
+  const ticketY = api.step === 'READ' ? 620 : 628;
+  const background = DONE_BG[api.step];
   return (
     <>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: background }]} />

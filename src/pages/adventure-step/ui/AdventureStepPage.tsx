@@ -221,8 +221,8 @@ export function AdventureStepPage() {
       <KidScope style={styles.fill}>
         <Stage background={A.white}>
           {renderScene(screen, api)}
-          {/* 완료 화면도 시안(MON-17 · WED-13)처럼 상단 바를 둔다. 금요일 FRI-16은 시안 확인 전이라 예전처럼 숨긴다. */}
-          {screen !== 'done' || step !== 'CREATE' ? <TopBar onHome={home} onPause={api.pause} /> : null}
+          {/* 완료 화면도 시안(MON-17 · WED-13 · FRI-16)처럼 상단 바를 둔다. */}
+          <TopBar onHome={home} onPause={api.pause} />
           {writing ? (
             <WriteSheet
               prompt={writing.prompt}

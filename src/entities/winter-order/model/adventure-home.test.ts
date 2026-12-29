@@ -91,3 +91,15 @@ test('이용권 화면 한 줄은 이번 주 마친 수로 쓴다', () => {
     '1주차 · 세 번의 모험을 모두 마쳤어요',
   );
 });
+
+test('요일 잠금 없이 다 열린 일정(QA 테스트 계정, dev)도 이번 주는 날짜로 고른다', () => {
+  const s = schedule('2027-12-31');
+  // 다 열렸지만 오늘은 아직 모험대 시작 전이다.
+  const before = { ...s, today: '2026-12-29' } as WinterSchedule;
+  assert.equal(currentAdventureWeek(before), 1);
+  assert.equal(adventureWeek(before, [])?.storyId, 'story-1');
+  // 3주차 월요일이 지나면 3주차다. 4주차는 열려 있어도 아직이다.
+  assert.equal(currentAdventureWeek({ ...s, today: '2027-01-18' } as WinterSchedule), 3);
+  // today가 없는 예전 응답은 열림만 본다.
+  assert.equal(currentAdventureWeek({ ...s, today: undefined } as unknown as WinterSchedule), 4);
+});

@@ -28,6 +28,7 @@ export type CreateScreen =
   | 'fri-01'
   | 'fri-02'
   | 'fri-03'
+  | 'fri-04'
   | 'fri-05'
   | 'fri-06'
   | 'fri-07'
@@ -35,8 +36,10 @@ export type CreateScreen =
   | 'fri-09'
   | 'fri-10'
   | 'fri-11'
+  | 'fri-12'
   | 'fri-13'
   | 'fri-14'
+  | 'fri-14-2'
   | 'fri-15';
 export type AdventureScreen = ReadScreen | TalkScreen | CreateScreen | 'done';
 
@@ -74,6 +77,7 @@ const SCREENS: Record<AdventureStep, readonly AdventureScreen[]> = {
     'fri-01',
     'fri-02',
     'fri-03',
+    'fri-04',
     'fri-05',
     'fri-06',
     'fri-07',
@@ -81,8 +85,10 @@ const SCREENS: Record<AdventureStep, readonly AdventureScreen[]> = {
     'fri-09',
     'fri-10',
     'fri-11',
+    'fri-12',
     'fri-13',
     'fri-14',
+    'fri-14-2',
     'fri-15',
     'done',
   ],
@@ -97,6 +103,8 @@ export function isScreenOf(step: AdventureStep, screen: string | null | undefine
  * 버튼마다 가는 곳. 시안의 화살표를 옮겨 적었다.
  * - 수요일 사진첩(WED-07)은 말하기 → WED-08, 도와줘 → WED-10이고 WED-10의 사진 더 보기는 WED-07로 돌아간다.
  * - 금요일 FRI-02는 수요일에 나눈 이야기가 있을 때만 보인다. 없으면 FRI-01 다음이 바로 FRI-03이다.
+ * - 금요일 설계는 FRI-02(좋아, 이걸로!) · FRI-03(말하기) → FRI-04 듣는 중 → FRI-05 맞장구 → FRI-06 → FRI-08 노트다.
+ *   FRI-07 도와줘에서 그림을 고르면 ① 칸은 FRI-04로, ② 칸은 FRI-05, ③ 칸은 FRI-08로 간다. 내가 말할래는 back이다.
  */
 export type AdventureAction =
   | 'next'
@@ -106,6 +114,9 @@ export type AdventureAction =
   | 'more'
   | 'other'
   | 'edit'
+  /** FRI-07에서 ② · ③ 칸을 그림으로 채웠을 때. ① 칸은 next다. */
+  | 'pick2'
+  | 'pick3'
   | 'back';
 
 export function nextScreen(screen: AdventureScreen, action: AdventureAction = 'next', context: { hasTalkMemory?: boolean } = {}): AdventureScreen {
@@ -160,15 +171,19 @@ export function nextScreen(screen: AdventureScreen, action: AdventureAction = 'n
     case 'fri-01':
       return context.hasTalkMemory ? 'fri-02' : 'fri-03';
     case 'fri-02':
-      return action === 'other' ? 'fri-03' : 'fri-05';
+      return action === 'other' ? 'fri-03' : 'fri-04';
     case 'fri-03':
+      return action === 'help' ? 'fri-07' : 'fri-04';
+    case 'fri-04':
       return action === 'help' ? 'fri-07' : 'fri-05';
     case 'fri-05':
-      return action === 'more' ? 'fri-03' : 'fri-06';
+      if (action === 'help') return 'fri-07';
+      return action === 'more' ? 'fri-04' : 'fri-06';
     case 'fri-06':
       return action === 'help' ? 'fri-07' : 'fri-08';
     case 'fri-07':
-      return action === 'talk' ? 'fri-03' : 'fri-05';
+      if (action === 'pick2') return 'fri-05';
+      return action === 'pick3' ? 'fri-08' : 'fri-04';
     case 'fri-08':
       return action === 'edit' ? 'fri-03' : 'fri-09';
     case 'fri-09':
@@ -176,10 +191,14 @@ export function nextScreen(screen: AdventureScreen, action: AdventureAction = 'n
     case 'fri-10':
       return 'fri-11';
     case 'fri-11':
+      return 'fri-12';
+    case 'fri-12':
       return 'fri-13';
     case 'fri-13':
       return 'fri-14';
     case 'fri-14':
+      return 'fri-14-2';
+    case 'fri-14-2':
       return 'fri-15';
     case 'fri-15':
       return 'done';
@@ -189,16 +208,17 @@ export function nextScreen(screen: AdventureScreen, action: AdventureAction = 'n
   }
 }
 
-/** 저절로 넘어가는 화면(FRI-09 만드는 중 · FRI-10 트럭 · FRI-11 문 열림)과 머무는 시간(ms). */
+/** 저절로 넘어가는 화면(FRI-09 만드는 중 · FRI-10 트럭 · FRI-11 문 열림 · FRI-12 작품 속 이야기)과 머무는 시간(ms). */
 export const AUTO_ADVANCE_MS: Partial<Record<AdventureScreen, number>> = {
   'fri-09': 3200,
   'fri-10': 2600,
   'fri-11': 2600,
+  'fri-12': 3200,
 };
 
 /* -------------------------------------------------------------- 아이 대답 */
 
-/** 금요일 설계 노트의 세 질문(FRI-03 ①, FRI-05 ②, FRI-06 ③). */
+/** 금요일 설계 노트의 세 질문(FRI-03 ①, FRI-04 · 05 ②, FRI-06 ③). */
 export const DESIGN_QUESTIONS = ['무엇을 하고 놀까?', '어떻게 놀 수 있을까?', '어떤 재미가 있을까?'] as const;
 
 export type AdventureAnswers = {

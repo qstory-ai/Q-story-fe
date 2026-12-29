@@ -71,15 +71,29 @@ test('금요일은 수요일 이야기가 있을 때만 FRI-02를 보인다', ()
   assert.equal(nextScreen('fri-01', 'next', { hasTalkMemory: true }), 'fri-02');
   assert.equal(nextScreen('fri-01', 'next', { hasTalkMemory: false }), 'fri-03');
   assert.equal(nextScreen('fri-02', 'other'), 'fri-03');
-  assert.equal(nextScreen('fri-02', 'next'), 'fri-05');
+  assert.equal(nextScreen('fri-02', 'next'), 'fri-04');
   assert.equal(nextScreen('fri-08', 'edit'), 'fri-03');
-  assert.deepEqual(walk('fri-08', ['next', 'next', 'next', 'next', 'next', 'next', 'next']), [
+});
+
+test('금요일 설계와 배달은 시안 화살표 순서다', () => {
+  assert.deepEqual(walk('fri-03', ['next', 'next', 'next', 'next']), ['fri-03', 'fri-04', 'fri-05', 'fri-06', 'fri-08']);
+  assert.equal(nextScreen('fri-03', 'help'), 'fri-07');
+  assert.equal(nextScreen('fri-04', 'help'), 'fri-07');
+  assert.equal(nextScreen('fri-05', 'more'), 'fri-04');
+  assert.equal(nextScreen('fri-05', 'help'), 'fri-07');
+  assert.equal(nextScreen('fri-06', 'help'), 'fri-07');
+  assert.equal(nextScreen('fri-07', 'next'), 'fri-04');
+  assert.equal(nextScreen('fri-07', 'pick2'), 'fri-05');
+  assert.equal(nextScreen('fri-07', 'pick3'), 'fri-08');
+  assert.deepEqual(walk('fri-08', ['next', 'next', 'next', 'next', 'next', 'next', 'next', 'next', 'next']), [
     'fri-08',
     'fri-09',
     'fri-10',
     'fri-11',
+    'fri-12',
     'fri-13',
     'fri-14',
+    'fri-14-2',
     'fri-15',
     'done',
   ]);

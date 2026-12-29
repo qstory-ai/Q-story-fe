@@ -18,7 +18,7 @@ import {
 } from '@/entities/winter-order';
 import { DASHBOARD_CONTENT_MAX, DASHBOARD_CONTENT_PADDING, DashCard, DashCover, dashText, useDashboardWidth } from '@/widgets/parent-dashboard-kit';
 
-import { adventureReportPath, dayActionLabel, DAY_DESCRIPTION, reportOpenLine, weekRangeLabel } from '../model/adventure-week';
+import { dayActionLabel, DAY_DESCRIPTION, reportOpenLine, weekRangeLabel } from '../model/adventure-week';
 
 const ART = '/guardian/winter/adventure';
 const BODY_S = { fontSize: 17, lineHeight: 26, fontWeight: '400' as const };
@@ -143,7 +143,7 @@ export function AdventureWeekPage() {
                   title={`${week.week}주차 보호자 리포트`}
                   body={reportOpenLine(week.reportOpensOn, new Date())}
                   action="리포트로 가기"
-                  onPress={() => navigate(adventureReportPath(week.week, childId))}
+                  onPress={() => navigate('/reports')}
                 />
                 <InfoCard compact={compact} title="그림책 모험록" body="금요일 작품을 만들면 두 쪽으로 담겨요." action="내 작품으로 가기" onPress={() => navigate('/library?view=works')} />
               </View>

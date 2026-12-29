@@ -59,6 +59,9 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/winter-order/me/refund', true],
   // 프리미엄 실물책 배송지 입력·고치기(환불 요청 전까지).
   ['PUT v1/winter-order/me/shipping', true],
+  // 프리미엄 모험책 원고 확인(마이페이지 MY-25). 이대로 만들기·고칠 곳 보내기.
+  ['POST v1/winter-order/me/book/confirm', true],
+  ['POST v1/winter-order/me/book/fix', true],
   // 모험대 진행 기록(BE winteradventure WinterAdventureController). 아이별 경로는 아래 DYNAMIC_ROUTES.
   ['GET v1/winter-adventure/progress', true],
   ['GET v1/qa/access', true],

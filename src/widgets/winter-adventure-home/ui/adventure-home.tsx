@@ -42,6 +42,8 @@ export type AdventureHomeProps = {
   compact: boolean;
   onStep: (step: AdventureStep) => void;
   onWeek: () => void;
+  /** 「모험록 보기」. 없으면 주차 화면으로 간다. */
+  onBook?: () => void;
   /** 넓은 화면에서 인사 옆에 둘 알림 종 같은 것. */
   greetingAccessory?: ReactNode;
   /** 오늘의 모험 카드 아래에 끼울 것. 좁은 화면의 최근 읽은 동화 카드가 여기 온다. */
@@ -51,9 +53,13 @@ export type AdventureHomeProps = {
 /** 이 글자는 손글씨체로 나온다(global.css의 [data-hand]). */
 const HAND = { hand: 'true' };
 
-export function AdventureHome({ childName, week, storyTitle, storyCover, compact, onStep, onWeek, greetingAccessory, after }: AdventureHomeProps) {
+export function AdventureHome({ childName, week, storyTitle, storyCover, compact, onStep, onWeek, onBook, greetingAccessory, after }: AdventureHomeProps) {
   const copy = adventureCopy(week.focus, childName, week.week, storyTitle);
-  const run = (action: AdventureAction) => (action.kind === 'week' ? onWeek() : onStep(action.step));
+  const run = (action: AdventureAction) => {
+    if (action.kind === 'step') onStep(action.step);
+    else if (action.kind === 'book' && onBook) onBook();
+    else onWeek();
+  };
   return (
     <View style={styles.stack}>
       <View style={styles.greeting}>
@@ -349,7 +355,7 @@ const styles = StyleSheet.create({
   },
   stripe: { position: 'absolute', width: 33.4968, height: 15.0158 },
   envLabel: { position: 'absolute', left: 36.96, fontSize: 15.016, lineHeight: 22.5, fontWeight: '700', color: C.neutral700 },
-  // 시안 손글씨체(온글잎 류뤼). global.css의 [data-hand] 규칙이 글꼴을 바꾼다.
+  // 시안 손글씨체(온글잎 류류체). global.css의 [data-hand] 규칙이 글꼴을 바꾼다.
   envHand: { position: 'absolute', left: 36.96, fontWeight: '400', color: C.neutral900 },
   stamp: {
     position: 'absolute',

@@ -7,3 +7,4 @@ export * from './model/winter-pass';
 export * from './model/use-winter-pass';
 export * from './api/winter-adventure-report-api';
 export * from './model/adventure-record';
+export * from './model/winter-mypage';

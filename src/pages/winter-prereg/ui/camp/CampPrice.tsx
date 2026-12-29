@@ -120,7 +120,7 @@ export function CampPrice({ phone, sale, applied, onApply }: { phone: boolean; s
   );
 }
 
-/** 실물책 목업(3439:12101). 덮은 책과 펼친 책. 704×410 시안 좌표. 손글씨는 시안 류뚱체 대신 나눔손글씨 펜(CAMP_FONT.hand)으로 쓴다. */
+/** 실물책 목업(3439:12101). 덮은 책과 펼친 책. 704×410 시안 좌표. 손글씨는 시안대로 류류체(CAMP_FONT.book)다. */
 function BookMockup() {
   return (
     <>
@@ -133,7 +133,7 @@ function BookMockup() {
         <View style={[at(1, 2.4, 199, 261), styles.sheetLight]} />
         <View style={[at(0, 0, 200, 262), styles.cover, webOnly({ backgroundImage: 'linear-gradient(180deg, #ffffff, #f8f7f3)' })]} />
         <View style={[at(9, 0, 7, 262), webOnly({ backgroundImage: 'linear-gradient(90deg, rgba(138,135,126,0), rgba(138,135,126,0.22), rgba(255,255,255,0))' })]} />
-        <Text dataSet={CAMP_FONT.hand} style={[ct(25, 25, '400'), styles.ink, { position: 'absolute', left: 30, top: 22, width: 150 }]}>{'아름이의\n그림책 모험록'}</Text>
+        <Text dataSet={CAMP_FONT.book} style={[ct(25, 25, '400'), styles.ink, { position: 'absolute', left: 30, top: 22, width: 150 }]}>{'아름이의\n그림책 모험록'}</Text>
         <Image source={{ uri: campImg('price-cover.webp') }} resizeMode="cover" style={[atImg(30, 90, 146, 146), styles.r2]} />
       </View>
 
@@ -156,12 +156,12 @@ function BookMockup() {
         <Image source={{ uri: campImg('record-summer-gift.webp') }} resizeMode="cover" style={[atImg(99, 128, 76, 96), styles.r15]} />
         <Text style={[ct(6, 9, '400'), styles.pageNum, { position: 'absolute', left: 18, top: 238 }]}>12</Text>
         <Text style={[ct(6, 9, '400'), styles.pageNum, { position: 'absolute', left: 376, top: 238 }]}>13</Text>
-        <Text dataSet={CAMP_FONT.hand} style={[ct(20, 22, '400'), styles.ink, { position: 'absolute', left: 225, top: 30.4, width: 160 }]}>{'동글이에게\n여름을 선물한 날'}</Text>
-        <Text dataSet={CAMP_FONT.hand} style={[ct(11, 16, '400'), styles.pink, { position: 'absolute', left: 222, top: 94, width: 155 }]}>“수박 껍질로 미끄럼틀도 만들어 줘!”</Text>
-        <Text style={[ct(10, 16, '400'), { color: '#55506e', position: 'absolute', left: 223.6, top: 133.4, width: 163 }]}>
+        <Text dataSet={CAMP_FONT.book} style={[ct(20, 22, '400'), styles.ink, { position: 'absolute', left: 225, top: 30.4, width: 160 }]}>{'동글이에게\n여름을 선물한 날'}</Text>
+        <Text dataSet={CAMP_FONT.book} style={[ct(11, 16, '400'), styles.pink, { position: 'absolute', left: 222, top: 94, width: 155 }]}>“수박 껍질로 미끄럼틀도 만들어 줘!”</Text>
+        <Text dataSet={CAMP_FONT.book} style={[ct(10, 16, '400'), { color: '#55506e', position: 'absolute', left: 223.6, top: 133.4, width: 163 }]}>
           {'물 대신 수박 맛 얼음 주스를 넣었더니\n동글이가 신나게 미끄러졌어.'}
         </Text>
-        <Text dataSet={CAMP_FONT.hand} style={[ct(11, 16, '400'), styles.ink, { position: 'absolute', left: 224.5, top: 193.2, width: 155 }]}>{'“나한테도 여름이 생겼네.”\n- 동글이가'}</Text>
+        <Text dataSet={CAMP_FONT.book} style={[ct(11, 16, '400'), styles.ink, { position: 'absolute', left: 224.5, top: 193.2, width: 155 }]}>{'“나한테도 여름이 생겼네.”\n- 동글이가'}</Text>
       </View>
 
       <Text style={[ct(14, 21), styles.mockNote, styles.center, { position: 'absolute', left: 0, top: 376, width: 704 }]}>

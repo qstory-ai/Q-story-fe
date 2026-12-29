@@ -10,7 +10,9 @@ export type AdventureArt = 'cover' | 'envelope' | 'friday';
 
 export type AdventureAction =
   | { kind: 'step'; step: AdventureStep }
-  | { kind: 'week' };
+  | { kind: 'week' }
+  /** 그림책 모험록(LIB-16). 한 주를 마친 뒤 「모험록 보기」가 연다. */
+  | { kind: 'book' };
 
 export type AdventureCopy = {
   greeting: string;
@@ -44,7 +46,7 @@ export function adventureCopy(focus: AdventureFocus, childName: string, week: nu
         : '일요일 오전 9시에 주간 리포트가 열려요.\n겨울 모험대를 끝까지 함께했어요.',
       art: 'friday',
       locked: false,
-      primary: { label: '모험록 보기', action: { kind: 'week' } },
+      primary: { label: '모험록 보기', action: { kind: 'book' } },
       secondary: null,
       noteTitle: '이번 주 모험을 모두 마쳤어요.',
       noteBody: '아이가 만든 선물을 같이 보며 이야기해 주세요.',

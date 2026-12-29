@@ -69,6 +69,24 @@ export type WinterOrder = {
   shipping?: WinterShipping | null;
   /** 환불 요청 때 고른 사유. 고르지 않았으면 null이다. */
   refundReason?: WinterRefundReason | null;
+  /** 프리미엄 실물 모험책 제작 상태(MY-19B · 20B · 25). 기본형이거나 예전 서버면 없다. */
+  book?: WinterBook | null;
+};
+
+/** 모험책 제작 단계. 관리자가 바꾼다. 아직 손대지 않았으면 null이다. */
+export type WinterBookStage = 'COLLECTING' | 'EDITING' | 'PROOF' | 'PRINTING' | 'SHIPPING';
+
+/** 관리자가 올린 원고 한 쪽. url은 그림 주소다. */
+export type WinterProofPage = { label: string; url: string };
+
+export type WinterBook = {
+  stage: WinterBookStage | null;
+  proofPages: WinterProofPage[] | null;
+  proofDueOn: string | null;
+  shipExpectedOn: string | null;
+  proofConfirmedAt: string | null;
+  proofNote: string | null;
+  proofNotedAt: string | null;
 };
 
 export type WinterShipping = {
@@ -180,4 +198,14 @@ export function requestWinterRefund(token: string, reason: WinterRefundReason | 
 /** 프리미엄 배송지 넣기·고치기. 입금 대기, 확인 중, 이용 중 주문만 된다. */
 export function saveWinterShipping(token: string, input: WinterShippingInput, options?: RequestOptions): Promise<WinterOrderMine> {
   return request('/v1/winter-order/me/shipping', { method: 'PUT', body: JSON.stringify(input) }, token, options);
+}
+
+/** 원고를 그대로 인쇄하기로 한다(MY-25 '이대로 책 만들기'). 원고 확인 단계에서만 된다. */
+export function confirmWinterBook(token: string, options?: RequestOptions): Promise<WinterOrderMine> {
+  return request('/v1/winter-order/me/book/confirm', { method: 'POST' }, token, options);
+}
+
+/** 고칠 곳을 보내 원고를 편집 단계로 돌린다(MY-25 '고칠 곳 보내기'). */
+export function sendWinterBookFix(token: string, note: string, options?: RequestOptions): Promise<WinterOrderMine> {
+  return request('/v1/winter-order/me/book/fix', { method: 'POST', body: JSON.stringify({ note }) }, token, options);
 }

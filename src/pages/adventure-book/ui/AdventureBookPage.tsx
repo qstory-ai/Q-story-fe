@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { AppNavShell, Icon, LoadingState, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
+import { childNickname } from '@/shared/lib';
 import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
@@ -94,7 +95,7 @@ export function AdventureBookPage() {
         </Pressable>
         <View style={styles.heading}>
           <Text style={styles.eyebrow}>{`${week}주차 · ${adventureWeekName(week)}`}</Text>
-          <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact]}>{`${name}의 그림책 모험록`}</Text>
+          <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact]}>{`${childNickname(name) || '아이'}의 그림책 모험록`}</Text>
         </View>
 
         {!childId ? (

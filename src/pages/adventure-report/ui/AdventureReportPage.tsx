@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { AppNavShell, Icon, LoadingState, kidAsset, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
+import { childGivenName } from '@/shared/lib';
 import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
@@ -46,8 +47,10 @@ const DAY_ART: Record<AdventureStep, string> = {
   TALK: `${ART}/day-talk.webp`,
   CREATE: `${ART}/day-create.webp`,
 };
-const STEP_TITLE: Record<AdventureStep, string> = { READ: '그림책 세계로 출발!', TALK: '비밀 우체국', CREATE: '상상력 연구소' };
+const STEP_TITLE: Record<AdventureStep, string> = { READ: '그림책 세계로\n출발!', TALK: '비밀 우체국', CREATE: '상상력 연구소' };
 const STEP_COLOR: Record<AdventureStep, string> = { READ: C.skyblue700, TALK: C.pink700, CREATE: C.orange700 };
+// 03 타임라인 점은 요일 글자보다 한 단계 밝다(시안 Skyblue/500, Pink/500, Orange/500).
+const DOT_COLOR: Record<AdventureStep, string> = { READ: C.skyblue500, TALK: C.pink500, CREATE: '#fd7b26' };
 const SKY800 = '#236089';
 const PINK300 = '#ff9cb2';
 /** 펼친 대화에서 아이 말풍선 색과 한 줄 정리 화살표 색. */
@@ -143,7 +146,8 @@ export function AdventureReportPage() {
   if (state.status !== 'authenticated') return null;
 
   const report = load.status === 'ready' ? load.report : null;
-  const childName = report?.name ?? children.find((child) => child.id === childId)?.name ?? '아이';
+  // 보호자 화면은 성을 뺀 이름으로 부른다(시안: 이아름 → 아름이의, 아름이가).
+  const childName = childGivenName(report?.name ?? children.find((child) => child.id === childId)?.name) || '아이';
   const story = report?.storyId ? stories?.find((item) => item.storyId === report.storyId) ?? null : null;
   const bookLabel = report ? bookSectionTitle(reportBookState(reportDays(report)).kind) : TOC[5].label;
   const jump = (id: string) => {
@@ -160,7 +164,7 @@ export function AdventureReportPage() {
       <View style={styles.headingText}>
         <Text style={styles.eyebrow}>{`그림책 모험대 1기 · ${Number.isInteger(weekNumber) ? weekNumber : ''}주차`}</Text>
         <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact]}>
-          {`${childName}의 ${adventureOrdinal(weekNumber)} 그림책 모험`}
+          {`${childOwn(childName)} ${adventureOrdinal(weekNumber)} 그림책 모험`}
         </Text>
       </View>
     </View>
@@ -168,45 +172,47 @@ export function AdventureReportPage() {
 
   return (
     <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, '/reports')}>
-      <View style={[styles.page, compact && styles.pageCompact]} onLayout={onLayout}>
-        {!report ? (
-          <View style={styles.main}>
-            {heading}
-            <StateCard
-              load={load}
-              noChild={!childId}
-              onRetry={() => setAttempt((n) => n + 1)}
-              onWeek={() => navigate(adventureWeekPath(weekNumber))}
-              onLibrary={() => navigate('/library')}
-            />
-          </View>
-        ) : (
-          <View style={[styles.row, stacked && styles.rowStacked]}>
-            {!stacked ? (
-              <View style={styles.side}>
-                <View style={styles.bookCard}>
-                  <Cover uri={story?.coverImageUrl ?? null} style={styles.sideCover} label={story?.title} />
-                  <View style={styles.bookText}>
-                    <Text style={styles.bookTitle}>{story?.title ?? `${report.week}주차 그림책`}</Text>
-                    <Text style={styles.bookDate}>{adventureWeekRange(report.startsOn)}</Text>
-                  </View>
-                </View>
-                <View style={styles.toc}>
-                  {TOC.map((item, index) => (
-                    <Pressable key={item.id} accessibilityRole="link" onPress={() => jump(item.id)} style={[styles.tocItem, active === item.id && styles.tocActive]}>
-                      <Text style={[styles.tocNum, active === item.id && styles.tocTextActive]}>{String(index + 1).padStart(2, '0')}</Text>
-                      <Text style={[styles.tocLabel, active === item.id && styles.tocTextActive]}>{item.id === 'rpt-book' ? bookLabel : item.label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            ) : null}
+      <View style={styles.backdrop}>
+        <View style={[styles.page, compact && styles.pageCompact]} onLayout={onLayout}>
+          {!report ? (
             <View style={styles.main}>
               {heading}
-              <ReportBody report={report} story={story} childName={childName} compact={compact} narrow={narrow} navigate={navigate} childId={childId} />
+              <StateCard
+                load={load}
+                noChild={!childId}
+                onRetry={() => setAttempt((n) => n + 1)}
+                onWeek={() => navigate(adventureWeekPath(weekNumber))}
+                onLibrary={() => navigate('/library')}
+              />
             </View>
-          </View>
-        )}
+          ) : (
+            <View style={[styles.row, stacked && styles.rowStacked]}>
+              {!stacked ? (
+                <View style={styles.side}>
+                  <View style={styles.bookCard}>
+                    <Cover uri={story?.coverImageUrl ?? null} style={styles.sideCover} label={story?.title} />
+                    <View style={styles.bookText}>
+                      <Text style={styles.bookTitle}>{story?.title ?? `${report.week}주차 그림책`}</Text>
+                      <Text style={styles.bookDate}>{adventureWeekRange(report.startsOn)}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.toc}>
+                    {TOC.map((item, index) => (
+                      <Pressable key={item.id} accessibilityRole="link" onPress={() => jump(item.id)} style={[styles.tocItem, active === item.id && styles.tocActive]}>
+                        <Text style={[styles.tocNum, active === item.id && styles.tocTextActive]}>{String(index + 1).padStart(2, '0')}</Text>
+                        <Text style={[styles.tocLabel, active === item.id && styles.tocTextActive]}>{item.id === 'rpt-book' ? bookLabel : item.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              <View style={styles.main}>
+                {heading}
+                <ReportBody report={report} story={story} childName={childName} compact={compact} narrow={narrow} navigate={navigate} childId={childId} />
+              </View>
+            </View>
+          )}
+        </View>
       </View>
     </AppNavShell>
   );
@@ -507,7 +513,7 @@ function TimelineRow({
   return (
     <View style={[styles.tlRow, compact && styles.tlRowCompact]}>
       <View style={styles.tlRail}>
-        <View style={[styles.tlDot, { borderColor: color }]} />
+        <View style={[styles.tlDot, { borderColor: DOT_COLOR[day.step] }]} />
         {!last ? <View style={styles.tlLine} /> : null}
       </View>
       <View style={[styles.tlBody, (compact || narrow) && styles.tlBodyCompact, !last && styles.tlGap]}>
@@ -697,6 +703,8 @@ const R20 = { fontSize: 20, lineHeight: 30, fontWeight: '400' as const };
 
 const styles = StyleSheet.create({
   // 화면 - 하늘색 바탕, 위 48, 사이 40. 가로 여백은 대시보드 공통값을 쓴다.
+  // 시안 배경은 하늘색이다. 공용 셸은 그대로 두고 이 화면 본문만 칠한다.
+  backdrop: { flex: 1, width: '100%', backgroundColor: C.skyblue100 },
   page: { flex: 1, width: '100%', maxWidth: DASHBOARD_CONTENT_MAX, alignSelf: 'center', paddingHorizontal: DASHBOARD_CONTENT_PADDING, paddingTop: 48, paddingBottom: 80 },
   pageCompact: { paddingTop: 24 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 40 },

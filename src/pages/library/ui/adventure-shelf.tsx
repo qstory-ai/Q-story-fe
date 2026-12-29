@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { childNickname } from '@/shared/lib';
 import { Icon, webColors as C } from '@/shared/ui';
 import type { StoryCatalogEntry } from '@/entities/story';
 import {
@@ -24,7 +25,7 @@ import {
 /**
  * 서재 안 그림책 모험대 칸.
  * - 책장(LIB-12): 하늘색 카드에 4주 카드. 이번 주는 보라 테두리에 요일 칩과 바로 가기, 안 열린 주는 자물쇠와 여는 날.
- * - 내 작품(LIB-14): 「{아이}의 그림책 모험록 N / 4」. 한 주를 마칠 때마다 두 쪽이 담긴다.
+ * - 내 작품(LIB-14): 「{부르는 이름}의 그림책 모험록 N / 4」(이아름 → 아름이). 한 주를 마칠 때마다 두 쪽이 담긴다.
  * 이용권이 없거나 일정이 없으면 두 칸 모두 그리지 않는다. 기록은 아이 한 명 조회라 이용 기간이 끝나도 남는다.
  */
 
@@ -249,7 +250,7 @@ export function AdventureBookShelf({
     <View style={[styles.bookCard, compact && styles.bookCardCompact]}>
       <View style={styles.bookHead}>
         <View style={styles.bookTitleRow}>
-          <Text accessibilityRole="header" style={styles.bookTitle}>{`${childName ?? '아이'}의 그림책 모험록`}</Text>
+          <Text accessibilityRole="header" style={styles.bookTitle}>{`${childNickname(childName) || '아이'}의 그림책 모험록`}</Text>
           <Text style={styles.bookCount}>{`${filled} / 4`}</Text>
         </View>
         <Text style={styles.bookSub}>한 주 모험을 마칠 때마다 두 쪽씩 담겨요.</Text>

@@ -1,12 +1,12 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { webColors as C } from '@/shared/ui';
 import { WINTER_ORDER_CLOSES_AT, WINTER_ORDER_OPENS_AT, formatWinterDay, winterDaysLeft } from '@/entities/winter-order';
 
 import { ct, webOnly } from './camp/camp-kit';
 import { WINTER_PRICES } from './winter-prices';
-import { WinterButton, WinterChip, WinterLink, tx, useWinterSize } from './winter-kit';
+import { WinterButton, WinterLink, tx, useWinterSize } from './winter-kit';
 
 /**
  * 사전 신청 폼과 신청 완료 화면 조각(피그마 5번 묶음 PRE-01B 3175:9514, PRE-03 3141:17593, card/오픈 안내 3579:12463).
@@ -28,6 +28,8 @@ export function useWinterWindow(): WinterWindowValue {
 }
 
 const INK = C.neutral900;
+/** 시안 app-icon/red. 사전 신청 할인 금액과 입금 기한 안내 글자. */
+const RED = '#f2475c';
 
 function useLg(): boolean {
   return useWinterSize() === 'lg';
@@ -48,10 +50,89 @@ export function PreregHead({ title, sub, chip }: { title: string; sub?: string; 
         <Text accessibilityRole="header" aria-level={1} style={[f(lg, [44, 56, '700'], [26, 36, '700']), styles.ink]}>
           {title}
         </Text>
-        {chip ? <WinterChip label={chip} size="xs" /> : null}
+        {chip ? <PreregChip label={chip} /> : null}
       </View>
       {sub ? <Text style={[f(lg, [20, 30, '400'], [15, 23, '400']), styles.body]}>{sub}</Text> : null}
     </View>
+  );
+}
+
+/** 초록 상태 칩(시안 WEB/칩 초록 작게: 높이 28, 좌우 14, 14 Bold Green 600). 놓인 줄 가운데에 선다. */
+export function PreregChip({ label }: { label: string }) {
+  return (
+    <View style={styles.chip}>
+      <Text style={[ct(14, 20, '700'), styles.chipText]} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** 돌아가기 링크(시안 "링크 · 돌아가기"). 22 화살표 그림과 20 Bold 보라 글자, 아래 24 띄움. */
+export function PreregBack({ label, onPress }: { label: string; onPress: () => void }) {
+  const lg = useLg();
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.back, lg && styles.backLg, pressed && styles.pressed]}>
+      <Image source={{ uri: '/winter/prereg/back-arrow.svg' }} style={lg ? styles.backIcon : styles.backIconSm} accessibilityElementsHidden importantForAccessibility="no" />
+      <Text style={[f(lg, [20, 30, '700'], [15, 23, '700']), styles.brand]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** 카드 안 글자 링크(시안 "링크 · 이메일 주소 바꾸기"). 17 Bold 보라. */
+export function PreregTextLink({ label, onPress }: { label: string; onPress: () => void }) {
+  const lg = useLg();
+  return (
+    <Pressable accessibilityRole="link" onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.textLink, pressed && styles.pressed]}>
+      <Text style={[f(lg, [17, 26, '700'], [14, 21, '700']), styles.brand]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * 입력칸 옆 버튼(시안 WEB/버튼 중간 56). primary는 보라 채움("인증하기"), secondary는 흰 바탕에 보라 200 테두리 2("인증번호 받기").
+ */
+export function PreregFieldButton({
+  label,
+  onPress,
+  variant,
+  disabled = false,
+  loading = false,
+  accessibilityLabel,
+}: {
+  label: string;
+  onPress: () => void;
+  variant: 'primary' | 'secondary';
+  disabled?: boolean;
+  loading?: boolean;
+  accessibilityLabel?: string;
+}) {
+  const lg = useLg();
+  const off = disabled || loading;
+  const primary = variant === 'primary';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      aria-disabled={off}
+      disabled={off}
+      onPress={onPress}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.fieldButton,
+        !lg && styles.fieldButtonSm,
+        primary ? styles.fieldButtonPrimary : styles.fieldButtonSecondary,
+        disabled && styles.fieldButtonOff,
+        (pressed || hovered) && !off && styles.pressed,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={primary ? C.white : C.purple600} />
+      ) : (
+        <Text style={[f(lg, [17, 26, '700'], [14, 21, '700']), primary ? styles.onBrand : styles.brand]} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
+    </Pressable>
   );
 }
 
@@ -72,6 +153,7 @@ export function PanelCard({
   sub,
   aside,
   children,
+  pad = 'form',
   style,
 }: {
   title: string;
@@ -79,11 +161,13 @@ export function PanelCard({
   /** 제목 줄 오른쪽(입금 안내의 "입금 확인 전" 칩 등). */
   aside?: ReactNode;
   children?: ReactNode;
+  /** form: 왼쪽 폼 카드(좌우 40, 위아래 32). summary: 오른쪽 요약 카드(사방 36). record: 완료 화면 신청 내역(좌우 40, 위아래 36). */
+  pad?: 'form' | 'summary' | 'record';
   style?: StyleProp<ViewStyle>;
 }) {
   const lg = useLg();
   return (
-    <View style={[styles.panel, !lg && styles.panelSm, style]}>
+    <View style={[styles.panel, lg && pad === 'summary' && styles.panelSummary, lg && pad === 'record' && styles.panelRecord, !lg && styles.panelSm, style]}>
       <View style={styles.gap6}>
         <View style={styles.titleRow}>
           <Text accessibilityRole="header" aria-level={2} style={[f(lg, [26, 36, '800'], [19, 28, '800']), styles.ink, styles.titleText]}>
@@ -98,7 +182,10 @@ export function PanelCard({
   );
 }
 
-/** 이용권 두 장(PRE-01B "희망 이용권"). 고른 카드는 보라 테두리 3과 보라 칩, 안 고른 카드는 회색 바탕이다. */
+/**
+ * 이용권 두 장(PRE-01B "희망 이용권"). 고른 카드는 보라 테두리 3과 보라 칩, 다른 카드는 회색 바탕에 흰 칩이다.
+ * 아무것도 안 골랐으면(PRE-01·02) 두 장 모두 흰 바탕에 연보라 칩이다.
+ */
 export function PassPicker({ value, onChange }: { value: PassKey | null; onChange: (next: PassKey) => void }) {
   const lg = useLg();
   return (
@@ -106,6 +193,7 @@ export function PassPicker({ value, onChange }: { value: PassKey | null; onChang
       {(['BASIC', 'PREMIUM'] as const).map((key) => {
         const item = WINTER_PRICES[key];
         const on = value === key;
+        const idle = value === null;
         return (
           <Pressable
             key={key}
@@ -113,13 +201,13 @@ export function PassPicker({ value, onChange }: { value: PassKey | null; onChang
             aria-checked={on}
             accessibilityLabel={`${item.name} ${item.prereg}, 정가 ${item.regular}`}
             onPress={() => onChange(key)}
-            style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [styles.pass, on ? styles.passOn : styles.passOff, hovered && !on && styles.passHover]}
+            style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [styles.pass, on ? styles.passOn : idle ? styles.passIdle : styles.passOff, hovered && !on && styles.passHover]}
           >
             <View style={styles.passTop}>
               <View style={styles.passName}>
                 <Text style={[f(lg, [20, 30, '700'], [16, 24, '700']), styles.ink]}>{item.name}</Text>
-                <View style={[styles.passChip, on ? styles.passChipOn : styles.passChipOff]}>
-                  <Text style={[ct(14, 20, '700'), on ? styles.white : styles.body]}>{item.discount}</Text>
+                <View style={[styles.passChip, on ? styles.passChipOn : idle ? styles.passChipIdle : styles.passChipOff]}>
+                  <Text style={[ct(14, 20, '700'), on ? styles.white : idle ? styles.brand : styles.body]}>{item.discount}</Text>
                 </View>
               </View>
               <View style={[styles.radio, on ? styles.radioOn : styles.radioOff]} />
@@ -162,21 +250,21 @@ export function ConsentCheck({
           <Text style={styles.ink}>{` ${label}`}</Text>
         </Text>
       </Pressable>
-      {trailing}
+      {trailing ? <View style={styles.checkTrailing}>{trailing}</View> : null}
     </View>
   );
 }
 
-/** 이름-값 한 줄. 이름은 Neutral 600 Regular, 값은 Bold. */
+/** 이름-값 한 줄. 이름은 Neutral 600 Regular, 값은 Bold. pink는 할인 금액(시안 app-icon/red). 정가 줄(strike)도 Bold다. */
 export function InfoRow({ label, value, tone = 'ink', strong = false }: { label: string; value: string; tone?: 'ink' | 'brand' | 'pink' | 'strike'; strong?: boolean }) {
   const lg = useLg();
   const text = f(lg, [20, 30, '400'], [15, 23, '400']);
   const valueText = f(lg, [20, 30, '700'], [15, 23, '700']);
-  const toneStyle = { ink: styles.ink, brand: styles.brand, pink: styles.pink, strike: styles.strikeValue }[tone];
+  const toneStyle = { ink: styles.ink, brand: styles.brand, pink: styles.red, strike: styles.strikeValue }[tone];
   return (
     <View style={styles.row}>
       <Text style={[strong ? valueText : text, strong ? styles.ink : styles.muted, styles.rowLabel]}>{label}</Text>
-      <Text style={[tone === 'strike' ? text : valueText, toneStyle, styles.rowValue]}>{value}</Text>
+      <Text style={[valueText, toneStyle, styles.rowValue]}>{value}</Text>
     </View>
   );
 }
@@ -196,10 +284,22 @@ export function Divider() {
   return <View style={styles.divider} />;
 }
 
-/** 카드 아래 큰 보라 버튼(64). */
+/** 카드 아래 큰 보라 버튼(64). 못 누를 때는 시안 비활성 모양(Neutral 50 바탕, Neutral 200 테두리, 20 Bold Neutral 500 글자)이다. */
 export function PanelButton({ label, onPress, disabled = false, loading = false }: { label: string; onPress: () => void; disabled?: boolean; loading?: boolean }) {
   const lg = useLg();
-  return <WinterButton label={label} height={lg ? 64 : 54} text={f(lg, [22, 32, '700'], [17, 26, '700'])} onPress={onPress} disabled={disabled} loading={loading} />;
+  const text = disabled ? f(lg, [20, 30, '700'], [16, 24, '700']) : f(lg, [22, 32, '700'], [17, 26, '700']);
+  return (
+    <WinterButton
+      label={label}
+      height={lg ? 64 : 54}
+      text={text}
+      onPress={onPress}
+      disabled={disabled}
+      loading={loading}
+      tint={disabled ? C.neutral500 : undefined}
+      style={disabled ? styles.buttonOff : undefined}
+    />
+  );
 }
 
 /** 버튼 아래 회색 안내 한 줄(가운데). */
@@ -231,7 +331,7 @@ export function ApplySummary({
   const sameMonth = open.split(' ')[0] === close.split(' ')[0];
   const period = open && close ? `${open} – ${sameMonth ? close.split(' ')[1] : close}` : '';
   return (
-    <PanelCard title="신청 내용">
+    <PanelCard title="신청 내용" pad="summary">
       <InfoRow label="프로그램" value="그림책 모험대 1기" />
       <InfoRow label="이용 대상" value="4~9세" />
       <InfoRow label="구성" value="그림책 4편" />
@@ -287,11 +387,14 @@ export function OpenNotice({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
-/** 하늘색 안내 상자(접수 확인 메일, 아직 결제 전). */
-export function SkyBox({ head, body }: { head: string; body: string }) {
+/**
+ * 하늘색 안내 상자(접수 확인 메일, 아직 결제 전).
+ * strong은 사전 신청 완료 화면 시안 모양(Skyblue 100 바탕, Skyblue 400 테두리, 반지름 16)이다. 구매 카드는 예전 모양 그대로 쓴다.
+ */
+export function SkyBox({ head, body, strong = false }: { head: string; body: string; strong?: boolean }) {
   const lg = useLg();
   return (
-    <View style={[styles.sky, !lg && styles.skySm]}>
+    <View style={[styles.sky, strong && styles.skyStrong, !lg && styles.skySm]}>
       <Text style={[f(lg, [20, 30, '700'], [15, 23, '700']), styles.ink]}>{head}</Text>
       <Text style={[f(lg, [17, 26, '400'], [14, 21, '400']), styles.body]}>{body}</Text>
     </View>
@@ -309,14 +412,14 @@ export function DonePriceCard({ product, button, links }: { product: PassKey; bu
   const close = formatWinterDay(closesAt, 'close');
   return (
     <View style={styles.gap16}>
-      <PanelCard title="구매할 때 금액">
+      <PanelCard title="구매할 때 금액" pad="summary">
         <InfoRow label={`4주 ${item.name}`} value={item.regular} tone="strike" />
         <InfoRow label="사전 신청 할인" value={`-${item.off}`} tone="pink" />
         <Divider />
         <TotalRow label="할인가" value={item.prereg} />
         {close ? (
           <View style={styles.pinkBox}>
-            <Text style={[f(lg, [17, 26, '400'], [14, 21, '400']), styles.pinkText, styles.center]}>{`${close} 23:59까지 입금하면 이 가격이에요`}</Text>
+            <Text style={[f(lg, [17, 26, '700'], [14, 21, '700']), styles.red, styles.center]}>{`${close} 23:59까지 입금하면 이 가격이에요`}</Text>
           </View>
         ) : null}
         <PanelButton label={button.label} onPress={button.onPress} />
@@ -326,10 +429,11 @@ export function DonePriceCard({ product, button, links }: { product: PassKey; bu
   );
 }
 
-/** 완료 화면 아래 작은 글자 링크(사전 신청 취소, 안내 메일 설정). */
-export function DoneLink({ label, onPress, tone = 'muted' }: { label: string; onPress: () => void; tone?: 'brand' | 'muted' }) {
+/** 완료 화면 아래 작은 글자 링크(사전 신청 취소, 안내 메일 설정). strong은 시안 PRE-03 "글자 중간" 버튼(17 Bold)이다. */
+export function DoneLink({ label, onPress, tone = 'muted', strong = false }: { label: string; onPress: () => void; tone?: 'brand' | 'muted'; strong?: boolean }) {
   const lg = useLg();
-  return <WinterLink label={label} tone={tone} onPress={onPress} text={lg ? tx(17, 26, '500') : tx(14, 21, '500')} />;
+  const text = strong ? f(lg, [17, 26, '700'], [14, 21, '700']) : lg ? tx(17, 26, '500') : tx(14, 21, '500');
+  return <WinterLink label={label} tone={tone} onPress={onPress} text={text} />;
 }
 
 const styles = StyleSheet.create({
@@ -340,7 +444,6 @@ const styles = StyleSheet.create({
   muted: { color: C.neutral600 },
   muted500: { color: C.neutral500 },
   brand: { color: C.purple600 },
-  pink: { color: C.pink700 },
   white: { color: C.white },
   lavender: { color: '#eae2fa' },
   purple700: { color: '#512fa8' },
@@ -357,21 +460,26 @@ const styles = StyleSheet.create({
   right: { minWidth: 0 },
   leftForm: { flex: 764, gap: 24 },
   rightForm: { flex: 444 },
-  leftDone: { flex: 776, gap: 24 },
-  rightDone: { flex: 456 },
+  // 완료 화면도 폼과 같은 764, 444다(시안 PRE-03B 3175:9828).
+  leftDone: { flex: 764, gap: 24 },
+  rightDone: { flex: 444 },
   panel: { gap: 20, paddingHorizontal: 40, paddingVertical: 32, borderRadius: 32, borderWidth: 1, borderColor: C.neutral300, backgroundColor: C.white },
+  panelSummary: { paddingHorizontal: 36, paddingVertical: 36 },
+  panelRecord: { paddingVertical: 36 },
   panelSm: { gap: 14, paddingHorizontal: 20, paddingVertical: 22, borderRadius: 24 },
   passRow: { flexDirection: 'row', gap: 16 },
   passRowSm: { flexDirection: 'column', gap: 10 },
   pass: { flex: 1, minWidth: 0, gap: 8, paddingHorizontal: 24, paddingVertical: 20, borderRadius: 24 },
   passOn: { borderWidth: 3, borderColor: C.purple500, backgroundColor: C.white, paddingHorizontal: 22, paddingVertical: 18 },
   passOff: { borderWidth: 1, borderColor: '#e0dee5', backgroundColor: '#f1f1f3' },
+  passIdle: { borderWidth: 1, borderColor: '#e0dee5', backgroundColor: C.white },
   passHover: { borderColor: C.purple300 },
   passTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   passName: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, flexWrap: 'wrap' },
   passChip: { height: 28, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999 },
   passChipOn: { backgroundColor: C.purple500 },
   passChipOff: { backgroundColor: C.white },
+  passChipIdle: { backgroundColor: C.purple50 },
   radio: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.white },
   radioOn: { borderWidth: 9, borderColor: C.purple500 },
   radioOff: { borderWidth: 2, borderColor: '#e0dee5' },
@@ -383,6 +491,7 @@ const styles = StyleSheet.create({
   checkOn: { backgroundColor: C.purple500, borderColor: C.purple500 },
   checkOff: { backgroundColor: C.white, borderColor: C.neutral300 },
   checkLabel: { flex: 1, minWidth: 0 },
+  checkTrailing: { justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   rowLabel: { flexShrink: 0 },
   rowValue: { flexShrink: 1, textAlign: 'right' },
@@ -408,7 +517,23 @@ const styles = StyleSheet.create({
   ddaySm: { paddingHorizontal: 18, paddingVertical: 8 },
   sky: { gap: 6, paddingHorizontal: 28, paddingVertical: 22, borderRadius: 24, borderWidth: 1, borderColor: C.skyblue200, backgroundColor: C.skyblue50 },
   skySm: { paddingHorizontal: 18, paddingVertical: 16, borderRadius: 18 },
-  pinkBox: { paddingHorizontal: 16, paddingVertical: 14, borderRadius: 16, backgroundColor: C.pink50 },
-  pinkText: { color: C.pink700 },
+  pinkBox: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, backgroundColor: C.pink100 },
+  red: { color: RED },
+  skyStrong: { paddingHorizontal: 24, paddingVertical: 20, borderRadius: 16, borderColor: '#78c4fa' /* Skyblue 400 */, backgroundColor: C.skyblue100 },
+  chip: { alignSelf: 'center', height: 28, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.green50 },
+  chipText: { color: C.green600 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
+  backLg: { paddingBottom: 24 },
+  backIcon: { width: 22, height: 22 },
+  backIconSm: { width: 18, height: 18 },
+  pressed: { opacity: 0.85 },
+  textLink: { alignSelf: 'flex-start' },
+  onBrand: { color: C.neutral50 },
+  buttonOff: { backgroundColor: C.neutral50, borderWidth: 1, borderColor: C.neutral200 },
+  fieldButton: { height: 56, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, borderRadius: 999 },
+  fieldButtonSm: { height: 46, paddingHorizontal: 18 },
+  fieldButtonPrimary: { backgroundColor: C.purple500 },
+  fieldButtonSecondary: { backgroundColor: C.white, borderWidth: 2, borderColor: C.purple200 },
+  fieldButtonOff: { opacity: 0.45 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 32, flexWrap: 'wrap', paddingVertical: 4 },
 });

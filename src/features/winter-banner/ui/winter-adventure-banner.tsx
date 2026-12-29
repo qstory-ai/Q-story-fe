@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
@@ -6,8 +6,9 @@ import { Icon, webColors as C } from '@/shared/ui';
 import { useAuth } from '@/entities/auth';
 import type { WinterEntryFrom } from '@/entities/analytics';
 import { useWinterPreregSummary, winterBannerCta, type WinterBannerCta } from '@/entities/winter-prereg';
+import { WINTER_ORDER_CLOSES_AT, WINTER_ORDER_OPENS_AT, fetchWinterOrderQuote } from '@/entities/winter-order';
 
-import { shouldShowWinterBanner, winterReportTitle } from '../model/winter-banner';
+import { shouldShowWinterBanner, winterAppliedBannerText, winterPreregStartText, winterPreregUntilText, winterReportTitle } from '../model/winter-banner';
 
 const PHOTO = '/guardian/winter-adventure.webp';
 const PHOTO_LABEL = '눈 덮인 산에서 그림책을 들고 뛰는 큐돌이';
@@ -45,13 +46,16 @@ export function WinterAdventureBanner({ from, compact = false, childName = null 
   const summary = useWinterPreregSummary(visible ? token : null);
   if (!visible) return null;
   const cta = winterBannerCta(summary.phase, summary.applied, from);
-  if (cta.kind === 'applied') return <AppliedBanner cta={cta} compact={compact} onOpen={() => navigate(cta.path)} />;
+  if (cta.kind === 'applied') return <AppliedBanner cta={cta} token={token} compact={compact} onOpen={() => navigate(cta.path)} />;
 
   const report = from === 'report';
   const onOpen = cta.kind === 'teaser' ? null : () => navigate(cta.path);
+  // 날짜는 사전 신청 상태 API 값으로 쓴다(못 읽으면 같은 날짜의 상수).
+  const startText = winterPreregStartText(summary.opensAt);
+  const untilText = winterPreregUntilText(summary.closesAt);
   if (report && cta.kind === 'apply') return <ReportBanner label={cta.label} childName={childName} compact={compact} onOpen={onOpen ?? (() => undefined)} />;
   return (
-    <BannerFrame onOpen={onOpen} label={cta.kind === 'teaser' ? undefined : cta.label} style={[styles.winter, compact && styles.winterCompact]}>
+    <BannerFrame onOpen={onOpen} label={cta.kind === 'teaser' ? undefined : cta.label} style={[styles.winter, !report && styles.winterHome, compact && styles.winterCompact]}>
       <View style={styles.winterText}>
         <View style={styles.winterCopy}>
           <View style={styles.winterChip}>
@@ -71,8 +75,8 @@ export function WinterAdventureBanner({ from, compact = false, childName = null 
             </>
           )}
         </View>
-        {cta.kind === 'teaser' ? <Text style={styles.winterAccent}>12월 28일 사전 신청 시작</Text> : null}
-        {cta.kind === 'apply' && !report ? <Text style={styles.winterAccent}>1월 3일까지 사전 신청</Text> : null}
+        {cta.kind === 'teaser' && startText ? <Text style={styles.winterAccent}>{startText}</Text> : null}
+        {cta.kind === 'apply' && !report && untilText ? <Text style={styles.winterAccent}>{untilText}</Text> : null}
         {cta.kind === 'teaser' ? null : <ArrowLink label={cta.label} />}
       </View>
       {compact ? null : report ? <AdventureBookCover /> : <TiltedPhoto />}
@@ -94,7 +98,7 @@ function ReportBanner({ label, childName, compact, onOpen }: { label: string; ch
       accessibilityLabel={label}
       onPress={onOpen}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={({ pressed }) => [styles.winter, small && styles.winterCompact, art && styles.reportWide, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.winter, styles.reportFlat, small && styles.winterCompact, art && styles.reportWide, pressed && styles.pressed]}
     >
       <View style={[styles.reportText, art && styles.reportTextWide]}>
         <View style={styles.reportCopy}>
@@ -126,7 +130,7 @@ function ReportArt() {
             <Image source={{ uri: REPORT_ART.cover }} resizeMode="cover" style={styles.coverArt} accessibilityLabel="모험록 표지 예시. 큐돌이의 눈나라 모험" />
             <Image source={{ uri: REPORT_ART.qdori }} resizeMode="cover" style={styles.coverQdori} />
             <View style={styles.coverSpine} />
-            <Text style={styles.coverTitle}>{'큐돌이의\n눈나라 모험'}</Text>
+            <Text style={styles.coverTitle} dataSet={{ hand: 'true' }}>{'큐돌이의\n눈나라 모험'}</Text>
           </View>
         </View>
         <View style={styles.premiumBadge}>
@@ -147,22 +151,36 @@ function WorkPhoto({ uri, style, rotate, label }: { uri: string; style: object; 
   );
 }
 
-/** 신청한 보호자에게 홈과 리포트 공통으로 보이는 배너(A-05 3208:20965). 신청 버튼 대신 내역 확인으로 보낸다. */
-function AppliedBanner({ cta, compact, onOpen }: { cta: Extract<WinterBannerCta, { kind: 'applied' }>; compact: boolean; onOpen: () => void }) {
+/**
+ * 신청한 보호자에게 홈과 리포트 공통으로 보이는 배너(HOME-07B 3176:10725). 신청 전 홈 배너와 같은 틀에 문구와 링크만 바꾼다.
+ * 날짜는 구매 견적(quote)의 판매 시작과 마감으로 쓴다. 견적을 못 읽으면 같은 날짜의 상수를 쓴다.
+ */
+function AppliedBanner({ cta, token, compact, onOpen }: { cta: Extract<WinterBannerCta, { kind: 'applied' }>; token: string | null; compact: boolean; onOpen: () => void }) {
+  const [sale, setSale] = useState<{ opensAt: string; closesAt: string } | null>(null);
+  useEffect(() => {
+    if (!token) return undefined;
+    let alive = true;
+    fetchWinterOrderQuote(token)
+      .then((quote) => alive && setSale({ opensAt: quote.opensAt, closesAt: quote.closesAt }))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [token]);
+  const copy = winterAppliedBannerText(sale?.opensAt ?? WINTER_ORDER_OPENS_AT, sale?.closesAt ?? WINTER_ORDER_CLOSES_AT);
   return (
-    <BannerFrame onOpen={onOpen} label={cta.label} style={[styles.applied, compact && styles.appliedCompact]}>
-      <View style={styles.appliedText}>
-        <View style={styles.appliedChip}>
-          <Text style={styles.appliedChipText}>그림책 모험대 1기 · 접수 완료</Text>
+    <BannerFrame onOpen={onOpen} label={cta.label} style={[styles.winter, styles.winterHome, compact && styles.winterCompact]}>
+      <View style={styles.winterText}>
+        <View style={styles.winterCopy}>
+          <View style={styles.appliedChip}>
+            <Text style={styles.appliedChipText}>그림책 모험대 1기  ·  접수 완료</Text>
+          </View>
+          <Text style={[styles.winterTitle, compact && styles.winterTitleCompact]}>{copy.title}</Text>
+          <Text style={[styles.winterBody, compact && styles.winterBodyCompact]}>{copy.body}</Text>
         </View>
-        <Text style={[styles.appliedTitle, compact && styles.winterTitleCompact]}>1월 4일부터 할인가로 구매할 수 있어요.</Text>
-        <Text style={[styles.appliedBody, compact && styles.winterBodyCompact]}>사전 신청한 보호자 이메일로 로그인하면 11일까지 할인이 적용돼요.</Text>
-        <View style={styles.appliedLink}>
-          <Text style={styles.appliedLinkText}>{cta.label}</Text>
-          <Icon name="next" size={24} color={C.purple600} strokeWidth={2.4} />
-        </View>
+        <ArrowLink label={cta.label} />
       </View>
-      {compact ? null : <TiltedPhoto small />}
+      {compact ? null : <TiltedPhoto />}
     </BannerFrame>
   );
 }
@@ -186,13 +204,13 @@ function ArrowLink({ label }: { label: string }) {
   );
 }
 
-/** 흰 테두리를 두르고 4도 기울인 그림책 사진. 위에 노란 테이프를 -3도로 붙인다. 신청 후 배너는 조금 작게 쓴다. */
-function TiltedPhoto({ small = false }: { small?: boolean }) {
+/** 흰 테두리를 두르고 4도 기울인 그림책 사진. 위에 노란 테이프를 -3도로 붙인다. */
+function TiltedPhoto() {
   return (
-    <View style={small ? styles.photoBoxSmall : styles.photoBox}>
-      <View style={[styles.photo, small && styles.photoSmall]}>
-        <Image source={{ uri: PHOTO }} resizeMode="cover" style={small ? styles.photoImageSmall : styles.photoImage} accessibilityLabel={PHOTO_LABEL} />
-        <View style={small ? styles.tapeSmall : styles.tape} />
+    <View style={styles.photoBox}>
+      <View style={styles.photo}>
+        <Image source={{ uri: PHOTO }} resizeMode="cover" style={styles.photoImage} accessibilityLabel={PHOTO_LABEL} />
+        <View style={styles.tape} />
       </View>
     </View>
   );
@@ -245,6 +263,8 @@ const styles = StyleSheet.create({
     backgroundColor: C.skyblue100,
     ...webOnly({ backgroundImage: `linear-gradient(155deg, ${C.skyblue50} 8%, ${C.skyblue200} 92%)` }),
   },
+  // 홈 배너(HOME-00B · 07B)는 하늘 100 단색이다. 리포트 배너는 그라데이션을 그대로 둔다.
+  winterHome: { ...webOnly({ backgroundImage: 'none' }) },
   winterCompact: { paddingLeft: 20, paddingRight: 20, paddingVertical: 24, borderRadius: 24 },
   winterText: { flex: 1, minWidth: 0, gap: 24, alignItems: 'flex-start' },
   winterCopy: { gap: 14, alignItems: 'flex-start', alignSelf: 'stretch' },
@@ -259,6 +279,8 @@ const styles = StyleSheet.create({
   reportBodyOld: { fontWeight: '500', letterSpacing: -0.4 },
 
   // RPT-13 리포트 배너. 글 묶음 gap 32, 문구 gap 20, 칩은 하늘 700, 설명 22/32, 버튼은 보라 500 높이 56.
+  // RPT-13 시안 배경은 하늘 100 단색이다. 홈 배너의 그라데이션은 그대로 둔다.
+  reportFlat: webOnly({ backgroundImage: 'none' }),
   reportWide: { minHeight: 497, paddingRight: 0 },
   reportText: { flex: 1, minWidth: 0, gap: 32, alignItems: 'flex-start' },
   reportTextWide: { maxWidth: 520 },
@@ -290,44 +312,23 @@ const styles = StyleSheet.create({
   coverArt: { position: 'absolute', left: 0, top: -3, width: 264, height: 330 },
   coverQdori: { position: 'absolute', left: 48, top: 149, width: 169, height: 169, ...webOnly({ mixBlendMode: 'multiply' }) },
   coverSpine: { position: 'absolute', left: 0, top: 0, width: 10, height: 325, opacity: 0.45, backgroundColor: COVER_PURPLE_900 },
-  // 피그마는 손글씨체(Ownglyph ryurue)다. 프로젝트에 없는 글꼴이라 기본 글꼴로 쓴다.
-  coverTitle: { position: 'absolute', left: 56.8, top: 25.3, fontSize: 40, lineHeight: 50, fontWeight: '700', color: C.white },
+  // 피그마 손글씨체(Ownglyph ryurue) 45, 줄 높이 1.25. data-hand 범위가 글꼴을 바꾼다(global.css).
+  coverTitle: { position: 'absolute', left: 56.8, top: 25.3, fontSize: 45, lineHeight: 56.25, fontWeight: '400', color: C.white },
   premiumBadge: { position: 'absolute', left: 192.8, top: 344, paddingHorizontal: 18, paddingVertical: 6, borderRadius: 16, backgroundColor: C.pink500 },
   premiumBadgeText: { fontSize: 20, lineHeight: 30, fontWeight: '800', color: C.white },
   winterAccent: { ...text.bodyM, color: C.skyblue600 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pressed: { opacity: 0.85 },
 
-  // 신청 후 배너(A-05) - 하늘색 50 바탕, 테두리 없음, 좌우 48 · 위아래 32, 문구와 사진 사이 32.
-  applied: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 32,
-    paddingHorizontal: 48,
-    paddingVertical: 32,
-    borderRadius: 32,
-    backgroundColor: C.skyblue50,
-  },
-  appliedCompact: { paddingHorizontal: 20, paddingVertical: 24, borderRadius: 24 },
-  appliedText: { flex: 1, minWidth: 0, maxWidth: 710, gap: 18, alignItems: 'flex-start' },
-  appliedChip: { paddingHorizontal: 18, paddingVertical: 7, borderRadius: 100, backgroundColor: C.green100 },
-  appliedChipText: { fontSize: 19, lineHeight: 29, fontWeight: '700', letterSpacing: -0.38, color: C.green800 },
-  appliedTitle: { fontSize: 34, lineHeight: 51, fontWeight: '700', letterSpacing: -0.68, color: C.neutral900 },
-  appliedBody: { fontSize: 21, lineHeight: 32, fontWeight: '500', letterSpacing: -0.42, color: C.neutral700 },
-  appliedLink: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  appliedLinkText: { fontSize: 22, lineHeight: 33, fontWeight: '700', letterSpacing: -0.44, color: C.purple600 },
+  // 신청 후 배너(HOME-07B) 칩 - 하늘 500, 높이 28, 좌우 14, 14/21.4 Bold.
+  appliedChip: { height: 28, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.skyblue500, alignItems: 'center', justifyContent: 'center' },
+  appliedChipText: { fontSize: 14, lineHeight: 21.4, fontWeight: '700', color: C.white },
 
   // 사진은 흰 테두리 14, 반지름 20, 4도 기울임. 위에 노란 테이프를 -3도로 붙인다.
   photoBox: { width: 448, height: 329, alignItems: 'center', justifyContent: 'center' },
   photo: { padding: 14, borderRadius: 20, backgroundColor: C.neutral50, transform: [{ rotate: '4deg' }], ...shadow },
   photoImage: { width: 372, height: 240, borderRadius: 20 },
   tape: { position: 'absolute', top: -16, left: 114, width: 171, height: 32, backgroundColor: C.yellow300, transform: [{ rotate: '-3deg' }] },
-  // 신청 후 배너는 같은 사진을 0.77배로 쓴다(테두리 10.8, 사진 287×186).
-  photoBoxSmall: { width: 340, height: 248, alignItems: 'center', justifyContent: 'center' },
-  photoSmall: { padding: 11, borderRadius: 15.5, backgroundColor: C.white },
-  photoImageSmall: { width: 287, height: 186, borderRadius: 15.5 },
-  tapeSmall: { position: 'absolute', top: -12, left: 101, width: 153, height: 25, backgroundColor: C.yellow300, transform: [{ rotate: '-3deg' }] },
 
   // 모험록 표지 예시 292×199.
   book: { width: 292, height: 199 },

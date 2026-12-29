@@ -82,10 +82,11 @@ export function AdventureReportList({ load, nickname, storyTitle, storyCover, wi
       {top?.kind === 'empty' ? <EmptyCard week={top.week} onStart={() => actions.openStep(top.week, 'READ')} /> : null}
 
       {list.past.length > 0 ? (
-        <ListCard title="지난 리포트">
+        <ListCard title="지난 리포트" wide={wide}>
           {list.past.map((week) => (
             <WeekRow
               key={week.week}
+              wide={wide}
               badge={<Text style={styles.rowNumber}>{week.week}</Text>}
               label={weekRowLabel(week.week, storyTitle(week.storyId))}
               meta={weekRangeLabel(week.mondayOn, week.reportOpensOn)}
@@ -95,10 +96,11 @@ export function AdventureReportList({ load, nickname, storyTitle, storyCover, wi
         </ListCard>
       ) : null}
       {list.upcoming.length > 0 ? (
-        <ListCard title="앞으로 열릴 리포트">
+        <ListCard title="앞으로 열릴 리포트" wide={wide}>
           {list.upcoming.map((week) => (
             <WeekRow
               key={week.week}
+              wide={wide}
               badge={<Image source={{ uri: `${ART}/report-lock.svg` }} style={styles.rowLock} accessibilityElementsHidden importantForAccessibility="no" />}
               label={weekRowLabel(week.week)}
               meta={reportOpensLabel(week.reportOpensOn)}
@@ -331,21 +333,31 @@ function EmptyCard({ week, onStart }: { week: number; onStart: () => void }) {
 
 /* ------------------------------------------------------------ 목록 */
 
-function ListCard({ title, children }: { title: string; children: React.ReactNode }) {
+function ListCard({ title, wide, children }: { title: string; wide: boolean; children: React.ReactNode }) {
   return (
-    <View style={styles.listCard}>
+    <View style={[styles.listCard, !wide && styles.listCardNarrow]}>
       <Text style={styles.listTitle} accessibilityRole="header">{title}</Text>
       <View style={styles.list}>{children}</View>
     </View>
   );
 }
 
-function WeekRow({ badge, label, meta, onPress }: { badge: React.ReactNode; label: string; meta: string; onPress?: () => void }) {
+function WeekRow({ badge, label, meta, wide, onPress }: { badge: React.ReactNode; label: string; meta: string; wide: boolean; onPress?: () => void }) {
+  // 좁은 화면은 날짜를 제목 아래로 내린다. 한 줄에 두면 제목이 한 글자씩 꺾인다.
   const body = (
     <>
       <View style={styles.rowBadge}>{badge}</View>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowMeta}>{meta}</Text>
+      {wide ? (
+        <>
+          <Text style={styles.rowLabel}>{label}</Text>
+          <Text style={styles.rowMeta}>{meta}</Text>
+        </>
+      ) : (
+        <View style={styles.rowStack}>
+          <Text style={styles.rowLabel}>{label}</Text>
+          <Text style={styles.rowMeta}>{meta}</Text>
+        </View>
+      )}
     </>
   );
   if (!onPress) return <View style={styles.row}>{body}</View>;
@@ -419,6 +431,7 @@ const styles = StyleSheet.create({
   emptyGap: { height: 8, width: 1 },
 
   listCard: { backgroundColor: RP.white, borderRadius: 32, paddingTop: 40, paddingHorizontal: 44, paddingBottom: 44, gap: 20 },
+  listCardNarrow: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 28 },
   listTitle: { fontSize: 26, lineHeight: 34, fontWeight: '700', color: RP.neutral900 },
   list: { gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 20, backgroundColor: RP.neutral50, borderRadius: 24, paddingLeft: 24, paddingRight: 28, paddingVertical: 20 },
@@ -427,4 +440,5 @@ const styles = StyleSheet.create({
   rowLock: { width: 20, height: 24 },
   rowLabel: { ...RT.bodyM, color: RP.neutral700, flex: 1, minWidth: 0 },
   rowMeta: { ...RT.bodySRegular, color: RP.neutral700 },
+  rowStack: { flex: 1, minWidth: 0, gap: 2 },
 });

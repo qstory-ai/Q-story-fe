@@ -221,7 +221,7 @@ function PrintSheet({ sheet }: { sheet: Sheet }) {
 
       {sheet.journey.length > 0 ? (
         <section className="rp-panel">
-          <h2 className="rp-h2"><span className="rp-no">{next()}</span>아이의 독서 여정</h2>
+          <h2 className="rp-h2"><span className="rp-no">{next()}</span>아이의 독서 여정<span className="rp-h2-hint">종이에는 일부만 담았어요. 전체 대화와 작품은 아래 QR에서 볼 수 있어요.</span></h2>
           <div className="rp-timeline">
             {sheet.journey.map((phase, index) => <PrintPhase key={phase.id} phase={phase} last={index === sheet.journey.length - 1} />)}
           </div>
@@ -404,6 +404,8 @@ const PRINT_CSS = `
 .rp-no { display: inline-flex; align-items: center; justify-content: center; width: calc(15.91 * var(--u)); height: calc(15.91 * var(--u));
   border-radius: calc(5.89 * var(--u)); background: #3f3846; color: #faf8fc; font-size: calc(6.26 * var(--u)); font-weight: 700; flex: none; }
 .rp-head .rp-h2, .rp-panel > .rp-h2 { margin: 0; }
+/* 종이에선 더 보기를 누를 수 없으니 QR로 안내한다(12-29 UT 준비 슬랙 논의). 제목 줄 오른쪽에 둬서 높이를 늘리지 않는다. */
+.rp-h2-hint { margin-left: auto; font-size: calc(6.26 * var(--u)); font-weight: 500; color: #6340c0; }
 
 /* 02 아이의 독서 여정 - 세로 축 · 단계 · 기록(시안 3725:15158). */
 .rp-timeline { display: flex; flex-direction: column; }

@@ -605,6 +605,7 @@ export function MicPrompt({
   onPress,
   label = '눌러서 말해줘!',
   labelColor = A.neutral800,
+  busy = false,
 }: {
   x: number;
   y: number;
@@ -614,22 +615,26 @@ export function MicPrompt({
   label?: string | null;
   /** 어두운 막 위(MON-07 · 13)에서는 흰 글자. */
   labelColor?: string;
+  /** 받아 적거나 답을 기다리는 중. 이때는 눌리지 않는다. */
+  busy?: boolean;
 }) {
   const px = usePx();
   return (
     <Abs x={x} y={y} w={144} style={{ alignItems: 'center', gap: px(18) }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={listening ? '듣는 중이에요. 다시 누르면 멈춰요' : (label ?? '눌러서 말해줘!')}
+        accessibilityLabel={listening ? '듣는 중이에요. 다시 누르면 멈춰요' : busy ? '생각하는 중이에요' : (label ?? '눌러서 말해줘!')}
+        accessibilityState={{ disabled: busy }}
+        disabled={busy}
         onPress={onPress}
-        style={({ pressed }) => [{ width: px(144), height: px(144) }, listening && kidBuddyJumpStyle, pressed && styles.pressed]}
+        style={({ pressed }) => [{ width: px(144), height: px(144) }, listening && kidBuddyJumpStyle, busy && { opacity: 0.5 }, pressed && styles.pressed]}
       >
         <Image source={{ uri: adv('mic.svg') }} style={{ width: px(144), height: px(144) }} />
       </Pressable>
       {label !== null ? (
         <View style={{ width: px(400), alignItems: 'center' }}>
           <T size={26} weight="b" color={labelColor} align="center">
-            {listening ? '응응, 듣고 있어…' : label}
+            {listening ? '응응, 듣고 있어…' : busy ? '음, 생각하고 있어…' : label}
           </T>
         </View>
       ) : null}

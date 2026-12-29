@@ -1,8 +1,9 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { DESIGN_QUESTIONS, designNote, workTitle, type CreateScreen } from '../model/flow';
-import { AboveDim, designValue, Dim, familiarName, NoteButton, OrderSlip, type AnswerField, type SceneApi } from './scene-kit';
+import type { AdventureAnswers } from '../model/flow';
+import { DESIGN_QUESTIONS, designFilled, designNote, photoCaption, workTitle, type CreateScreen } from '../model/flow';
+import { AboveDim, designValue, DesignPanel, Dim, familiarName, NoteButton, OrderSlip, type SceneApi } from './scene-kit';
 import {
   A,
   Abs,
@@ -34,13 +35,11 @@ export function CreateScene({ screen, api }: { screen: CreateScreen; api: SceneA
     case 'fri-02':
       return <Fri02 api={api} />;
     case 'fri-03':
-      return <DesignAsk api={api} index={0} text={'동글이에게 여름에 제일\n재미있는 걸 하나 선물한다면?'} />;
-    case 'fri-04':
-      return <Fri04 api={api} />;
+      return <DesignAsk key="slot-0" api={api} index={0} />;
     case 'fri-05':
-      return <Fri05 api={api} />;
+      return <DesignAsk key="slot-1" api={api} index={1} />;
     case 'fri-06':
-      return <DesignAsk api={api} index={2} text={'시원한 수박 수영장에서\n동글이는 뭘 하면서 놀면 좋을까?'} />;
+      return <DesignAsk key="slot-2" api={api} index={2} />;
     case 'fri-07':
       return <Fri07 api={api} />;
     case 'fri-08':
@@ -52,9 +51,9 @@ export function CreateScene({ screen, api }: { screen: CreateScreen; api: SceneA
     case 'fri-11':
       return <Delivery api={api} tag={workTitle(api.answers)} subtitle="동글이에게 특별한 여름 배달 왔습니다!" narrator />;
     case 'fri-12':
-      return <Delivery api={api} subtitle="“차가워! 달콤해! 그리고… 나 하나도 안 녹았어!”" />;
+      return <Fri12 api={api} />;
     case 'fri-13':
-      return <Delivery api={api} subtitle="“그런데 이 수영장… 내가 자꾸 마시면 작아지는 거 아니야?”" cta />;
+      return <Fri13 api={api} />;
     case 'fri-14':
       return <Fri14 api={api} />;
     case 'fri-14-2':
@@ -64,17 +63,44 @@ export function CreateScene({ screen, api }: { screen: CreateScreen; api: SceneA
   }
 }
 
-const FIELDS: AnswerField[] = ['design0', 'design1', 'design2'];
+/** 설계 노트 칸을 채운다. 아이가 다음 칸 몫까지 한 번에 말했으면(alsoNotes) 비어 있는 다음 칸에도 담는다. */
+function withDesign(answers: AdventureAnswers, slot: number, value: string, also: readonly string[] = []): string[] {
+  const design = [0, 1, 2].map((index) => answers.design?.[index]?.trim() ?? '');
+  design[slot] = value;
+  also.forEach((extra, offset) => {
+    const index = slot + 1 + offset;
+    if (index < 3 && extra.trim() && !design[index]) design[index] = extra.trim();
+  });
+  return design;
+}
+
+/** 작품 그림. 아직 없으면 시안의 자리 그림을 둔다. */
+const workImage = (answers: AdventureAnswers) => answers.work?.imageUrl || adv('record-added.png');
 
 /**
- * 지금 묻고 있는 설계도 칸. FRI-07 도와줘는 한 화면이라 어느 칸에서 왔는지 모른다.
- * 묻는 화면(FRI-03 ① · FRI-04 · 05 ② · FRI-06 ③)이 열릴 때 적어 두고 FRI-07이 읽는다.
+ * 사진 칸에 작품을 채운다. 자리 그림(1920×1080)은 시안대로 잘라 넣고,
+ * 큐돌이가 그린 그림은 비율을 모르니 칸에 맞춰 가운데를 채운다.
  */
-let askedSlot = 0;
-function useAskedSlot(slot: number) {
+function WorkCrop({ answers, w, h, inner, radius }: { answers: AdventureAnswers; w: number; h: number; inner: { x: number; y: number; w: number; h: number }; radius: number }) {
+  const px = usePx();
+  const url = answers.work?.imageUrl;
+  if (!url) return <Crop src={adv('record-added.png')} w={w} h={h} inner={inner} radius={radius} />;
+  return (
+    <View style={{ width: px(w), height: px(h), borderRadius: px(radius), overflow: 'hidden' }}>
+      <Image source={{ uri: url }} resizeMode="cover" style={{ width: px(w), height: px(h) }} />
+    </View>
+  );
+}
+
+/** 들어올 때 한 번만 하는 일(큐돌이에게 묻기, 읽어 주기). */
+function useOnce(run: () => void) {
+  const done = useRef(false);
   useEffect(() => {
-    askedSlot = slot;
-  }, [slot]);
+    if (done.current) return;
+    done.current = true;
+    run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 }
 
 function cardStyle(px: (value: number) => number, bg: string = A.white, border: string = A.purple500): ViewStyle {
@@ -92,55 +118,6 @@ function ButtonRow({ x, y, gap = 24, children }: { x: number; y: number; gap?: n
     <Abs x={x} y={y} pointerEvents="box-none" style={[stageStyles.row, { gap: px(gap) }]}>
       {children}
     </Abs>
-  );
-}
-
-/* -------------------------------------------------------------- 여름 설계도 */
-
-/**
- * 왼쪽 위 여름 설계도(480×272, x90 y210, 시안 FRI-03 ~ 08).
- * done칸까지는 체크와 대답, active칸은 흰 바탕 보라 테두리, 나머지는 번호와 질문이다.
- * 말하기는 아직 글자로 받지 않아 대답이 비면 시안의 예시를 보인다(설계 노트 FRI-08과 같다).
- */
-function DesignBoard({ api, done, active }: { api: SceneApi; done: number; active: number }) {
-  const px = usePx();
-  const note = designNote(api.answers);
-  return (
-    <>
-      <Abs x={90} y={210} w={480} h={272} pointerEvents="none" style={{ backgroundColor: A.purple50, borderWidth: Math.max(1.5, px(3)), borderColor: A.white, borderRadius: px(48) }}>
-        {DESIGN_QUESTIONS.map((question, index) => {
-          const isDone = index < done;
-          const on = index === active;
-          const border = on ? Math.max(1.5, px(3)) : 0;
-          return (
-            <View
-              key={question}
-              style={[
-                stageStyles.row,
-                { position: 'absolute', left: px(28 - 3), top: px(29 + index * 64 - 3), width: px(418), height: px(52), paddingLeft: px(8) - border, paddingRight: px(16), gap: px(14), borderRadius: px(36) },
-                on && { backgroundColor: A.white, borderWidth: border, borderColor: A.purple500 },
-              ]}
-            >
-              {isDone ? (
-                <Image source={{ uri: adv('step-check.svg') }} style={{ width: px(40), height: px(40) }} />
-              ) : (
-                <View style={[stageStyles.center, { width: px(40), height: px(40), borderRadius: px(20), backgroundColor: A.purple100 }]}>
-                  <T size={24} color={A.purple600} lh={1.2}>
-                    {index + 1}
-                  </T>
-                </View>
-              )}
-              <T size={26} weight={isDone || on ? 'eb' : 'b'} color={isDone || on ? A.neutral900 : A.neutral700} lines={1} style={{ flex: 1 }}>
-                {isDone ? note[index] : question}
-              </T>
-            </View>
-          );
-        })}
-      </Abs>
-      <Abs x={90} y={447} w={480} pointerEvents="none" style={{ alignItems: 'center' }}>
-        <Tag label="여름 설계도" bg={A.purple700} size={32} border />
-      </Abs>
-    </>
   );
 }
 
@@ -182,16 +159,23 @@ function Fri01({ api }: { api: SceneApi }) {
   );
 }
 
-/** FRI-02 수요일에 들려준 이야기로 시작하기. 좋아, 이걸로!는 ① 칸을 채운 채 FRI-04로 간다. */
+/** FRI-02 수요일에 들려준 이야기로 시작하기. 큐돌이가 그 이야기에서 첫 칸 후보를 꺼낸다. 좋아, 이걸로!는 ① 칸을 채우고 ② 칸으로 간다. */
 function Fri02({ api }: { api: SceneApi }) {
   const px = usePx();
+  useOnce(() => void api.ask({ scene: 'RECALL' }));
+  const said = api.talk.summer ?? api.talk.question;
+  const fallback = said ? `“${said}”\n이렇게 말해 줬잖아.\n그 이야기로 동글이의 여름을\n만들어 볼까?` : '수요일에 들려준 이야기로\n동글이의 여름을 만들어 볼까?';
+  const text = api.reply?.text ?? (api.busy ? '수요일 이야기를 떠올리는 중이야…' : fallback);
+  const suggestion = api.reply?.note?.trim();
   return (
     <>
       <LabBackground />
       <Abs x={370} y={309} w={1180} style={[cardStyle(px), stageStyles.row, { paddingHorizontal: px(56), paddingVertical: px(50), gap: px(32) }]}>
         <Image source={{ uri: adv('qdori-lab.png') }} accessibilityLabel="큐돌이" style={{ width: px(240), height: px(240) }} resizeMode="contain" />
         <View style={{ flex: 1 }}>
-          <T size={44}>{`${api.memory ? `“${api.memory}”\n이렇게 말해 줬잖아.` : '엄마랑 수영장 간 이야기 해 줬잖아.'}\n동글이도 놀 수 있는 수영장을\n만들어 볼까?`}</T>
+          <T size={44} lines={4}>
+            {text}
+          </T>
         </View>
       </Abs>
       <Abs x={420} y={275}>
@@ -203,7 +187,12 @@ function Fri02({ api }: { api: SceneApi }) {
           tone="purple"
           icon={adv('check-purple.svg')}
           onPress={() => {
-            if (!designValue(api.answers, 0)) api.setAnswer('design0', '수영장');
+            // 큐돌이가 꺼낸 후보가 없으면 첫 칸부터 직접 묻는다.
+            if (!suggestion) {
+              api.go('other');
+              return;
+            }
+            api.patch({ design: withDesign(api.answers, 0, suggestion) });
             api.go();
           }}
         />
@@ -215,125 +204,125 @@ function Fri02({ api }: { api: SceneApi }) {
 
 /* -------------------------------------------------------------- FRI-03 ~ 08 설계 */
 
-/** FRI-03 · 06 설계도 질문. 말하기 · 설계 노트에 쓰기 · 도와줘. */
-function DesignAsk({ api, index, text }: { api: SceneApi; index: number; text: string }) {
-  useAskedSlot(index);
+/**
+ * FRI-03 · 05 · 06 설계 노트 한 칸씩 묻는다. 말하기 · 설계 노트에 쓰기 · 도와줘.
+ * 큐돌이가 대답을 듣고 다음 질문을 아이 말에 맞춰 바꾼다.
+ * 한 화면이 시안 세 장의 모습을 차례로 보인다. 묻기(FRI-03 · 06), 듣는 중(FRI-04), 맞장구(FRI-05).
+ */
+function DesignAsk({ api, index }: { api: SceneApi; index: number }) {
+  const px = usePx();
+  const take = async (text: string) => {
+    const answer = await api.ask({ scene: 'DESIGN', text, slot: index });
+    if (!answer) return;
+    if (answer.needsHelp) {
+      api.go('help');
+      return;
+    }
+    if (!answer.understood || !answer.note) return;
+    api.patch({ design: withDesign(api.answers, index, answer.note.trim(), answer.alsoNotes ?? []) });
+    if (index < 2 && answer.nextQuestion) api.setDesignPrompt(index + 1, answer.nextQuestion);
+  };
+  const said = api.heard;
+  const filled = !!designValue(api.answers, index) && !!api.reply?.understood;
+  const text = api.listening ? '응응, 듣고 있어…' : (api.notice ?? api.reply?.text ?? api.designPrompts[index]);
   return (
     <>
       <LabBackground />
-      <DesignBoard api={api} done={index} active={index} />
-      <Abs x={630} y={210} w={1160}>
+      <DesignPanel answers={api.answers} active={index} />
+      {said && !api.listening ? (
+        // 아이 말 말풍선(FRI-05). 보라 바탕에 오른쪽 꼬리.
+        <Abs x={1010} y={210} w={780}>
+          <View style={{ backgroundColor: A.purple100, borderWidth: Math.max(1.5, px(3)), borderColor: A.purple500, borderRadius: px(36), paddingHorizontal: px(33), paddingVertical: px(30) }}>
+            <T size={28} weight="b">
+              {said}
+            </T>
+          </View>
+          <Image source={{ uri: adv('fri-tail-right-lilac.svg') }} style={{ position: 'absolute', left: px(776), top: px(22), width: px(40), height: px(68) }} />
+        </Abs>
+      ) : null}
+      <Abs x={630} y={said && !api.listening ? 342 : 210} w={api.listening ? 640 : 1160}>
         <Bubble speaker="qdori" text={text} tail="none" />
       </Abs>
-      <MicPrompt x={888} y={783} listening={api.listening} onPress={() => api.mic('next')} />
-      <NoteButton count={index} onPress={() => api.write(FIELDS[index], DESIGN_QUESTIONS[index])} />
+      {filled && !api.listening ? (
+        <ButtonRow x={697} y={918}>
+          <SecondaryButton label={api.busy ? '생각하는 중…' : '더 말할래'} tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.mic(take)} />
+          <SecondaryButton label={index === 2 ? '설계 노트 보기' : '다음 질문'} tone="orange" icon={adv('fri-check-orange.svg')} onPress={() => api.go()} />
+        </ButtonRow>
+      ) : api.listening ? (
+        // 듣는 중(FRI-04). 한 번 더 누르면 다 말한 것으로 받아 적는다.
+        <Abs x={836} y={725} w={248} h={248}>
+          <Pressable accessibilityRole="button" accessibilityLabel="듣는 중이에요. 다 말했으면 눌러요" onPress={() => api.mic(take)} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
+            <Image source={{ uri: adv('fri-mic-listening.svg') }} style={{ width: px(248), height: px(248) }} />
+          </Pressable>
+        </Abs>
+      ) : (
+        <MicPrompt x={888} y={783} listening={false} busy={api.busy} onPress={() => api.mic(take)} />
+      )}
+      <NoteButton
+        count={designFilled(api.answers)}
+        onPress={() => api.write(api.designPrompts[index].replace(/\n/g, ' '), take, designValue(api.answers, index))}
+      />
       <HelpBuddy onPress={() => api.go('help')} />
     </>
   );
 }
 
-/** 아이 생각 말풍선(보라 바탕, 테두리 6). 꼬리는 아래 마이크를 가리킨다(FRI-04). */
-function ChildThought({ name, text }: { name: string; text: string }) {
-  const px = usePx();
-  return (
-    <View>
-      <View style={[cardStyle(px, A.purple100), { paddingHorizontal: px(60), paddingVertical: px(36), gap: px(6) }]}>
-        <T size={26} weight="b" color={A.purple600}>
-          {`${name} 대원의 생각`}
-        </T>
-        <T size={44}>{text}</T>
-      </View>
-      <Image source={{ uri: adv('fri-tail-down-lilac.svg') }} style={{ position: 'absolute', left: px(296), bottom: px(-34), width: px(68), height: px(40) }} />
-    </View>
-  );
-}
+type Pick = { src: string; title: string; sub: string; bg: string; border: string };
 
-/** FRI-04 ② 내 생각 말하는 중. 마이크를 한 번 더 누르면 다 말한 것으로 FRI-05에 간다. */
-function Fri04({ api }: { api: SceneApi }) {
-  useAskedSlot(1);
-  const px = usePx();
-  return (
-    <>
-      <LabBackground />
-      <DesignBoard api={api} done={1} active={1} />
-      <Abs x={630} y={210} w={640}>
-        <Bubble speaker="qdori" text="응응, 듣고 있어…" tail="none" />
-      </Abs>
-      <Abs x={630} y={432} w={1160}>
-        <ChildThought name={api.childName} text={designValue(api.answers, 1) || '물 대신 얼음 주스를 넣을래!\n수박 맛으로!'} />
-      </Abs>
-      <Abs x={836} y={725} w={248} h={248}>
-        <Pressable accessibilityRole="button" accessibilityLabel="듣는 중이에요. 다 말했으면 눌러요" onPress={() => api.go()} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
-          <Image source={{ uri: adv('fri-mic-listening.svg') }} style={{ width: px(248), height: px(248) }} />
-        </Pressable>
-      </Abs>
-      <NoteButton count={1} onPress={() => api.write('design1', DESIGN_QUESTIONS[1])} />
-      <HelpBuddy onPress={() => api.go('help')} />
-    </>
-  );
-}
-
-/** FRI-05 아이 대답에 큐돌이가 맞장구친다. */
-function Fri05({ api }: { api: SceneApi }) {
-  useAskedSlot(1);
-  const px = usePx();
-  const said = designValue(api.answers, 1);
-  return (
-    <>
-      <LabBackground />
-      <DesignBoard api={api} done={2} active={1} />
-      <Abs x={1010} y={210} w={780}>
-        <View style={{ backgroundColor: A.purple100, borderWidth: Math.max(1.5, px(3)), borderColor: A.purple500, borderRadius: px(36), paddingHorizontal: px(33), paddingVertical: px(30) }}>
-          <T size={28} weight="b">
-            {said || '물 대신 얼음 주스를 넣을래! 수박 맛으로!'}
-          </T>
-        </View>
-        <Image source={{ uri: adv('fri-tail-right-lilac.svg') }} style={{ position: 'absolute', left: px(776), top: px(22), width: px(40), height: px(68) }} />
-      </Abs>
-      <Abs x={630} y={342} w={1160}>
-        <Bubble speaker="qdori" text={said ? `${said}라니!\n동글이가 정말 좋아하겠다.` : '수박 맛 얼음 주스라니!\n동글이가 놀다가 마셔도 되겠다.'} tail="none" />
-      </Abs>
-      <NoteButton count={2} onPress={() => api.write('design1', DESIGN_QUESTIONS[1])} />
-      <ButtonRow x={697} y={918}>
-        <SecondaryButton label="더 말할래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('more')} />
-        <SecondaryButton label="다음 질문" tone="orange" icon={adv('fri-check-orange.svg')} onPress={() => api.go()} />
-      </ButtonRow>
-      <HelpBuddy onPress={() => api.go('help')} />
-    </>
-  );
-}
-
-const PICKS = [
+const PICKS: Pick[] = [
   { src: 'pick-sea.png', title: '바다', sub: '파도가 출렁출렁', bg: '#f1f9ff', border: A.sky500 },
   { src: 'pick-water.png', title: '물놀이', sub: '물총을 쭉쭉', bg: '#f1fcf6', border: '#7bd9a6' },
   { src: 'pick-icecream.png', title: '아이스크림', sub: '한입에 냠냠', bg: '#fff2f5', border: A.pink500 },
 ];
 
-/** FRI-07 큐돌이가 그림 세 장을 보여 준다. 고르면 묻던 칸에 담기고 그 칸의 다음 화면으로 간다. */
+/** 다른 그림 보기. 동글이 사진첩의 여름 사진으로 바꿔 보여 준다. */
+const MORE_PICKS: Pick[] = [
+  { src: 'photo-bingsu.png', title: photoCaption('bingsu'), sub: '사각사각 시원하게', bg: '#fff8ec', border: '#f5c242' },
+  { src: 'photo-skate.png', title: photoCaption('skate'), sub: '쌩쌩 미끄러지기', bg: '#f1f9ff', border: A.sky500 },
+  { src: 'photo-vacation.png', title: photoCaption('vacation'), sub: '모래성 쌓기', bg: '#f1fcf6', border: '#7bd9a6' },
+];
+
+/** FRI-07 막힌 칸을 도와준다. 첫 칸은 그림 세 장에서 고르고, 둘째·셋째 칸은 큐돌이가 아이 노트를 보고 힌트를 준다. */
 function Fri07({ api }: { api: SceneApi }) {
   const px = usePx();
-  const slot = askedSlot;
+  const empty = Math.max(0, [0, 1, 2].findIndex((index) => !designValue(api.answers, index)));
+  const [more, setMore] = useState(false);
+  const picks = more ? MORE_PICKS : PICKS;
+  const place = designValue(api.answers, 0) || '그곳';
+  // 둘째·셋째 칸은 그림 대신 아이가 첫 칸에 적은 것으로 힌트를 준다. 수요일 HELP 장면은 금요일에 열리지 않는다.
+  const hint =
+    empty === 1
+      ? `${place}에서 동글이가 녹지 않으려면\n뭐가 있으면 좋을까?\n시원한 그늘이나 얼음물처럼 떠올려 봐.`
+      : `${place}에서 동글이한테\n깜짝 놀랄 일이 생긴다면?\n친구가 찾아올 수도 있고 선물이 생길 수도 있어.`;
+  const talk = <SecondaryButton label="내가 말할래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('talk')} />;
   return (
     <>
       <LabBackground />
-      <DesignBoard api={api} done={slot} active={slot} />
-      <NoteButton count={slot} onPress={() => undefined} />
+      <DesignPanel answers={api.answers} active={empty} />
+      <NoteButton count={designFilled(api.answers)} onPress={() => undefined} />
       <HelpBuddy lab onPress={() => undefined} />
       <Dim overTopBar />
       <AboveDim>
         <Abs x={250} y={190} w={1420} h={590} style={cardStyle(px)}>
           <Img src={adv('qdori-lab.png')} x={50} y={28} w={110} h={110} fit="contain" />
           <Abs x={180} y={52}>
-            <T size={40}>같이 생각해 볼까? 마음에 드는 그림을 골라 봐!</T>
+            <T size={40}>{empty === 0 ? '같이 생각해 볼까? 마음에 드는 그림을 골라 봐!' : '같이 생각해 볼까?'}</T>
           </Abs>
-          {PICKS.map((pick, index) => (
+          {empty > 0 ? (
+            <Abs x={180} y={170} w={1180}>
+              <T size={44} lines={5}>
+                {hint}
+              </T>
+            </Abs>
+          ) : null}
+          {(empty === 0 ? picks : []).map((pick, index) => (
             <Abs key={pick.src} x={50 + 446 * index} y={166} w={416} h={360}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${pick.title}, ${pick.sub}`}
                 onPress={() => {
-                  api.setAnswer(FIELDS[slot], pick.title);
-                  api.go(slot === 2 ? 'pick3' : slot === 1 ? 'pick2' : 'next');
+                  api.patch({ design: withDesign(api.answers, empty, pick.title), picked: [...(api.answers.picked ?? []), pick.title] });
+                  api.go();
                 }}
                 style={({ pressed }) => [
                   { flex: 1, backgroundColor: pick.bg, borderRadius: px(36), borderWidth: Math.max(1.5, px(3)), borderColor: pick.border },
@@ -355,10 +344,14 @@ function Fri07({ api }: { api: SceneApi }) {
             </Abs>
           ))}
         </Abs>
-        <ButtonRow x={644} y={830}>
-          <SecondaryButton label="내가 말할래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('back')} />
-          <SecondaryButton label="다른 그림 보기" tone="orange" icon={adv('icon-refresh-orange.svg')} onPress={() => undefined} />
-        </ButtonRow>
+        {empty === 0 ? (
+          <ButtonRow x={644} y={830}>
+            {talk}
+            <SecondaryButton label="다른 그림 보기" tone="orange" icon={adv('icon-refresh-orange.svg')} onPress={() => setMore((value) => !value)} />
+          </ButtonRow>
+        ) : (
+          <CenterRow y={830}>{talk}</CenterRow>
+        )}
       </AboveDim>
     </>
   );
@@ -371,8 +364,8 @@ function Fri08({ api }: { api: SceneApi }) {
   return (
     <>
       <LabBackground />
-      <DesignBoard api={api} done={3} active={-1} />
-      <NoteButton count={3} onPress={() => undefined} />
+      <DesignPanel answers={api.answers} active={-1} />
+      <NoteButton count={designFilled(api.answers)} onPress={() => undefined} />
       <HelpBuddy lab onPress={() => undefined} />
       <Dim overTopBar />
       <AboveDim>
@@ -386,6 +379,11 @@ function Fri08({ api }: { api: SceneApi }) {
           <Abs x={64} y={50} w={1130}>
             <T size={44}>{`${api.childName} 대원의 여름 설계 노트`}</T>
           </Abs>
+          <Abs x={64} y={544} w={1130}>
+            <T size={26} weight="b" color={A.purple600} lines={1}>
+              {api.answers.work?.summary || (api.work.summary === 'loading' ? '큐돌이가 설계 노트를 정리하고 있어…' : '')}
+            </T>
+          </Abs>
           <Abs x={64} y={144} w={500} h={390} style={{ backgroundColor: A.purple50, borderRadius: px(36), overflow: 'hidden' }}>
             <Img src={adv('summer-pool.svg')} x={50} y={75 - 21.67} w={400} h={261.67} fit="contain" />
           </Abs>
@@ -398,8 +396,8 @@ function Fri08({ api }: { api: SceneApi }) {
                 </T>
               </Abs>
               <Abs x={678} y={190 + index * 132} w={520}>
-                <T size={38} lines={1}>
-                  {note[index]}
+                <T size={38} lines={1} color={note[index] ? A.neutral900 : A.neutral400}>
+                  {note[index] || '아직 비어 있어'}
                 </T>
               </Abs>
             </View>
@@ -416,14 +414,15 @@ function Fri08({ api }: { api: SceneApi }) {
 
 /* -------------------------------------------------------------- FRI-09 만드는 중 */
 
-/** FRI-09 큐돌이가 그리는 중(흉내). 저절로 넘어간다. */
+/** FRI-09 큐돌이가 그리는 중. 그림이 다 그려지거나 기다림이 끝나면 넘어간다(AdventureStepPage). */
 function Fri09({ api }: { api: SceneApi }) {
   const px = usePx();
-  const steps = [
+  const drawn = api.work.image === 'done';
+  const steps: { label: string; state: 'done' | 'now' | 'next' }[] = [
     { label: '설계 노트 정리', state: 'done' },
-    { label: '여름 그리기', state: 'now' },
-    { label: '트럭에 싣기', state: 'next' },
-  ] as const;
+    { label: '여름 그리기', state: drawn ? 'done' : 'now' },
+    { label: '트럭에 싣기', state: drawn ? 'now' : 'next' },
+  ];
   return (
     <>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: '#f1f9ff' }]} />
@@ -495,10 +494,10 @@ function Delivery({ api, subtitle, tag, narrator, cta }: { api: SceneApi; subtit
         </Abs>
       ) : null}
       {narrator ? (
-        <Img src={adv('record-added.png')} x={560} y={200} w={800} h={580} fit="contain" label={workTitle(api.answers)} />
+        <Img src={workImage(api.answers)} x={560} y={200} w={800} h={580} fit="contain" label={workTitle(api.answers)} />
       ) : (
         <>
-          <Img src={adv('record-added.png')} x={660} y={190} w={600} h={520} fit="contain" label={workTitle(api.answers)} />
+          <Img src={workImage(api.answers)} x={660} y={190} w={600} h={520} fit="contain" label={workTitle(api.answers)} />
           <Img src={adv('donggle-wave.png')} x={1240} y={360} w={460} h={420} fit="contain" label="동글이" />
         </>
       )}
@@ -513,10 +512,28 @@ function Delivery({ api, subtitle, tag, narrator, cta }: { api: SceneApi; subtit
   );
 }
 
+/** FRI-12 동글이가 받은 여름에 처음 보이는 반응. 큐돌이가 작품으로 지은 말이 있으면 그걸 읽는다. */
+function Fri12({ api }: { api: SceneApi }) {
+  const line = api.answers.work?.reaction?.trim();
+  useOnce(() => {
+    if (line) api.speak(line, 'friend');
+  });
+  return <Delivery api={api} subtitle={line ? `“${line}”` : '“와, 시원하다! 나 하나도 안 녹았어!”'} />;
+}
+
+/** FRI-13 동글이가 받은 여름을 보고 이야기를 이어 간다. 뒷이야기는 아이 설계 노트로 만든 문장이다. */
+function Fri13({ api }: { api: SceneApi }) {
+  const line = api.answers.work?.aftertale?.trim() || api.answers.work?.reaction?.trim();
+  useOnce(() => {
+    if (line) api.speak(line, 'friend');
+  });
+  return <Delivery api={api} subtitle={line ? `“${line}”` : '“와, 이게 내가 받은 여름이야? 정말 신난다!”'} cta />;
+}
+
 /* -------------------------------------------------------------- FRI-14 · 14-2 사진 두 장 */
 
 /** 사진 카드(815×591, 사진 761.6×470.4, 위 노란 테이프). 1920×1080 그림을 사진 칸에 꽉 채운다. */
-function TruckPhoto({ x, src, caption, rotate }: { x: number; src: string; caption: string; rotate: number }) {
+function TruckPhoto({ x, src, answers, caption, rotate }: { x: number; src?: string; answers?: AdventureAnswers; caption: string; rotate: number }) {
   const px = usePx();
   const scale = 470.4 / 1080;
   const w = 1920 * scale;
@@ -530,7 +547,11 @@ function TruckPhoto({ x, src, caption, rotate }: { x: number; src: string; capti
       style={[{ backgroundColor: A.white, borderRadius: px(26.88), transform: [{ rotate: `${rotate}deg` }] }, { boxShadow: `0px ${px(11.2)}px ${px(13.44)}px rgba(38,33,46,0.16)` } as never]}
     >
       <Abs x={26.88} y={26.88}>
-        <Crop src={src} w={761.6} h={470.4} inner={{ x: -(w - 761.6) / 2, y: 0, w, h: 470.4 }} radius={13.44} />
+        {answers ? (
+          <WorkCrop answers={answers} w={761.6} h={470.4} inner={{ x: -(w - 761.6) / 2, y: 0, w, h: 470.4 }} radius={13.44} />
+        ) : (
+          <Crop src={src ?? ''} w={761.6} h={470.4} inner={{ x: -(w - 761.6) / 2, y: 0, w, h: 470.4 }} radius={13.44} />
+        )}
       </Abs>
       <Abs x={26.88} y={517.44} w={761.6}>
         <T size={34} align="center">
@@ -552,7 +573,7 @@ function TruckPhotos({ api }: { api: SceneApi }) {
       ))}
       <Title title="동글이의 트럭에 사진이 두 장!" />
       <TruckPhoto x={104.25} src={adv('photo-winter-delivered.png')} caption="동글이가 선물한 겨울" rotate={-2} />
-      <TruckPhoto x={980.25} src={adv('record-added.png')} caption={`${familiarName(api.childName)}가 선물한 여름`} rotate={2} />
+      <TruckPhoto x={980.25} answers={api.answers} caption={`${familiarName(api.childName)}가 선물한 여름`} rotate={2} />
     </>
   );
 }
@@ -598,6 +619,8 @@ function Fri14Thanks({ api }: { api: SceneApi }) {
 function Fri15({ api }: { api: SceneApi }) {
   const px = usePx();
   const note = designNote(api.answers);
+  const met = api.talk.question ?? api.talk.summer;
+  const added = note[2] || note[1] || note[0];
   const sheet = (x: number, y: number, bg: string) => (
     <View style={{ position: 'absolute', left: px(x), top: px(y), width: px(704), height: px(630), borderRadius: px(30), borderWidth: Math.max(1, px(1)), borderColor: '#cebaab', backgroundColor: bg }} />
   );
@@ -628,11 +651,13 @@ function Fri15({ api }: { api: SceneApi }) {
       <Abs x={35} y={151}>
         {image}
       </Abs>
-      <Abs x={44} y={525} w={614}>
-        <T size={32} color="#423747" align="center" lines={1}>
-          {quote}
-        </T>
-      </Abs>
+      {quote ? (
+        <Abs x={44} y={525} w={614}>
+          <T size={32} color="#423747" align="center" lines={1}>
+            {quote}
+          </T>
+        </Abs>
+      ) : null}
       <View style={{ position: 'absolute', left: px(319), top: px(602), width: px(64), height: px(6), borderRadius: px(3), backgroundColor: pillBg }} />
     </Abs>
   );
@@ -653,7 +678,7 @@ function Fri15({ api }: { api: SceneApi }) {
           '#226694',
           '눈사람은 여름에 뭘 할까?',
           <Crop src={adv('photo-birthday.png')} w={632} h={346} inner={{ x: 0, y: -380, w: 632, h: 790 }} radius={20} />,
-          `“${api.answers.question?.trim() || '너는 왜 트럭 안에만 있어?'}”`,
+          met ? `“${met}”` : '',
         )}
         {page(
           730,
@@ -662,8 +687,8 @@ function Fri15({ api }: { api: SceneApi }) {
           '#ffdfd9',
           '#af3f4a',
           workTitle(api.answers),
-          <Crop src={adv('record-added.png')} w={632} h={346} inner={{ x: 0, y: -60, w: 632, h: 466 }} radius={20} />,
-          `“${note[2]}도 만들어 줘!”`,
+          <WorkCrop answers={api.answers} w={632} h={346} inner={{ x: 0, y: -60, w: 632, h: 466 }} radius={20} />,
+          added ? `“${added}”` : '',
         )}
         <View
           style={

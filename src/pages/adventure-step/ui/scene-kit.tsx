@@ -2,13 +2,19 @@ import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { childNickname } from '@/shared/lib';
-import { ADVENTURE_DAY, ADVENTURE_STEPS, type AdventureStep } from '@/entities/winter-order';
+import { ADVENTURE_DAY, ADVENTURE_STEPS, type AdventureChatReply, type AdventureChatRequest, type AdventureStep } from '@/entities/winter-order';
 
 import { DESIGN_QUESTIONS, type AdventureAction, type AdventureAnswers } from '../model/flow';
 import { A, Abs, adv, T, Tag, stageStyles, usePx } from './stage';
 
 /** 화면 하나가 받는 것. 버튼은 go(행동)만 부르고, 다음 화면은 flow.ts가 정한다. */
 export type AnswerField = 'cover' | 'summer' | 'question' | 'design0' | 'design1' | 'design2';
+
+/** 수요일 기록에서 꺼낸 것. 금요일 큐돌이가 떠올린다. */
+export type TalkRecord = { summer?: string; question?: string; idea?: string };
+
+/** 작품을 만드는 중인지. summary는 FRI-08 정리 글, image는 FRI-09 그림이다. */
+export type WorkState = { summary: 'idle' | 'loading' | 'done'; image: 'idle' | 'loading' | 'done' };
 
 export type SceneApi = {
   week: number;
@@ -17,17 +23,38 @@ export type SceneApi = {
   childName: string;
   answers: AdventureAnswers;
   setAnswer: (field: AnswerField, value: string) => void;
+  /** 대답 묶음을 한 번에 고친다(사진, 아이디어, 작품). */
+  patch: (change: Partial<AdventureAnswers>) => void;
   /** 수요일에 들려준 여름 이야기. 금요일 FRI-02에 쓴다. */
   memory: string | null;
+  /** 수요일 기록(여름, 물어본 말, 아이디어). */
+  talk: TalkRecord;
   /** 이번 주에 마친 모험(완료 화면 도장). */
   doneSteps: readonly AdventureStep[];
   go: (action?: AdventureAction) => void;
   /** 마이크 듣는 중인지. */
   listening: boolean;
-  /** 마이크 누르기. 한 번 누르면 듣고, 한 번 더 누르면 멈추고 after로 간다. */
-  mic: (after?: AdventureAction) => void;
-  /** 글로 쓰기 덮개를 연다. 다 쓰면 field에 담고 after로 간다. */
-  write: (field: AnswerField, prompt: string, after?: AdventureAction) => void;
+  /** 받아 적거나 답을 기다리는 중. 이때 마이크는 눌리지 않는다. */
+  busy: boolean;
+  /** 마이크 누르기. 한 번 누르면 듣고, 한 번 더 누르거나 말이 끝나면 받아 적어 onText로 넘긴다. */
+  mic: (onText: (text: string) => void) => void;
+  /** 글로 쓰기 덮개를 연다. 다 쓰면 onText로 넘긴다. */
+  write: (prompt: string, onText: (text: string) => void, initial?: string) => void;
+  /** 이 화면에서 아이가 마지막으로 한 말. 화면을 넘기면 지운다. */
+  heard: string | null;
+  /** 이 화면에서 받은 동글이 · 큐돌이 답. 화면을 넘기면 지운다. */
+  reply: AdventureChatReply | null;
+  /** 못 들었거나 답을 못 받았을 때 아이에게 보일 한 줄. */
+  notice: string | null;
+  /** 동글이 · 큐돌이에게 말을 보내고 답을 받는다. 답은 그 목소리로 읽는다. 실패하면 null이고 notice가 찬다. */
+  ask: (input: Pick<AdventureChatRequest, 'scene' | 'text' | 'photo' | 'slot'>) => Promise<AdventureChatReply | null>;
+  /** 정해진 말을 동글이(friend) · 큐돌이(guide) 목소리로 읽는다(다시 듣기). */
+  speak: (text: string, who: 'friend' | 'guide') => void;
+  /** 설계 노트 ②③에서 큐돌이가 물을 말. 앞 칸 대답에 맞춘 질문이 오면 바뀐다. */
+  designPrompts: readonly string[];
+  setDesignPrompt: (slot: number, text: string) => void;
+  /** 금요일 작품 만들기 진행. */
+  work: WorkState;
   /** 월요일 책 읽으러 가기. */
   readBook: () => void;
   /** 이번 주 동화 id. 월요일 독서 중 화면이 이 동화의 그림 · 글 · 낭독을 쓴다. 모르면 null. */
@@ -64,13 +91,14 @@ export function DesignPanel({ answers, active }: { answers: AdventureAnswers; ac
           const value = designValue(answers, index);
           const done = !!value && index !== active;
           const on = index === active;
+          const border = on ? Math.max(1.5, px(3)) : 0;
           return (
             <View
               key={question}
               style={[
                 stageStyles.row,
-                { position: 'absolute', left: px(28 - 3), top: px(29 + index * 64 - 3), width: px(418), height: px(52), paddingHorizontal: px(6), gap: px(14), borderRadius: px(36) },
-                on && { backgroundColor: A.white, borderWidth: Math.max(1.5, px(3)), borderColor: A.purple500 },
+                { position: 'absolute', left: px(28 - 3), top: px(29 + index * 64 - 3), width: px(418), height: px(52), paddingLeft: px(8) - border, paddingRight: px(16), gap: px(14), borderRadius: px(36) },
+                on && { backgroundColor: A.white, borderWidth: border, borderColor: A.purple500 },
               ]}
             >
               {done ? (
@@ -82,7 +110,7 @@ export function DesignPanel({ answers, active }: { answers: AdventureAnswers; ac
                   </T>
                 </View>
               )}
-              <T size={26} weight={done ? 'eb' : 'b'} color={done ? A.neutral900 : A.neutral700} lines={1} style={{ flex: 1 }}>
+              <T size={26} weight={done || on ? 'eb' : 'b'} color={done || on ? A.neutral900 : A.neutral700} lines={1} style={{ flex: 1 }}>
                 {done ? value : question}
               </T>
             </View>
@@ -90,7 +118,7 @@ export function DesignPanel({ answers, active }: { answers: AdventureAnswers; ac
         })}
       </Abs>
       <Abs x={90} y={447} w={480} pointerEvents="none" style={{ alignItems: 'center' }}>
-        <Tag label="여름 설계도" bg={A.purple700} size={26} border />
+        <Tag label="여름 설계도" bg={A.purple700} size={32} border />
       </Abs>
     </>
   );

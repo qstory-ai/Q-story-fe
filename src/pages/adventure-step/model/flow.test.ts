@@ -11,6 +11,7 @@ import {
   parseAdventureStep,
   parseAdventureWeek,
   talkMemory,
+  talkRecord,
   workTitle,
   type AdventureScreen,
 } from './flow';
@@ -71,20 +72,20 @@ test('금요일은 수요일 이야기가 있을 때만 FRI-02를 보인다', ()
   assert.equal(nextScreen('fri-01', 'next', { hasTalkMemory: true }), 'fri-02');
   assert.equal(nextScreen('fri-01', 'next', { hasTalkMemory: false }), 'fri-03');
   assert.equal(nextScreen('fri-02', 'other'), 'fri-03');
-  assert.equal(nextScreen('fri-02', 'next'), 'fri-04');
+  assert.equal(nextScreen('fri-02', 'next'), 'fri-05');
   assert.equal(nextScreen('fri-08', 'edit'), 'fri-03');
 });
 
 test('금요일 설계와 배달은 시안 화살표 순서다', () => {
-  assert.deepEqual(walk('fri-03', ['next', 'next', 'next', 'next']), ['fri-03', 'fri-04', 'fri-05', 'fri-06', 'fri-08']);
+  assert.deepEqual(walk('fri-03', ['next', 'next', 'next']), ['fri-03', 'fri-05', 'fri-06', 'fri-08']);
   assert.equal(nextScreen('fri-03', 'help'), 'fri-07');
-  assert.equal(nextScreen('fri-04', 'help'), 'fri-07');
-  assert.equal(nextScreen('fri-05', 'more'), 'fri-04');
   assert.equal(nextScreen('fri-05', 'help'), 'fri-07');
   assert.equal(nextScreen('fri-06', 'help'), 'fri-07');
-  assert.equal(nextScreen('fri-07', 'next'), 'fri-04');
-  assert.equal(nextScreen('fri-07', 'pick2'), 'fri-05');
-  assert.equal(nextScreen('fri-07', 'pick3'), 'fri-08');
+  // 도와줘는 비어 있던 칸을 채우고 그 칸 다음으로, 내가 말할래는 그 칸으로 돌아간다.
+  assert.equal(nextScreen('fri-07', 'next', { helpSlot: 0 }), 'fri-05');
+  assert.equal(nextScreen('fri-07', 'next', { helpSlot: 1 }), 'fri-06');
+  assert.equal(nextScreen('fri-07', 'next', { helpSlot: 2 }), 'fri-08');
+  assert.equal(nextScreen('fri-07', 'talk', { helpSlot: 2 }), 'fri-06');
   assert.deepEqual(walk('fri-08', ['next', 'next', 'next', 'next', 'next', 'next', 'next', 'next', 'next']), [
     'fri-08',
     'fri-09',
@@ -108,12 +109,13 @@ test('?screen=은 그 단계 화면만 받는다', () => {
   assert.equal(isScreenOf('CREATE', null), false);
 });
 
-test('설계 노트는 빈 칸을 시안 예시로 채우고 찬 칸만 센다', () => {
+test('설계 노트는 아이 대답만 담고 찬 칸만 센다', () => {
   const answers = { design: ['바다', '', '  '] };
-  assert.deepEqual(designNote(answers), ['바다', '수박 맛 얼음 주스', '수박 껍질 미끄럼틀']);
+  assert.deepEqual(designNote(answers), ['바다', '', '']);
   assert.equal(designFilled(answers), 1);
   assert.equal(workTitle(answers), '동글이의 바다');
-  assert.equal(workTitle({}), '동글이의 수박 수영장');
+  assert.equal(workTitle({ ...answers, work: { title: '동글이의 파도 바다' } }), '동글이의 파도 바다');
+  assert.equal(workTitle({}), '동글이의 여름');
 });
 
 test('서버 기록은 단계별 대답만 담고 빈 값은 뺀다', () => {
@@ -124,11 +126,31 @@ test('서버 기록은 단계별 대답만 담고 빈 값은 뺀다', () => {
     design: ['수영장', '주스', ''],
     title: '동글이의 수영장',
   });
-  assert.deepEqual(adventurePayload('CREATE', {}), { title: '동글이의 수박 수영장' });
+  assert.deepEqual(adventurePayload('CREATE', {}), { title: '동글이의 여름' });
+});
+
+test('서버 기록에 대화와 작품을 함께 남긴다', () => {
+  const turns = [{ from: 'child' as const, text: '바다 갔어' }, { from: 'friend' as const, text: '우와!' }];
+  assert.deepEqual(adventurePayload('TALK', { summer: '바다', idea: ' 얼음 튜브 ', photo: 'vacation', turns }), {
+    summer: '바다',
+    idea: '얼음 튜브',
+    photo: 'vacation',
+    turns,
+  });
+  assert.deepEqual(
+    adventurePayload('CREATE', {
+      design: ['바다', '얼음 배', '파도 타기'],
+      picked: ['바다'],
+      work: { title: '동글이의 얼음 바다', summary: '정리', story: null, imageUrl: 'https://cdn.example/w.png' },
+    }),
+    { design: ['바다', '얼음 배', '파도 타기'], title: '동글이의 얼음 바다', summary: '정리', imageUrl: 'https://cdn.example/w.png', picked: ['바다'] },
+  );
 });
 
 test('수요일 기록에서 금요일에 떠올릴 이야기를 꺼낸다', () => {
   assert.equal(talkMemory({ summer: '엄마랑 수영장 간 이야기' }), '엄마랑 수영장 간 이야기');
   assert.equal(talkMemory({ summer: '  ' }), null);
   assert.equal(talkMemory(null), null);
+  assert.deepEqual(talkRecord({ summer: '바다', question: ' 왜 트럭에 있어? ', idea: '' }), { summer: '바다', question: '왜 트럭에 있어?' });
+  assert.deepEqual(talkRecord(undefined), {});
 });

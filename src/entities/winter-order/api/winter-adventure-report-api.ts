@@ -41,3 +41,32 @@ export function fetchAdventureReport(token: string, childId: string, week: numbe
     { baseUrl: apiBaseUrl, ...options, token },
   );
 }
+
+/* -------------------------------------------------------------- 관리자: 리포트 정리 글 살펴보기 · 고치기 */
+
+/** 한 주에 기록이 있는 아이. steps는 그 주에 마친 모험과 남긴 기록이다. */
+export type AdminAdventureReportRow = {
+  childId: string;
+  name: string;
+  steps: { step: AdventureStep; completedAt: string; payload: Record<string, unknown> | null }[];
+  insights: Record<string, unknown> | null;
+  insightsUpdatedAt: string | null;
+};
+
+export function fetchAdminAdventureReports(token: string, week: number, options?: RequestOptions): Promise<AdminAdventureReportRow[]> {
+  return requestJson(WinterOrderApiError, `/v1/admin/winter-adventure/weeks/${week}/reports`, { method: 'GET' }, { baseUrl: apiBaseUrl, ...options, token });
+}
+
+/** AI로 지금 다시 정리한다. 손으로 고친 글도 덮어쓴다(source AUTO). */
+export function generateAdminAdventureReport(token: string, childId: string, week: number, options?: RequestOptions): Promise<Record<string, unknown>> {
+  return requestJson(WinterOrderApiError, `/v1/admin/winter-adventure/children/${encodeURIComponent(childId)}/weeks/${week}/report/generate`, { method: 'POST' }, { baseUrl: apiBaseUrl, ...options, token });
+}
+
+/**
+ * 손으로 고친 정리 글을 저장한다. source를 MANUAL로 바꿔 두면 매시 자동 정리가 덮어쓰지 않는다.
+ * 빈 객체를 보내면 보호자 화면에서 다시 숨는다.
+ */
+export function saveAdminAdventureReport(token: string, childId: string, week: number, insights: Record<string, unknown>, options?: RequestOptions): Promise<Record<string, unknown>> {
+  const body = Object.keys(insights).length ? { ...insights, source: 'MANUAL' } : {};
+  return requestJson(WinterOrderApiError, `/v1/admin/winter-adventure/children/${encodeURIComponent(childId)}/weeks/${week}/report`, { method: 'PUT', body: JSON.stringify({ insights: body }) }, { baseUrl: apiBaseUrl, ...options, token });
+}

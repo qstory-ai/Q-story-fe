@@ -200,7 +200,7 @@ export function ReadingQuestion({ screen, text, api }: { screen: QuestionScreen;
       <CenterRow y={600}>
         <SecondaryButton label="이어보기" tone="orange" icon={adv('icon-play-orange.svg')} onPress={() => api.go()} />
       </CenterRow>
-      <MicPrompt x={888} y={783} label="눌러서 대답해줘!" labelColor={A.white} listening={api.listening} onPress={() => api.mic('next')} />
+      <MicPrompt x={888} y={783} label="눌러서 대답해줘!" labelColor={A.white} listening={api.listening} busy={api.busy} onPress={() => api.mic(() => api.go())} />
       <GlowBuddy strong />
     </>
   );

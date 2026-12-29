@@ -116,8 +116,11 @@ export function qaSandboxStorages(host: Window = window): { local: () => MemoryS
   return { local: () => mapStorage(auth.local), session: () => mapStorage(auth.session) };
 }
 
-/** 공용 테스트 계정 역할. 역할마다 계정이 하나씩 있고 QA 승인을 받은 사람만 그 로그인을 받을 수 있다. */
-export type QaTestRole = 'PARENT' | 'TUTOR' | 'DIRECTOR';
+/**
+ * 공용 테스트 계정 역할. 역할마다 계정이 하나씩 있고 QA 승인을 받은 사람만 그 로그인을 받을 수 있다.
+ * 보호자는 둘이다. PARENT는 겨울 이용권이 없고, PARENT_PASS는 서버가 이용권을 늘 열어 둔다(모험대 확인용).
+ */
+export type QaTestRole = 'PARENT' | 'PARENT_PASS' | 'TUTOR' | 'DIRECTOR';
 type QaTestLogin = (role: QaTestRole) => Promise<unknown>;
 const TEST_LOGIN_KEY = '__qstoryQaTestLogin';
 

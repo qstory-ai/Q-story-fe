@@ -169,7 +169,7 @@ function Fri01({ api }: { api: SceneApi }) {
       <Abs x={0} y={104} w={1920} pointerEvents="none" style={{ alignItems: 'center' }}>
         <Tag label="상상력 연구소" bg={A.sky800} />
       </Abs>
-      <OrderSlip x={250} y={230} childName={api.childName} />
+      <OrderSlip x={200} y={232} childName={api.childName} />
       <Img src={adv('shadow.svg')} x={1250} y={860} w={248} h={100} />
       <Img src={adv('qdori-lab.png')} x={1190} y={578} w={370} h={370} fit="contain" label="큐돌이" />
       <Abs x={940} y={232} w={850}>

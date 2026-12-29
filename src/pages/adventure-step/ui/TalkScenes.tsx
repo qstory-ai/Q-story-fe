@@ -208,7 +208,7 @@ function Wed04({ api }: { api: SceneApi }) {
       <Background src={adv('wed-bg-room.png')} blur={4} />
       <CharacterCard src={adv('donggle-wave.png')} inner={DONGGLE_CARD} tag="동글이" />
       <Abs x={630} y={210} w={1160}>
-        <Bubble speaker="donggle" text={api.answers.summer ? `“${api.answers.summer}”\n우와, 정말 재미있겠다!` : '너는 여름에 뭐 하고 노는 게\n제일 재미있어? 나 정말 궁금해!'} />
+        <Bubble speaker="donggle" face={false} text={api.answers.summer ? `“${api.answers.summer}”\n우와, 정말 재미있겠다!` : '너는 여름에 뭐 하고 노는 게\n제일 재미있어? 나 정말 궁금해!'} />
       </Abs>
       <WedMic x={888} y={740} listening={api.listening} onPress={() => api.mic('next')} />
       <CenterRow y={918}>
@@ -328,7 +328,7 @@ function Wed08({ api }: { api: SceneApi }) {
         <AskBubble text={api.answers.question || SAMPLE_ANSWERS.question} />
       </Abs>
       <Abs x={630} y={342} w={1160}>
-        <Bubble speaker="donggle" text={'밖은 너무 더워서 내가 녹을 수 있거든.\n그래도 나도 한번은 나가 보려고 했어!'} />
+        <Bubble speaker="donggle" face={false} text={'밖은 너무 더워서 내가 녹을 수 있거든.\n그래도 나도 한번은 나가 보려고 했어!'} />
       </Abs>
       <CenterRow y={918}>
         <SecondaryButton label="더 물어볼래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('more')} />
@@ -406,7 +406,7 @@ function Wed11({ api }: { api: SceneApi }) {
       <Background src={adv('wed-bg-room.png')} blur={4} />
       <CharacterCard src={adv('donggle-wave.png')} inner={DONGGLE_CARD} tag="동글이" />
       <Abs x={630} y={210} w={1160}>
-        <Bubble speaker="donggle" text={'나는 여름이한테 겨울을 배달해 줬잖아.\n혹시 이번에는 네가 나한테\n여름을 배달해 줄 수 있어?'} />
+        <Bubble speaker="donggle" face={false} text={'나는 여름이한테 겨울을 배달해 줬잖아.\n혹시 이번에는 네가 나한테\n여름을 배달해 줄 수 있어?'} />
       </Abs>
       <CenterRow y={902}>
         <SecondaryButton label="다시 듣기" icon={adv('icon-replay.svg')} onPress={() => undefined} />

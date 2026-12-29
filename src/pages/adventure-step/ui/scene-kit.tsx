@@ -159,13 +159,18 @@ function Rotated({ x, y, outer, size, deg, children }: { x: number; y: number; o
 /**
  * 특별한 주문서(공용 컴포넌트 3045:23358, 640×660).
  * 아이보리 종이에 하늘색 안쪽 테두리, 위에 노란 테이프, 오른쪽 아래 분홍 접수 도장.
+ * 시안 인스턴스는 -3도 돌아가 있고 x · y는 돌린 종이의 왼쪽 위 꼭짓점이다.
+ * 웹은 상자 가운데를 축으로 돌리므로 그 꼭짓점이 x · y에 오도록 상자를 옮겨 놓는다.
  */
 export function OrderSlip({ x, y, childName }: { x: number; y: number; childName: string }) {
   const px = usePx();
+  const rad = (3 * Math.PI) / 180;
+  const dx = (640 * Math.cos(rad) + 660 * Math.sin(rad) - 640) / 2;
+  const dy = (660 * Math.cos(rad) - 640 * Math.sin(rad) - 660) / 2;
   const line = (top: number) => <View style={{ position: 'absolute', left: px(60), top: px(top), width: px(520), height: px(3), backgroundColor: A.sky400 }} />;
   const at = (left: number, top: number) => ({ position: 'absolute' as const, left: px(left), top: px(top) });
   return (
-    <Abs x={x} y={y} w={640} h={660} pointerEvents="none">
+    <Abs x={x + dx} y={y + dy} w={640} h={660} pointerEvents="none" style={{ transform: [{ rotate: '-3deg' }] }}>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: A.ivory, borderRadius: px(24) }, { boxShadow: `0px ${px(10)}px ${px(12)}px rgba(38, 33, 46, 0.16)` } as never]} />
       <View style={{ position: 'absolute', left: px(22), top: px(22), width: px(596), height: px(616), borderRadius: px(16), borderWidth: Math.max(1.5, px(3)), borderColor: A.sky400 }} />
       <T size={24} weight="b" color={A.sky700} style={at(60, 60)}>

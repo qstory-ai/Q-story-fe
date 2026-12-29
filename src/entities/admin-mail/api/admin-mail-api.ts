@@ -42,8 +42,18 @@ export type WelcomeContent = {
 /** 이벤트 안내 블록(BE MailEvent.Block). schedule은 "월 / 새 그림책을 읽어요"처럼 짧은 이름과 글 목록. icon은 '', 'snow', 올린 사진 키. */
 export type MailEventScheduleItem = { label: string; text: string };
 export type MailEventBlock = { eyebrow: string; title: string; intro: string; schedule: MailEventScheduleItem[]; outro: string; icon: string };
-/** 단계 하나. endsAt이 없으면 다음 단계 시작(마지막 단계면 이벤트 끝)까지. 버튼 글자와 링크가 둘 다 비면 버튼 없이 나간다. */
-export type MailEventPhase = { name: string; startsAt: string; endsAt: string | null; notice: string; buttonLabel: string; buttonUrl: string };
+/** 티켓 안 흰 카드의 가격표 한 줄. 예: 기본형 / 5,000원 할인 / 24,900원 / 19,900원. discount와 list는 비워도 된다. */
+export type MailEventPrice = { name: string; discount: string; list: string; sale: string };
+/** 티켓 안 흰 카드의 기간 한 줄. 예: 사전 신청 기간 / 12월 28일~1월 3일. */
+export type MailEventPeriod = { label: string; value: string };
+/**
+ * 단계 하나. endsAt이 없으면 다음 단계 시작(마지막 단계면 이벤트 끝)까지. 버튼 글자와 링크가 둘 다 비면 버튼 없이 나간다.
+ * badge는 인사 본문 아래 분홍 강조 한 줄, prices와 periods는 티켓 안 흰 카드다. 예전 이벤트는 셋이 없을 수 있어 선택으로 둔다.
+ */
+export type MailEventPhase = {
+  name: string; startsAt: string; endsAt: string | null; notice: string; buttonLabel: string; buttonUrl: string;
+  badge?: string; prices?: MailEventPrice[]; periods?: MailEventPeriod[];
+};
 /**
  * 메일 이벤트(BE 174-mail-event). 마케팅 동의 보호자가 진행 중인 이벤트 기간에 가입하면 가입 안내 메일에 이 블록과 지금 단계 안내가 붙는다.
  * 진행 중: 켜져 있고, 기간 안이고, 지금 시각에 맞는 단계가 있을 때. 여럿이면 시작이 가장 늦은 이벤트를 쓴다.
@@ -215,6 +225,10 @@ export type SystemMailTemplate = {
 export type SystemMailPreview = { subject: string; text: string; html: string | null; problem: string | null };
 /** HTML 메일이면 slots를 쓰고 body는 서버가 무시한다. */
 export type SystemMailInput = { subject: string; body: string; slots?: Record<string, string> };
+/** 겨울 모험대 메일 미리보기·시험 메일을 어느 상품으로 그릴지. null은 상품을 안 고른 경우다. 다른 메일은 서버가 무시한다. */
+export type SystemMailProduct = 'BASIC' | 'PREMIUM' | null;
+/** 1월 4일 할인 구매 안내를 받을 사람(사전신청 때 구매 안내 받기를 고른 분). undecided는 상품을 안 고른 분. */
+export type PurchaseGuideAudience = { total: number; basic: number; premium: number; undecided: number };
 
 export function listSystemMailTemplates(token: string, signal?: AbortSignal) {
   return requestJson<SystemMailTemplate[], AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/system-templates', { method: 'GET', signal, cache: 'no-store' }, options(token));
@@ -235,15 +249,35 @@ export function resetSystemMailTemplate(token: string, key: string) {
 }
 
 /** 저장 전 문구에 견본 값을 채워 한 통 보낸다. 제목 앞에 [시험]이 붙는다. */
-export function sendSystemMailTest(token: string, key: string, input: SystemMailInput & { target: TestTarget }) {
+export function sendSystemMailTest(token: string, key: string, input: SystemMailInput & { target: TestTarget; product?: SystemMailProduct }) {
   return requestJson<{ sentTo: string }, AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/system-templates/${encodeURIComponent(key)}/test`, {
     method: 'POST', body: JSON.stringify(input),
   }, options(token));
 }
 
 /** 저장 전 문구에 견본 값을 채운 미리보기. 문제가 있어도 400 없이 problem에 담아 준다. */
-export function previewSystemMailTemplate(token: string, key: string, input: SystemMailInput, signal?: AbortSignal) {
+export function previewSystemMailTemplate(token: string, key: string, input: SystemMailInput & { product?: SystemMailProduct }, signal?: AbortSignal) {
   return requestJson<SystemMailPreview, AdminMailApiError>(AdminMailApiError, `/v1/admin/mail/system-templates/${encodeURIComponent(key)}/preview`, {
     method: 'POST', body: JSON.stringify(input), signal,
+  }, options(token));
+}
+
+/** 한 번에 보내기를 쓰는 메일은 할인 구매 안내 하나라 키를 고정해 둔다. 프록시도 이 키만 연다. */
+export const PURCHASE_GUIDE_MAIL_KEY = 'system-winter-purchase-guide';
+
+/** 할인 구매 안내를 지금 보내면 받을 사람 수(상품별). */
+export function fetchPurchaseGuideAudience(token: string, signal?: AbortSignal) {
+  return requestJson<PurchaseGuideAudience, AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/system-templates/system-winter-purchase-guide/audience', {
+    method: 'GET', signal, cache: 'no-store',
+  }, options(token));
+}
+
+/**
+ * 저장된 할인 구매 안내 문구로 받는 사람 모두에게 보낸다. confirmCount는 화면에서 확인한 total이고, 그사이 수가 바뀌었으면 서버가 막는다.
+ * 진행은 단체 메일 목록(listMailCampaigns)에서 본다.
+ */
+export function sendPurchaseGuide(token: string, confirmCount: number) {
+  return requestJson<{ id: string; recipientCount: number }, AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/system-templates/system-winter-purchase-guide/send', {
+    method: 'POST', body: JSON.stringify({ confirmCount }),
   }, options(token));
 }

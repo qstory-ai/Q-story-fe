@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AdminMailApiError, createMailEvent, deleteMailTemplate, fetchMailAudience, fetchWelcomeTemplate, listMailCampaigns, listMailEvents,
   listMailTemplates, previewWelcomeMail, saveMailTemplate, saveWelcomeTemplate, sendTestMail, sendWelcomeTestMail, setMailEventEnabled,
   startMailCampaign, updateMailEvent,
-  type MailAudience, type MailAudienceCounts, type MailCampaign, type MailEvent, type MailEventScheduleItem, type MailSavedTemplate,
+  type MailAudience, type MailAudienceCounts, type MailCampaign, type MailEvent, type MailEventPeriod, type MailEventPrice, type MailEventScheduleItem,
+  type MailSavedTemplate,
   type TestTarget, type WelcomeContent, type WelcomeEdition, type WelcomePreview, type WelcomeTemplate,
 } from '@/entities/admin-mail';
 import { useAuth } from '@/entities/auth';
@@ -15,8 +16,9 @@ import {
   type WelcomeField as WelcomeFieldDef, type WelcomeTextKey,
 } from '../model/welcome-mail-fields';
 import {
-  EVENT_ICONS, EVENT_MAX_BODY, EVENT_MAX_LINE, EVENT_MAX_PHASES, EVENT_MAX_SCHEDULE, activeEvent, copyDraft, draftFromEvent, draftToInput,
-  editionOptions, editionValue, emptyDraft, emptyPhase, eventDraftProblems, eventStatus, formatSeoul, parseEdition,
+  EVENT_ICONS, EVENT_MAX_BODY, EVENT_MAX_LINE, EVENT_MAX_PERIOD_CELL, EVENT_MAX_PHASES, EVENT_MAX_PRICE_CELL, EVENT_MAX_ROWS, EVENT_MAX_SCHEDULE,
+  activeEvent, copyDraft, draftFromEvent, draftToInput, editionOptions, editionValue, emptyDraft, emptyPeriod, emptyPhase, emptyPrice,
+  eventDraftProblems, eventStatus, formatSeoul, parseEdition,
   type EventDraft, type PhaseDraft,
 } from '../model/mail-event-form';
 import { MAIL_TEMPLATE_LIMIT, MAIL_TEMPLATE_MAX_NAME, emptyLetter, templateNameProblem, templateNamed, wouldDiscard, type MailLetter } from '../model/mail-library';
@@ -551,6 +553,12 @@ function MailEventForm({ token, id, initial, onDone, onCancel }: {
   const set = (patch: Partial<EventDraft>) => setDraft(current => ({ ...current, ...patch }));
   const setPhase = (index: number, patch: Partial<PhaseDraft>) =>
     setDraft(current => ({ ...current, phases: current.phases.map((phase, i) => i === index ? { ...phase, ...patch } : phase) }));
+  const setPrice = (index: number, row: number, patch: Partial<MailEventPrice>) =>
+    setDraft(current => ({ ...current, phases: current.phases.map((phase, i) => i === index
+      ? { ...phase, prices: phase.prices.map((item, r) => r === row ? { ...item, ...patch } : item) } : phase) }));
+  const setPeriod = (index: number, row: number, patch: Partial<MailEventPeriod>) =>
+    setDraft(current => ({ ...current, phases: current.phases.map((phase, i) => i === index
+      ? { ...phase, periods: phase.periods.map((item, r) => r === row ? { ...item, ...patch } : item) } : phase) }));
   const setItem = (index: number, patch: Partial<MailEventScheduleItem>) =>
     setDraft(current => ({ ...current, schedule: current.schedule.map((item, i) => i === index ? { ...item, ...patch } : item) }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
@@ -599,11 +607,12 @@ function MailEventForm({ token, id, initial, onDone, onCancel }: {
     </fieldset>
     <fieldset className="qa-welcome-section">
       <legend>단계</legend>
-      <p className="qa-mail-help">시작 시각 순서로 써요. 끝을 비우면 다음 단계 시작(마지막 단계면 이벤트 끝)까지예요. 버튼 글자와 링크를 비우면 버튼 없이 나가요. 안내 문구의 첫 문단은 보라 티켓 제목이 되고, 나머지는 점선 아래 작은 글이 돼요.</p>
+      <p className="qa-mail-help">시작 시각 순서로 써요. 끝을 비우면 다음 단계 시작(마지막 단계면 이벤트 끝)까지예요. 버튼 글자와 링크를 비우면 버튼 없이 나가요.</p>
+      <p className="qa-mail-help">단계 안내는 노란 카드로 나가요. 안내 문구의 첫 문단이 큰 제목이 되고 **굵게**는 크게 보라색으로 나와요. 그 아래 흰 카드에 가격표(정가에 줄을 긋고 판매가), 구분선, 기간(날짜는 빨간 글씨)이 들어가요. 안내 문구의 나머지 문단은 흰 카드 아래 가운데 작은 글이 되고, 그다음 버튼이 와요. 가격표와 기간을 비우면 그 부분은 빠져요.</p>
       <div className="qa-table-wrap"><table className="qa-accounts-table qa-event-phases">
         <thead><tr><th scope="col">#</th><th scope="col">이름</th><th scope="col">시작 / 끝 (서울)</th><th scope="col">안내 문구</th><th scope="col">버튼 글자 / 링크</th><th scope="col"><span className="qa-sr-only">빼기</span></th></tr></thead>
-        <tbody>{draft.phases.map((phase, index) => <tr key={index}>
-          <td>{index + 1}</td>
+        <tbody>{draft.phases.map((phase, index) => <Fragment key={index}><tr>
+          <td rowSpan={2}>{index + 1}</td>
           <td><input aria-label={`${index + 1}단계 이름`} maxLength={EVENT_MAX_LINE} value={phase.name} onChange={event => setPhase(index, { name: event.target.value })} /></td>
           <td>
             <input type="datetime-local" aria-label={`${index + 1}단계 시작`} value={phase.startsAt} onChange={event => setPhase(index, { startsAt: event.target.value })} />
@@ -614,8 +623,32 @@ function MailEventForm({ token, id, initial, onDone, onCancel }: {
             <input aria-label={`${index + 1}단계 버튼 글자`} maxLength={EVENT_MAX_LINE} placeholder="버튼 없음" value={phase.buttonLabel} onChange={event => setPhase(index, { buttonLabel: event.target.value })} />
             <input type="url" aria-label={`${index + 1}단계 버튼 링크`} placeholder="https://" value={phase.buttonUrl} onChange={event => setPhase(index, { buttonUrl: event.target.value })} />
           </td>
-          <td><button type="button" disabled={draft.phases.length === 1} onClick={() => set({ phases: draft.phases.filter((_, i) => i !== index) })}>빼기</button></td>
-        </tr>)}</tbody>
+          <td rowSpan={2}><button type="button" disabled={draft.phases.length === 1} onClick={() => set({ phases: draft.phases.filter((_, i) => i !== index) })}>빼기</button></td>
+        </tr>
+        <tr className="qa-event-phase-extra"><td colSpan={4}>
+          <label className="qa-field-label" htmlFor={`qa-event-phase-${index}-badge`}>{index + 1}단계 강조 문구 (선택)</label>
+          <input id={`qa-event-phase-${index}-badge`} maxLength={EVENT_MAX_LINE} placeholder="1월 3일까지 사전 신청하면 최대 10,000원 할인!" value={phase.badge}
+            onChange={event => setPhase(index, { badge: event.target.value.replace(/[\r\n]+/g, ' ') })} />
+          <small className="qa-mail-muted">인사 본문 아래 분홍 강조 한 줄로 나가요. 비우면 안 나와요.</small>
+          <p className="qa-field-label">가격표 (선택, {EVENT_MAX_ROWS}줄까지)</p>
+          {phase.prices.map((row, r) => <div key={r} className="qa-event-row">
+            <input aria-label={`${index + 1}단계 가격표 ${r + 1} 상품 이름`} maxLength={EVENT_MAX_PRICE_CELL} placeholder="상품 이름" value={row.name} onChange={event => setPrice(index, r, { name: event.target.value })} />
+            <input aria-label={`${index + 1}단계 가격표 ${r + 1} 할인 문구`} maxLength={EVENT_MAX_PRICE_CELL} placeholder="할인 문구 (선택)" value={row.discount} onChange={event => setPrice(index, r, { discount: event.target.value })} />
+            <input aria-label={`${index + 1}단계 가격표 ${r + 1} 정가`} maxLength={EVENT_MAX_PRICE_CELL} placeholder="정가 (선택)" value={row.list} onChange={event => setPrice(index, r, { list: event.target.value })} />
+            <input aria-label={`${index + 1}단계 가격표 ${r + 1} 판매가`} maxLength={EVENT_MAX_PRICE_CELL} placeholder="판매가" value={row.sale} onChange={event => setPrice(index, r, { sale: event.target.value })} />
+            <button type="button" onClick={() => setPhase(index, { prices: phase.prices.filter((_, i) => i !== r) })}>빼기</button>
+          </div>)}
+          {phase.prices.length < EVENT_MAX_ROWS && <button type="button" className="qa-event-add"
+            onClick={() => setPhase(index, { prices: [...phase.prices, emptyPrice()] })}>가격표 줄 더하기</button>}
+          <p className="qa-field-label">기간 (선택, {EVENT_MAX_ROWS}줄까지)</p>
+          {phase.periods.map((row, r) => <div key={r} className="qa-event-row">
+            <input aria-label={`${index + 1}단계 기간 ${r + 1} 이름`} maxLength={EVENT_MAX_PERIOD_CELL} placeholder="이름 (예: 사전 신청 기간)" value={row.label} onChange={event => setPeriod(index, r, { label: event.target.value })} />
+            <input aria-label={`${index + 1}단계 기간 ${r + 1} 날짜`} maxLength={EVENT_MAX_PERIOD_CELL} placeholder="날짜 (예: 12월 28일~1월 3일)" value={row.value} onChange={event => setPeriod(index, r, { value: event.target.value })} />
+            <button type="button" onClick={() => setPhase(index, { periods: phase.periods.filter((_, i) => i !== r) })}>빼기</button>
+          </div>)}
+          {phase.periods.length < EVENT_MAX_ROWS && <button type="button" className="qa-event-add"
+            onClick={() => setPhase(index, { periods: [...phase.periods, emptyPeriod()] })}>기간 줄 더하기</button>}
+        </td></tr></Fragment>)}</tbody>
       </table></div>
       {draft.phases.length < EVENT_MAX_PHASES && <button type="button" className="qa-event-add"
         onClick={() => set({ phases: [...draft.phases, emptyPhase(draft.phases.at(-1)?.startsAt ?? draft.startsAt)] })}>단계 더하기</button>}

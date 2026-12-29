@@ -191,6 +191,8 @@ function PrintSheet({ sheet }: { sheet: Sheet }) {
       <header className="rp-panel rp-head">
         <div className="rp-chips">
           {chips.map((chip, index) => <span key={chip} className={index === 0 ? 'rp-chip rp-chip-main' : 'rp-chip'}>{chip}</span>)}
+          {/* 선생님이 한 번에 뽑아 나눠 주므로 장마다 오른쪽 위에 이름을 크게 둔다(UT 준비 12-29). */}
+          <span className="rp-name-tag"><span className="rp-name-label">이름</span>{sheet.childName}</span>
           <span className="rp-brand">Q-Story</span>
         </div>
         <h1 className="rp-title">{sheet.childName}의 {formatMonthDay(detail.completedAt)} 독서 리포트</h1>
@@ -289,7 +291,7 @@ function PrintSheet({ sheet }: { sheet: Sheet }) {
         <section className="rp-claim rr-block">
           <img src={sheet.claim.qr} alt={`${sheet.childName}의 이 회차 리포트 QR 코드`} className="rp-qr" />
           <div>
-            <p className="rp-strong">우리 아이의 체험 기록 보기</p>
+            <p className="rp-strong">{sheet.childName}의 체험 기록 보기</p>
             <p>휴대폰 카메라로 QR을 찍어 주세요. Q-Story에 가입하거나 로그인한 뒤 아이를 연결하면, 오늘 동화를 읽으며 나눈 대화와 활동을 볼 수 있어요.</p>
             {host ? <p className="rp-claim-host">기관/선생님: {host}</p> : null}
             <p className="rp-link">{sheet.claim.link}</p>
@@ -362,7 +364,10 @@ const PRINT_CSS = `
 .rp-chip-main { background: #7550d3; color: #fff; }
 .rp-chip-soft { background: #f5f1fd; color: #7550d3; }
 .rp-chip-yellow { background: #ffd447; color: #fff; }
-.rp-brand { margin-left: auto; font-size: 9pt; font-weight: 800; color: #7550d3; }
+.rp-name-tag { margin-left: auto; display: inline-flex; align-items: center; gap: 1.5mm; border: 1.5px solid #7550d3; border-radius: 999px;
+  padding: .6mm 3mm .6mm 1mm; font-size: 12pt; font-weight: 800; color: #27222d; background: #fff; }
+.rp-name-label { border-radius: 999px; padding: .3mm 2mm; font-size: 8pt; font-weight: 700; color: #fff; background: #7550d3; }
+.rp-brand { font-size: 9pt; font-weight: 800; color: #7550d3; }
 .rp-title { margin: 2mm 0 1mm; font-size: 17pt; font-weight: 800; line-height: 1.25; }
 .rp-meta { font-size: 9.5pt; color: #5a5062; }
 .rp-banner { margin-top: 3mm; background: #7550d3; color: #fff; border-radius: 6mm; padding: 3mm 5mm; }

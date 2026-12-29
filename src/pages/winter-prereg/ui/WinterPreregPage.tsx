@@ -38,9 +38,7 @@ import { WINTER_CLOSED_NOTICE, WinterOrderArea, useWinterOrder } from './WinterO
 import { WinterGuestLookup } from './WinterGuestLookup';
 import { EMPTY_DRAFT, GUEST_DRAFT_KEY, MEMBER_DRAFT_KEY, clearDraft, readDraft, writeDraft, type WinterApplyDraft } from '../model/apply-draft';
 import {
-  WinterChip,
   WinterField,
-  WinterFieldButton,
   WinterLink,
   WinterSize,
   tx,
@@ -57,7 +55,11 @@ import {
   OpenNotice,
   PanelCard,
   PassPicker,
+  PreregBack,
+  PreregChip,
+  PreregFieldButton,
   PreregHead,
+  PreregTextLink,
   SkyBox,
   TotalRow,
   TwoColumns,
@@ -417,9 +419,10 @@ export function WinterPreregPage() {
 
   // 신청 단계 돌아가기. 배너에서 연 신청 내역은 배너가 있던 곳으로 간다.
   let back: { label: string; onPress: () => void };
-  if (historyView && backTo === 'report') back = { label: '←   리포트로 돌아가기', onPress: goBack };
-  else if (historyView && backTo === 'home') back = { label: '←   홈으로 돌아가기', onPress: goHome };
-  else back = { label: '←   프로그램 다시 보기', onPress: () => setStep('detail') };
+  // 화살표는 PreregBack이 시안 그림(icon/arrow)으로 붙인다.
+  if (historyView && backTo === 'report') back = { label: '리포트로 돌아가기', onPress: goBack };
+  else if (historyView && backTo === 'home') back = { label: '홈으로 돌아가기', onPress: goHome };
+  else back = { label: '프로그램 다시 보기', onPress: () => setStep('detail') };
 
   const content =
     step === 'detail' ? (
@@ -451,7 +454,7 @@ export function WinterPreregPage() {
               phone && styles.applyPhone,
             ]}
           >
-            {showBack ? <WinterLink label={back.label} onPress={back.onPress} text={wide ? tx(20, 30, '700') : tx(15, 23, '700')} /> : null}
+            {showBack ? <PreregBack label={back.label} onPress={back.onPress} /> : null}
             <View style={styles.applyColumn}>{card}</View>
           </View>
         </WinterWindow>
@@ -738,7 +741,7 @@ function MemberForm({
       overlay={saveFailed ? <SaveFailedCard loading={submitting} onRetry={() => void submit()} onDismiss={() => setSaveFailed(false)} /> : null}
       email={
         <PanelCard title="보호자 이메일" sub="로그인한 보호자 계정으로 신청해요.">
-          <WinterField label="보호자 이메일" hideLabel pill value={email} readOnly aside={<WinterChip size="xs" label="인증 완료" />} />
+          <WinterField label="보호자 이메일" hideLabel pill value={email} readOnly aside={<PreregChip label="인증 완료" />} />
         </PanelCard>
       }
       error={error}
@@ -777,7 +780,6 @@ function GuestForm({
   onClosed: () => void;
   onFind: () => void;
 }) {
-  const t = useWinterText();
   // 상세에 갔다 오거나 뒤로 가기로 돌아와도 적던 이메일·인증·동의가 남게 탭에 적어 둔 값으로 시작한다.
   const [draft] = useState(() => readDraft(GUEST_DRAFT_KEY));
   const [email, setEmail] = useState(draft.email);
@@ -904,6 +906,7 @@ function GuestForm({
       onSubmit={() => void submit()}
       email={
         <PanelCard title="보호자 이메일" sub={subtitle}>
+          {/* 시안 PRE-02·02B·02C: 버튼은 입력칸 밖 오른쪽(간격 12)이다. 인증번호 칸은 번호를 보낸 뒤에만 보인다. */}
           <View style={styles.gap8}>
             <WinterField
               label="보호자 이메일"
@@ -915,12 +918,14 @@ function GuestForm({
               autoComplete="email"
               placeholder="parent@example.com"
               readOnly={verification.verified}
+              boxStyle={verification.verified ? null : styles.inputWhite}
               errorText={email.trim() && !emailValid ? '이메일 형식을 확인해 주세요.' : undefined}
-              trailing={
+              aside={
                 verification.verified ? (
-                  <WinterChip size="xs" label="인증 완료" />
+                  <PreregChip label="인증 완료" />
                 ) : (
-                  <WinterFieldButton
+                  <PreregFieldButton
+                    variant="secondary"
                     label={verification.codeSent ? (verification.resendIn > 0 ? `재전송 ${verification.resendIn}초` : '다시 보내기') : '인증번호 받기'}
                     accessibilityLabel={verification.codeSent ? '인증번호 다시 보내기' : '이메일 인증번호 받기'}
                     onPress={resend}
@@ -930,41 +935,39 @@ function GuestForm({
                 )
               }
             />
-            {verification.verified ? (
-              <WinterLink label="다른 이메일로 인증하기" tone="muted" onPress={changeEmail} text={t.linkMuted} />
-            ) : verification.codeSent ? (
-              <WinterLink label="이메일 주소 바꾸기" tone="muted" onPress={changeEmail} text={t.linkMuted} />
-            ) : null}
+            {verification.verified ? <PreregTextLink label="다른 이메일로 인증하기" onPress={changeEmail} /> : null}
           </View>
-          {verification.verified ? null : (
-            <WinterField
-              label="인증번호 6자리"
-              value={verification.code}
-              onChangeText={verification.setCode}
-              keyboardType="number-pad"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="6자리 숫자"
-              maxLength={6}
-              pill
-              readOnly={!verification.codeSent}
-              hint={verification.codeSent ? '10분 안에 입력해 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.' : undefined}
-              onSubmitEditing={confirmCode}
-              trailing={
-                <WinterFieldButton
-                  label="인증하기"
-                  accessibilityLabel="인증번호 확인"
-                  onPress={confirmCode}
-                  disabled={!verification.codeSent || verification.code.length !== 6}
-                  loading={verification.confirming}
-                />
-              }
-            />
+          {verification.verified || !verification.codeSent ? null : (
+            <View style={styles.gap8}>
+              <WinterField
+                label="인증번호 6자리"
+                value={verification.code}
+                onChangeText={verification.setCode}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="6자리 숫자"
+                maxLength={6}
+                pill
+                boxStyle={styles.inputWhite}
+                hint="10분 안에 입력해 주세요. 메일이 안 보이면 스팸함도 확인해 주세요."
+                onSubmitEditing={confirmCode}
+                aside={
+                  <PreregFieldButton
+                    variant="primary"
+                    label="인증하기"
+                    accessibilityLabel="인증번호 확인"
+                    onPress={confirmCode}
+                    disabled={verification.code.length !== 6}
+                    loading={verification.confirming}
+                  />
+                }
+              />
+              <PreregTextLink label="이메일 주소 바꾸기" onPress={changeEmail} />
+            </View>
           )}
           {verification.error && !cardError ? <StatusBanner variant="warning" label={verification.error} /> : null}
-          {verification.verified ? null : (
-            <WinterLink label="이미 사전 신청하셨나요? 신청 내역 찾기" tone="muted" onPress={onFind} text={t.linkMuted} />
-          )}
+          {verification.verified ? null : <PreregTextLink label="이미 사전 신청하셨나요? 신청 내역 찾기" onPress={onFind} />}
         </PanelCard>
       }
     />
@@ -1052,7 +1055,7 @@ function DoneView({
         narrowRight
         left={
           <>
-            <PanelCard title="신청 내역">
+            <PanelCard title="신청 내역" pad="record">
               <InfoRow label="신청 이메일" value={application.email} />
               <InfoRow label="프로그램" value="겨울방학 그림책 모험대 1기" />
               <InfoRow label="희망 이용권" value={product ? WINTER_PRICES[product].name : '정하지 않음'} />
@@ -1062,7 +1065,7 @@ function DoneView({
               <Divider />
               <TotalRow label="오늘 결제한 금액" value="0원" />
             </PanelCard>
-            <SkyBox head={info.head} body={info.body} />
+            <SkyBox head={info.head} body={info.body} strong />
           </>
         }
         right={
@@ -1072,8 +1075,8 @@ function DoneView({
             links={
               member ? (
                 <>
-                  <DoneLink label="안내 메일 설정" onPress={onMail} />
-                  <DoneLink label="사전 신청 취소" onPress={onCancel} />
+                  <DoneLink label="안내 메일 설정" onPress={onMail} strong />
+                  <DoneLink label="사전 신청 취소" onPress={onCancel} strong />
                 </>
               ) : null
             }
@@ -1240,9 +1243,10 @@ const styles = StyleSheet.create({
   gap24: { gap: 24 },
   gap32: { gap: 32 },
   // 02 돌아가기 줄. 본문과 같은 1232 폭에 맞춘다.
-  // 신청 영역. 좁은 화면은 카드 하나를 가운데에, 넓은 화면은 1232 폭 2단(Figma C-02 py 52, gap 32).
+  // 신청 영역. 좁은 화면은 카드 하나를 가운데에, 넓은 화면은 1232 폭 2단(Figma PRE-01B py 40, gap 32).
   apply: { width: '100%', maxWidth: 560 + 48, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 40, gap: 16 },
-  applyWide: { maxWidth: 1232 + 48, paddingVertical: 52, gap: 32 },
+  // 시안 본문 py 40. 돌아가기 링크가 아래 24를 더 띄워 머리말까지 56이다(PRE-01B).
+  applyWide: { maxWidth: 1232 + 48, paddingVertical: 40, gap: 32 },
   applyPhone: { paddingHorizontal: 20, paddingVertical: 16 },
   // 카드 하나짜리 상태(취소·마감·메일 설정 등)는 768 폭 가운데.
   applyCardWide: { maxWidth: 768 + 48 },
@@ -1252,4 +1256,6 @@ const styles = StyleSheet.create({
   // 사전 신청 개인정보 동의 전문(PRE-01A). 넓은 화면은 왼쪽 칸 카드와 같은 모양.
   sheetLg: { gap: 22, paddingHorizontal: 40, paddingVertical: 32, borderRadius: 32, borderColor: C.neutral300 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 40, flexWrap: 'wrap', paddingVertical: 4 },
+  // 비회원 이메일 입력칸은 흰 바탕(시안 PRE-02). 인증을 마치면 읽기 전용 Neutral 50으로 돌아간다.
+  inputWhite: { backgroundColor: C.white },
 });

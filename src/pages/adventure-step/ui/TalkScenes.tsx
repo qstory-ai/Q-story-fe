@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 
-import { SAMPLE_ANSWERS, type TalkScreen } from '../model/flow';
+import type { AdventurePhoto } from '@/entities/winter-order';
+
+import { photoCaption, type TalkScreen } from '../model/flow';
 import { Dim, familiarName, OrderSlip, SunburstBackground, type SceneApi } from './scene-kit';
 import {
   A,
@@ -201,44 +203,75 @@ function Wed03({ api }: { api: SceneApi }) {
   );
 }
 
-/** WED-04 동글이가 묻는다. 말하기 · 글로 쓰기 · 도와줘. */
+/** WED-04 동글이가 묻는다. 말하기 · 글로 쓰기 · 도와줘. 아이 여름을 들으면 동글이가 진짜로 맞장구치고 사진첩으로 간다. */
 function Wed04({ api }: { api: SceneApi }) {
+  const take = async (text: string) => {
+    const answer = await api.ask({ scene: 'SUMMER', text });
+    if (!answer) return;
+    if (answer.needsHelp) {
+      api.go('help');
+      return;
+    }
+    if (answer.understood && answer.note) api.setAnswer('summer', answer.note);
+    api.patch({ ...(answer.idea ? { idea: answer.idea } : {}), ...(answer.photo ? { photo: answer.photo } : {}) });
+  };
+  const said = api.heard;
+  const text = api.notice ?? api.reply?.text ?? '너는 여름에 뭐 하고 노는 게\n제일 재미있어? 나 정말 궁금해!';
   return (
     <>
       <Background src={adv('wed-bg-room.png')} blur={4} />
       <CharacterCard src={adv('donggle-wave.png')} inner={DONGGLE_CARD} tag="동글이" />
-      <Abs x={630} y={210} w={1160}>
-        <Bubble speaker="donggle" text={api.answers.summer ? `“${api.answers.summer}”\n우와, 정말 재미있겠다!` : '너는 여름에 뭐 하고 노는 게\n제일 재미있어? 나 정말 궁금해!'} />
+      {said ? (
+        <Abs x={1010} y={190} w={780}>
+          <ChildBubble text={said} />
+        </Abs>
+      ) : null}
+      <Abs x={630} y={said ? 360 : 210} w={1160}>
+        <Bubble speaker="donggle" text={text} />
       </Abs>
-      <MicPrompt x={888} y={700} listening={api.listening} onPress={() => api.mic('next')} />
+      <MicPrompt x={888} y={700} listening={api.listening} busy={api.busy} onPress={() => api.mic(take)} />
       <Abs x={630} y={918}>
-        <SecondaryButton label="글로 쓰기" tone="purple" icon={adv('icon-pencil.svg')} onPress={() => api.write('summer', '너는 여름에 뭐 하고 노는 게 제일 재미있어?')} />
+        <SecondaryButton label="글로 쓰기" tone="purple" icon={adv('icon-pencil.svg')} onPress={() => api.write('너는 여름에 뭐 하고 노는 게 제일 재미있어?', take)} />
       </Abs>
+      {api.answers.summer && !api.busy ? (
+        <Abs x={1100} y={918}>
+          <PrimaryCta label="동글이 사진첩 보기" onPress={() => api.go()} />
+        </Abs>
+      ) : null}
       <HelpBuddy onPress={() => api.go('help')} />
     </>
   );
 }
 
-const SMALL_PHOTOS = [
-  { x: 1010, y: 208, src: 'photo-icecream.png', inner: { x: 0, y: -5.29, w: 320, h: 174.5 }, caption: '아이스크림 가게' },
-  { x: 1406, y: 208, src: 'photo-bingsu.png', inner: { x: -32, y: -40.9, w: 352, h: 198 }, caption: '빙수 가게' },
-  { x: 1010, y: 464, src: 'photo-skate.png', inner: { x: -80, y: -56.2, w: 400, h: 225.8 }, caption: '스케이트장' },
-  { x: 1406, y: 464, src: 'photo-vacation.png', inner: { x: 0, y: -1.8, w: 320, h: 174.5 }, caption: '여름휴가' },
+const SMALL_PHOTOS: { key: AdventurePhoto; x: number; y: number; src: string; inner: { x: number; y: number; w: number; h: number }; caption: string }[] = [
+  { key: 'icecream', x: 1010, y: 208, src: 'photo-icecream.png', inner: { x: 0, y: -5.29, w: 320, h: 174.5 }, caption: '아이스크림 가게' },
+  { key: 'bingsu', x: 1406, y: 208, src: 'photo-bingsu.png', inner: { x: -32, y: -40.9, w: 352, h: 198 }, caption: '빙수 가게' },
+  { key: 'skate', x: 1010, y: 464, src: 'photo-skate.png', inner: { x: -80, y: -56.2, w: 400, h: 225.8 }, caption: '스케이트장' },
+  { key: 'vacation', x: 1406, y: 464, src: 'photo-vacation.png', inner: { x: 0, y: -1.8, w: 320, h: 174.5 }, caption: '여름휴가' },
 ];
 
-/** 동글이 사진첩. 사진을 누르면 동글이에게 물어본다. */
-function PhotoAlbum({ onPick }: { onPick: () => void }) {
+/** 사진 한 장을 이야기 상대 카드(480×514)에 채우는 자리. 사진 비율에 맞춰 가운데를 자른다. */
+const PHOTO_CARD: Record<AdventurePhoto, { src: string; inner: { x: number; y: number; w: number; h: number } }> = {
+  birthday: { src: 'photo-birthday.png', inner: { x: 0, y: -86.2, w: 480, h: 600.2 } },
+  icecream: { src: 'photo-icecream.png', inner: { x: -231.3, y: 0, w: 942.6, h: 514 } },
+  bingsu: { src: 'photo-bingsu.png', inner: { x: -216.9, y: 0, w: 913.8, h: 514 } },
+  skate: { src: 'photo-skate.png', inner: { x: -215.2, y: 0, w: 910.5, h: 514 } },
+  vacation: { src: 'photo-vacation.png', inner: { x: -231.3, y: 0, w: 942.6, h: 514 } },
+};
+
+/** 동글이 사진첩. 사진을 누르면 그 사진을 보며 동글이에게 물어본다. */
+function PhotoAlbum({ onPick }: { onPick: (photo: AdventurePhoto) => void }) {
   return (
     <>
       <Background src={adv('wed-bg-room.png')} blur={4} />
       <Abs x={150} y={208}>
-        <Pressable accessibilityRole="button" accessibilityLabel="여름이 생일날 사진" onPress={onPick}>
+        <Pressable accessibilityRole="button" accessibilityLabel="여름이 생일날 사진" onPress={() => onPick('birthday')}>
           <PhotoCard src={adv('photo-birthday.png')} w={740} h={392} inner={{ x: 0, y: -348.98, w: 740, h: 925.3 }} caption="여름이 생일날" />
         </Pressable>
       </Abs>
       {SMALL_PHOTOS.map((photo) => (
         <Abs key={photo.src} x={photo.x} y={photo.y}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${photo.caption} 사진`} onPress={onPick}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${photo.caption} 사진`} onPress={() => onPick(photo.key)}>
             <PhotoCard src={adv(photo.src)} w={320} h={136} inner={photo.inner} caption={photo.caption} captionSize={26} />
           </Pressable>
         </Abs>
@@ -251,27 +284,55 @@ function PhotoAlbum({ onPick }: { onPick: () => void }) {
 function Wed07({ api }: { api: SceneApi }) {
   return (
     <>
-      <PhotoAlbum onPick={() => api.go('talk')} />
+      <PhotoAlbum
+        onPick={(photo) => {
+          api.patch({ photo });
+          api.go('talk');
+        }}
+      />
       <SubtitleBar text="“이건 여름이 생일날 찍은 사진이야!”" />
       <HelpBuddy onPress={() => api.go('help')} />
     </>
   );
 }
 
-/** WED-08 아이가 물어보고 동글이가 대답한다. */
+/** WED-08 아이가 고른 사진을 보며 묻고, 동글이가 이야기와 사진에 있는 대로 대답한다. */
 function Wed08({ api }: { api: SceneApi }) {
+  const photo = api.answers.photo ?? 'birthday';
+  const card = PHOTO_CARD[photo];
+  const take = async (text: string) => {
+    const answer = await api.ask({ scene: 'ALBUM', text, photo });
+    if (!answer?.understood) return;
+    // 리포트에 남길 질문은 처음 물어본 말이다. 아이디어와 동글이가 꺼낸 다른 사진은 바로 반영한다.
+    if (answer.note && !api.answers.question) api.setAnswer('question', answer.note);
+    api.patch({ ...(answer.idea ? { idea: answer.idea } : {}), ...(answer.photo ? { photo: answer.photo } : {}) });
+  };
+  const said = api.heard;
+  const text = api.notice ?? api.reply?.text ?? `이건 ${photoCaption(photo)} 사진이야.\n궁금한 게 있으면 뭐든 물어봐!`;
+  const asked = !!api.reply;
   return (
     <>
       <Background src={adv('wed-bg-room.png')} blur={4} />
-      <CharacterCard src={adv('photo-birthday.png')} inner={{ x: 0, y: -86.2, w: 480, h: 600.2 }} tag="여름이 생일날" />
-      <Abs x={1010} y={210} w={780}>
-        <ChildBubble text={api.answers.question || SAMPLE_ANSWERS.question} />
+      <CharacterCard src={adv(card.src)} inner={card.inner} tag={photoCaption(photo)} />
+      {said ? (
+        <Abs x={1010} y={210} w={780}>
+          <ChildBubble text={said} />
+        </Abs>
+      ) : null}
+      <Abs x={630} y={said ? 380 : 210} w={1160}>
+        <Bubble speaker="donggle" text={text} />
       </Abs>
-      <Abs x={630} y={380} w={1160}>
-        <Bubble speaker="donggle" text={'밖은 너무 더워서 내가 녹을 수 있거든.\n그래도 나도 한번은 나가 보려고 했어!'} />
-      </Abs>
+      {asked ? null : <MicPrompt x={888} y={620} listening={api.listening} busy={api.busy} onPress={() => api.mic(take)} />}
       <CenterRow y={918}>
-        <SecondaryButton label="더 물어볼래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('more')} />
+        <SecondaryButton label="글로 쓰기" tone="purple" icon={adv('icon-pencil.svg')} onPress={() => api.write('동글이에게 무엇을 물어볼까?', take)} />
+        {asked ? (
+          <SecondaryButton
+            label={api.listening ? '다 말했어' : api.busy ? '생각하는 중…' : '더 물어볼래'}
+            tone="purple"
+            icon={adv('icon-mic-purple.svg')}
+            onPress={() => api.mic(take)}
+          />
+        ) : null}
         <PrimaryCta label="그때 사진 보기" onPress={() => api.go('photos')} />
       </CenterRow>
     </>
@@ -301,9 +362,24 @@ function Wed09({ api }: { api: SceneApi }) {
 /** WED-10 큐돌이가 도와준다(사진첩 위 덮개). */
 function Wed10({ api }: { api: SceneApi }) {
   const px = usePx();
+  const photo = api.answers.photo;
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    void api.ask({ scene: 'HELP', photo: photo ?? null });
+    // 들어올 때 한 번만 묻는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const help = api.reply?.text ?? (api.busy ? '음… 같이 볼까?' : '이 사진을 보니까 동글이도\n친구들이랑 뛰어놀고\n싶었을지 궁금해졌어.');
   return (
     <>
-      <PhotoAlbum onPick={() => undefined} />
+      <PhotoAlbum
+        onPick={(picked) => {
+          api.patch({ photo: picked });
+          api.go('talk');
+        }}
+      />
       <Dim />
       <Abs
         x={370}
@@ -317,7 +393,9 @@ function Wed10({ api }: { api: SceneApi }) {
           <T size={30} weight="b" color={A.purple600}>
             큐돌이가 도와줄게!
           </T>
-          <T size={44}>{'이 사진을 보니까 동글이도\n친구들이랑 뛰어놀고\n싶었을지 궁금해졌어.'}</T>
+          <T size={44} lines={4}>
+            {help}
+          </T>
         </Abs>
       </Abs>
       <CenterRow y={680}>
@@ -328,17 +406,19 @@ function Wed10({ api }: { api: SceneApi }) {
   );
 }
 
-/** WED-11 동글이의 부탁. */
+const WED11_ASK = '나는 여름이한테 겨울을 배달해 줬잖아.\n혹시 이번에는 네가 나한테\n여름을 배달해 줄 수 있어?';
+
+/** WED-11 동글이의 부탁. 다시 듣기는 동글이 목소리로 읽는다. */
 function Wed11({ api }: { api: SceneApi }) {
   return (
     <>
       <Background src={adv('wed-bg-room.png')} blur={4} />
       <CharacterCard src={adv('donggle-wave.png')} inner={DONGGLE_CARD} tag="동글이" />
       <Abs x={630} y={210} w={1160}>
-        <Bubble speaker="donggle" text={'나는 여름이한테 겨울을 배달해 줬잖아.\n혹시 이번에는 네가 나한테\n여름을 배달해 줄 수 있어?'} />
+        <Bubble speaker="donggle" text={WED11_ASK} />
       </Abs>
       <CenterRow y={902}>
-        <SecondaryButton label="다시 듣기" icon={adv('icon-replay.svg')} onPress={() => undefined} />
+        <SecondaryButton label="다시 듣기" icon={adv('icon-replay.svg')} onPress={() => api.speak(WED11_ASK, 'friend')} />
         <PrimaryCta label="좋아, 해 볼게!" onPress={() => api.go()} />
       </CenterRow>
     </>

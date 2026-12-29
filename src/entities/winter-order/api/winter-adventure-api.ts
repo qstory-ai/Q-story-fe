@@ -50,3 +50,92 @@ export function completeAdventureStep(
     options,
   );
 }
+
+/* -------------------------------------------------------------- 수·금 대화와 금요일 작품(BE WinterAdventureAiController) */
+
+/**
+ * 모험 대화 장면.
+ * - SUMMER: 수요일 내 여름 알려주기(WED-04). ALBUM: 사진첩 보며 묻기(WED-08). HELP: 큐돌이 도와줘(WED-10).
+ * - RECALL: 금요일 수요일 이야기 떠올리기(FRI-02). DESIGN: 설계 노트 세 칸(FRI-03 · 05 · 06).
+ */
+export type AdventureChatScene = 'SUMMER' | 'ALBUM' | 'HELP' | 'RECALL' | 'DESIGN';
+
+/** 앞서 오간 말. friend는 동글이, guide는 큐돌이다. */
+export type AdventureChatTurn = { from: 'child' | 'friend' | 'guide'; text: string };
+
+/** 사진첩 사진 키. BE WinterAdventurePrompts.PHOTOS와 같다. */
+export type AdventurePhoto = 'birthday' | 'icecream' | 'bingsu' | 'skate' | 'vacation';
+
+export type AdventureChatRequest = {
+  scene: AdventureChatScene;
+  text?: string;
+  history?: AdventureChatTurn[];
+  memory?: { summer?: string; question?: string; design?: string[] };
+  photo?: AdventurePhoto | null;
+  slot?: number;
+};
+
+/**
+ * 대화 답. understood=false면 다시 말해 달라는 답이라 note · idea는 비어 있다.
+ * nextQuestion은 DESIGN 0 · 1칸에서만 오고, alsoNotes는 아이가 다음 칸까지 한 번에 말했을 때 그 칸들 몫이다.
+ */
+export type AdventureChatReply = {
+  speaker: 'FRIEND' | 'GUIDE';
+  speakerId: string;
+  text: string;
+  understood: boolean;
+  note: string | null;
+  idea: string | null;
+  photo: AdventurePhoto | null;
+  needsHelp: boolean;
+  nextQuestion: string | null;
+  alsoNotes: string[] | null;
+};
+
+/** 금요일 작품. draw=false는 정리 글만(FRI-08), true는 그림까지(FRI-09). 그림은 이번 주 두 장까지다. */
+export type AdventureWorkRequest = { design: string[]; summer?: string; question?: string; draw: boolean };
+
+export type AdventureWorkReply = {
+  title: string;
+  summary: string | null;
+  story: string | null;
+  reaction: string | null;
+  aftertale: string | null;
+  imageJobId: string | null;
+  imageUrl: string | null;
+  speakerId: string;
+  guideSpeakerId: string;
+};
+
+export function chatAdventure(token: string, childId: string, week: number, input: AdventureChatRequest, options?: RequestOptions): Promise<AdventureChatReply> {
+  return request(`/v1/winter-adventure/children/${encodeURIComponent(childId)}/weeks/${week}/chat`, { method: 'POST', body: JSON.stringify(input) }, token, options);
+}
+
+export function workAdventure(token: string, childId: string, week: number, input: AdventureWorkRequest, options?: RequestOptions): Promise<AdventureWorkReply> {
+  return request(`/v1/winter-adventure/children/${encodeURIComponent(childId)}/weeks/${week}/work`, { method: 'POST', body: JSON.stringify(input) }, token, options);
+}
+
+/**
+ * 작품 그림이 다 그려질 때까지 3초마다 묻는다(GET /v1/realtime-images/{id}). 보통 20~50초 걸린다.
+ * 실패 · 상한 · 중단이면 null이고, 화면은 그림 없이 이어 간다. 한 번 못 물은 건 다음 간격에 다시 묻는다.
+ */
+export async function waitAdventureImage(
+  token: string,
+  jobId: string,
+  signal: AbortSignal,
+  { intervalMs = 3_000, timeoutMs = 90_000 }: { intervalMs?: number; timeoutMs?: number } = {},
+): Promise<string | null> {
+  const startedAt = Date.now();
+  while (!signal.aborted && Date.now() - startedAt < timeoutMs) {
+    const status = await request<{ status?: string; imageUrl?: string }>(
+      `/v1/realtime-images/${encodeURIComponent(jobId)}`, { method: 'GET' }, token, { signal },
+    ).catch(() => null);
+    if (status?.status === 'READY' && status.imageUrl) return status.imageUrl;
+    if (status?.status === 'FAILED') return null;
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, intervalMs);
+      signal.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, { once: true });
+    });
+  }
+  return null;
+}

@@ -212,10 +212,16 @@ const DYNAMIC_ROUTES = [
   { method: 'POST', pattern: new RegExp(`^v1/admin/subscriptions/(?:PERSONAL|ORGANIZATION)/${UUID_SEGMENT}/changes$`) },
   { method: 'POST', pattern: new RegExp(`^v1/admin/winter-passes/${UUID_SEGMENT}/grant$`) },
   { method: 'POST', pattern: new RegExp(`^v1/admin/winter-orders/${UUID_SEGMENT}/actions$`) },
-  // 모험대 아이 기록·모험 마치기·주간 리포트(BE winteradventure). 주차가 틀리면 BE가 400을 준다. 리포트 정리 글 PUT은 관리 도구 전용이라 열지 않는다.
+  // 모험대 아이 기록·모험 마치기·주간 리포트(BE winteradventure). 주차가 틀리면 BE가 400을 준다.
+  // chat은 동글이·큐돌이 대답, work는 금요일 작품 정리와 그림 주문이다. 둘 다 BE가 보호자·주차 열림·하루 횟수를 확인한다.
   { method: 'GET', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}$`) },
   { method: 'POST', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}/steps$`) },
   { method: 'GET', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}/weeks/[0-9a-fA-F-]{1,36}/report$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}/weeks/[0-9a-fA-F-]{1,36}/(?:chat|work)$`) },
+  // 관리자 리포트 정리 글 보기·다시 만들기·고치기. BE가 ADMIN 권한을 본다.
+  { method: 'GET', pattern: /^v1\/admin\/winter-adventure\/weeks\/[0-9a-fA-F-]{1,36}\/reports$/ },
+  { method: 'POST', pattern: new RegExp(`^v1/admin/winter-adventure/children/${UUID_SEGMENT}/weeks/[0-9a-fA-F-]{1,36}/report/generate$`) },
+  { method: 'PUT', pattern: new RegExp(`^v1/admin/winter-adventure/children/${UUID_SEGMENT}/weeks/[0-9a-fA-F-]{1,36}/report$`) },
   { method: 'GET', pattern: new RegExp(`^v1/admin/records/sessions/${UT_SESSION_CODE_SEGMENT}/(?:turns|journey)$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },

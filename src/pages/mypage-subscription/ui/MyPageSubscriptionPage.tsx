@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { ErrorState, LoadingState, StatusBanner, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
@@ -8,10 +8,15 @@ import { isFreeAccess, useAuth } from '@/entities/auth';
 import { getPaymentHistory, type PaymentHistoryItem } from '@/entities/payment';
 import { BETA_OPEN_ACCESS_NOTICE, FREE_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
 import { billingGuidance, formatLongDate, formatWon, paymentStatusLabel, receiptLink } from '@/features/subscription-overview';
-import { useMyWinterPass } from '@/entities/winter-order';
-import { MT, MyButton, MyCard, MyCardHeading, MyChip, MyPageFrame, myText } from '@/widgets/mypage-layout';
+import { monthDay, useMyWinterStanding, winterBookProofReady } from '@/entities/winter-order';
+import { MT, MyButton, MyCard, MyCardHeading, MyChip, MyPageFrame, MyToast, myText } from '@/widgets/mypage-layout';
 
+import { WinterOrderDetail } from './WinterOrderDetail';
 import { WinterPassSections } from './WinterPassSections';
+import { WinterProofView } from './WinterProofView';
+import { WinterScheduleView } from './WinterScheduleView';
+
+const SUBSCRIPTION_PATH = '/mypage/subscription';
 
 /**
  * 보호자 이용권. 기관 이용권(OrganizationSubscriptionPage)과 같은 순서(상태 카드 → 결제 안내 → 결제 내역)를
@@ -20,12 +25,18 @@ import { WinterPassSections } from './WinterPassSections';
  * 전체 무료 개방(isFreeAccess) 중에는 결제 버튼과 결제 안내를 숨기고 무료 안내만 보인다. 지난 결제 내역은 그대로 둔다.
  * 모험대 이용권을 결제한 보호자는 시안 MY-19 · MY-20 화면(WinterPassSections)을 본다.
  * 다른 결제 내역이 있으면 그 아래에 예전 결제 내역 카드를 덧붙인다.
+ * 모험대 하위 화면은 ?view=로 연다. schedule은 우리 집 모험 일정(MY-22), order는 주문 상세(MY-23),
+ * book은 모험책 원고 확인(MY-25)이다. 원고가 아직 없으면 book은 이용권 화면으로 돌아간다.
  */
 export function MyPageSubscriptionPage() {
   const navigate = useNavigate();
   const { state } = useAuth();
   const authed = state.status === 'authenticated';
-  const winter = useMyWinterPass(authed ? state.token : null, authed && state.user.role === 'PARENT');
+  const { standing, apply } = useMyWinterStanding(authed ? state.token : null, authed && state.user.role === 'PARENT');
+  const winter = standing === undefined ? undefined : standing?.pass ?? null;
+  const [params] = useSearchParams();
+  const view = params.get('view');
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     if (state.status !== 'loading' && state.status !== 'authenticated') navigate('/', { replace: true });
@@ -36,6 +47,41 @@ export function MyPageSubscriptionPage() {
   const isParent = user.role === 'PARENT';
   if (isParent && winter === undefined) return null;
   if (isParent && winter) {
+    const back = () => navigate(SUBSCRIPTION_PATH);
+    const frame = { user, layout: { kind: 'menu' as const, active: 'subscription' as const }, onBack: back };
+    if (view === 'schedule') {
+      return (
+        <MyPageFrame
+          {...frame}
+          title="우리 집 모험 일정"
+          subtitle={`이용권이 열린 ${monthDay(winter.order.accessStartsOn)}부터 ${winter.summary.totalDays}일 동안 이 날짜에 맞춰 열려요.`}
+        >
+          <WinterScheduleView pass={winter} token={token} />
+        </MyPageFrame>
+      );
+    }
+    if (view === 'order') {
+      return (
+        <MyPageFrame {...frame} title="주문 상세" subtitle={`주문번호 ${winter.order.orderNo}`}>
+          <WinterOrderDetail pass={winter} token={token} accountEmail={user.email ?? null} />
+        </MyPageFrame>
+      );
+    }
+    if (view === 'book' && winter.order.product === 'PREMIUM' && winterBookProofReady(winter.order)) {
+      return (
+        <MyPageFrame {...frame} title="모험책 원고 확인" subtitle="이름과 그림, 받을 주소가 맞는지 봐 주세요. 확인을 마치면 인쇄를 시작해요.">
+          <WinterProofView
+            pass={winter}
+            token={token}
+            onDone={(mine, message) => {
+              apply(mine);
+              setToast(message);
+              back();
+            }}
+          />
+        </MyPageFrame>
+      );
+    }
     return (
       <MyPageFrame
         user={user}
@@ -44,8 +90,9 @@ export function MyPageSubscriptionPage() {
         subtitle="이용권과 결제 내역을 확인하세요."
         onBack={() => navigate('/mypage')}
       >
-        <WinterPassSections pass={winter} token={token} />
+        <WinterPassSections pass={winter} token={token} onChanged={apply} />
         <PaymentHistoryCard token={token} emptyLabel="" hideWhenEmpty />
+        <MyToast message={toast} onHide={() => setToast(null)} />
       </MyPageFrame>
     );
   }

@@ -26,11 +26,19 @@ export const A = {
   yellow200: '#ffeea8',
   yellow300: '#ffe37a',
   yellow600: '#e6bb2f',
+  sky300: '#97d2fd',
+  sky600: '#4299d8',
+  green100: '#dcf7e8',
+  green200: '#bcefd0',
+  green600: '#5fbe8a',
+  green700: '#45996c',
   pink100: '#ffe0e8',
   pink500: '#ff6685',
+  pink700: '#bc3857',
   pink800: '#922742',
   orange100: '#ffe5d4',
   orange500: '#fd7b26',
+  orange700: '#b84e0d',
   orange900: '#632806',
   ivory: '#fffdf8',
   white: '#ffffff',
@@ -374,6 +382,8 @@ export function Bubble({
   align = 'left',
   noName = false,
   tailX,
+  paddingY = 36,
+  face = true,
   style,
 }: {
   speaker: Speaker;
@@ -385,6 +395,10 @@ export function Bubble({
   noName?: boolean;
   /** 아래 꼬리 가로 위치(말풍선 왼쪽 기준). 없으면 가운데. */
   tailX?: number;
+  /** 위아래 안쪽 여백. MON-02 표지 질문은 40이다. */
+  paddingY?: number;
+  /** 이름 줄 50 얼굴. 수요일 동글이 말풍선(WED-04 · 08 · 11)은 이름 글자만이라 false. */
+  face?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const px = usePx();
@@ -400,7 +414,7 @@ export function Bubble({
             borderColor: look.border,
             borderRadius: px(48),
             paddingHorizontal: px(60),
-            paddingVertical: px(36),
+            paddingVertical: px(paddingY),
             gap: px(8),
           },
           shadow(px),
@@ -408,7 +422,7 @@ export function Bubble({
       >
         {speaker !== 'me' && !noName ? (
           <View style={[styles.row, { gap: px(12) }, align === 'center' && styles.selfCenter]}>
-            {look.face ? <Image source={{ uri: adv(look.face) }} style={{ width: px(50), height: px(50), borderRadius: px(25) }} resizeMode="cover" /> : null}
+            {face && look.face ? <Image source={{ uri: adv(look.face) }} style={{ width: px(50), height: px(50), borderRadius: px(25) }} resizeMode="cover" /> : null}
             <T size={26} weight="b" color={look.nameColor}>
               {look.name}
             </T>
@@ -453,6 +467,7 @@ export function PhotoCard({
   rotate = 0,
   captionSize = 30,
   padding = 24,
+  tape = true,
 }: {
   src: string;
   w: number;
@@ -462,12 +477,14 @@ export function PhotoCard({
   rotate?: number;
   captionSize?: number;
   padding?: number;
+  /** 위 노란 테이프. */
+  tape?: boolean;
 }) {
   const px = usePx();
   return (
     <View
       style={[
-        { backgroundColor: A.white, borderRadius: px(24), padding: px(padding), gap: px(14), alignItems: 'center' },
+        { backgroundColor: A.white, borderRadius: px(24), padding: px(padding), gap: px(18), alignItems: 'center' },
         { boxShadow: `0px ${px(10)}px ${px(12)}px rgba(38, 33, 46, 0.16)` } as never,
         rotate ? { transform: [{ rotate: `${rotate}deg` }] } : null,
       ]}
@@ -478,53 +495,80 @@ export function PhotoCard({
           {caption}
         </T>
       ) : null}
-      <View style={{ position: 'absolute', top: px(-22), left: '50%', marginLeft: px(-90), width: px(180), height: px(44), backgroundColor: A.yellow300, opacity: 0.9, transform: [{ rotate: '-2deg' }] }} />
+      {tape ? <View style={{ position: 'absolute', top: px(-22), left: '50%', marginLeft: px(-90), width: px(180), height: px(44), backgroundColor: A.yellow300 }} /> : null}
     </View>
   );
 }
 
-/** 자막 바(1480×144, 아이보리, 테두리 6). 말하는 이 얼굴 칸과 이름 알약이 왼쪽에 붙는다. */
+/**
+ * 자막 바(1480×144, 아이보리). y는 바 윗변이다.
+ * 말하는 이가 있으면 공용 컴포넌트 3045:23316처럼 얼굴이 바 위로 솟고(196×243 칸), 이름 알약이 바 윗변에 걸친다(left 228, top 85).
+ * 화자 없는 해설은 시안 MON-06처럼 얇은 테두리에 글만 둔다.
+ * 장면마다 다른 화자(여름이 · 손님 등)는 reading-kit의 SpeakerSubtitle을 쓴다.
+ */
 export function SubtitleBar({ text, speaker = 'donggle', y = 811 }: { text: string; speaker?: 'donggle' | 'qdori' | null; y?: number }) {
   const px = usePx();
-  const border = speaker === 'qdori' ? A.purple500 : speaker === 'donggle' ? A.sky700 : A.neutral400;
+  if (!speaker) {
+    return (
+      <Abs x={90} y={y} w={1480} h={144} pointerEvents="none">
+        <View style={[styles.row, { flex: 1, backgroundColor: A.ivory, borderWidth: Math.max(1.5, px(3)), borderColor: A.neutral400, borderRadius: px(48), overflow: 'hidden' }, shadow(px)]}>
+          <View style={{ flex: 1, paddingHorizontal: px(61) }}>
+            <T size={45} weight="b" color={A.neutral800} lines={2} lh={1.3}>
+              {text}
+            </T>
+          </View>
+        </View>
+      </Abs>
+    );
+  }
+  const border = speaker === 'qdori' ? A.purple500 : A.sky700;
   const cell = speaker === 'qdori' ? A.purple100 : A.sky100;
+  const face = speaker === 'qdori' ? { src: 'qdori-face.png', left: -9 } : { src: 'donggle-face.png', left: -26.12 };
   return (
-    <Abs x={90} y={y} w={1480} h={144} pointerEvents="none">
+    <Abs x={90} y={y - 111} w={1480} h={255} pointerEvents="none">
       <View
         style={[
-          styles.row,
-          { flex: 1, backgroundColor: A.ivory, borderWidth: Math.max(2, px(6)), borderColor: border, borderRadius: px(48), overflow: 'hidden' },
+          { position: 'absolute', left: 0, top: px(111), width: px(1480), height: px(144), backgroundColor: A.ivory, borderWidth: Math.max(2, px(6)), borderColor: border, borderRadius: px(48), overflow: 'hidden' },
           shadow(px),
         ]}
       >
-        {speaker ? (
-          <View style={{ width: px(196), alignSelf: 'stretch', backgroundColor: cell, overflow: 'hidden' }}>
-            <Image source={{ uri: adv(speaker === 'qdori' ? 'qdori-face.png' : 'donggle-face.png') }} style={{ position: 'absolute', left: px(-9), top: px(-12), width: px(214), height: px(214) }} resizeMode="cover" />
-          </View>
-        ) : null}
-        <View style={{ flex: 1, paddingHorizontal: px(speaker ? 40 : 61) }}>
-          <T size={speaker ? 40 : 45} weight={speaker ? 'eb' : 'b'} color={speaker ? A.neutral900 : A.neutral800} lines={2} lh={1.3}>
+        <View style={{ position: 'absolute', left: px(-6), top: px(-6), width: px(196), height: px(144), backgroundColor: cell }} />
+        <View style={{ position: 'absolute', left: px(190), top: px(-6), right: 0, height: px(144), paddingLeft: px(44), paddingRight: px(40), justifyContent: 'center' }}>
+          <T size={40} lines={2}>
             {text}
           </T>
         </View>
       </View>
-      {speaker ? (
-        <View style={[styles.center, { position: 'absolute', left: px(28), top: px(111), height: px(52), paddingHorizontal: px(20), borderRadius: px(26), backgroundColor: border }]}>
-          <T size={30} color={A.white} lh={1.2}>
-            {speaker === 'qdori' ? '큐돌이' : '동글이'}
-          </T>
-        </View>
-      ) : null}
+      <View style={{ position: 'absolute', left: px(6), top: px(6), width: px(196), height: px(243), borderBottomLeftRadius: px(42), overflow: 'hidden' }}>
+        <Image source={{ uri: adv(face.src) }} resizeMode="cover" style={{ position: 'absolute', left: px(face.left), top: px(29), width: px(214), height: px(214) }} />
+      </View>
+      <View style={[styles.center, { position: 'absolute', left: px(228), top: px(85), height: px(52), paddingHorizontal: px(26), borderRadius: px(26), backgroundColor: border }]}>
+        <T size={30} color={A.white} lh={1.2}>
+          {speaker === 'qdori' ? '큐돌이' : '동글이'}
+        </T>
+      </View>
     </Abs>
   );
 }
 
-/** 큐돌이 도와줘 버튼(168 동그라미, x1662 y792)과 꼬리표. */
-export function HelpBuddy({ onPress, lab = false, glow = false, label = '도와줘!' }: { onPress: () => void; lab?: boolean; glow?: boolean; label?: string | null }) {
+/** 큐돌이 도와줘 버튼(168 동그라미, 시안 x1662 y799)과 꼬리표. FRI-13처럼 높이가 다른 화면은 y를 준다. */
+export function HelpBuddy({
+  onPress,
+  lab = false,
+  glow = false,
+  label = '도와줘!',
+  y = 799,
+}: {
+  onPress: () => void;
+  lab?: boolean;
+  glow?: boolean;
+  label?: string | null;
+  y?: number;
+}) {
   const px = usePx();
   return (
     <>
-      <Abs x={1662} y={792} w={168} h={168}>
+      <Abs x={1662} y={y} w={168} h={168}>
         {glow ? (
           <>
             <Image source={{ uri: adv('glow-outer.svg') }} style={{ position: 'absolute', left: px(-80), top: px(-80), width: px(328), height: px(328) }} />
@@ -545,7 +589,7 @@ export function HelpBuddy({ onPress, lab = false, glow = false, label = '도와�
         </Pressable>
       </Abs>
       {label ? (
-        <Abs x={1662} y={929} w={168} pointerEvents="none" style={styles.centerRow}>
+        <Abs x={1662} y={y + 137} w={168} pointerEvents="none" style={styles.centerRow}>
           <Tag label={label} size={26} />
         </Abs>
       ) : null}
@@ -554,23 +598,41 @@ export function HelpBuddy({ onPress, lab = false, glow = false, label = '도와�
 }
 
 /** 마이크(144)와 "눌러서 말해줘!". 누르면 듣는 중으로 바뀐다. */
-export function MicPrompt({ x, y, listening, onPress, label = '눌러서 말해줘!' }: { x: number; y: number; listening: boolean; onPress: () => void; label?: string }) {
+export function MicPrompt({
+  x,
+  y,
+  listening,
+  onPress,
+  label = '눌러서 말해줘!',
+  labelColor = A.neutral800,
+}: {
+  x: number;
+  y: number;
+  listening: boolean;
+  onPress: () => void;
+  /** 안내 글자. null이면 마이크만 둔다. */
+  label?: string | null;
+  /** 어두운 막 위(MON-07 · 13)에서는 흰 글자. */
+  labelColor?: string;
+}) {
   const px = usePx();
   return (
     <Abs x={x} y={y} w={144} style={{ alignItems: 'center', gap: px(18) }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={listening ? '듣는 중이에요. 다시 누르면 멈춰요' : label}
+        accessibilityLabel={listening ? '듣는 중이에요. 다시 누르면 멈춰요' : (label ?? '눌러서 말해줘!')}
         onPress={onPress}
         style={({ pressed }) => [{ width: px(144), height: px(144) }, listening && kidBuddyJumpStyle, pressed && styles.pressed]}
       >
         <Image source={{ uri: adv('mic.svg') }} style={{ width: px(144), height: px(144) }} />
       </Pressable>
-      <View style={{ width: px(400), alignItems: 'center' }}>
-        <T size={26} weight="b" color={A.neutral800} align="center">
-          {listening ? '응응, 듣고 있어…' : label}
-        </T>
-      </View>
+      {label !== null ? (
+        <View style={{ width: px(400), alignItems: 'center' }}>
+          <T size={26} weight="b" color={labelColor} align="center">
+            {listening ? '응응, 듣고 있어…' : label}
+          </T>
+        </View>
+      ) : null}
     </Abs>
   );
 }

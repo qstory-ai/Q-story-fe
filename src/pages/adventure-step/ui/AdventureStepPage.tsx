@@ -64,7 +64,7 @@ function setMark(key: string, on: boolean) {
  * 요일 모험 화면(/adventure/:week/:step). 월요일 그림책 세계 · 수요일 비밀 우체국 · 금요일 상상력 연구소.
  * 화면 순서와 갈래는 model/flow.ts가 정하고, 여기서는 아이 대답과 서버 기록만 맡는다.
  * - 끝(done)에 오면 그 모험을 마쳤다고 서버에 한 번 남긴다. 실패해도 완료 화면은 보인다.
- * - 월요일 책 읽기는 동화 플레이어로 갔다가 돌아오면 표시를 보고 MON-16부터 잇는다.
+ * - 월요일 책은 모험 무대 안에서 읽는다(MON-06 ~ 14). 이야기를 못 불러오면 동화 플레이어로 갔다가 돌아오면 표시를 보고 MON-16부터 잇는다.
  * - ?screen=wed-07처럼 주면 그 화면부터 연다(QA용). ?child=로 아이를 고른다.
  */
 export function AdventureStepPage() {
@@ -204,6 +204,8 @@ export function AdventureStepPage() {
       setMark(markKey, true);
       navigate(`/stories/${encodeURIComponent(storyId)}/play`);
     },
+    storyId,
+    paused,
     home,
     pause: () => setPaused(true),
   };
@@ -219,7 +221,8 @@ export function AdventureStepPage() {
       <KidScope style={styles.fill}>
         <Stage background={A.white}>
           {renderScene(screen, api)}
-          {screen !== 'done' ? <TopBar onHome={home} onPause={api.pause} /> : null}
+          {/* 완료 화면도 시안(MON-17 · WED-13)처럼 상단 바를 둔다. 금요일 FRI-16은 시안 확인 전이라 예전처럼 숨긴다. */}
+          {screen !== 'done' || step !== 'CREATE' ? <TopBar onHome={home} onPause={api.pause} /> : null}
           {writing ? (
             <WriteSheet
               prompt={writing.prompt}

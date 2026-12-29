@@ -38,8 +38,19 @@ function walk(from: AdventureScreen, actions: Parameters<typeof nextScreen>[1][]
   return seen;
 }
 
-test('월요일은 표지 질문 → 책 읽기 → 수요일 예고 → 완료다', () => {
-  assert.deepEqual(walk(FIRST_SCREEN.READ, ['next', 'next', 'next', 'next']), ['mon-01', 'mon-02', 'mon-05', 'mon-16', 'done']);
+test('월요일은 표지 질문 → 1~3장 → 물어보기 → 4~8장 → 물어보기 → 9~13장 → 수요일 예고 → 완료다', () => {
+  assert.deepEqual(walk(FIRST_SCREEN.READ, ['next', 'next', 'next', 'next', 'next', 'next', 'next', 'next', 'next']), [
+    'mon-01',
+    'mon-02',
+    'mon-05',
+    'mon-06',
+    'mon-07',
+    'mon-10',
+    'mon-13',
+    'mon-14',
+    'mon-16',
+    'done',
+  ]);
 });
 
 test('수요일 사진첩은 말하기 · 도와줘 · 다음으로 갈래가 시안 화살표와 같다', () => {
@@ -75,6 +86,8 @@ test('금요일은 수요일 이야기가 있을 때만 FRI-02를 보인다', ()
 test('?screen=은 그 단계 화면만 받는다', () => {
   assert.equal(isScreenOf('TALK', 'wed-07'), true);
   assert.equal(isScreenOf('READ', 'wed-07'), false);
+  for (const screen of ['mon-06', 'mon-07', 'mon-10', 'mon-13', 'mon-14']) assert.equal(isScreenOf('READ', screen), true);
+  assert.equal(isScreenOf('TALK', 'mon-07'), false);
   assert.equal(isScreenOf('CREATE', 'done'), true);
   assert.equal(isScreenOf('CREATE', null), false);
 });

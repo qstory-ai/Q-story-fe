@@ -6,7 +6,11 @@ import type { AdventureStep } from '@/entities/winter-order';
  * 마지막 'done'은 완료 화면(MON-17 · WED-13 · FRI-16)이고, 여기 올 때 모험 기록을 서버에 남긴다.
  */
 
-export type ReadScreen = 'mon-01' | 'mon-02' | 'mon-05' | 'mon-16';
+/**
+ * 월요일. MON-06(1~3장 읽기) → MON-07(3장 끝 물어보기) → MON-10(4~8장, 처음에 대화 기록 알림) → MON-13(8장 끝 물어보기).
+ * mon-14는 9~13장 읽기다. 시안에 따로 그린 장이 없어서 MON-10과 같은 모습으로 읽고 MON-16으로 간다.
+ */
+export type ReadScreen = 'mon-01' | 'mon-02' | 'mon-05' | 'mon-06' | 'mon-07' | 'mon-10' | 'mon-13' | 'mon-14' | 'mon-16';
 export type TalkScreen =
   | 'wed-00'
   | 'wed-01'
@@ -63,7 +67,7 @@ export function parseAdventureWeek(value: string | undefined): number | null {
 }
 
 const SCREENS: Record<AdventureStep, readonly AdventureScreen[]> = {
-  READ: ['mon-01', 'mon-02', 'mon-05', 'mon-16', 'done'],
+  READ: ['mon-01', 'mon-02', 'mon-05', 'mon-06', 'mon-07', 'mon-10', 'mon-13', 'mon-14', 'mon-16', 'done'],
   TALK: ['wed-00', 'wed-01', 'wed-02', 'wed-03', 'wed-04', 'wed-07', 'wed-08', 'wed-09', 'wed-10', 'wed-11', 'wed-12', 'done'],
   CREATE: [
     'fri-00',
@@ -111,6 +115,16 @@ export function nextScreen(screen: AdventureScreen, action: AdventureAction = 'n
     case 'mon-02':
       return 'mon-05';
     case 'mon-05':
+      return 'mon-06';
+    case 'mon-06':
+      return 'mon-07';
+    case 'mon-07':
+      return 'mon-10';
+    case 'mon-10':
+      return 'mon-13';
+    case 'mon-13':
+      return 'mon-14';
+    case 'mon-14':
       return 'mon-16';
     case 'mon-16':
       return 'done';
@@ -245,7 +259,7 @@ export const DONE_COPY: Record<AdventureStep, { title: string; subtitle: string 
   CREATE: { title: '첫 번째 모험 완료!', subtitle: '동글이에게 여름을 배달해 준 모험대원' },
 };
 
-/** 월요일 책 읽으러 간 동안 표시. 돌아오면 MON-16부터 잇는다. */
+/** 월요일 책을 동화 플레이어에서 읽으러 간 동안 표시(이야기를 못 불러왔을 때만). 돌아오면 MON-16부터 잇는다. */
 export function readingMarkKey(week: number, childId: string | null): string {
   return `qstory.adventure.reading.${week}.${childId ?? 'me'}`;
 }

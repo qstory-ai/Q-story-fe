@@ -35,6 +35,7 @@ import { normalizeEmail, useEmailVerification } from '@/features/onboarding';
 import { WINTER_PRICES, WINTER_PRICE_ANCHOR, WinterDetail } from './WinterDetail';
 import { Card, CardButton, CardTitle, NoticeCard, Row, Rows } from './winter-card';
 import { WINTER_CLOSED_NOTICE, WinterOrderArea, useWinterOrder } from './WinterOrderCard';
+import { WinterGuestLookup } from './WinterGuestLookup';
 import { EMPTY_DRAFT, GUEST_DRAFT_KEY, MEMBER_DRAFT_KEY, clearDraft, readDraft, writeDraft, type WinterApplyDraft } from '../model/apply-draft';
 import {
   WinterChip,
@@ -100,11 +101,13 @@ export function WinterPreregPage() {
 
   const params = new URLSearchParams(search);
   const historyView = params.get('view') === 'me';
+  // 비회원 신청 내역 찾기(피그마 PRE-15). 회원은 /me로 보니 이 주소로 와도 평소 신청 단계를 보인다.
+  const findView = params.get('view') === 'find';
   const backTo = winterBackTo(search);
   const stepParam = params.get('step');
   // buy는 구매 카드다. 사전 신청 완료 화면의 "할인가로 구매하기"가 연다. 그 밖의 신청 단계는 사전 신청 폼이다.
   const buying = !historyView && stepParam === 'buy';
-  const step: 'detail' | 'apply' = historyView || stepParam === 'apply' || buying ? 'apply' : 'detail';
+  const step: 'detail' | 'apply' = historyView || findView || stepParam === 'apply' || buying ? 'apply' : 'detail';
   const pushedApply = Boolean((location.state as { winterApply?: boolean } | null)?.winterApply);
   const setStep = (next: 'detail' | 'apply' | 'buy') => {
     const nextParams = new URLSearchParams(search);
@@ -128,7 +131,14 @@ export function WinterPreregPage() {
   const [status, setStatus] = useState<WinterPreregStatus | null>(null);
   const [meState, setMeState] = useState<{ owner: string | null; applied: boolean; application: WinterPreregApplication | null } | null>(null);
   // 방금 신청한 결과. 있으면 완료 화면을 보인다(비회원은 /me가 없어 이것만 쓴다).
-  const [doneState, setDoneState] = useState<{ owner: string | null; application: WinterPreregApplication; created: boolean; guest: boolean } | null>(null);
+  // lookup은 비회원이 신청 내역 찾기(PRE-15)로 연 신청이다. 머리말을 "사전 신청 내역이에요"로 둔다(PRE-04B).
+  const [doneState, setDoneState] = useState<{
+    owner: string | null;
+    application: WinterPreregApplication;
+    created: boolean;
+    guest: boolean;
+    lookup?: boolean;
+  } | null>(null);
   // 완료 카드에서 연 하위 화면. 메일 설정(22621)과 취소 확인(22513)은 카드 자리를 통째로 바꾼다.
   const [doneMode, setDoneMode] = useState<'view' | 'mail' | 'confirm'>('view');
   // 방금 취소한 신청. 있으면 취소 완료(22567)를 보인다.
@@ -232,6 +242,18 @@ export function WinterPreregPage() {
     else goHome();
   };
   const goLogin = () => navigate(winterLoginPath(search));
+  const goFind = () => {
+    const nextParams = new URLSearchParams(search);
+    nextParams.delete('step');
+    nextParams.delete('back');
+    nextParams.set('view', 'find');
+    navigate({ pathname, search: `?${nextParams.toString()}` }, { state: { winterApply: true } });
+  };
+  const onFound = (found: WinterPreregApplication) => {
+    setDoneState({ owner, application: found, created: false, guest: true, lookup: true });
+    setDoneMode('view');
+    scrollToId(TOP_ANCHOR, 'auto');
+  };
   const goSignup = () => navigate(winterSignupPath(search));
   // 마감 카드(ERR-03)의 "이용권 확인하기". 비회원은 로그인한 뒤 구매 화면(step=buy)으로 돌아오고, 회원은 바로 구매 화면을 연다.
   // 구매 화면은 산 보호자에게 이용권을, 사지 않은 보호자에게 마감 안내를 보인다.
@@ -308,11 +330,21 @@ export function WinterPreregPage() {
       <DoneView
         application={application}
         created={created}
-        again={Boolean(done) && !created}
+        again={Boolean(done) && !created && !done?.lookup}
         member={memberDone}
         main={main}
         onMail={() => setDoneMode('mail')}
         onCancel={() => setDoneMode('confirm')}
+      />
+    );
+  } else if (findView && !member) {
+    card = (
+      <WinterGuestLookup
+        preregOpen={phase === 'open'}
+        saleOpen={saleOpen}
+        onFound={onFound}
+        onApply={() => setStep('apply')}
+        onBuy={toPass}
       />
     );
   } else if (view === 'loading') {
@@ -334,6 +366,7 @@ export function WinterPreregPage() {
       >
         <CardButton label="일반가로 구매하기" onPress={toPass} />
         {member ? null : <CardButton label="사전 신청한 이메일로 로그인하기" variant="outline" onPress={toPass} />}
+        {member ? null : <CardButton label="사전 신청 내역 찾기" variant="outline" onPress={goFind} />}
       </NoticeCard>
     );
   } else if (view === 'closed') {
@@ -378,7 +411,9 @@ export function WinterPreregPage() {
     );
   } else {
     layout = 'wide';
-    card = <GuestForm phone={phone} onSubmitted={(next, isNew) => onSubmitted(next, isNew, true)} onClosed={loadStatus} />;
+    card = (
+      <GuestForm phone={phone} onSubmitted={(next, isNew) => onSubmitted(next, isNew, true)} onClosed={loadStatus} onFind={goFind} />
+    );
   }
 
   // 신청 단계 돌아가기. 배너에서 연 신청 내역은 배너가 있던 곳으로 간다.
@@ -742,10 +777,12 @@ function GuestForm({
   phone,
   onSubmitted,
   onClosed,
+  onFind,
 }: {
   phone: boolean;
   onSubmitted: (application: WinterPreregApplication, created: boolean) => void;
   onClosed: () => void;
+  onFind: () => void;
 }) {
   const t = useWinterText();
   // 상세에 갔다 오거나 뒤로 가기로 돌아와도 적던 이메일·인증·동의가 남게 탭에 적어 둔 값으로 시작한다.
@@ -932,6 +969,9 @@ function GuestForm({
             />
           )}
           {verification.error && !cardError ? <StatusBanner variant="warning" label={verification.error} /> : null}
+          {verification.verified ? null : (
+            <WinterLink label="이미 사전 신청하셨나요? 신청 내역 찾기" tone="muted" onPress={onFind} text={t.linkMuted} />
+          )}
         </PanelCard>
       }
     />

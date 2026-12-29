@@ -35,6 +35,7 @@ import { normalizeEmail, useEmailVerification } from '@/features/onboarding';
 import { WINTER_PRICES, WINTER_PRICE_ANCHOR, WinterDetail } from './WinterDetail';
 import { Card, CardButton, CardTitle, NoticeCard, Row, Rows } from './winter-card';
 import { WINTER_CLOSED_NOTICE, WinterOrderArea, useWinterOrder } from './WinterOrderCard';
+import { EMPTY_DRAFT, GUEST_DRAFT_KEY, MEMBER_DRAFT_KEY, clearDraft, readDraft, writeDraft, type WinterApplyDraft } from '../model/apply-draft';
 import {
   WinterChip,
   WinterField,
@@ -512,10 +513,11 @@ function ErrorCard({
 }
 
 /** 신청 영역의 상품·동의·금액 안내. 회원과 비회원이 같이 쓴다. "보기"를 누르면 개인정보 안내로 바꾼다. */
-function useApplyChoices() {
-  const [product, setProduct] = useState<Exclude<WinterPreregProduct, 'UNDECIDED'> | null>(null);
-  const [privacy, setPrivacy] = useState(false);
-  const [mail, setMail] = useState(false);
+/** 고른 상품과 동의 칸. initial은 탭에 적어 둔 폼 값(apply-draft.ts)이다. */
+function useApplyChoices(initial?: WinterApplyDraft) {
+  const [product, setProduct] = useState<Exclude<WinterPreregProduct, 'UNDECIDED'> | null>(initial?.product ?? null);
+  const [privacy, setPrivacy] = useState(initial?.privacy ?? false);
+  const [mail, setMail] = useState(initial?.mail ?? false);
   const [sheet, setSheet] = useState(false);
   return { product, setProduct, privacy, setPrivacy, mail, setMail, sheet, setSheet };
 }
@@ -657,10 +659,25 @@ function MemberForm({
   /** 서버가 보호자 계정이 아니라고 막았을 때(403 FORBIDDEN). */
   onForbidden: () => void;
 }) {
-  const choices = useApplyChoices();
+  // 상세에 갔다 와도 고른 값이 남게 탭에 적어 둔다. 다른 계정 값이 섞이지 않게 로그인 이메일이 같을 때만 쓴다.
+  const [draft] = useState(() => {
+    const saved = readDraft(MEMBER_DRAFT_KEY);
+    return saved.email === email ? saved : undefined;
+  });
+  const choices = useApplyChoices(draft);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+
+  useEffect(() => {
+    writeDraft(MEMBER_DRAFT_KEY, {
+      ...EMPTY_DRAFT,
+      email,
+      product: choices.product,
+      privacy: choices.privacy,
+      mail: choices.mail,
+    });
+  }, [email, choices.product, choices.privacy, choices.mail]);
 
   const submit = async () => {
     setError(null);
@@ -668,6 +685,7 @@ function MemberForm({
     try {
       const result = await submitWinterPrereg(token, submitBody(choices.product, choices.mail));
       setSaveFailed(false);
+      clearDraft(MEMBER_DRAFT_KEY);
       onSubmitted(result.application, result.created);
     } catch (failure) {
       if (codeOf(failure) === 'FORBIDDEN' || statusOf(failure) === 403) {
@@ -730,9 +748,11 @@ function GuestForm({
   onClosed: () => void;
 }) {
   const t = useWinterText();
-  const [email, setEmail] = useState('');
-  const verification = useEmailVerification(email, { purpose: 'winter-prereg', enabled: true });
-  const choices = useApplyChoices();
+  // 상세에 갔다 오거나 뒤로 가기로 돌아와도 적던 이메일·인증·동의가 남게 탭에 적어 둔 값으로 시작한다.
+  const [draft] = useState(() => readDraft(GUEST_DRAFT_KEY));
+  const [email, setEmail] = useState(draft.email);
+  const verification = useEmailVerification(email, { purpose: 'winter-prereg', enabled: true, initial: draft });
+  const choices = useApplyChoices(draft);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -742,6 +762,20 @@ function GuestForm({
   const [dismissed, setDismissed] = useState<string | null>(null);
 
   const emailValid = EMAIL_PATTERN.test(email.trim());
+
+  const { sentTo, verifiedEmail, token: verifiedToken, resendUntil } = verification.snapshot;
+  useEffect(() => {
+    writeDraft(GUEST_DRAFT_KEY, {
+      email,
+      product: choices.product,
+      privacy: choices.privacy,
+      mail: choices.mail,
+      sentTo,
+      verifiedEmail,
+      token: verifiedToken,
+      resendUntil,
+    });
+  }, [email, choices.product, choices.privacy, choices.mail, sentTo, verifiedEmail, verifiedToken, resendUntil]);
 
   const submit = async () => {
     if (!verification.token) return;
@@ -754,6 +788,7 @@ function GuestForm({
         verificationToken: verification.token,
       });
       setSaveFailed(false);
+      clearDraft(GUEST_DRAFT_KEY);
       onSubmitted(result.application, result.created);
     } catch (failure) {
       const code = codeOf(failure);

@@ -554,21 +554,23 @@ export function HelpBuddy({ onPress, lab = false, glow = false, label = '도와�
 }
 
 /** 마이크(144)와 "눌러서 말해줘!". 누르면 듣는 중으로 바뀐다. */
-export function MicPrompt({ x, y, listening, onPress, label = '눌러서 말해줘!' }: { x: number; y: number; listening: boolean; onPress: () => void; label?: string }) {
+export function MicPrompt({ x, y, listening, onPress, label = '눌러서 말해줘!', busy = false }: { x: number; y: number; listening: boolean; onPress: () => void; label?: string; busy?: boolean }) {
   const px = usePx();
   return (
     <Abs x={x} y={y} w={144} style={{ alignItems: 'center', gap: px(18) }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={listening ? '듣는 중이에요. 다시 누르면 멈춰요' : label}
+        accessibilityLabel={listening ? '듣는 중이에요. 다시 누르면 멈춰요' : busy ? '생각하는 중이에요' : label}
+        accessibilityState={{ disabled: busy }}
+        disabled={busy}
         onPress={onPress}
-        style={({ pressed }) => [{ width: px(144), height: px(144) }, listening && kidBuddyJumpStyle, pressed && styles.pressed]}
+        style={({ pressed }) => [{ width: px(144), height: px(144) }, listening && kidBuddyJumpStyle, busy && { opacity: 0.5 }, pressed && styles.pressed]}
       >
         <Image source={{ uri: adv('mic.svg') }} style={{ width: px(144), height: px(144) }} />
       </Pressable>
       <View style={{ width: px(400), alignItems: 'center' }}>
         <T size={26} weight="b" color={A.neutral800} align="center">
-          {listening ? '응응, 듣고 있어…' : label}
+          {listening ? '응응, 듣고 있어…' : busy ? '음, 생각하고 있어…' : label}
         </T>
       </View>
     </Abs>

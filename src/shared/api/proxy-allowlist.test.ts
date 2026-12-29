@@ -182,3 +182,18 @@ test('관리자 모험대 이용권 프록시는 찾기, 주기, 주문 동작�
   assert.equal(isAllowedRoute('POST', 'v1/admin/winter-passes/not-a-uuid/grant'), false);
   assert.equal(isAllowedRoute('DELETE', `v1/admin/winter-orders/${SAMPLE_ID}`), false);
 });
+
+test('모험대 대화·작품·관리자 리포트 경로만 연다', async () => {
+  const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
+  const child = `v1/winter-adventure/children/${SAMPLE_ID}/weeks/1`;
+  assert.equal(isAllowedRoute('POST', `${child}/chat`), true);
+  assert.equal(isAllowedRoute('POST', `${child}/work`), true);
+  assert.equal(isAllowedRoute('GET', `${child}/chat`), false);
+  assert.equal(isAllowedRoute('POST', child), false);
+  assert.equal(isAllowedRoute('PUT', `${child}/report`), false);
+  assert.equal(isAllowedRoute('GET', 'v1/admin/winter-adventure/weeks/1/reports'), true);
+  const admin = `v1/admin/winter-adventure/children/${SAMPLE_ID}/weeks/1/report`;
+  assert.equal(isAllowedRoute('POST', `${admin}/generate`), true);
+  assert.equal(isAllowedRoute('PUT', admin), true);
+  assert.equal(isAllowedRoute('DELETE', admin), false);
+});

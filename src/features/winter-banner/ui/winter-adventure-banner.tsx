@@ -98,7 +98,7 @@ function ReportBanner({ label, childName, compact, onOpen }: { label: string; ch
       accessibilityLabel={label}
       onPress={onOpen}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={({ pressed }) => [styles.winter, small && styles.winterCompact, art && styles.reportWide, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.winter, styles.reportFlat, small && styles.winterCompact, art && styles.reportWide, pressed && styles.pressed]}
     >
       <View style={[styles.reportText, art && styles.reportTextWide]}>
         <View style={styles.reportCopy}>
@@ -130,7 +130,7 @@ function ReportArt() {
             <Image source={{ uri: REPORT_ART.cover }} resizeMode="cover" style={styles.coverArt} accessibilityLabel="모험록 표지 예시. 큐돌이의 눈나라 모험" />
             <Image source={{ uri: REPORT_ART.qdori }} resizeMode="cover" style={styles.coverQdori} />
             <View style={styles.coverSpine} />
-            <Text style={styles.coverTitle}>{'큐돌이의\n눈나라 모험'}</Text>
+            <Text style={styles.coverTitle} dataSet={{ hand: 'true' }}>{'큐돌이의\n눈나라 모험'}</Text>
           </View>
         </View>
         <View style={styles.premiumBadge}>
@@ -279,6 +279,8 @@ const styles = StyleSheet.create({
   reportBodyOld: { fontWeight: '500', letterSpacing: -0.4 },
 
   // RPT-13 리포트 배너. 글 묶음 gap 32, 문구 gap 20, 칩은 하늘 700, 설명 22/32, 버튼은 보라 500 높이 56.
+  // RPT-13 시안 배경은 하늘 100 단색이다. 홈 배너의 그라데이션은 그대로 둔다.
+  reportFlat: webOnly({ backgroundImage: 'none' }),
   reportWide: { minHeight: 497, paddingRight: 0 },
   reportText: { flex: 1, minWidth: 0, gap: 32, alignItems: 'flex-start' },
   reportTextWide: { maxWidth: 520 },
@@ -310,8 +312,8 @@ const styles = StyleSheet.create({
   coverArt: { position: 'absolute', left: 0, top: -3, width: 264, height: 330 },
   coverQdori: { position: 'absolute', left: 48, top: 149, width: 169, height: 169, ...webOnly({ mixBlendMode: 'multiply' }) },
   coverSpine: { position: 'absolute', left: 0, top: 0, width: 10, height: 325, opacity: 0.45, backgroundColor: COVER_PURPLE_900 },
-  // 피그마는 손글씨체(Ownglyph ryurue)다. 프로젝트에 없는 글꼴이라 기본 글꼴로 쓴다.
-  coverTitle: { position: 'absolute', left: 56.8, top: 25.3, fontSize: 40, lineHeight: 50, fontWeight: '700', color: C.white },
+  // 피그마 손글씨체(Ownglyph ryurue) 45, 줄 높이 1.25. data-hand 범위가 글꼴을 바꾼다(global.css).
+  coverTitle: { position: 'absolute', left: 56.8, top: 25.3, fontSize: 45, lineHeight: 56.25, fontWeight: '400', color: C.white },
   premiumBadge: { position: 'absolute', left: 192.8, top: 344, paddingHorizontal: 18, paddingVertical: 6, borderRadius: 16, backgroundColor: C.pink500 },
   premiumBadgeText: { fontSize: 20, lineHeight: 30, fontWeight: '800', color: C.white },
   winterAccent: { ...text.bodyM, color: C.skyblue600 },

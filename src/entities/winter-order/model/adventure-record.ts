@@ -13,8 +13,14 @@ import { addDays } from './adventure-home';
  * - 보낸 선물: gifts(목록이나 숫자) 또는 giftCount
  * - 활동 시간: minutes 또는 durationSec
  * - 동글이 한마디(모험록 아래 카드): reply
+ * - 리포트 펼쳐 보기(RPT-15 펼친 상태): turns(장면 · 말한 사람 · 말), summary(한 줄 정리), caption(그림 이름)
+ * - 요일 화면이 지금 남기는 값: cover(월요일 표지 대답), summer(수요일 여름 이야기), design(금요일 설계 노트 세 칸)
+ * - 금요일 작품 정보: picked(두 그림 중에서 골랐는지), ideas(아이의 생각), added(그림에 더해진 것)
  * 없는 값은 null로 두고, 화면은 비어 있다고 분명히 보여 준다.
  */
+
+/** 대화 한 줄. guide는 월요일 큐돌이, 수요일 동글이다. */
+export type AdventureTurn = { scene: string | null; from: 'guide' | 'child'; text: string };
 
 export type AdventureRecord = {
   quote: string | null;
@@ -25,6 +31,16 @@ export type AdventureRecord = {
   gifts: number | null;
   minutes: number | null;
   reply: string | null;
+  caption: string | null;
+  summary: string | null;
+  turns: AdventureTurn[];
+  cover: string | null;
+  summer: string | null;
+  /** 칸 순서를 지키려고 빈 칸은 ''로 둔다. */
+  design: string[];
+  picked: boolean;
+  ideas: string[];
+  added: string[];
 };
 
 function obj(value: unknown): Record<string, unknown> | null {
@@ -41,6 +57,19 @@ function num(value: unknown): number | null {
 
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.map(str).filter((item): item is string => item !== null) : [];
+}
+
+const CHILD_SPEAKERS = new Set(['child', 'me', 'user', 'kid']);
+
+function turns(value: unknown): AdventureTurn[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((raw): AdventureTurn[] => {
+    const t = obj(raw);
+    const text = str(t?.text);
+    if (!t || !text) return [];
+    const who = str(t.from) ?? str(t.speaker) ?? str(t.role) ?? '';
+    return [{ scene: str(t.scene), from: CHILD_SPEAKERS.has(who.toLowerCase()) ? 'child' : 'guide', text }];
+  });
 }
 
 export function readAdventureRecord(payload: Record<string, unknown> | null | undefined): AdventureRecord {
@@ -61,6 +90,15 @@ export function readAdventureRecord(payload: Record<string, unknown> | null | un
     gifts: giftList ?? num(p.gifts) ?? num(p.giftCount),
     minutes,
     reply: str(p.reply),
+    caption: str(p.caption) ?? str(highlight?.caption),
+    summary: str(p.summary),
+    turns: turns(p.turns ?? p.dialogue),
+    cover: str(p.cover),
+    summer: str(p.summer),
+    design: Array.isArray(p.design) ? p.design.map((item) => str(item) ?? '') : [],
+    picked: p.picked === true || num(p.pickedFrom) !== null,
+    ideas: strings(p.ideas),
+    added: strings(p.added),
   };
 }
 

@@ -90,9 +90,9 @@ export function ParentPinGate({ children }: { children: ReactNode }) {
       <PinKeypadScreen
         key="lock"
         chip={CHIP}
-        title="리포트 비밀번호를 입력해 주세요"
-        subtitle="아이의 질문과 대화, 독후 활동은 보호자만 볼 수 있어요."
-        submitLabel="리포트 열기"
+        title="리포트 비밀번호"
+        subtitle="숫자 6자리"
+        submitLabel="리포트 열어 보기"
         fieldName="리포트 비밀번호"
         back={back}
         onSubmit={async (pin) => {
@@ -168,7 +168,7 @@ function ForgotLink({ onPress }: { onPress: () => void }) {
   const { k } = useKidScale();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={{ marginTop: k(8), minHeight: 32, justifyContent: 'center' }}>
-      <Text style={[styles.link, { fontSize: Math.max(13, k(18)) }]}>비밀번호를 잊었어요</Text>
+      <Text style={[styles.link, { fontSize: Math.max(13, k(18)) }]}>비밀번호를 잊으셨나요?</Text>
     </Pressable>
   );
 }

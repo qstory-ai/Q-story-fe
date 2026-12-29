@@ -89,15 +89,16 @@ export function readAdventureRecord(payload: Record<string, unknown> | null | un
     questions,
     gifts: giftList ?? num(p.gifts) ?? num(p.giftCount),
     minutes,
-    reply: str(p.reply),
+    reply: str(p.reply) ?? str(p.reaction),
     caption: str(p.caption) ?? str(highlight?.caption),
     summary: str(p.summary),
     turns: turns(p.turns ?? p.dialogue),
     cover: str(p.cover),
     summer: str(p.summer),
     design: Array.isArray(p.design) ? p.design.map((item) => str(item) ?? '') : [],
-    picked: p.picked === true || num(p.pickedFrom) !== null,
-    ideas: strings(p.ideas),
+    // 금요일 화면은 고른 그림 이름 목록(picked: string[])과 아이 아이디어 한 줄(idea)을 남긴다.
+    picked: p.picked === true || strings(p.picked).length > 0 || num(p.pickedFrom) !== null,
+    ideas: [...strings(p.ideas), ...[str(p.idea)].filter((item): item is string => item !== null)],
     added: strings(p.added),
   };
 }

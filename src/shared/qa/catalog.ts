@@ -249,9 +249,21 @@ const WINTER_PREREG_CHECKPOINTS: QaAppCheckpoint[] = [
   { id: 'winter09', group: '6 겨울 사전신청', label: 'A 완독 리포트 배너', url: '/reports', login: '보호자', hint: '독서 기록을 하나 열면 리포트 아래에 아이 이름과 책 표지가 들어간 배너가 보여요. 기록이 없는 계정이면 배너를 볼 수 없어요.' },
 ];
 
+const ADVENTURE_GROUP = '7 그림책 모험대';
+const ADVENTURE_HINT = '겨울 이용권이 개통된 보호자 계정이어야 보여요. 개발 서버와 승인된 QA 계정은 요일을 안 기다리고 4주 활동이 모두 열려요. 지금은 1주차만 대화·작품이 있고 2~4주차는 준비 중이라고 떠요.';
+const ADVENTURE_CHECKPOINTS: QaAppCheckpoint[] = [
+  { id: 'advHome', group: ADVENTURE_GROUP, label: '보호자 홈 모험대 일정 · 4주 카드', url: '/parent', login: '보호자', hint: `홈 위쪽에 모험대 일정과 오늘 할 활동이 보여요. ${ADVENTURE_HINT}` },
+  { id: 'advWeek', group: ADVENTURE_GROUP, label: 'LIB-13 서재 1주차 화면', url: '/library/adventure/1', login: '보호자', hint: ADVENTURE_HINT },
+  { id: 'advRead', group: ADVENTURE_GROUP, label: '월요일 그림책 세계 · 읽기와 질문', url: '/adventure/1/read', login: '보호자', hint: `아이를 먼저 고르는 화면이 나오면 골라 주세요. ${ADVENTURE_HINT}` },
+  { id: 'advTalk', group: ADVENTURE_GROUP, label: '수요일 비밀 우체국 · 동글이와 대화', url: '/adventure/1/talk', login: '보호자', hint: `동글이 답은 AI가 만들어요. 마이크 권한을 허용해야 말로 답할 수 있어요. ${ADVENTURE_HINT}` },
+  { id: 'advCreate', group: ADVENTURE_GROUP, label: '금요일 상상력 연구소 · 설계 노트와 작품', url: '/adventure/1/create', login: '보호자', hint: `"만들어 줘"를 누르면 그림을 실제로 만들어요. 아이·주차마다 두 장까지예요. ${ADVENTURE_HINT}` },
+  { id: 'advReport', group: ADVENTURE_GROUP, label: 'RPT 1주차 보호자 리포트', url: '/library/adventure/1/report', login: '보호자', hint: `보호자 PIN을 물어요. 활동 기록이 있어야 내용이 채워져요. ${ADVENTURE_HINT}` },
+  { id: 'advBook', group: ADVENTURE_GROUP, label: '모험 그림책 모음', url: '/library/adventure-book', login: '보호자', hint: `금요일에 만든 작품이 모여요. ${ADVENTURE_HINT}` },
+];
+
 export const QA_TRIAL_ACTIVITY: QaAppActivity = {
-  id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '유저 플로우', label: '유저 플로우 (피그마)', description: '피그마 유저 플로우 순서대로: 무료 체험, 체험 종료와 보호자 리포트, 1분 후기, 로그인·회원가입, 가입 후 리포트, 그 밖의 앱 화면, 겨울 사전신청',
-  checkpoints: [...TRIAL_FLOW_CHECKPOINTS, ...TRIAL_EXTRA_PAGES, ...WINTER_PREREG_CHECKPOINTS],
+  id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '유저 플로우', label: '유저 플로우 (피그마)', description: '피그마 유저 플로우 순서대로: 무료 체험, 체험 종료와 보호자 리포트, 1분 후기, 로그인·회원가입, 가입 후 리포트, 그 밖의 앱 화면, 겨울 사전신청, 그림책 모험대',
+  checkpoints: [...TRIAL_FLOW_CHECKPOINTS, ...TRIAL_EXTRA_PAGES, ...WINTER_PREREG_CHECKPOINTS, ...ADVENTURE_CHECKPOINTS],
 };
 
 export const QA_APP_ACTIVITIES = { account: QA_ACCOUNT_ACTIVITY, pages: QA_PAGES_ACTIVITY, trial: QA_TRIAL_ACTIVITY } as const;

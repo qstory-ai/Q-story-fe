@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { DESIGN_QUESTIONS, designNote, workTitle, type CreateScreen } from '../model/flow';
-import { designValue, Dim, familiarName, NoteButton, OrderSlip, type AnswerField, type SceneApi } from './scene-kit';
+import { AboveDim, designValue, Dim, familiarName, NoteButton, OrderSlip, type AnswerField, type SceneApi } from './scene-kit';
 import {
   A,
   Abs,
@@ -319,45 +319,47 @@ function Fri07({ api }: { api: SceneApi }) {
       <DesignBoard api={api} done={slot} active={slot} />
       <NoteButton count={slot} onPress={() => undefined} />
       <HelpBuddy lab onPress={() => undefined} />
-      <Dim />
-      <Abs x={250} y={190} w={1420} h={590} style={cardStyle(px)}>
-        <Img src={adv('qdori-lab.png')} x={50} y={28} w={110} h={110} fit="contain" />
-        <Abs x={180} y={52}>
-          <T size={40}>같이 생각해 볼까? 마음에 드는 그림을 골라 봐!</T>
-        </Abs>
-        {PICKS.map((pick, index) => (
-          <Abs key={pick.src} x={50 + 446 * index} y={166} w={416} h={360}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${pick.title}, ${pick.sub}`}
-              onPress={() => {
-                api.setAnswer(FIELDS[slot], pick.title);
-                api.go(slot === 2 ? 'pick3' : slot === 1 ? 'pick2' : 'next');
-              }}
-              style={({ pressed }) => [
-                { flex: 1, backgroundColor: pick.bg, borderRadius: px(36), borderWidth: Math.max(1.5, px(3)), borderColor: pick.border },
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              <View style={{ position: 'absolute', left: px(115), top: px(25), width: px(180), height: px(180), borderRadius: px(90), overflow: 'hidden' }}>
-                <Image source={{ uri: adv(pick.src) }} style={{ width: px(180), height: px(180) }} />
-              </View>
-              <View style={{ position: 'absolute', left: 0, right: 0, top: px(219), alignItems: 'center' }}>
-                <T size={40}>{pick.title}</T>
-              </View>
-              <View style={{ position: 'absolute', left: 0, right: 0, top: px(285), alignItems: 'center' }}>
-                <T size={28} weight="b" color={A.neutral700}>
-                  {pick.sub}
-                </T>
-              </View>
-            </Pressable>
+      <Dim overTopBar />
+      <AboveDim>
+        <Abs x={250} y={190} w={1420} h={590} style={cardStyle(px)}>
+          <Img src={adv('qdori-lab.png')} x={50} y={28} w={110} h={110} fit="contain" />
+          <Abs x={180} y={52}>
+            <T size={40}>같이 생각해 볼까? 마음에 드는 그림을 골라 봐!</T>
           </Abs>
-        ))}
-      </Abs>
-      <ButtonRow x={644} y={830}>
-        <SecondaryButton label="내가 말할래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('back')} />
-        <SecondaryButton label="다른 그림 보기" tone="orange" icon={adv('icon-refresh-orange.svg')} onPress={() => undefined} />
-      </ButtonRow>
+          {PICKS.map((pick, index) => (
+            <Abs key={pick.src} x={50 + 446 * index} y={166} w={416} h={360}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${pick.title}, ${pick.sub}`}
+                onPress={() => {
+                  api.setAnswer(FIELDS[slot], pick.title);
+                  api.go(slot === 2 ? 'pick3' : slot === 1 ? 'pick2' : 'next');
+                }}
+                style={({ pressed }) => [
+                  { flex: 1, backgroundColor: pick.bg, borderRadius: px(36), borderWidth: Math.max(1.5, px(3)), borderColor: pick.border },
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <View style={{ position: 'absolute', left: px(115), top: px(25), width: px(180), height: px(180), borderRadius: px(90), overflow: 'hidden' }}>
+                  <Image source={{ uri: adv(pick.src) }} style={{ width: px(180), height: px(180) }} />
+                </View>
+                <View style={{ position: 'absolute', left: 0, right: 0, top: px(219), alignItems: 'center' }}>
+                  <T size={40}>{pick.title}</T>
+                </View>
+                <View style={{ position: 'absolute', left: 0, right: 0, top: px(285), alignItems: 'center' }}>
+                  <T size={28} weight="b" color={A.neutral700}>
+                    {pick.sub}
+                  </T>
+                </View>
+              </Pressable>
+            </Abs>
+          ))}
+        </Abs>
+        <ButtonRow x={644} y={830}>
+          <SecondaryButton label="내가 말할래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('back')} />
+          <SecondaryButton label="다른 그림 보기" tone="orange" icon={adv('icon-refresh-orange.svg')} onPress={() => undefined} />
+        </ButtonRow>
+      </AboveDim>
     </>
   );
 }
@@ -372,40 +374,42 @@ function Fri08({ api }: { api: SceneApi }) {
       <DesignBoard api={api} done={3} active={-1} />
       <NoteButton count={3} onPress={() => undefined} />
       <HelpBuddy lab onPress={() => undefined} />
-      <Dim />
-      <Abs x={330} y={200} w={1260} h={600} style={cardStyle(px, A.ivory)}>
-        {Array.from({ length: 11 }, (_, index) => (
-          <View
-            key={index}
-            style={{ position: 'absolute', top: px(-32), left: px(84 + index * 106), width: px(26), height: px(56), borderRadius: px(13), borderWidth: Math.max(1.5, px(3)), borderColor: A.neutral400, backgroundColor: A.white }}
-          />
-        ))}
-        <Abs x={64} y={50} w={1130}>
-          <T size={44}>{`${api.childName} 대원의 여름 설계 노트`}</T>
+      <Dim overTopBar />
+      <AboveDim>
+        <Abs x={330} y={200} w={1260} h={600} style={cardStyle(px, A.ivory)}>
+          {Array.from({ length: 11 }, (_, index) => (
+            <View
+              key={index}
+              style={{ position: 'absolute', top: px(-32), left: px(84 + index * 106), width: px(26), height: px(56), borderRadius: px(13), borderWidth: Math.max(1.5, px(3)), borderColor: A.neutral400, backgroundColor: A.white }}
+            />
+          ))}
+          <Abs x={64} y={50} w={1130}>
+            <T size={44}>{`${api.childName} 대원의 여름 설계 노트`}</T>
+          </Abs>
+          <Abs x={64} y={144} w={500} h={390} style={{ backgroundColor: A.purple50, borderRadius: px(36), overflow: 'hidden' }}>
+            <Img src={adv('summer-pool.svg')} x={50} y={75 - 21.67} w={400} h={261.67} fit="contain" />
+          </Abs>
+          {DESIGN_QUESTIONS.map((question, index) => (
+            <View key={question}>
+              <Img src={adv('check-purple.svg')} x={614} y={188 + index * 132} w={44} h={44} />
+              <Abs x={678} y={152 + index * 132} w={520}>
+                <T size={26} weight="b" color={A.neutral700}>
+                  {question}
+                </T>
+              </Abs>
+              <Abs x={678} y={190 + index * 132} w={520}>
+                <T size={38} lines={1}>
+                  {note[index]}
+                </T>
+              </Abs>
+            </View>
+          ))}
         </Abs>
-        <Abs x={64} y={144} w={500} h={390} style={{ backgroundColor: A.purple50, borderRadius: px(36), overflow: 'hidden' }}>
-          <Img src={adv('summer-pool.svg')} x={50} y={75 - 21.67} w={400} h={261.67} fit="contain" />
-        </Abs>
-        {DESIGN_QUESTIONS.map((question, index) => (
-          <View key={question}>
-            <Img src={adv('check-purple.svg')} x={614} y={188 + index * 132} w={44} h={44} />
-            <Abs x={678} y={152 + index * 132} w={520}>
-              <T size={26} weight="b" color={A.neutral700}>
-                {question}
-              </T>
-            </Abs>
-            <Abs x={678} y={190 + index * 132} w={520}>
-              <T size={38} lines={1}>
-                {note[index]}
-              </T>
-            </Abs>
-          </View>
-        ))}
-      </Abs>
-      <ButtonRow x={713} y={850}>
-        <SecondaryButton label="고칠래" tone="orange" icon={adv('icon-pencil-orange.svg')} onPress={() => api.go('edit')} />
-        <PrimaryCta label="만들어 줘!" onPress={() => api.go()} />
-      </ButtonRow>
+        <ButtonRow x={713} y={850}>
+          <SecondaryButton label="고칠래" tone="orange" icon={adv('icon-pencil-orange.svg')} onPress={() => api.go('edit')} />
+          <PrimaryCta label="만들어 줘!" onPress={() => api.go()} />
+        </ButtonRow>
+      </AboveDim>
     </>
   );
 }
@@ -504,20 +508,8 @@ function Delivery({ api, subtitle, tag, narrator, cta }: { api: SceneApi; subtit
           <PrimaryCta label="동글이의 사진첩 보기" onPress={() => api.go()} />
         </CenterRow>
       ) : null}
-      <Shift dy={cta ? 719 - 792 : 799 - 792}>
-        <HelpBuddy glow label={null} onPress={() => api.go()} />
-      </Shift>
+      <HelpBuddy glow label={null} y={cta ? 719 : 799} onPress={() => api.go()} />
     </>
-  );
-}
-
-/** 공용 HelpBuddy는 y792에 고정이라 시안 위치(FRI-10 ~ 12 y799, FRI-13 y719)로 무대째 옮긴다. */
-function Shift({ dy, children }: { dy: number; children: ReactNode }) {
-  const px = usePx();
-  return (
-    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { transform: [{ translateY: px(dy) }] }]}>
-      {children}
-    </View>
   );
 }
 
@@ -583,17 +575,19 @@ function Fri14Thanks({ api }: { api: SceneApi }) {
   return (
     <>
       <TruckPhotos api={api} />
-      <Dim />
-      <Abs x={460} y={310} w={1000} h={480} style={cardStyle(px, A.ivory, A.sky700)}>
-        <View style={{ position: 'absolute', left: 0, top: 0, width: px(988), height: px(214), backgroundColor: A.sky100, borderTopLeftRadius: px(42), borderTopRightRadius: px(42) }} />
-        <Img src={adv('donggle-face.png')} x={206.27} y={-253.73} w={461.73} h={461.73} label="동글이" />
-        <Abs x={54} y={262} w={880}>
-          <T size={52} lh={1.4} align="center">{`“나한테도 여름이 생겼네.\n고마워, ${api.childName} 대원!”`}</T>
+      <Dim overTopBar />
+      <AboveDim>
+        <Abs x={460} y={310} w={1000} h={480} style={cardStyle(px, A.ivory, A.sky700)}>
+          <View style={{ position: 'absolute', left: 0, top: 0, width: px(988), height: px(214), backgroundColor: A.sky100, borderTopLeftRadius: px(42), borderTopRightRadius: px(42) }} />
+          <Img src={adv('donggle-face.png')} x={206.27} y={-253.73} w={461.73} h={461.73} label="동글이" />
+          <Abs x={54} y={262} w={880}>
+            <T size={52} lh={1.4} align="center">{`“나한테도 여름이 생겼네.\n고마워, ${api.childName} 대원!”`}</T>
+          </Abs>
         </Abs>
-      </Abs>
-      <CenterRow y={850}>
-        <PrimaryCta label="모험록에 담기" onPress={() => api.go()} />
-      </CenterRow>
+        <CenterRow y={850}>
+          <PrimaryCta label="모험록에 담기" onPress={() => api.go()} />
+        </CenterRow>
+      </AboveDim>
     </>
   );
 }

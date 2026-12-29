@@ -4,7 +4,7 @@ import { Image, Pressable, View } from 'react-native';
 import { kidBuddyJumpStyle } from '@/shared/ui';
 
 import { SAMPLE_ANSWERS, type TalkScreen } from '../model/flow';
-import { Dim, familiarName, OrderSlip, type SceneApi } from './scene-kit';
+import { AboveDim, Dim, familiarName, OrderSlip, type SceneApi } from './scene-kit';
 import {
   A,
   Abs,
@@ -368,31 +368,33 @@ function Wed10({ api }: { api: SceneApi }) {
       <PhotoAlbum onPick={() => undefined} zoomed />
       <SubtitleBar text="“이건 여름이 생일날 찍은 사진이야!”" y={767} />
       <HelpBuddy onPress={() => undefined} />
-      <Dim />
-      <Abs
-        x={370}
-        y={270}
-        w={1180}
-        style={[
-          { flexDirection: 'row', alignItems: 'center', gap: px(32), paddingHorizontal: px(56), paddingVertical: px(50) },
-          { backgroundColor: A.white, borderRadius: px(48), borderWidth: Math.max(2, px(6)), borderColor: A.purple500 },
-          { boxShadow: `0px ${px(10)}px 0px rgba(0,0,0,0.25)` } as never,
-        ]}
-      >
-        <Image source={{ uri: adv('qdori-face.png') }} accessibilityLabel="큐돌이" style={{ width: px(240), height: px(240) }} resizeMode="cover" />
-        <View style={{ flex: 1, alignItems: 'center', gap: px(10) }}>
-          <T size={26} weight="b" color={A.purple600}>
-            큐돌이가 도와줄게!
-          </T>
-          <T size={44} align="center">
-            {'이 사진을 보니까 동글이도\n친구들이랑 뛰어놀고\n싶었을지 궁금해졌어.'}
-          </T>
-        </View>
-      </Abs>
-      <CenterRow y={680}>
-        <SecondaryButton label="나도 말할래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('talk')} />
-        <SecondaryButton label="사진 더 보기" tone="orange" icon={adv('icon-photo-orange.svg')} onPress={() => api.go('photos')} />
-      </CenterRow>
+      <Dim overTopBar />
+      <AboveDim>
+        <Abs
+          x={370}
+          y={270}
+          w={1180}
+          style={[
+            { flexDirection: 'row', alignItems: 'center', gap: px(32), paddingHorizontal: px(56), paddingVertical: px(50) },
+            { backgroundColor: A.white, borderRadius: px(48), borderWidth: Math.max(2, px(6)), borderColor: A.purple500 },
+            { boxShadow: `0px ${px(10)}px 0px rgba(0,0,0,0.25)` } as never,
+          ]}
+        >
+          <Image source={{ uri: adv('qdori-face.png') }} accessibilityLabel="큐돌이" style={{ width: px(240), height: px(240) }} resizeMode="cover" />
+          <View style={{ flex: 1, alignItems: 'center', gap: px(10) }}>
+            <T size={26} weight="b" color={A.purple600}>
+              큐돌이가 도와줄게!
+            </T>
+            <T size={44} align="center">
+              {'이 사진을 보니까 동글이도\n친구들이랑 뛰어놀고\n싶었을지 궁금해졌어.'}
+            </T>
+          </View>
+        </Abs>
+        <CenterRow y={680}>
+          <SecondaryButton label="나도 말할래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('talk')} />
+          <SecondaryButton label="사진 더 보기" tone="orange" icon={adv('icon-photo-orange.svg')} onPress={() => api.go('photos')} />
+        </CenterRow>
+      </AboveDim>
     </>
   );
 }

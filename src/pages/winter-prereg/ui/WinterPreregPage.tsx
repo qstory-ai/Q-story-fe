@@ -1242,7 +1242,6 @@ const styles = StyleSheet.create({
   gap10: { gap: 10 },
   gap24: { gap: 24 },
   gap32: { gap: 32 },
-  // 02 돌아가기 줄. 본문과 같은 1232 폭에 맞춘다.
   // 신청 영역. 좁은 화면은 카드 하나를 가운데에, 넓은 화면은 1232 폭 2단(Figma PRE-01B py 40, gap 32).
   apply: { width: '100%', maxWidth: 560 + 48, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 40, gap: 16 },
   // 시안 본문 py 40. 돌아가기 링크가 아래 24를 더 띄워 머리말까지 56이다(PRE-01B).

@@ -81,12 +81,18 @@ export function dottedDate(date: string): string {
   return `${y}. ${m}. ${d}`;
 }
 
-/** 이번 주. 월요일이 열린 주 가운데 가장 늦은 주이고, 아무 주도 안 열렸으면 1주차다. */
+/**
+ * 이번 주. 월요일이 열린 주 가운데 가장 늦은 주이고, 아무 주도 안 열렸으면 1주차다.
+ * 날짜(schedule.today)가 아직 안 된 주는 열려 있어도 이번 주로 치지 않는다. QA 테스트 계정과 dev는 요일 잠금 없이
+ * 네 주가 다 열려서, 열림만 보면 홈이 준비 안 된 4주차를 띄웠다. 실제 보호자는 날짜가 되어야 열리므로 결과가 같다.
+ */
 export function currentAdventureWeek(schedule: WinterSchedule): number {
   const weeks = schedule.weeks ?? [];
+  const today = schedule.today;
   let current = 1;
   for (const week of weeks) {
-    if (week.steps.some((step) => step.step === 'READ' && step.open)) current = Math.max(current, week.week);
+    const started = week.steps.some((step) => step.step === 'READ' && step.open && (!today || step.opensOn <= today));
+    if (started) current = Math.max(current, week.week);
   }
   return current;
 }

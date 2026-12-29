@@ -250,15 +250,15 @@ const WINTER_PREREG_CHECKPOINTS: QaAppCheckpoint[] = [
 ];
 
 const ADVENTURE_GROUP = '7 그림책 모험대';
-const ADVENTURE_HINT = '겨울 이용권이 개통된 보호자 계정이어야 보여요. 개발 서버와 승인된 QA 계정은 요일을 안 기다리고 4주 활동이 모두 열려요. 지금은 1주차만 대화·작품이 있고 2~4주차는 준비 중이라고 떠요.';
+const ADVENTURE_HINT = '이용권이 열린 보호자(이용권) 테스트 계정으로 열어요. 서버가 이 계정 이용권을 늘 열어 두고, 요일을 안 기다리고 4주 활동이 모두 열려요. 지금은 1주차만 대화·작품이 있고 2~4주차는 준비 중이라고 떠요.';
 const ADVENTURE_CHECKPOINTS: QaAppCheckpoint[] = [
-  { id: 'advHome', group: ADVENTURE_GROUP, label: '보호자 홈 모험대 일정 · 4주 카드', url: '/parent', login: '보호자', hint: `홈 위쪽에 모험대 일정과 오늘 할 활동이 보여요. ${ADVENTURE_HINT}` },
-  { id: 'advWeek', group: ADVENTURE_GROUP, label: 'LIB-13 서재 1주차 화면', url: '/library/adventure/1', login: '보호자', hint: ADVENTURE_HINT },
-  { id: 'advRead', group: ADVENTURE_GROUP, label: '월요일 그림책 세계 · 읽기와 질문', url: '/adventure/1/read', login: '보호자', hint: `아이를 먼저 고르는 화면이 나오면 골라 주세요. ${ADVENTURE_HINT}` },
-  { id: 'advTalk', group: ADVENTURE_GROUP, label: '수요일 비밀 우체국 · 동글이와 대화', url: '/adventure/1/talk', login: '보호자', hint: `동글이 답은 AI가 만들어요. 마이크 권한을 허용해야 말로 답할 수 있어요. ${ADVENTURE_HINT}` },
-  { id: 'advCreate', group: ADVENTURE_GROUP, label: '금요일 상상력 연구소 · 설계 노트와 작품', url: '/adventure/1/create', login: '보호자', hint: `"만들어 줘"를 누르면 그림을 실제로 만들어요. 아이·주차마다 두 장까지예요. ${ADVENTURE_HINT}` },
-  { id: 'advReport', group: ADVENTURE_GROUP, label: 'RPT 1주차 보호자 리포트', url: '/library/adventure/1/report', login: '보호자', hint: `보호자 PIN을 물어요. 활동 기록이 있어야 내용이 채워져요. ${ADVENTURE_HINT}` },
-  { id: 'advBook', group: ADVENTURE_GROUP, label: '모험 그림책 모음', url: '/library/adventure-book', login: '보호자', hint: `금요일에 만든 작품이 모여요. ${ADVENTURE_HINT}` },
+  { id: 'advHome', group: ADVENTURE_GROUP, label: '보호자 홈 모험대 일정 · 4주 카드', url: '/parent', login: '보호자(이용권)', hint: `홈 위쪽에 모험대 일정과 오늘 할 활동이 보여요. ${ADVENTURE_HINT}` },
+  { id: 'advWeek', group: ADVENTURE_GROUP, label: 'LIB-13 서재 1주차 화면', url: '/library/adventure/1', login: '보호자(이용권)', hint: ADVENTURE_HINT },
+  { id: 'advRead', group: ADVENTURE_GROUP, label: '월요일 그림책 세계 · 읽기와 질문', url: '/adventure/1/read', login: '보호자(이용권)', hint: `아이를 먼저 고르는 화면이 나오면 골라 주세요. ${ADVENTURE_HINT}` },
+  { id: 'advTalk', group: ADVENTURE_GROUP, label: '수요일 비밀 우체국 · 동글이와 대화', url: '/adventure/1/talk', login: '보호자(이용권)', hint: `동글이 답은 AI가 만들어요. 마이크 권한을 허용해야 말로 답할 수 있어요. ${ADVENTURE_HINT}` },
+  { id: 'advCreate', group: ADVENTURE_GROUP, label: '금요일 상상력 연구소 · 설계 노트와 작품', url: '/adventure/1/create', login: '보호자(이용권)', hint: `"만들어 줘"를 누르면 그림을 실제로 만들어요. 아이·주차마다 두 장까지예요. ${ADVENTURE_HINT}` },
+  { id: 'advReport', group: ADVENTURE_GROUP, label: 'RPT 1주차 보호자 리포트', url: '/library/adventure/1/report', login: '보호자(이용권)', hint: `보호자 PIN을 물어요. 활동 기록이 있어야 내용이 채워져요. ${ADVENTURE_HINT}` },
+  { id: 'advBook', group: ADVENTURE_GROUP, label: '모험 그림책 모음', url: '/library/adventure-book', login: '보호자(이용권)', hint: `금요일에 만든 작품이 모여요. ${ADVENTURE_HINT}` },
 ];
 
 export const QA_TRIAL_ACTIVITY: QaAppActivity = {

@@ -36,11 +36,18 @@ function Mon01({ api }: { api: SceneApi }) {
 function Mon02({ api }: { api: SceneApi }) {
   const px = usePx();
   const [hint, setHint] = useState(false);
-  const text = api.answers.cover
-    ? `“${api.answers.cover}”\n멋진 생각이야! 책에서 확인해 보자.`
-    : hint
-      ? '양동이 안에 뭐가 들었을까?\n여름이랑 무슨 상관일까?'
-      : '저 눈사람은 왜 빨간 양동이를\n쓰고 있을까?';
+  const text = api.notice
+    ? api.notice
+    : api.answers.cover
+      ? `“${api.answers.cover}”\n멋진 생각이야! 책에서 확인해 보자.`
+      : hint
+        ? '양동이 안에 뭐가 들었을까?\n여름이랑 무슨 상관일까?'
+        : '저 눈사람은 왜 빨간 양동이를\n쓰고 있을까?';
+  // 표지 상상은 맞고 틀린 게 없어 서버에 묻지 않고 바로 받아 준다. 한 말은 모험 기록(turns)에 남는다.
+  const take = (value: string) => {
+    api.setAnswer('cover', value);
+    api.patch({ turns: [...(api.answers.turns ?? []), { from: 'child', text: value }] });
+  };
   return (
     <>
       <Background src={adv('mon-bg-room.png')} blur={2.5} />
@@ -68,9 +75,9 @@ function Mon02({ api }: { api: SceneApi }) {
       </Abs>
       <Img src={adv('shadow.svg')} x={270} y={886} w={208} h={60} />
       <Img src={adv('qdori-curious.png')} x={90} y={427} w={589} h={589} fit="contain" label="큐돌이" />
-      <MicPrompt x={773} y={560} listening={api.listening} onPress={() => api.mic('next')} />
+      <MicPrompt x={773} y={560} listening={api.listening} busy={api.busy} onPress={() => api.mic(take)} />
       <CenterRow y={930}>
-        <SecondaryButton label="글로 쓰기" tone="purple" icon={adv('icon-pencil.svg')} onPress={() => api.write('cover', '눈사람은 왜 빨간 양동이를 쓰고 있을까?')} />
+        <SecondaryButton label="글로 쓰기" tone="purple" icon={adv('icon-pencil.svg')} onPress={() => api.write('눈사람은 왜 빨간 양동이를 쓰고 있을까?', take, api.answers.cover)} />
         <SecondaryButton label="도와줘!" tone="white" onPress={() => setHint(true)} />
         <SecondaryButton label="책 읽으러 가기" tone="orange" icon={adv('icon-book-orange.svg')} onPress={() => api.go()} />
       </CenterRow>

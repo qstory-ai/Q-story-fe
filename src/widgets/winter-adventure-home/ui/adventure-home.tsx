@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   },
   stripe: { position: 'absolute', width: 33.4968, height: 15.0158 },
   envLabel: { position: 'absolute', left: 36.96, fontSize: 15.016, lineHeight: 22.5, fontWeight: '700', color: C.neutral700 },
-  // 시안 손글씨체(온글잎 류뤼). global.css의 [data-hand] 규칙이 글꼴을 바꾼다.
+  // 시안 손글씨체(온글잎 류류체). global.css의 [data-hand] 규칙이 글꼴을 바꾼다.
   envHand: { position: 'absolute', left: 36.96, fontWeight: '400', color: C.neutral900 },
   stamp: {
     position: 'absolute',

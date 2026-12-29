@@ -93,7 +93,7 @@ function Wed01({ api }: { api: SceneApi }) {
           </T>
         </Abs>
         <Abs x={72} y={135}>
-          <View dataSet={{ hand: 'true' }}>
+          <View dataSet={{ hand: 'pdh' }}>
             <T size={56.4} weight="b">
               눈사람 동글이
             </T>
@@ -105,7 +105,7 @@ function Wed01({ api }: { api: SceneApi }) {
           </T>
         </Abs>
         <Abs x={72} y={306.6}>
-          <View dataSet={{ hand: 'true' }}>
+          <View dataSet={{ hand: 'pdh' }}>
             <T size={78.9} weight="b">{`${api.childName} 대원에게`}</T>
           </View>
         </Abs>
@@ -138,7 +138,7 @@ function Letter({ lines, photo, photoX, caption, children }: { lines: LetterLine
         {lines.map((line, index) =>
           line.blank ? null : (
             <Abs key={index} x={78} y={56 + 76 * index}>
-              <View dataSet={{ hand: 'true' }}>
+              <View dataSet={{ hand: 'pdh' }}>
                 <T size={45} weight="b" color={line.color ?? A.neutral900}>
                   {line.text}
                 </T>

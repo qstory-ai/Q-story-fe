@@ -25,8 +25,8 @@ function framePath(frame: HTMLIFrameElement | null) {
   }
 }
 
-const LOGIN_ROLES: Record<string, QaTestRole> = { 보호자: 'PARENT', 선생님: 'TUTOR', 기관: 'DIRECTOR' };
-const TEST_ROLE_LABELS: Record<QaTestRole, string> = { PARENT: '보호자', TUTOR: '선생님', DIRECTOR: '기관' };
+const LOGIN_ROLES: Record<string, QaTestRole> = { 보호자: 'PARENT', '보호자(이용권)': 'PARENT_PASS', 선생님: 'TUTOR', 기관: 'DIRECTOR' };
+const TEST_ROLE_LABELS: Record<QaTestRole, string> = { PARENT: '보호자', PARENT_PASS: '보호자(이용권)', TUTOR: '선생님', DIRECTOR: '기관' };
 /** 운영서버 공용 보호자 계정에 정해 둔 리포트 비밀번호. 리포트 탭을 열 때 물어본다. 개발서버 계정은 따로 정하지 않았다. */
 const PROD_PARENT_REPORT_PIN = '000000';
 

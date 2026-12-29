@@ -888,8 +888,9 @@ function StepBackButton({ onPress }: { onPress: () => void }) {
 }
 
 /** QA iframe 로그인 화면에서 이 아이디를 넣으면 비밀번호 없이 그 역할의 공용 테스트 계정으로 들어간다. */
-const QA_TEST_LOGIN_IDS: Record<string, 'PARENT' | 'TUTOR' | 'DIRECTOR'> = {
+const QA_TEST_LOGIN_IDS: Record<string, 'PARENT' | 'PARENT_PASS' | 'TUTOR' | 'DIRECTOR'> = {
   'qa-test-parent': 'PARENT',
+  'qa-test-parent-pass': 'PARENT_PASS',
   'qa-test-tutor': 'TUTOR',
   'qa-test-director': 'DIRECTOR',
 };

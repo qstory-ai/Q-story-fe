@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 
+import { kidBuddyJumpStyle } from '@/shared/ui';
+
 import { SAMPLE_ANSWERS, type TalkScreen } from '../model/flow';
-import { Dim, familiarName, OrderSlip, SunburstBackground, type SceneApi } from './scene-kit';
+import { Dim, familiarName, OrderSlip, type SceneApi } from './scene-kit';
 import {
   A,
   Abs,
@@ -11,10 +13,8 @@ import {
   Bubble,
   CenterRow,
   CharacterCard,
-  ChildBubble,
   HelpBuddy,
   Img,
-  MicPrompt,
   PhotoCard,
   PrimaryCta,
   SecondaryButton,
@@ -60,7 +60,7 @@ function Wed00({ api }: { api: SceneApi }) {
   return (
     <>
       <Background src={adv('wed-bg-alley.png')} blur={4.5} />
-      <Img src={adv('wed-sign.png')} x={440} y={0} w={1040} h={720} fit="contain" label="비밀 우체국" />
+      <Img src={adv('wed-sign-chain.webp')} x={440} y={0} w={1040} h={720} fit="contain" label="비밀 우체국" />
       <CenterRow y={940}>
         <PrimaryCta label="시작하기" onPress={() => api.go()} />
       </CenterRow>
@@ -210,12 +210,57 @@ function Wed04({ api }: { api: SceneApi }) {
       <Abs x={630} y={210} w={1160}>
         <Bubble speaker="donggle" text={api.answers.summer ? `“${api.answers.summer}”\n우와, 정말 재미있겠다!` : '너는 여름에 뭐 하고 노는 게\n제일 재미있어? 나 정말 궁금해!'} />
       </Abs>
-      <MicPrompt x={888} y={700} listening={api.listening} onPress={() => api.mic('next')} />
-      <Abs x={630} y={918}>
-        <SecondaryButton label="글로 쓰기" tone="purple" icon={adv('icon-pencil.svg')} onPress={() => api.write('summer', '너는 여름에 뭐 하고 노는 게 제일 재미있어?')} />
-      </Abs>
+      <WedMic x={888} y={740} listening={api.listening} onPress={() => api.mic('next')} />
+      <CenterRow y={918}>
+        <SecondaryButton label="글로 쓰기" tone="plain" icon={adv('icon-pencil.svg')} onPress={() => api.write('summer', '너는 여름에 뭐 하고 노는 게 제일 재미있어?')} />
+      </CenterRow>
       <HelpBuddy onPress={() => api.go('help')} />
     </>
+  );
+}
+
+/** WED-04 마이크(144). 시안에는 "눌러서 말해줘!" 글자가 없다. 듣는 중일 때만 안내를 띄운다. */
+function WedMic({ x, y, listening, onPress }: { x: number; y: number; listening: boolean; onPress: () => void }) {
+  const px = usePx();
+  return (
+    <Abs x={x} y={y} w={144} style={{ alignItems: 'center', gap: px(18) }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={listening ? '듣는 중이에요. 다시 누르면 멈춰요' : '눌러서 말하기'}
+        onPress={onPress}
+        style={({ pressed }) => [{ width: px(144), height: px(144) }, listening && kidBuddyJumpStyle, pressed && { opacity: 0.85 }]}
+      >
+        <Image source={{ uri: adv('mic.svg') }} style={{ width: px(144), height: px(144) }} />
+      </Pressable>
+      {listening ? (
+        <View style={{ width: px(400), alignItems: 'center' }}>
+          <T size={26} weight="b" color={A.neutral800} align="center">
+            응응, 듣고 있어…
+          </T>
+        </View>
+      ) : null}
+    </Abs>
+  );
+}
+
+type Inner = { x: number; y: number; w: number; h: number };
+
+/** 사진첩 사진 카드. 시안 WED-07 · 10의 작은 사진은 테이프가 없어 공용 PhotoCard 대신 쓴다. */
+function AlbumPhoto({ src, big, inner, caption, tape = false }: { src: string; big: boolean; inner: Inner; caption: string; tape?: boolean }) {
+  const px = usePx();
+  const card = big ? { w: 788, h: 500, pw: 740, ph: 392, cap: 434 } : { w: 368, h: 244, pw: 320, ph: 136, cap: 178 };
+  return (
+    <View style={[{ width: px(card.w), height: px(card.h), backgroundColor: A.white, borderRadius: px(24) }, { boxShadow: `0px ${px(10)}px ${px(12)}px rgba(38, 33, 46, 0.16)` } as never]}>
+      <View style={{ position: 'absolute', left: px(24), top: px(24), width: px(card.pw), height: px(card.ph), borderRadius: px(12), overflow: 'hidden', backgroundColor: A.neutral100 }}>
+        <Image source={{ uri: src }} resizeMode="stretch" style={{ position: 'absolute', left: px(inner.x), top: px(inner.y), width: px(inner.w), height: px(inner.h) }} />
+      </View>
+      <View style={{ position: 'absolute', left: px(24), top: px(card.cap), width: px(card.pw), alignItems: 'center' }}>
+        <T size={30} align="center">
+          {caption}
+        </T>
+      </View>
+      {tape ? <View style={{ position: 'absolute', left: px((card.w - 180) / 2), top: px(-22), width: px(180), height: px(44), backgroundColor: A.yellow300 }} /> : null}
+    </View>
   );
 }
 
@@ -226,24 +271,39 @@ const SMALL_PHOTOS = [
   { x: 1406, y: 464, src: 'photo-vacation.png', inner: { x: 0, y: -1.8, w: 320, h: 174.5 }, caption: '여름휴가' },
 ];
 
-/** 동글이 사진첩. 사진을 누르면 동글이에게 물어본다. */
-function PhotoAlbum({ onPick }: { onPick: () => void }) {
+/** 동글이 사진첩. 사진을 누르면 동글이에게 물어본다. WED-10에서는 큰 사진이 아래쪽을 보이고 테이프가 붙는다. */
+function PhotoAlbum({ onPick, zoomed = false }: { onPick: () => void; zoomed?: boolean }) {
   return (
     <>
       <Background src={adv('wed-bg-room.png')} blur={4} />
       <Abs x={150} y={208}>
         <Pressable accessibilityRole="button" accessibilityLabel="여름이 생일날 사진" onPress={onPick}>
-          <PhotoCard src={adv('photo-birthday.png')} w={740} h={392} inner={{ x: 0, y: -348.98, w: 740, h: 925.3 }} caption="여름이 생일날" />
+          <AlbumPhoto src={adv('photo-birthday.png')} big inner={{ x: 0, y: zoomed ? -451.71 : -348.98, w: 740, h: 925.3 }} caption="여름이 생일날" tape={zoomed} />
         </Pressable>
       </Abs>
       {SMALL_PHOTOS.map((photo) => (
         <Abs key={photo.src} x={photo.x} y={photo.y}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${photo.caption} 사진`} onPress={onPick}>
-            <PhotoCard src={adv(photo.src)} w={320} h={136} inner={photo.inner} caption={photo.caption} captionSize={26} />
+            <AlbumPhoto src={adv(photo.src)} big={false} inner={photo.inner} caption={photo.caption} />
           </Pressable>
         </Abs>
       ))}
     </>
+  );
+}
+
+/** 아이가 물어본 말(WED-08). 보라 테두리 3, 둥글기 36, Bold 28, 오른쪽 꼬리. */
+function AskBubble({ text }: { text: string }) {
+  const px = usePx();
+  return (
+    <View>
+      <View style={{ backgroundColor: A.purple100, borderWidth: Math.max(1.5, px(3)), borderColor: A.purple500, borderRadius: px(36), paddingHorizontal: px(33), paddingVertical: px(30) }}>
+        <T size={28} weight="b">
+          {text}
+        </T>
+      </View>
+      <Image source={{ uri: adv('tail-right-purple.svg') }} style={{ position: 'absolute', left: px(774.5), top: px(20.5), width: px(43), height: px(71) }} />
+    </View>
   );
 }
 
@@ -252,7 +312,7 @@ function Wed07({ api }: { api: SceneApi }) {
   return (
     <>
       <PhotoAlbum onPick={() => api.go('talk')} />
-      <SubtitleBar text="“이건 여름이 생일날 찍은 사진이야!”" />
+      <SubtitleBar text="“이건 여름이 생일날 찍은 사진이야!”" y={798} />
       <HelpBuddy onPress={() => api.go('help')} />
     </>
   );
@@ -265,15 +325,16 @@ function Wed08({ api }: { api: SceneApi }) {
       <Background src={adv('wed-bg-room.png')} blur={4} />
       <CharacterCard src={adv('photo-birthday.png')} inner={{ x: 0, y: -86.2, w: 480, h: 600.2 }} tag="여름이 생일날" />
       <Abs x={1010} y={210} w={780}>
-        <ChildBubble text={api.answers.question || SAMPLE_ANSWERS.question} />
+        <AskBubble text={api.answers.question || SAMPLE_ANSWERS.question} />
       </Abs>
-      <Abs x={630} y={380} w={1160}>
+      <Abs x={630} y={342} w={1160}>
         <Bubble speaker="donggle" text={'밖은 너무 더워서 내가 녹을 수 있거든.\n그래도 나도 한번은 나가 보려고 했어!'} />
       </Abs>
       <CenterRow y={918}>
         <SecondaryButton label="더 물어볼래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('more')} />
-        <PrimaryCta label="그때 사진 보기" onPress={() => api.go('photos')} />
+        <SecondaryButton label="그때 사진 보기" tone="orange" icon={adv('icon-photo-orange.svg')} onPress={() => api.go('photos')} />
       </CenterRow>
+      <HelpBuddy onPress={() => api.go('help')} />
     </>
   );
 }
@@ -283,17 +344,18 @@ function Wed09({ api }: { api: SceneApi }) {
   return (
     <>
       <Background src={adv('wed-bg-room.png')} blur={4} />
-      <Abs x={190} y={228}>
-        <PhotoCard src={adv('photo-vacation.png')} w={712.8} h={404.2} caption="① 여름휴가 준비 완료!" rotate={-3} />
+      <Abs x={198.3} y={214.8} w={748}>
+        <PhotoCard src={adv('photo-vacation.png')} w={700} h={380} inner={{ x: 0, y: 0, w: 700, h: 381.73 }} caption="① 여름휴가 준비 완료!" rotate={-2} />
       </Abs>
-      <Abs x={990} y={204}>
-        <PhotoCard src={adv('photo-winter-delivered.png')} w={712.8} h={404.2} inner={{ x: 0, y: 0, w: 712.8, h: 404.2 }} caption="② 주르르륵!" rotate={3} />
+      <Abs x={981.3} y={216.9} w={748}>
+        <PhotoCard src={adv('wed-photo-melt.webp')} w={700} h={380} inner={{ x: 0, y: -0.87, w: 700, h: 381.73 }} caption="② 주르르륵!" rotate={2} />
       </Abs>
-      <SubtitleBar text="“나가자마자 주르르륵 녹아 버렸지 뭐야!”" y={760} />
+      <SubtitleBar text="“문을 열자마자 내 코가 먼저 휴가를 떠날 뻔했다니까!”" y={765} />
       <CenterRow y={950}>
         <SecondaryButton label="더 물어볼래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('more')} />
-        <PrimaryCta label="다음으로" onPress={() => api.go()} />
+        <SecondaryButton label="다음으로" tone="orange" icon={adv('icon-play-orange.svg')} onPress={() => api.go()} />
       </CenterRow>
+      <HelpBuddy onPress={() => api.go('help')} />
     </>
   );
 }
@@ -303,26 +365,33 @@ function Wed10({ api }: { api: SceneApi }) {
   const px = usePx();
   return (
     <>
-      <PhotoAlbum onPick={() => undefined} />
+      <PhotoAlbum onPick={() => undefined} zoomed />
+      <SubtitleBar text="“이건 여름이 생일날 찍은 사진이야!”" y={767} />
+      <HelpBuddy onPress={() => undefined} />
       <Dim />
       <Abs
         x={370}
         y={270}
         w={1180}
-        h={359}
-        style={[{ backgroundColor: A.white, borderRadius: px(48), borderWidth: Math.max(2, px(6)), borderColor: A.purple500 }, { boxShadow: `0px ${px(10)}px 0px rgba(0,0,0,0.25)` } as never]}
+        style={[
+          { flexDirection: 'row', alignItems: 'center', gap: px(32), paddingHorizontal: px(56), paddingVertical: px(50) },
+          { backgroundColor: A.white, borderRadius: px(48), borderWidth: Math.max(2, px(6)), borderColor: A.purple500 },
+          { boxShadow: `0px ${px(10)}px 0px rgba(0,0,0,0.25)` } as never,
+        ]}
       >
-        <Img src={adv('qdori-face.png')} x={62} y={59.5} w={240} h={240} label="큐돌이" />
-        <Abs x={340} y={50} w={780}>
-          <T size={30} weight="b" color={A.purple600}>
+        <Image source={{ uri: adv('qdori-face.png') }} accessibilityLabel="큐돌이" style={{ width: px(240), height: px(240) }} resizeMode="cover" />
+        <View style={{ flex: 1, alignItems: 'center', gap: px(10) }}>
+          <T size={26} weight="b" color={A.purple600}>
             큐돌이가 도와줄게!
           </T>
-          <T size={44}>{'이 사진을 보니까 동글이도\n친구들이랑 뛰어놀고\n싶었을지 궁금해졌어.'}</T>
-        </Abs>
+          <T size={44} align="center">
+            {'이 사진을 보니까 동글이도\n친구들이랑 뛰어놀고\n싶었을지 궁금해졌어.'}
+          </T>
+        </View>
       </Abs>
       <CenterRow y={680}>
         <SecondaryButton label="나도 말할래" tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.go('talk')} />
-        <SecondaryButton label="사진 더 보기" tone="white" onPress={() => api.go('photos')} />
+        <SecondaryButton label="사진 더 보기" tone="orange" icon={adv('icon-photo-orange.svg')} onPress={() => api.go('photos')} />
       </CenterRow>
     </>
   );
@@ -349,7 +418,7 @@ function Wed11({ api }: { api: SceneApi }) {
 function Wed12({ api }: { api: SceneApi }) {
   return (
     <>
-      <SunburstBackground />
+      <PinkSunburst />
       <Title title="특별한 주문서가 도착했어!" />
       <OrderSlip x={250} y={216} childName={api.childName} />
       <Abs x={1010} y={270} w={780}>
@@ -363,3 +432,15 @@ function Wed12({ api }: { api: SceneApi }) {
   );
 }
 
+/** WED-12 분홍 햇살 배경. 공용 SunburstBackground는 노란 햇살만 그려서 수요일 전용으로 둔다. */
+function PinkSunburst() {
+  const px = usePx();
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: '#fff2f5', overflow: 'hidden' }}>
+      <Image
+        source={{ uri: adv('sunburst-pink.svg') }}
+        style={{ position: 'absolute', left: px(960 - 2484), top: px(540 - 2484), width: px(4968.56), height: px(4968.56) }}
+      />
+    </View>
+  );
+}

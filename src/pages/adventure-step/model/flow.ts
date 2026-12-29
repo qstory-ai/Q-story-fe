@@ -143,8 +143,10 @@ export function nextScreen(screen: AdventureScreen, action: AdventureAction = 'n
       if (action === 'help') return 'wed-10';
       return action === 'talk' ? 'wed-08' : 'wed-11';
     case 'wed-08':
+      if (action === 'help') return 'wed-10';
       return action === 'more' ? 'wed-07' : 'wed-09';
     case 'wed-09':
+      if (action === 'help') return 'wed-10';
       return action === 'more' ? 'wed-07' : 'wed-11';
     case 'wed-10':
       return action === 'talk' ? 'wed-08' : 'wed-07';

@@ -62,6 +62,8 @@ test('수요일 사진첩은 말하기 · 도와줘 · 다음으로 갈래가 �
   assert.equal(nextScreen('wed-08', 'photos'), 'wed-09');
   assert.equal(nextScreen('wed-08', 'more'), 'wed-07');
   assert.equal(nextScreen('wed-09', 'next'), 'wed-11');
+  assert.equal(nextScreen('wed-08', 'help'), 'wed-10');
+  assert.equal(nextScreen('wed-09', 'help'), 'wed-10');
   assert.deepEqual(walk('wed-11', ['next', 'next']), ['wed-11', 'wed-12', 'done']);
 });
 

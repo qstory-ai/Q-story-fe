@@ -8,17 +8,24 @@ import { isFreeAccess, useAuth } from '@/entities/auth';
 import { getPaymentHistory, type PaymentHistoryItem } from '@/entities/payment';
 import { BETA_OPEN_ACCESS_NOTICE, FREE_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
 import { billingGuidance, formatLongDate, formatWon, paymentStatusLabel, receiptLink } from '@/features/subscription-overview';
+import { useMyWinterPass } from '@/entities/winter-order';
 import { MT, MyButton, MyCard, MyCardHeading, MyChip, MyPageFrame, myText } from '@/widgets/mypage-layout';
+
+import { WinterPassSections } from './WinterPassSections';
 
 /**
  * 보호자 이용권. 기관 이용권(OrganizationSubscriptionPage)과 같은 순서(상태 카드 → 결제 안내 → 결제 내역)를
  * 마이페이지 새 틀(리포트 탭과 같은 흰 카드)로 보인다. 문구와 계산은 features/subscription-overview의 lib를 그대로 쓴다.
  * 선생님·관리자는 결제하지 않으므로 상태와 베타 안내만 본다.
  * 전체 무료 개방(isFreeAccess) 중에는 결제 버튼과 결제 안내를 숨기고 무료 안내만 보인다. 지난 결제 내역은 그대로 둔다.
+ * 모험대 이용권을 결제한 보호자는 시안 MY-19 · MY-20 화면(WinterPassSections)을 본다.
+ * 다른 결제 내역이 있으면 그 아래에 예전 결제 내역 카드를 덧붙인다.
  */
 export function MyPageSubscriptionPage() {
   const navigate = useNavigate();
   const { state } = useAuth();
+  const authed = state.status === 'authenticated';
+  const winter = useMyWinterPass(authed ? state.token : null, authed && state.user.role === 'PARENT');
 
   useEffect(() => {
     if (state.status !== 'loading' && state.status !== 'authenticated') navigate('/', { replace: true });
@@ -27,6 +34,21 @@ export function MyPageSubscriptionPage() {
   if (state.status !== 'authenticated') return null;
   const { user, token } = state;
   const isParent = user.role === 'PARENT';
+  if (isParent && winter === undefined) return null;
+  if (isParent && winter) {
+    return (
+      <MyPageFrame
+        user={user}
+        layout={{ kind: 'menu', active: 'subscription' }}
+        title="이용권"
+        subtitle="이용권과 결제 내역을 확인하세요."
+        onBack={() => navigate('/mypage')}
+      >
+        <WinterPassSections pass={winter} token={token} />
+        <PaymentHistoryCard token={token} emptyLabel="" hideWhenEmpty />
+      </MyPageFrame>
+    );
+  }
   const free = isFreeAccess(user);
   const banner = free
     ? { label: FREE_ACCESS_NOTICE, variant: 'info' as const }
@@ -90,7 +112,7 @@ type HistoryState =
   | { status: 'error'; message: string };
 
 /** 결제 내역 - 보호자 본인 결제(BE가 역할로 범위를 정한다). 기관 화면의 PaymentHistorySection과 같은 호출·문구다. */
-function PaymentHistoryCard({ token, emptyLabel }: { token: string; emptyLabel: string }) {
+function PaymentHistoryCard({ token, emptyLabel, hideWhenEmpty = false }: { token: string; emptyLabel: string; hideWhenEmpty?: boolean }) {
   const [load, setLoad] = useState<HistoryState>({ status: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -104,11 +126,14 @@ function PaymentHistoryCard({ token, emptyLabel }: { token: string; emptyLabel: 
     return () => { cancelled = true; };
   }, [token, reloadKey]);
 
+  // 모험대 화면에서는 다른 결제가 있을 때만 덧붙인다.
+  if (hideWhenEmpty && !(load.status === 'ready' && load.items.length > 0)) return null;
+
   return (
     <MyCard>
       <MyCardHeading
         icon="book"
-        title="결제 내역"
+        title={hideWhenEmpty ? '다른 결제 내역' : '결제 내역'}
         right={load.status === 'ready' && load.items.length > 0 ? <Text style={myText.muted}>{`${load.items.length}건`}</Text> : undefined}
       />
       {load.status === 'loading' ? <LoadingState compact label="결제 내역을 불러오는 중이에요…" /> : null}

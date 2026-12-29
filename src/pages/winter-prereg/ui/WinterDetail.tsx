@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { CampFaq } from './camp/CampFaq';
 import { CampFinal } from './camp/CampFinal';
@@ -12,7 +12,7 @@ import { CampPrice } from './camp/CampPrice';
 import { CampRecord } from './camp/CampRecord';
 import { CampStart } from './camp/CampStart';
 import { CampWeeks } from './camp/CampWeeks';
-import { CAMP, ct, pick } from './camp/camp-kit';
+import { WinterAppliedDetail } from './WinterAppliedDetail';
 import { WinterBookExample, WinterReportExample, WinterTrialReturnBanner } from './WinterExamples';
 
 export { WINTER_PRICES, WINTER_PRICE_ANCHOR } from './winter-prices';
@@ -35,9 +35,9 @@ export function WinterDetail({
   onBenefits,
   onApply,
   onTrial,
-  onOpenHistory,
   trialReturn = false,
   sale = false,
+  saleOpen = false,
 }: {
   phone: boolean;
   /** 이미 신청했으면 신청 버튼이 신청 내역을 연다. */
@@ -45,8 +45,6 @@ export function WinterDetail({
   onBenefits: () => void;
   onApply: () => void;
   onTrial: () => void;
-  /** 맨 위 "신청 내역 보기" 띠. 없으면 신청했어도 띠를 띄우지 않는다. */
-  onOpenHistory?: () => void;
   /** 체험 리포트에서 돌아온 경우. 맨 위에 B-07 배너를 띄운다. */
   trialReturn?: boolean;
   /**
@@ -54,6 +52,8 @@ export function WinterDetail({
    * 전단지 QR 주소(/winter?utm_source=flyer...)를 그대로 두고 화면만 바꾸려고 같은 페이지에서 나눈다.
    */
   sale?: boolean;
+  /** 구매 기간이 열렸는지. 열리면 신청한 보호자도 접수 후 화면 대신 상세를 본다. */
+  saleOpen?: boolean;
 }) {
   const [example, setExample] = useState<Example>(null);
   const [returned, setReturned] = useState(false);
@@ -84,16 +84,16 @@ export function WinterDetail({
     return <WinterBookExample phone={phone} onBack={closeExample} />;
   }
 
-  // 판매 기간에는 접수 완료 띠를 숨긴다. 할인은 구매 카드가 서버 값으로 보여 준다.
-  const showApplied = !sale && applied && Boolean(onOpenHistory);
+  // 판매 기간에는 접수 완료 화면을 쓰지 않는다. 할인은 구매 카드가 서버 값으로 보여 준다.
+  // 신청한 보호자는 긴 상세 대신 접수 후 화면(CAMP-01B)을 본다.
+  if (!sale && !saleOpen && applied) return <WinterAppliedDetail phone={phone} />;
   const barLabel = sale ? ' 이용권 구매하기' : applied ? ' 내 사전 신청 보기' : ' 사전 신청하기';
   // 시안 3393:12279. 신청 전에만 할인 문구를 앞에 붙인다(폰은 CampStickyBar가 뺀다).
   const barLead = sale || applied ? undefined : '최대 10,000원 할인';
 
   return (
     <View style={[styles.page, phone ? styles.pagePhone : null]}>
-      {showApplied && onOpenHistory ? <AppliedStrip phone={phone} onOpenHistory={onOpenHistory} /> : null}
-      {trialReturn && !showApplied ? (
+      {trialReturn ? (
         <View style={[styles.trial, phone && styles.trialPhone]}>
           <WinterTrialReturnBanner phone={phone} onPress={onBenefits} />
         </View>
@@ -118,30 +118,10 @@ export function WinterDetail({
   );
 }
 
-/** 이미 신청한 보호자에게 맨 위에 띄우는 띠. 구매 기간과 신청 내역 링크. */
-function AppliedStrip({ phone, onOpenHistory }: { phone: boolean; onOpenHistory: () => void }) {
-  return (
-    <View style={[styles.strip, phone && styles.stripPhone]}>
-      <Text style={[pick(phone, ct(20, 30, '800'), ct(14, 21, '800')), styles.ink]}>
-        사전 신청을 마쳤어요. 신청한 이메일로 로그인하면 1월 11일까지 할인가로 구매할 수 있어요.
-      </Text>
-      <Pressable accessibilityRole="link" onPress={onOpenHistory} style={({ pressed }) => [styles.stripLink, pressed && styles.pressed]}>
-        <Text style={[pick(phone, ct(20, 30, '800'), ct(14, 21, '800')), styles.brand]}>내 신청 내역 보기  →</Text>
-      </Pressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   // 아래 고정 신청 바(96, 폰 64)에 마지막 칸이 가리지 않게 바닥을 띄운다.
   page: { width: '100%', paddingBottom: 96 + 24 },
   pagePhone: { paddingBottom: 64 + 16 },
   trial: { width: '100%', maxWidth: 1232 + 48, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 24 },
   trialPhone: { paddingHorizontal: 20, paddingTop: 12 },
-  strip: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 24, rowGap: 6, paddingHorizontal: 24, paddingVertical: 18, backgroundColor: '#e9f9ef' },
-  stripPhone: { paddingHorizontal: 20, paddingVertical: 12 },
-  stripLink: { paddingVertical: 4 },
-  ink: { color: CAMP.ink, textAlign: 'center' },
-  brand: { color: CAMP.brand },
-  pressed: { opacity: 0.8 },
 });

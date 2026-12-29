@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import { APP_NAV_WIDE_BREAKPOINT, AppNavShell, ErrorState, Icon, LoadingState, type IconName } from '@/shared/ui';
@@ -21,8 +21,13 @@ import {
   type StoryCompletionSummary,
 } from '@/entities/story-completion';
 import { listParentTutorReports, type TutorReportSummary } from '@/entities/tutor';
+import { adventureBookPath, adventureReportPath, adventureStepPath, useMyWinterPass, winterPassRecord } from '@/entities/winter-order';
+import { childNickname } from '@/shared/lib';
+import { adventureStartedLine } from '../model/adventure-reports';
+import { useAdventureReports } from '../model/use-adventure-reports';
 import { countWord, readingSummary } from '../model/report-home';
 import { newestFirst, showComprehensiveTab } from '../model/report-order';
+import { AdventureRecordCard, AdventureReportList } from './adventure-report-list';
 import { HomeCard, OutlineButton } from './report-home-parts';
 import {
   ByStoryView,
@@ -57,8 +62,11 @@ async function loadReportCopies(storyIds: readonly string[]): Promise<ReportCopy
   return Object.fromEntries(unique.map((storyId, index) => [storyId, copies[index]]));
 }
 
-/** 우리 아이 리포트(집에서 읽은 기록) 안의 보기 - 독서 기록(달력 + 지난 리포트) / 작품별 / 종합. */
-type Tab = 'records' | 'by-story' | 'comprehensive';
+/** 우리 아이 리포트 안의 보기 - 그림책 모험대(이용권이 있을 때 기본) / 독서 기록(달력 + 지난 리포트) / 작품별 / 종합. */
+type Tab = 'adventure' | 'records' | 'by-story' | 'comprehensive';
+const TABS: readonly Tab[] = ['adventure', 'records', 'by-story', 'comprehensive'];
+
+const ADVENTURE_ART = '/guardian/winter/adventure';
 /** 리포트 탭의 큰 구분 - 우리 아이 개별 리포트와 반·수업 리포트를 섞지 않는다. */
 type Section = 'child' | 'class';
 
@@ -97,11 +105,13 @@ export function ReportHistoryPage() {
   const { width: windowWidth } = useWindowDimensions();
   const { load: childrenLoad, children, selectedChild } = useChildren();
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
-  // 유저 플로우 QA(?qaTab=by-story|comprehensive)는 RPT-05·06 탭부터 연다. 밖에서는 늘 독서 기록부터.
-  const [tab, setTab] = useState<Tab>(() => {
+  // 유저 플로우 QA(?qaTab=adventure|by-story|comprehensive)는 그 탭부터 연다.
+  // 고르기 전에는(null) 모험대 이용권이 있으면 그림책 모험대(RPT-19), 없으면 독서 기록부터.
+  const [tabChoice, setTab] = useState<Tab | null>(() => {
     const qaTab = qaSandboxParam('qaTab');
-    return qaTab === 'by-story' || qaTab === 'comprehensive' ? qaTab : 'records';
+    return TABS.find((item) => item === qaTab) ?? null;
   });
+  const [adventureAttempt, setAdventureAttempt] = useState(0);
   // 고르기 전에는(null) 집에서 읽은 기록이 없고 수업·체험 리포트만 있으면 그쪽을 먼저 연다 - 빈 탭부터 보이지 않게.
   const [sectionChoice, setSection] = useState<Section | null>(null);
   // "전체 아이" 보기 - 끄면 전역 선택 아이 기준. 아이가 없으면(selectedChild null) 자연히 전체.
@@ -125,6 +135,12 @@ export function ReportHistoryPage() {
   }, [state.status, canView, navigate]);
 
   const token = state.status === 'authenticated' ? state.token : null;
+  const winterPass = useMyWinterPass(token);
+  const adventureSchedule = winterPass?.schedule ?? null;
+  const hasAdventure = Boolean(winterPass && adventureSchedule);
+  const tab: Tab = tabChoice === 'adventure' && winterPass === null ? 'records' : tabChoice ?? (hasAdventure ? 'adventure' : 'records');
+  const adventureChildId = tab === 'adventure' && !showAllChildren ? selectedChild?.id ?? null : null;
+  const adventure = useAdventureReports(token, adventureChildId, adventureSchedule, adventureAttempt);
 
   // 아이 목록이 오기 전엔 선택 아이를 몰라 "전체"로 한 번 불렀다가 다시 부르게 된다 - 기다린다.
   const childrenLoading = childrenLoad.status === 'loading';
@@ -224,6 +240,7 @@ export function ReportHistoryPage() {
   const recentActivities = activities.filter((activity) => Date.parse(activity.createdAt) >= recentStart);
   const classGroups = ready ? groupTutorReports(ready.tutorReports) : [];
   const comprehensiveHeader = section === 'child' && tab === 'comprehensive' && hasComprehensive;
+  const adventureNickname = childNickname(selectedChild?.name) || '우리 아이';
 
   const sidebar = (
     <View style={[styles.sidebar, sideBySide && styles.sidebarWide, webOnly(sideBySide ? { position: 'sticky', top: 24 } : {})]}>
@@ -247,6 +264,15 @@ export function ReportHistoryPage() {
           <View accessibilityRole="tablist" style={styles.nav}>
             {section === 'child' ? (
               <>
+                {hasAdventure ? (
+                  <NavItem
+                    icon="ticket"
+                    activeImage={`${ADVENTURE_ART}/report-ticket.svg`}
+                    label="그림책 모험대"
+                    active={tab === 'adventure'}
+                    onPress={() => setTab('adventure')}
+                  />
+                ) : null}
                 <NavItem icon="calendarDays" label="독서 기록" active={tab === 'records'} onPress={() => setTab('records')} />
                 <NavItem icon="grid" label="작품별" active={tab === 'by-story'} onPress={() => setTab('by-story')} />
                 <NavItem
@@ -276,7 +302,15 @@ export function ReportHistoryPage() {
         </HomeCard>
       ) : null}
 
-      {ready && section === 'child' && summary.readCount > 0 ? (
+      {section === 'child' && tab === 'adventure' && adventure.status === 'ready' && adventure.done.length > 0 ? (
+        <AdventureRecordCard
+          nickname={adventureNickname}
+          startedLine={adventureStartedLine(adventure.done) ?? ''}
+          record={winterPassRecord(adventure.done, adventureSchedule)}
+        />
+      ) : null}
+
+      {ready && section === 'child' && tab !== 'adventure' && summary.readCount > 0 ? (
         <View style={styles.summary}>
           <Text style={styles.summaryTitle}>{childName ? `${childName}의 독서 기록` : '우리 아이 독서 기록'}</Text>
           <Text style={styles.summaryBody}>
@@ -315,6 +349,10 @@ export function ReportHistoryPage() {
           <Text style={styles.subtitle}>
             {section === 'class'
               ? '선생님과 함께 읽은 수업 기록이에요. 연결된 반별로 모아 보여 드려요.'
+              : tab === 'adventure'
+                ? winterPass?.summary.state === 'ended'
+                  ? '새 활동은 끝났지만 리포트와 모험록은 다시 볼 수 있어요.'
+                  : '그림책 모험대의 한 주가 끝나면 일요일 오전 9시에 리포트가 열려요.'
               : comprehensiveHeader
                 ? `최근 ${recentRecords.length}회의 독서 기록을 모아, 여러 번 나타난 관심과 새롭게 보인 생각을 정리했어요.`
                 : tab === 'by-story'
@@ -333,9 +371,35 @@ export function ReportHistoryPage() {
   );
 
   let body: ReactNode = null;
-  if (load.status === 'loading') body = <LoadingState label="리포트를 불러오는 중이에요…" />;
+  // 이용권을 확인하기 전에는 어느 탭을 먼저 열지 몰라 기다린다(독서 기록이 잠깐 보였다 바뀌지 않게).
+  if (load.status === 'loading' || (tabChoice === null && winterPass === undefined)) body = <LoadingState label="리포트를 불러오는 중이에요…" />;
   else if (load.status === 'error') body = <ErrorState message={load.message} onRetry={() => setReloadKey((n) => n + 1)} />;
   else if (section === 'class') body = <ClassView groups={classGroups} stories={stories} wide={wideMain} onOpen={openReport} />;
+  else if (tab === 'adventure') {
+    const adventureChild = adventureChildId;
+    body = !adventureChild ? (
+      <HomeCard>
+        <EmptyBlock
+          title="모험 리포트는 아이마다 따로 열려요"
+          body="왼쪽에서 아이를 고르면 그 아이의 그림책 모험대 리포트를 볼 수 있어요."
+        />
+      </HomeCard>
+    ) : (
+      <AdventureReportList
+        load={adventure}
+        nickname={adventureNickname}
+        storyTitle={(storyId) => (storyId ? ready?.titleByStoryId[storyId] ?? null : null)}
+        storyCover={(storyId) => (storyId ? ready?.coverByStoryId[storyId] ?? null : null)}
+        wide={wideMain}
+        actions={{
+          openReport: (week) => navigate(adventureReportPath(week, adventureChild)),
+          openStep: (week, step) => navigate(adventureStepPath(week, step, adventureChild)),
+          openBook: () => navigate(adventureBookPath(adventureChild)),
+          retry: () => setAdventureAttempt((n) => n + 1),
+        }}
+      />
+    );
+  }
   else if (records.length === 0) {
     body = (
       <HomeCard>
@@ -413,7 +477,15 @@ export function ReportHistoryPage() {
 }
 
 /** 왼쪽 탭. 아이 기록 탭은 수를 빼고(아래 독서 기록 요약과 겹친다) 이름만 둔다. 반 수업 목록은 수업 수를 그대로 보인다. */
-function NavItem({ icon, label, count, active, onPress }: { icon: IconName; label: string; count?: string; active: boolean; onPress: () => void }) {
+function NavItem({ icon, activeImage, label, count, active, onPress }: {
+  icon: IconName;
+  /** 고른 상태에서 쓰는 시안 그림(그림책 모험대 티켓). 없으면 아이콘 색만 바꾼다. */
+  activeImage?: string;
+  label: string;
+  count?: string;
+  active: boolean;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       accessibilityRole="tab"
@@ -421,7 +493,11 @@ function NavItem({ icon, label, count, active, onPress }: { icon: IconName; labe
       onPress={onPress}
       style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={22} color={active ? RP.purple600 : RP.neutral700} />
+      {active && activeImage ? (
+        <Image source={{ uri: activeImage }} style={styles.navImage} accessibilityElementsHidden importantForAccessibility="no" />
+      ) : (
+        <Icon name={icon} size={22} color={active ? RP.purple600 : RP.neutral700} />
+      )}
       <Text style={[styles.navLabel, active && styles.navActiveText]} numberOfLines={1}>{label}</Text>
       {count ? <Text style={[styles.navCount, active && styles.navActiveText]}>{count}</Text> : null}
     </Pressable>
@@ -478,6 +554,7 @@ const styles = StyleSheet.create({
   nav: { gap: 4 },
   navItem: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 16, padding: 16 },
   navItemActive: { backgroundColor: RP.purple50 },
+  navImage: { width: 22, height: 22 },
   navLabel: { ...RT.bodyS, color: RP.neutral700, flex: 1, minWidth: 0 },
   navCount: { ...RT.bodyS, fontSize: 15, lineHeight: 24, color: RP.neutral500 },
   navActiveText: { color: RP.purple600 },

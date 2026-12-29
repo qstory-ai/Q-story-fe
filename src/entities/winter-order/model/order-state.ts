@@ -4,8 +4,8 @@ import type { WinterOrderMine, WinterOrderQuote, WinterOrderStatus, WinterProduc
  * 구매 화면(/winter?step=buy, 12/28부터)이 쓰는 판단과 글자 만들기. 서버 호출 없이 값만 받아 정하므로 테스트로 확인한다.
  */
 
-/** 12/28 00:00 KST부터 1/11까지 판다(1/12 00:00 KST 마감, 2026-12-28 결정). 비회원처럼 quote를 못 부를 때 화면 판단에만 쓴다. */
-export const WINTER_ORDER_OPENS_AT = '2026-12-28T00:00:00+09:00';
+/** 1/4 00:00 KST부터 1/11 23:59까지 판다(1/12 00:00 KST 마감, 피그마 PAY-01·PRE-13). 비회원처럼 quote를 못 부를 때 화면 판단에만 쓴다. */
+export const WINTER_ORDER_OPENS_AT = '2027-01-04T00:00:00+09:00';
 export const WINTER_ORDER_CLOSES_AT = '2027-01-12T00:00:00+09:00';
 
 /**
@@ -22,6 +22,8 @@ export type WinterOrderView =
   | 'loading'
   /** 비회원. 로그인이나 가입 뒤 산다. */
   | 'login'
+  /** 판매가 끝난 뒤 들어온 비회원(ERR-03). 이미 산 보호자는 로그인해서 이용권을 본다. */
+  | 'closed-login'
   /** 보호자가 아닌 회원. 서버가 403으로 막는다. */
   | 'not-parent'
   | 'before'
@@ -44,7 +46,7 @@ export function selectWinterOrderView(input: {
 }): WinterOrderView {
   const { auth, parent, mine, quote, now = new Date() } = input;
   if (auth === 'loading') return 'loading';
-  if (auth === 'anonymous') return 'login';
+  if (auth === 'anonymous') return now.getTime() >= Date.parse(WINTER_ORDER_CLOSES_AT) ? 'closed-login' : 'login';
   if (!parent) return 'not-parent';
   if (!mine || !quote) return 'loading';
   const status = mine.order?.status;
@@ -67,6 +69,46 @@ export function winterProductName(product: string): string {
 export function winterProductPrices(quote: WinterOrderQuote): WinterProductPrice[] {
   if (quote.products && quote.products.length > 0) return quote.products;
   return [{ product: 'BASIC', listPrice: quote.listPrice, discount: quote.discount, amount: quote.amount }];
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const KST_MS = 9 * 60 * 60 * 1000;
+
+/** 한국 날짜 번호(1970-01-01부터 며칠째). 날짜끼리 빼서 D-day를 센다. */
+function kstDayNumber(t: number): number {
+  return Math.floor((t + KST_MS) / DAY_MS);
+}
+
+/**
+ * 오픈 안내 카드의 D-day(피그마 card/오픈 안내 3579:12463). 한국 날짜로 센다.
+ * - open: 여는 날까지. 1/4 00:00이면 12/28에 7, 1/3에 1, 1/4부터 0.
+ * - close: 마지막 날까지. 마감이 1/12 00:00이면 마지막 날은 1/11이라 1/4에 7, 1/11에 0.
+ * 시각을 못 읽으면 null. 지난 날은 0으로 둔다.
+ */
+export function winterDaysLeft(iso: string, kind: 'open' | 'close', now: Date = new Date()): number | null {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return null;
+  const target = kstDayNumber(kind === 'close' ? t - 1 : t);
+  return Math.max(0, target - kstDayNumber(now.getTime()));
+}
+
+/**
+ * ISO 시각을 한국 날짜 "1월 4일"로. close면 마감 직전 날("1/12 00:00" → "1월 11일")이다. 못 읽으면 빈 글자.
+ */
+export function formatWinterDay(iso: string | null | undefined, kind: 'open' | 'close' = 'open'): string {
+  if (!iso) return '';
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return '';
+  const kst = new Date((kind === 'close' ? t - 1 : t) + KST_MS);
+  return `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일`;
+}
+
+/** "2027-01-04" → "2027. 1. 4"(피그마 PAY-04 영수증). 모양이 다르면 받은 글자 그대로. */
+export function formatWinterDotDate(day: string | null | undefined): string {
+  if (!day) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return day;
+  return `${m[1]}. ${Number(m[2])}. ${Number(m[3])}`;
 }
 
 /** 19900 → "19,900원" */

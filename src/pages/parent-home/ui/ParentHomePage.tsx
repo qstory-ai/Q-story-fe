@@ -17,6 +17,7 @@ import { loadLocalStoryProgress, progressForSelectedChild } from '@/entities/ana
 import { WinterAdventureBanner } from '@/features/winter-banner';
 import { AdventureHome } from '@/widgets/winter-adventure-home';
 import {
+  adventureBookPath,
   adventureStepPath,
   adventureWeek,
   adventureWeekPath,
@@ -296,6 +297,7 @@ export function ParentHomePage() {
                 compact={compact}
                 onStep={(step) => navigate(adventureStepPath(adventureState.week, step, selectedChild.id))}
                 onWeek={() => navigate(adventureWeekPath(adventureState.week))}
+                onBook={() => navigate(adventureBookPath(selectedChild.id, adventureState.week))}
                 greetingAccessory={bellInGreeting ? <NotificationBell token={state.token} size="default" /> : null}
                 after={sideBySide ? null : recentCard}
               />

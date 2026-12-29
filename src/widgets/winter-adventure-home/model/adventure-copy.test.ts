@@ -31,5 +31,5 @@ test('주간 완료는 다음 주 월요일 날짜를 알려 준다', () => {
   const copy = adventureCopy({ kind: 'weekDone', reportOpensOn: '2027-01-10', nextWeekOpensOn: '2027-01-11' }, '서아', 1, null);
   assert.equal(copy.greeting, '서아야, 첫 번째 모험 완료!');
   assert.match(copy.body, /1월 11일 월요일/);
-  assert.deepEqual(copy.primary?.action, { kind: 'week' });
+  assert.deepEqual(copy.primary?.action, { kind: 'book' });
 });

@@ -556,9 +556,7 @@ function OrderForm({
               {prices.map((item) => (
                 <ProductTicket key={item.product} price={item} selected={item.product === price.product} until={closeDay} onPress={() => setProduct(item.product)} />
               ))}
-              <View style={styles.linksStart}>
-                <WinterLink label="프로그램 다시 보기" tone="muted" onPress={onProgram} text={t.linkMuted} />
-              </View>
+              {/* 프로그램 다시 보기는 화면 위 돌아가기 줄(PreregBack) 하나만 둔다. */}
             </View>
           }
           side={
@@ -610,13 +608,11 @@ function OrderForm({
               />
               {premium ? <ShippingConsent checked={shipAgreed} onChange={setShipAgreed} /> : null}
             </OrderBox>
-            <View style={styles.linksStart}>
-              {choosing ? (
+            {choosing ? (
+              <View style={styles.linksStart}>
                 <WinterLink label="이용권 다시 고르기" tone="muted" onPress={() => setPhase('choose')} text={t.linkMuted} />
-              ) : (
-                <WinterLink label="프로그램 다시 보기" tone="muted" onPress={onProgram} text={t.linkMuted} />
-              )}
-            </View>
+              </View>
+            ) : null}
           </>
         }
         side={

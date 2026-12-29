@@ -176,6 +176,7 @@ export function WinterField({
   onBlur,
   pill = false,
   hideLabel = false,
+  boxStyle,
   ...rest
 }: TextInputProps & {
   label: string;
@@ -188,6 +189,8 @@ export function WinterField({
   pill?: boolean;
   /** 카드 제목이 이름을 대신할 때 위 이름 줄을 숨긴다. 읽기 프로그램은 그대로 이름을 읽는다. */
   hideLabel?: boolean;
+  /** 입력 상자 겉모양을 자리에 맞춰 덧씌울 때(사전 신청 비회원 이메일의 흰 바탕). 포커스·오류 테두리는 그 위에 그대로 얹힌다. */
+  boxStyle?: StyleProp<ViewStyle>;
 }) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -208,6 +211,7 @@ export function WinterField({
           readOnly && styles.inputReadOnly,
           pill && styles.inputPill,
           pill && lg && styles.inputPillLg,
+          boxStyle,
           focused && styles.inputFocused,
           errorText ? styles.inputError : null,
         ]}

@@ -43,13 +43,13 @@ type CompletionsLoad = { status: 'loading' } | { status: 'ready'; completions: S
 const TABS: ReadonlyArray<{ value: LibraryTab; label: string }> = [
   { value: 'all', label: '전체' },
   { value: 'in-progress', label: '읽는 중' },
-  { value: 'read', label: '다 읽음' },
+  { value: 'read', label: '읽기 완료' },
 ];
 
 /**
  * 서재(피그마 12-21 개편 LIB-00 ~ LIB-05). 흰 카드 둘이다. 제목 · 아이 칩 · 검색 · 「책장 | 내 작품」 전환, 상태 탭 · 책 목록.
  * 상태 탭에는 칸마다 책 수가 붙고, 책은 한 줄에 둘씩 가로 카드(표지 · 칩 · 제목 · 소개 · 버튼)로 놓인다.
- * 시안의 「읽기 완료」는 서재 안에서 「다 읽음」으로 맞췄다.
+ * 상태 탭 이름은 겨울 시안(LIB-12)대로 「읽기 완료」다. 책 카드 칩은 예전처럼 「다 읽음」이다.
  * 목록이 비면 카드에는 탭만 두고 그 아래 가운데에 안내 글을 쓴다.
  * 정렬 토글은 시안에서 빠졌다. 목록은 인기순(읽기 시작한 아이 수)으로 둔다.
  * 「내 작품」(LIB-06 ~ LIB-11)은 주소 ?view=works 로 열고 my-works.tsx가 그린다. 예전 자격증 칸은 작품마다 붙는 자격증으로 옮겨 갔다.

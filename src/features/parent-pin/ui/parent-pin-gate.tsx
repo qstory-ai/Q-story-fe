@@ -104,7 +104,7 @@ export function ParentPinGate({ children }: { children: ReactNode }) {
             return messageOf(reason, '비밀번호를 확인하지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
           }
         }}
-        footer={<ForgotLink onPress={() => setStep({ kind: 'forgot' })} />}
+        codeFooter={<ForgotLink onPress={() => setStep({ kind: 'forgot' })} />}
       />
     );
   }
@@ -167,8 +167,8 @@ function TrialCodeNote() {
 function ForgotLink({ onPress }: { onPress: () => void }) {
   const { k } = useKidScale();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={{ marginTop: k(8), minHeight: 32, justifyContent: 'center' }}>
-      <Text style={[styles.link, { fontSize: Math.max(13, k(18)) }]}>비밀번호를 잊으셨나요?</Text>
+    <Pressable accessibilityRole="button" onPress={onPress} style={{ minHeight: 32, justifyContent: 'center' }}>
+      <Text style={[styles.forgot, { fontSize: Math.max(14, k(20)), lineHeight: Math.max(20, k(30)) }]}>비밀번호를 잊으셨나요?</Text>
     </Pressable>
   );
 }
@@ -218,7 +218,7 @@ function ForgotPin({ token, onCancel, onCleared }: { token: string; onCancel: ()
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24, backgroundColor: kidColor.purple100 },
   message: { textAlign: 'center', color: kidColor.neutral700, fontSize: 16, lineHeight: 24 },
-  link: { fontWeight: '700', color: kidWebColor.purple600, textDecorationLine: 'underline' },
+  forgot: { fontWeight: '700', color: kidWebColor.purple600 },
   note: { maxWidth: 420, fontWeight: '600', textAlign: 'center', color: kidColor.neutral700 },
   card: { width: '100%', maxWidth: 480, gap: 16, padding: 28, borderRadius: 32, backgroundColor: kidColor.white },
   cardTitle: { fontSize: 22, lineHeight: 30, fontWeight: '700', textAlign: 'center', color: kidColor.neutral900 },

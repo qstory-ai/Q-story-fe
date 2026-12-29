@@ -29,8 +29,8 @@ export function CampStart({ phone }: { phone: boolean }) {
     <CampSection phone={phone} bg="#e6e4ff" style={phone ? styles.sectionPhone : styles.section} innerStyle={[styles.inner, phone && styles.innerPhone]}>
       <View style={styles.head}>
         <Text accessibilityRole="header" aria-level={2} dataSet={CAMP_FONT.title} style={[styles.title, phone && styles.titlePhone]}>
-          <Text style={styles.violet}>1월 4일 월요일</Text>
-          {'에\n시작하면 딱 좋아요'}
+          <Text style={styles.violet}>1월 4일 월요일,</Text>
+          {'\n첫 모험을 떠나요'}
         </Text>
         <Text style={[pick(phone, ct(24, 34), ct(15, 21)), styles.ink, styles.center]}>
           {phone ? '월요일에 시작하면 한 주가\n모험 세 번과 리포트로 꼭 맞게 채워져요' : '월요일에 시작하면 한 주가 모험 세 번과 리포트로 꼭 맞게 채워져요'}

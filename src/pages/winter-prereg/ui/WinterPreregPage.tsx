@@ -236,7 +236,6 @@ export function WinterPreregPage() {
   const homePath = state.status === 'authenticated' ? homePathFor(state.user) : '/';
   const goHome = () => navigate(homePath);
   // 피그마 02 돌아가기는 들어온 곳(홈 배너 또는 완독 리포트)으로 간다. 주소로 바로 열었으면 홈으로 간다.
-  const fromReport = params.get('from') === 'report';
   const goBack = () => {
     if (typeof window !== 'undefined' && window.history.length > 1) navigate(-1);
     else goHome();
@@ -425,14 +424,7 @@ export function WinterPreregPage() {
   const content =
     step === 'detail' ? (
       <View nativeID={TOP_ANCHOR}>
-        {/* 비회원도 돌아가기를 보인다(Figma CAMP-01F). 들어온 곳이 없으면(전단지 QR 등) 첫 화면으로 간다. */}
-        <View style={[styles.backRow, phone && styles.backRowPhone]}>
-          <WinterLink
-            label={member ? (fromReport ? '←   리포트로 돌아가기' : '←   홈으로 돌아가기') : '←   돌아가기'}
-            onPress={goBack}
-            text={phone ? tx(15, 23, '700') : tx(20, 30, '700')}
-          />
-        </View>
+        {/* 비회원도 돌아가기를 보인다(Figma CAMP-01F 첫 화면 안 왼쪽 위). 들어온 곳이 없으면(전단지 QR 등) 첫 화면으로 간다. */}
         <WinterDetail
           phone={phone}
           applied={Boolean(application)}
@@ -443,6 +435,7 @@ export function WinterPreregPage() {
           onTrial={() => navigate('/demo')}
           // 체험 리포트에서 돌아온 보호자(B-07). 체험 화면이 from=trial을 붙이면 켜진다.
           trialReturn={params.get('from') === 'trial'}
+          onBack={goBack}
         />
       </View>
     ) : (
@@ -1247,8 +1240,6 @@ const styles = StyleSheet.create({
   gap24: { gap: 24 },
   gap32: { gap: 32 },
   // 02 돌아가기 줄. 본문과 같은 1232 폭에 맞춘다.
-  backRow: { width: '100%', maxWidth: 1232 + 48, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 32, marginBottom: -10 },
-  backRowPhone: { paddingHorizontal: 20, paddingTop: 16, marginBottom: 6 },
   // 신청 영역. 좁은 화면은 카드 하나를 가운데에, 넓은 화면은 1232 폭 2단(Figma C-02 py 52, gap 32).
   apply: { width: '100%', maxWidth: 560 + 48, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 40, gap: 16 },
   applyWide: { maxWidth: 1232 + 48, paddingVertical: 52, gap: 32 },

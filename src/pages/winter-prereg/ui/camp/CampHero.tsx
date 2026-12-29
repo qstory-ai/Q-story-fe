@@ -6,7 +6,7 @@ import { ArtBoard, CAMP, CAMP_FONT, OrangeButton, at, campImg, ct, pick, webOnly
 /**
  * 첫 화면(Figma "1 · 첫 화면" 3371:12377)과 아래 고정 신청 바(3393:12232).
  * 배경 큰 원은 1920 폭 그대로 가운데에 깔고, 글은 바로 그리고, 그림은 시안 좌표 그림판(1920×560)에 놓는다.
- * 돌아가기 링크는 신청 화면(WinterPreregPage)이 위에 따로 그린다.
+ * 돌아가기 링크는 첫 화면 안 왼쪽 위(시안 x344 y36)에 둔다. 어디로 돌아갈지는 신청 화면(WinterPreregPage)이 정해 넘긴다.
  */
 
 /** 배경 큰 원. 시안 좌표(left, top, 지름) 그대로다. */
@@ -31,7 +31,18 @@ const STARS = [
 /** 그림판 시작 높이(첫 화면 위에서 436)와 글 묶음 아래 끝(약 473)의 차이. 그림이 버튼 아래로 살짝 겹친다. */
 const BOARD_OVERLAP = -36;
 
-export function CampHero({ phone, sale, onBenefits }: { phone: boolean; sale: boolean; applied: boolean; onBenefits: () => void }) {
+export function CampHero({
+  phone,
+  sale,
+  onBenefits,
+  onBack,
+}: {
+  phone: boolean;
+  sale: boolean;
+  applied: boolean;
+  onBenefits: () => void;
+  onBack?: () => void;
+}) {
   return (
     <View style={[styles.hero, phone && styles.heroPhone]}>
       {/* 배경 큰 원. 화면이 좁아도 줄이지 않고 가운데 기준으로 자른다. */}
@@ -40,6 +51,15 @@ export function CampHero({ phone, sale, onBenefits }: { phone: boolean; sale: bo
           <Image key={circle.file} source={{ uri: campImg(circle.file) }} style={at(circle.left, circle.top, circle.size, circle.size) as ImageStyle} />
         ))}
       </View>
+
+      {onBack ? (
+        <View style={[styles.backRow, phone && styles.backRowPhone]}>
+          <Pressable accessibilityRole="link" onPress={onBack} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+            <Image source={{ uri: campImg('back-arrow.svg') }} accessibilityElementsHidden importantForAccessibility="no" style={phone ? styles.backIconPhone : styles.backIcon} />
+            <Text style={[pick(phone, ct(20, 30, '700'), ct(15, 23, '700')), styles.ink]}>돌아가기</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View style={[styles.copy, phone && styles.copyPhone]}>
         <View style={[styles.ribbon, phone && styles.ribbonPhone]}>
@@ -200,6 +220,12 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.9 },
   hero: { width: '100%', overflow: 'hidden', backgroundColor: CAMP.white, paddingTop: 44 },
   heroPhone: { paddingTop: 24 },
+  // 돌아가기. 넓은 화면은 1232 칸 왼쪽 위(top 36)에 띄우고, 폰은 리본 위에 한 줄로 둔다.
+  backRow: { position: 'absolute', top: 36, left: 0, right: 0, width: '100%', maxWidth: 1232 + 48, marginHorizontal: 'auto', paddingHorizontal: 24, zIndex: 2, alignItems: 'flex-start' },
+  backRowPhone: { position: 'relative', top: 0, paddingHorizontal: 20, marginTop: -8, marginBottom: 12 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  backIcon: { width: 22, height: 22 },
+  backIconPhone: { width: 18, height: 18 },
   circles: { position: 'absolute', top: 0, left: '50%', marginLeft: -960, width: 1920, height: 996 },
   copy: { alignItems: 'center', gap: 18, paddingHorizontal: 24, zIndex: 1 },
   copyPhone: { gap: 12, paddingHorizontal: 20 },

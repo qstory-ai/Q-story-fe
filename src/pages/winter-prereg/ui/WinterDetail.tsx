@@ -38,6 +38,7 @@ export function WinterDetail({
   trialReturn = false,
   sale = false,
   saleOpen = false,
+  onBack,
 }: {
   phone: boolean;
   /** 이미 신청했으면 신청 버튼이 신청 내역을 연다. */
@@ -54,6 +55,8 @@ export function WinterDetail({
   sale?: boolean;
   /** 구매 기간이 열렸는지. 열리면 신청한 보호자도 접수 후 화면 대신 상세를 본다. */
   saleOpen?: boolean;
+  /** 첫 화면 왼쪽 위 돌아가기. 들어온 곳(홈, 리포트, 첫 화면)은 부르는 쪽이 정한다. */
+  onBack?: () => void;
 }) {
   const [example, setExample] = useState<Example>(null);
   const [returned, setReturned] = useState(false);
@@ -86,7 +89,7 @@ export function WinterDetail({
 
   // 판매 기간에는 접수 완료 화면을 쓰지 않는다. 할인은 구매 카드가 서버 값으로 보여 준다.
   // 신청한 보호자는 긴 상세 대신 접수 후 화면(CAMP-01B)을 본다.
-  if (!sale && !saleOpen && applied) return <WinterAppliedDetail phone={phone} />;
+  if (!sale && !saleOpen && applied) return <WinterAppliedDetail phone={phone} onBack={onBack} />;
   const barLabel = sale ? ' 이용권 구매하기' : applied ? ' 내 사전 신청 보기' : ' 사전 신청하기';
   // 시안 3393:12279. 신청 전에만 할인 문구를 앞에 붙인다(폰은 CampStickyBar가 뺀다).
   const barLead = sale || applied ? undefined : '최대 10,000원 할인';
@@ -99,7 +102,7 @@ export function WinterDetail({
         </View>
       ) : null}
 
-      <CampHero phone={phone} sale={sale} applied={applied} onBenefits={onBenefits} />
+      <CampHero phone={phone} sale={sale} applied={applied} onBenefits={onBenefits} onBack={onBack} />
       <CampPain phone={phone} />
       <CampPlan phone={phone} />
       <CampPad phone={phone} />

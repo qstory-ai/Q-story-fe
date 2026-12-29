@@ -48,6 +48,7 @@ test('QA 예시 인증 상태는 서버를 부르지 않고 코드 입력·인�
     send: async () => { throw new Error('서버를 부르면 안 된다'); },
     confirm: async () => { throw new Error('서버를 부르면 안 된다'); },
     invalidate: () => {},
+    snapshot: { sentTo: null, verifiedEmail: null, token: null, resendUntil: null },
   };
   const code = previewEmailVerification(live, 'code');
   assert.equal(code.enabled, true);

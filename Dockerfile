@@ -47,7 +47,7 @@ USER qstory
 EXPOSE 8080
 ENV PORT=8080
 # Server-side only (never baked into the browser bundle) - the actual deployed backend URL, e.g.
-# https://your-backend.up.railway.app. Same variable api/_qstory-proxy-core.mjs already reads.
+# https://dev.api.qstory.ai.kr. Same variable api/_qstory-proxy-core.mjs already reads.
 ENV QSTORY_API_UPSTREAM_URL=""
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD wget -q -O- "http://localhost:${PORT}/" || exit 1

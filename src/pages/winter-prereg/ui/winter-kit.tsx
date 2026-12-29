@@ -111,7 +111,7 @@ export function WinterLink({ label, onPress, text, tone = 'brand' }: { label: st
 }
 
 /** 초록 상태 칩("인증 완료", "접수 완료"). */
-export function WinterChip({ label, size = 'sm', tone = 'green' }: { label: string; size?: 'xs' | 'sm'; tone?: 'green' | 'pink' | 'purple' }) {
+export function WinterChip({ label, size = 'sm', tone = 'green' }: { label: string; size?: 'xs' | 'sm'; tone?: 'green' | 'pink' | 'purple' | 'sky' }) {
   const lg = useWinterSize() === 'lg';
   const text = lg ? TEXT.lg.chip : size === 'xs' ? tx(12, 18, '700') : tx(13, 20, '700');
   return (
@@ -126,6 +126,8 @@ const CHIP_TONES = {
   green: { box: { backgroundColor: C.green100 }, text: { color: C.green800 } },
   pink: { box: { backgroundColor: C.pink100 }, text: { color: C.pink800 } },
   purple: { box: { backgroundColor: C.purple50 }, text: { color: C.purple600 } },
+  // 메일 설정(피그마 PRE-05).
+  sky: { box: { backgroundColor: C.skyblue100 }, text: { color: C.skyblue700 } },
 } as const;
 
 /** 시안 체크박스(23, 반지름 7). 켜지면 보라 채움에 흰 ✓. 오른쪽에 "보기" 같은 글자 버튼을 붙인다. */
@@ -172,8 +174,21 @@ export function WinterField({
   style,
   onFocus,
   onBlur,
+  pill = false,
+  hideLabel = false,
   ...rest
-}: TextInputProps & { label: string; trailing?: ReactNode; aside?: ReactNode; hint?: string; errorText?: string; readOnly?: boolean }) {
+}: TextInputProps & {
+  label: string;
+  trailing?: ReactNode;
+  aside?: ReactNode;
+  hint?: string;
+  errorText?: string;
+  readOnly?: boolean;
+  /** 알약 입력칸(피그마 PRE-01B 보호자 이메일). 반지름 999, Neutral 300 테두리. */
+  pill?: boolean;
+  /** 카드 제목이 이름을 대신할 때 위 이름 줄을 숨긴다. 읽기 프로그램은 그대로 이름을 읽는다. */
+  hideLabel?: boolean;
+}) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -183,9 +198,20 @@ export function WinterField({
   const lg = useWinterSize() === 'lg';
   return (
     <View style={styles.field}>
-      <Text style={[t.label, styles.ink]}>{label}</Text>
+      {hideLabel ? null : <Text style={[t.label, styles.ink]}>{label}</Text>}
       <View style={styles.fieldRow}>
-      <View style={[styles.inputBox, styles.inputGrow, lg && styles.inputBoxLg, readOnly && styles.inputReadOnly, focused && styles.inputFocused, errorText ? styles.inputError : null]}>
+      <View
+        style={[
+          styles.inputBox,
+          styles.inputGrow,
+          lg && styles.inputBoxLg,
+          readOnly && styles.inputReadOnly,
+          pill && styles.inputPill,
+          pill && lg && styles.inputPillLg,
+          focused && styles.inputFocused,
+          errorText ? styles.inputError : null,
+        ]}
+      >
         <TextInput
           dataSet={FIELD_RING_DATASET}
           placeholderTextColor={C.neutral400}
@@ -323,6 +349,8 @@ const styles = StyleSheet.create({
   inputBoxLg: { minHeight: 62, paddingHorizontal: 20, backgroundColor: C.neutral50 },
   input: { flex: 1, minWidth: 0, paddingVertical: 14, color: C.neutral900 },
   inputReadOnly: { backgroundColor: C.neutral50 },
+  inputPill: { borderRadius: 999, borderColor: C.neutral300, backgroundColor: C.neutral50, paddingLeft: 20, paddingRight: 8 },
+  inputPillLg: { minHeight: 66, paddingLeft: 24, paddingRight: 10 },
   inputFocused: { borderColor: C.purple500 },
   inputError: { borderColor: C.pink500 },
   fieldButton: {

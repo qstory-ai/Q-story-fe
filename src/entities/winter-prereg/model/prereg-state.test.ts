@@ -25,12 +25,11 @@ test('열림은 서버 값을 따르고, 닫혀 있으면 마감 시각으로 �
   assert.equal(winterPreregPhase({ open: false, closesAt: 'bad' }, new Date('2027-02-01T00:00:00+09:00')), 'before');
 });
 
-test('상태 API를 못 읽으면 12/28 00:00 KST부터 1/11까지 열린 것으로 본다', () => {
+test('상태 API를 못 읽으면 12/28 00:00 KST부터 1/3까지 열린 것으로 본다', () => {
   assert.equal(fallbackWinterPreregStatus(new Date('2026-12-27T23:59:59+09:00')).open, false);
   assert.equal(fallbackWinterPreregStatus(new Date('2026-12-28T00:00:00+09:00')).open, true);
-  assert.equal(fallbackWinterPreregStatus(new Date('2027-01-04T00:00:00+09:00')).open, true);
-  assert.equal(fallbackWinterPreregStatus(new Date('2027-01-11T23:59:59+09:00')).open, true);
-  assert.equal(fallbackWinterPreregStatus(new Date('2027-01-12T00:00:00+09:00')).open, false);
+  assert.equal(fallbackWinterPreregStatus(new Date('2027-01-03T23:59:59+09:00')).open, true);
+  assert.equal(fallbackWinterPreregStatus(new Date('2027-01-04T00:00:00+09:00')).open, false);
 });
 
 test('화면 상태 고르기', () => {

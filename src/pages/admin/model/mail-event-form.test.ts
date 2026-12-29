@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { MailEvent } from '@/entities/admin-mail';
 import {
-  activeEvent, copyDraft, draftFromEvent, draftToInput, editionOptions, editionValue, emptyDraft, eventDraftProblems, eventStatus, formatSeoul,
-  fromSeoulInput, parseEdition, phaseIndexAt, toSeoulInput,
+  activeEvent, copyDraft, draftFromEvent, draftToInput, editionOptions, editionValue, emptyDraft, emptyPhase, emptyPrice, eventDraftProblems, eventStatus,
+  formatSeoul, fromSeoulInput, parseEdition, phaseIndexAt, toSeoulInput,
 } from './mail-event-form';
 
 /** 서버가 돌려주는 모양(시각은 UTC). BE 174 시드와 같은 기간과 단계. */
@@ -96,4 +96,60 @@ test('latest starting enabled event wins like the server', () => {
   assert.equal(activeEvent([winter, later, off], now)?.event.id, 'new-year');
   assert.deepEqual(activeEvent([winter], now), { event: winter, phase: 1 });
   assert.equal(activeEvent([winter], seoul('2027-01-04T00:00:00')), null);
+});
+
+/** 사전 신청 단계에 강조 문구, 가격표, 기간을 채운 모양(BE 응답과 같은 칸). */
+const withTicket: MailEvent = {
+  ...winter,
+  phases: [winter.phases[0], {
+    ...winter.phases[1],
+    badge: '1월 3일까지 사전 신청하면 최대 10,000원 할인!',
+    prices: [
+      { name: '기본형', discount: '5,000원 할인', list: '24,900원', sale: '19,900원' },
+      { name: '프리미엄', discount: '10,000원 할인', list: '59,900원', sale: '49,900원' },
+    ],
+    periods: [{ label: '사전 신청 기간', value: '12월 28일~1월 3일' }, { label: '1월 이용권 구매 기간', value: '1월 11일까지' }],
+  }],
+};
+
+test('badge, prices and periods round-trip through the edit form', () => {
+  const draft = draftFromEvent(withTicket);
+  assert.deepEqual(eventDraftProblems(draft), []);
+  const input = draftToInput(draft);
+  assert.equal(input.phases[1].badge, withTicket.phases[1].badge);
+  assert.deepEqual(input.phases[1].prices, withTicket.phases[1].prices);
+  assert.deepEqual(input.phases[1].periods, withTicket.phases[1].periods);
+  draft.phases[1].prices[0].name = '바뀜';
+  assert.equal(withTicket.phases[1].prices?.[0].name, '기본형');
+});
+
+test('old events without the ticket fields load as empty', () => {
+  const draft = draftFromEvent(winter);
+  assert.deepEqual([draft.phases[0].badge, draft.phases[0].prices, draft.phases[0].periods], ['', [], []]);
+  const input = draftToInput(draft);
+  assert.deepEqual([input.phases[0].badge, input.phases[0].prices, input.phases[0].periods], ['', [], []]);
+  assert.deepEqual([emptyPhase().badge, emptyPhase().prices, emptyPhase().periods], ['', [], []]);
+});
+
+test('ticket rows are trimmed before saving', () => {
+  const draft = draftFromEvent(winter);
+  draft.phases[1] = { ...draft.phases[1], prices: [{ name: ' 기본형 ', discount: '', list: '', sale: ' 19,900원 ' }], periods: [{ label: ' 기간 ', value: ' 1월 3일 ' }] };
+  const input = draftToInput(draft);
+  assert.deepEqual(input.phases[1].prices, [{ name: '기본형', discount: '', list: '', sale: '19,900원' }]);
+  assert.deepEqual(input.phases[1].periods, [{ label: '기간', value: '1월 3일' }]);
+});
+
+test('ticket checks match the server rules', () => {
+  const ok = draftFromEvent(withTicket);
+  const phase = (patch: Partial<typeof ok.phases[1]>) => eventDraftProblems({ ...ok, phases: [ok.phases[0], { ...ok.phases[1], ...patch }] }).join();
+  assert.equal(phase({ prices: [{ ...emptyPrice(), name: '기본형', sale: '19,900원' }] }), '');
+  assert.match(phase({ prices: [{ ...emptyPrice(), name: '기본형' }] }), /2단계 가격표 줄마다 상품 이름과 판매가/);
+  assert.match(phase({ prices: [{ ...emptyPrice(), name: '가'.repeat(21), sale: '1원' }] }), /가격표 칸은 한 줄 20자/);
+  assert.match(phase({ prices: Array.from({ length: 5 }, () => ({ ...emptyPrice(), name: '기본형', sale: '1원' })) }), /가격표는 4줄/);
+  assert.match(phase({ periods: [{ label: '기간', value: '' }] }), /기간 줄마다 이름과 날짜/);
+  assert.match(phase({ periods: [{ label: '기간', value: '가'.repeat(31) }] }), /기간 칸은 한 줄 30자/);
+  assert.match(phase({ periods: [{ label: '기간', value: '두\n줄' }] }), /기간 칸은 한 줄/);
+  assert.match(phase({ periods: Array.from({ length: 5 }, () => ({ label: '기간', value: '1월' })) }), /기간은 4줄/);
+  assert.match(phase({ badge: '가'.repeat(121) }), /강조 문구은\(는\) 120자/);
+  assert.match(phase({ badge: '두\n줄' }), /강조 문구는 한 줄/);
 });

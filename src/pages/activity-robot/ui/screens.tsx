@@ -270,8 +270,9 @@ export function GeneratingScreen({ rows }: { rows: GeneratingRow[] }) {
   const compact = useKidViewport().width < 900;
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.skyblue50 }]}>
-      <CenteredPattern image="bg-ripple.svg" size={2400}>
-        <Image source={{ uri: robotAsset('bg-ripple-center.svg') }} style={{ position: 'absolute', width: k(1200), height: k(1200) }} />
+      {/* 시안(로봇09)대로 동심원 2520에 가운데 동그라미 180을 얹는다. 가운데 그림은 180짜리 원이라 1200으로 키우면 안쪽 동심원 여섯 줄을 덮는다. */}
+      <CenteredPattern image="bg-ripple.svg" size={2520}>
+        <Image source={{ uri: robotAsset('bg-ripple-center.svg') }} style={{ position: 'absolute', width: k(180), height: k(180) }} />
       </CenteredPattern>
       <TitledColumn title={copy.generatingTitle}>
         <View accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}>

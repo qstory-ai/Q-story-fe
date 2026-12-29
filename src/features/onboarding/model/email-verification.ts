@@ -66,6 +66,15 @@ export type EmailVerification = {
   confirm: () => Promise<void>;
   /** 가입할 때 토큰이 만료됐다고 하면 처음부터 다시 받게 한다. */
   invalidate: (message: string) => void;
+  /** 화면이 다시 그려져도 이어 가도록 밖에 적어 둘 값(options.initial로 돌려준다). */
+  snapshot: EmailVerificationSnapshot;
+};
+
+export type EmailVerificationSnapshot = {
+  sentTo: string | null;
+  verifiedEmail: string | null;
+  token: string | null;
+  resendUntil: number | null;
 };
 
 export type EmailVerificationOptions = {
@@ -76,21 +85,23 @@ export type EmailVerificationOptions = {
    * 넘기면 GET /v1/auth/email-verification을 묻지 않는다.
    */
   enabled?: boolean;
+  /** 처음 그릴 때 이어 받을 인증 상태. 사전신청 폼이 상세에 갔다 와도 인증을 다시 받지 않게 한다. */
+  initial?: EmailVerificationSnapshot;
 };
 
 export function useEmailVerification(email: string, options: EmailVerificationOptions = {}): EmailVerification {
-  const { purpose, enabled: enabledOverride } = options;
+  const { purpose, enabled: enabledOverride, initial } = options;
   const [fetchedEnabled, setEnabled] = useState<boolean | null>(null);
   const enabled = enabledOverride ?? fetchedEnabled;
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(initial?.sentTo ?? null);
   const [code, setCodeRaw] = useState('');
-  const [token, setToken] = useState<string | null>(null);
-  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(initial?.token ?? null);
+  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(initial?.verifiedEmail ?? null);
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
-  const [resendUntil, setResendUntil] = useState<number | null>(null);
+  const [resendUntil, setResendUntil] = useState<number | null>(initial?.resendUntil ?? null);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -178,6 +189,7 @@ export function useEmailVerification(email: string, options: EmailVerificationOp
     send,
     confirm,
     invalidate,
+    snapshot: { sentTo, verifiedEmail, token, resendUntil },
   };
 }
 

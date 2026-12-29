@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useNavigate } from 'react-router-dom';
 
 import { ErrorState, Icon, LoadingState, webColors as C } from '@/shared/ui';
@@ -7,6 +7,15 @@ import { homePathFor, isFreeAccess, listClassMemberships, useAuth, type UserSumm
 import { ChildAvatar, formatChildAge, useChildren, type Child } from '@/entities/child';
 import { FREE_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
 import { MT, MyButton, MyCard, MyCardHeading, MyPageFrame, MyToast, myPageMenuItem, useCompact } from '@/widgets/mypage-layout';
+import { listStories } from '@/entities/story';
+import {
+  ADVENTURE_WEEK_NAMES,
+  adventureWeekPath,
+  currentAdventureWeek,
+  useMyWinterPass,
+  winterProductName,
+  type MyWinterPass,
+} from '@/entities/winter-order';
 
 import { childSwitchedMessage, childTileColumns, classCardMessage } from '../model/hub';
 
@@ -32,21 +41,31 @@ export function MyPage() {
 
   if (state.status !== 'authenticated') return null;
 
-  const { user, token } = state;
+  return <MyPageBody user={state.user} token={state.token} />;
+}
+
+function MyPageBody({ user, token }: { user: UserSummary; token: string }) {
+  const navigate = useNavigate();
   const parent = user.role === 'PARENT';
+  // 결제를 마친 모험대 이용권(MY-18). 없으면 예전 마이페이지 그대로다.
+  const pass = useMyWinterPass(token, parent);
+  const winter = pass && pass.summary.state !== 'ended' ? pass : null;
 
   return (
     <MyPageFrame
       user={user}
       layout={{ kind: 'hub' }}
       title="마이페이지"
-      header={<GuardianBand user={user} onEdit={() => navigate('/mypage/account')} />}
+      header={<GuardianBand user={user} passLabel={winter ? `${winterProductName(winter.order.product)} 이용 중` : null} onEdit={() => navigate('/mypage/account')} />}
       onBack={() => navigate(homePathFor(user))}
     >
       {parent ? <ChildrenCard onManage={() => navigate('/mypage/children')} onAdd={() => navigate('/mypage/children?add=1')} /> : null}
+      {winter ? <AdventureCard pass={winter} onGo={() => navigate('/parent')} /> : null}
       <ClassAndSubscriptionRow
         user={user}
         token={token}
+        pass={winter}
+        onSchedule={winter ? () => navigate(adventureWeekPath(winter.schedule ? currentAdventureWeek(winter.schedule) : 1)) : undefined}
         showClasses={parent}
         onJoin={() => navigate('/join')}
         onSubscription={() => navigate(myPageMenuItem(user, 'subscription')?.path ?? '/mypage/subscription')}
@@ -56,7 +75,7 @@ export function MyPage() {
 }
 
 /** 보호자 인사 띠 - 72 보라 원에 이름 첫 글자(선생님 사진이 있으면 사진), 인사와 이메일, 오른쪽 "내 정보 수정". */
-function GuardianBand({ user, onEdit }: { user: UserSummary; onEdit: () => void }) {
+function GuardianBand({ user, passLabel, onEdit }: { user: UserSummary; passLabel: string | null; onEdit: () => void }) {
   const compact = useCompact();
   const initial = user.displayName.trim().charAt(0) || '?';
   return (
@@ -70,7 +89,14 @@ function GuardianBand({ user, onEdit }: { user: UserSummary; onEdit: () => void 
           )}
         </View>
         <View style={styles.bandText}>
-          <Text style={styles.bandTitle} accessibilityRole="header">{`${user.displayName}님, 안녕하세요`}</Text>
+          <View style={styles.bandTitleRow}>
+            <Text style={styles.bandTitle} accessibilityRole="header">{`${user.displayName}님, 안녕하세요`}</Text>
+            {passLabel ? (
+              <View style={styles.skyChip}>
+                <Text style={styles.skyChipText}>{passLabel}</Text>
+              </View>
+            ) : null}
+          </View>
           {/* 이메일이 없는 계정(예전 가입)은 아이디를 보인다. */}
           <Text style={styles.bandMeta} numberOfLines={1}>{user.email ?? user.loginId}</Text>
         </View>
@@ -169,16 +195,74 @@ function ChildrenCard({ onManage, onAdd }: { onManage: () => void; onAdd: () => 
   );
 }
 
+/** 모험대 카드(MY-18) - 하늘 그라데이션 위에 기수와 기간, 이번 주 그림책, 네 주 칸. 이번 주 칸만 흰 바탕에 보라 테두리다. */
+function AdventureCard({ pass, onGo }: { pass: MyWinterPass; onGo: () => void }) {
+  const compact = useCompact();
+  const week = pass.schedule ? currentAdventureWeek(pass.schedule) : 1;
+  const storyId = pass.schedule?.weeks?.find((row) => row.week === week)?.storyId ?? null;
+  const [title, setTitle] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!storyId) return undefined;
+    let alive = true;
+    listStories()
+      .then((list) => {
+        if (alive) setTitle(list.find((story) => story.storyId === storyId)?.title ?? null);
+      })
+      .catch(() => {
+        // 제목이 없으면 주차 이름으로 말한다.
+      });
+    return () => {
+      alive = false;
+    };
+  }, [storyId]);
+
+  return (
+    <View style={[styles.adventure, compact && styles.adventureCompact]}>
+      <View style={[styles.adventureHead, compact && styles.adventureHeadCompact]}>
+        <View style={styles.adventureText}>
+          <View style={styles.adventureTitleRow}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">그림책 모험대 1기</Text>
+            <View style={styles.whiteChip}>
+              <Text style={styles.whiteChipText}>{pass.summary.rangeLabel}</Text>
+            </View>
+          </View>
+          <Text style={styles.adventureLine}>
+            {title ? `이번 주 그림책은 《${title}》이에요.` : `이번 주는 ${week}주차 ${ADVENTURE_WEEK_NAMES[week - 1] ?? ''} 모험이에요.`}
+          </Text>
+        </View>
+        <MyButton label="모험하러 가기" size="md" arrow onPress={onGo} />
+      </View>
+      <View style={[styles.weeks, compact && styles.weeksCompact]}>
+        {ADVENTURE_WEEK_NAMES.map((name, index) => {
+          const current = index + 1 === week;
+          return (
+            <View key={name} style={[styles.weekTile, compact && styles.weekTileCompact, current && styles.weekTileCurrent]}>
+              <Text style={[styles.weekLabel, current && styles.weekLabelCurrent]}>{`${index + 1}주차`}</Text>
+              <Text style={[styles.weekName, current && styles.weekNameCurrent]} numberOfLines={1}>{name}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 /** 수업 연결·이용권 두 카드. 넓으면 나란히, 좁으면 위아래로 둔다. */
 function ClassAndSubscriptionRow({
   user,
   token,
+  pass,
+  onSchedule,
   showClasses,
   onJoin,
   onSubscription,
 }: {
   user: UserSummary;
   token: string;
+  /** 이용 중인 모험대 이용권. 있으면 이용권 카드가 상품과 남은 날을 보인다(MY-18). */
+  pass: MyWinterPass | null;
+  onSchedule?: () => void;
   showClasses: boolean;
   onJoin: () => void;
   onSubscription: () => void;
@@ -216,6 +300,39 @@ function ClassAndSubscriptionRow({
           <MyButton label="반 코드 입력하기" size="md" arrow onPress={onJoin} />
         </MyCard>
       ) : null}
+      {pass ? (
+        <MyCard style={styles.pairCard}>
+          <View style={styles.pairText}>
+            <View style={styles.subscriptionHead}>
+              <Text style={styles.sectionTitle} accessibilityRole="header">이용권</Text>
+              <View style={styles.greenChip}>
+                <Text style={styles.greenChipText}>{pass.summary.state === 'upcoming' ? '이용 전' : '이용 중'}</Text>
+              </View>
+            </View>
+            <Text style={styles.passName}>{pass.summary.productLabel}</Text>
+            <View style={styles.passPeriod}>
+              <View style={styles.passPeriodRow}>
+                <Text style={styles.pairBody}>{pass.summary.untilLabel}</Text>
+                <Text style={styles.passLeft}>{`${pass.summary.daysLeft}일 남음`}</Text>
+              </View>
+              <PassBar progress={pass.summary.progress} />
+            </View>
+          </View>
+          <View style={styles.passActions}>
+            <MyButton label="이용권 보기" variant="secondary" size="md" onPress={onSubscription} />
+            {onSchedule ? (
+              <Pressable
+                accessibilityRole="link"
+                onPress={onSchedule}
+                style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [styles.manageLink, hovered && styles.manageLinkHover]}
+              >
+                <Text style={styles.manageLabel}>모험 일정 보기</Text>
+                <Icon name="chevronRight" size={18} color={C.neutral600} />
+              </Pressable>
+            ) : null}
+          </View>
+        </MyCard>
+      ) : (
       <MyCard style={styles.pairCard}>
         <View style={styles.pairText}>
           <View style={styles.subscriptionTitle}>
@@ -234,8 +351,22 @@ function ClassAndSubscriptionRow({
         </View>
         <MyButton label="이용권 보기" variant="secondary" size="md" onPress={onSubscription} />
       </MyCard>
+      )}
     </View>
   );
+}
+
+/** 이용 기간 진행 막대 - 8 높이 회색 줄 위에 지난 날만큼 하늘색. */
+function PassBar({ progress }: { progress: number }) {
+  return (
+    <View style={styles.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
+      <View style={[styles.barFill, { width: `${Math.round(progress * 1000) / 10}%` }]} />
+    </View>
+  );
+}
+
+function webOnly(style: object): object {
+  return Platform.OS === 'web' ? style : {};
 }
 
 const styles = StyleSheet.create({
@@ -254,6 +385,9 @@ const styles = StyleSheet.create({
   bandAvatarImage: { width: '100%', height: '100%' },
   bandInitial: { ...MT.title, fontSize: 26, lineHeight: 34, fontWeight: '700', color: C.white },
   bandText: { gap: 6, flexShrink: 1, minWidth: 0 },
+  bandTitleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 6 },
+  skyChip: { height: 28, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.skyblue50, justifyContent: 'center' },
+  skyChipText: { ...MT.caption, fontWeight: '700', color: C.skyblue600 },
   bandTitle: { ...MT.h4, fontSize: 32, lineHeight: 42, fontWeight: '800', color: C.neutral900 },
   bandMeta: { ...MT.bodyS, color: C.neutral700 },
   manageLink: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, paddingHorizontal: 12, borderRadius: 999 },
@@ -288,6 +422,53 @@ const styles = StyleSheet.create({
   pairText: { gap: 12 },
   pairBody: { ...MT.bodyS, color: C.neutral700 },
   subscriptionTitle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  subscriptionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  greenChip: { height: 28, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.green50, justifyContent: 'center' },
+  greenChipText: { ...MT.caption, fontWeight: '700', color: C.green600 },
+  passName: { ...MT.h4, fontSize: 32, lineHeight: 42, fontWeight: '800', color: C.neutral900 },
+  passPeriod: { gap: 8 },
+  passPeriodRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  passLeft: { ...MT.bodySBold, color: C.neutral900 },
+  passActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  bar: { height: 8, borderRadius: 999, backgroundColor: C.neutral200, overflow: 'hidden' },
+  barFill: { height: 8, borderRadius: 999, backgroundColor: C.skyblue600 },
+  adventure: {
+    borderRadius: 32,
+    paddingHorizontal: 40,
+    paddingTop: 36,
+    paddingBottom: 40,
+    gap: 24,
+    backgroundColor: C.skyblue200,
+    overflow: 'hidden',
+    ...webOnly({ backgroundImage: `linear-gradient(180deg, ${C.skyblue300}, ${C.skyblue200})` }),
+  },
+  adventureCompact: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 28, borderRadius: 24 },
+  adventureHead: { flexDirection: 'row', alignItems: 'center', gap: 24 },
+  adventureHeadCompact: { flexDirection: 'column', alignItems: 'flex-start', gap: 16 },
+  adventureText: { flex: 1, minWidth: 0, gap: 6 },
+  adventureTitleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 6 },
+  whiteChip: { height: 28, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.white, justifyContent: 'center' },
+  whiteChipText: { ...MT.caption, fontWeight: '700', color: C.neutral700 },
+  adventureLine: { ...MT.bodyS, color: C.neutral800 },
+  weeks: { flexDirection: 'row', gap: 12 },
+  weeksCompact: { flexWrap: 'wrap' },
+  weekTile: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: C.neutral50,
+    backgroundColor: C.neutral50,
+  },
+  weekTileCompact: { flexBasis: '45%', flexGrow: 1 },
+  weekTileCurrent: { backgroundColor: C.white, borderColor: C.purple500 },
+  weekLabel: { ...MT.bodySBold, color: C.neutral700 },
+  weekLabelCurrent: { color: C.purple600 },
+  weekName: { ...MT.bodyS, color: C.neutral700 },
+  weekNameCurrent: { color: C.neutral900 },
   freeChip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: C.yellow500 },
   freeChipText: { ...MT.caption, fontWeight: '700', color: C.neutral800 },
   statusChip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: C.purple50 },

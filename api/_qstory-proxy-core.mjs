@@ -48,13 +48,17 @@ const ALLOWED_ROUTES = new Map([
   ['PATCH v1/winter-prereg/me', true],
   ['POST v1/winter-prereg', true],
   ['POST v1/winter-prereg/guest', true],
-  // 모험대 1기 구매(BE winter-order) - 보호자 견적·내 주문·주문·취소·입금 정보·환불 요청. 1월 4일부터 /winter에서 쓴다.
+  // 모험대 1기 구매(BE winter-order) - 보호자 견적·내 주문·주문·취소·입금 정보·환불 요청·배송지. 12월 28일부터 /winter에서 쓴다.
   ['GET v1/winter-order/quote', true],
   ['GET v1/winter-order/me', true],
   ['POST v1/winter-order', true],
   ['POST v1/winter-order/me/cancel', true],
   ['POST v1/winter-order/me/deposit-check', true],
   ['POST v1/winter-order/me/refund', true],
+  // 프리미엄 실물책 배송지 입력·고치기(환불 요청 전까지).
+  ['PUT v1/winter-order/me/shipping', true],
+  // 모험대 진행 기록(BE winteradventure WinterAdventureController). 아이별 경로는 아래 DYNAMIC_ROUTES.
+  ['GET v1/winter-adventure/progress', true],
   ['GET v1/qa/access', true],
   ['GET v1/qa/checks', true],
   ['POST v1/qa/checks', true],
@@ -81,6 +85,9 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/admin/mail/templates/welcome/test', true],
   // 자동 메일 3종(가입 인증 코드, 비밀번호 재설정, 기사 도착) 문구. 저장·되돌리기·시험은 아래 DYNAMIC_ROUTES의 키 경로.
   ['GET v1/admin/mail/system-templates', true],
+  // 1월 4일 할인 구매 안내만 관리자가 한 번에 보낸다. 받는 사람 수와 보내기는 이 키 하나만 연다.
+  ['GET v1/admin/mail/system-templates/system-winter-purchase-guide/audience', true],
+  ['POST v1/admin/mail/system-templates/system-winter-purchase-guide/send', true],
   // 메일 이벤트(BE 174) - 목록과 만들기. 고치기와 켜고 끄기는 아래 UUID 경로.
   ['GET v1/admin/mail/events', true],
   ['POST v1/admin/mail/events', true],
@@ -203,6 +210,10 @@ const DYNAMIC_ROUTES = [
   { method: 'POST', pattern: new RegExp(`^v1/admin/subscriptions/(?:PERSONAL|ORGANIZATION)/${UUID_SEGMENT}/changes$`) },
   { method: 'POST', pattern: new RegExp(`^v1/admin/winter-passes/${UUID_SEGMENT}/grant$`) },
   { method: 'POST', pattern: new RegExp(`^v1/admin/winter-orders/${UUID_SEGMENT}/actions$`) },
+  // 모험대 아이 기록·모험 마치기·주간 리포트(BE winteradventure). 주차가 틀리면 BE가 400을 준다. 리포트 정리 글 PUT은 관리 도구 전용이라 열지 않는다.
+  { method: 'GET', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}$`) },
+  { method: 'POST', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}/steps$`) },
+  { method: 'GET', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}/weeks/[0-9a-fA-F-]{1,36}/report$`) },
   { method: 'GET', pattern: new RegExp(`^v1/admin/records/sessions/${UT_SESSION_CODE_SEGMENT}/(?:turns|journey)$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/content$`) },
   { method: 'GET', pattern: new RegExp(`^v1/stories/${STORY_ID_SEGMENT}/activity-context$`) },

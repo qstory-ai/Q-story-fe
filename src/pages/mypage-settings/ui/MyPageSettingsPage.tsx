@@ -41,9 +41,15 @@ export function MyPageSettingsPage() {
       subtitle="알림을 고르고, 개인정보와 데이터, 녹음·녹화 동의를 관리해요."
       onBack={() => navigate('/mypage')}
     >
+      {state.user.role === 'PARENT' ? (
+        <MyCard>
+          <MyCardHeading title="그림책 모험대 알림" />
+          <NotificationSection token={state.token} user={state.user} group="adventure" />
+        </MyCard>
+      ) : null}
       <MyCard>
         <MyCardHeading title="알림" />
-        <NotificationSection token={state.token} user={state.user} />
+        <NotificationSection token={state.token} user={state.user} group="general" />
       </MyCard>
 
       <MyCard>
@@ -64,7 +70,7 @@ type LoadState =
   | { status: 'error'; message: string };
 
 /** 각 스위치는 BE에 즉시 PATCH로 보내는 낙관적 UI - 저장 버튼 없이 토글이 곧 저장이다. */
-function NotificationSection({ token, user }: { token: string; user: UserSummary }) {
+function NotificationSection({ token, user, group }: { token: string; user: UserSummary; group: 'adventure' | 'general' }) {
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [savingKey, setSavingKey] = useState<keyof NotificationSettings | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -113,6 +119,29 @@ function NotificationSection({ token, user }: { token: string; user: UserSummary
           setReloadKey((n) => n + 1);
         }}
       />
+    );
+  }
+  if (group === 'adventure') {
+    return (
+      <>
+        <View style={styles.switchCard}>
+          <SwitchField
+            label="모험이 열리는 날 알림"
+            description="월·수·금 새 모험이 열리면 알려드려요."
+            checked={load.settings.adventureOpenEnabled ?? true}
+            onChange={(next) => toggle('adventureOpenEnabled', next)}
+            disabled={savingKey === 'adventureOpenEnabled'}
+          />
+          <SwitchField
+            label="주간 리포트 알림"
+            description="일요일 오전 9시에 리포트가 열리면 알려드려요."
+            checked={load.settings.adventureReportEnabled ?? true}
+            onChange={(next) => toggle('adventureReportEnabled', next)}
+            disabled={savingKey === 'adventureReportEnabled'}
+          />
+        </View>
+        {saveError ? <StatusBanner variant="warning" label={saveError} /> : null}
+      </>
     );
   }
   return (

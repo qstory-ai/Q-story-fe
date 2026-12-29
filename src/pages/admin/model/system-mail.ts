@@ -1,4 +1,4 @@
-import type { SystemMailSlot, SystemMailTemplate, SystemMailToken } from '@/entities/admin-mail';
+import { PURCHASE_GUIDE_MAIL_KEY, type SystemMailProduct, type SystemMailSlot, type SystemMailTemplate, type SystemMailToken } from '@/entities/admin-mail';
 
 /**
  * 자동 메일 문구 검사와 미리보기. 글자 메일은 서버 SystemMail, HTML 메일 칸은 서버 SystemMailSlots와 같은 규칙이다.
@@ -74,3 +74,17 @@ export const isDirtyDraft = (item: SystemMailTemplate, draft: SystemMailDraft) =
     : draft.body !== item.body);
 /** 이 칸이 기본 문구와 다른지. 칸 옆 표시와 칸 되돌리기에 쓴다. */
 export const slotChanged = (slot: SystemMailSlot, draft: SystemMailDraft) => (draft.slots[slot.name] ?? '') !== slot.defaultValue;
+
+/** 고른 상품에 따라 문구가 달라지는 겨울 모험대 메일. 이 메일만 미리보기·시험 메일에서 상품을 고른다. */
+export const WINTER_PRODUCT_MAIL_KEYS = ['system-winter-prereg-confirmed', 'system-winter-order-paid', 'system-winter-purchase-guide'] as const;
+/** 자동으로 안 나가고 관리자가 한 번에 보내는 1월 4일 할인 구매 안내. */
+export const PURCHASE_GUIDE_KEY = PURCHASE_GUIDE_MAIL_KEY;
+export const usesProduct = (key: string) => (WINTER_PRODUCT_MAIL_KEYS as readonly string[]).includes(key);
+/** 상품 고르기 칸. 'NONE'은 상품을 안 고른 경우(서버에는 null). */
+export type ProductChoice = 'BASIC' | 'PREMIUM' | 'NONE';
+export const PRODUCT_CHOICES: { value: ProductChoice; label: string }[] = [
+  { value: 'BASIC', label: '기본형' }, { value: 'PREMIUM', label: '프리미엄' }, { value: 'NONE', label: '미선택' },
+];
+/** 미리보기·시험 메일에 실을 product. 상품을 안 쓰는 메일이면 칸을 빼고 보낸다. */
+export const productField = (key: string, choice: ProductChoice): { product?: SystemMailProduct } =>
+  usesProduct(key) ? { product: choice === 'NONE' ? null : choice } : {};

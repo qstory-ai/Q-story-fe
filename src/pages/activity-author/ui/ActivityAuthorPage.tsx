@@ -141,7 +141,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
     attribution,
   });
   const save = useSaveStoryActivity(storyId, 'AUTHOR', childId);
-  const { save: saveActivity } = save;
+  const { update: saveActivity } = save;
   const completed = confirmedTurns(state);
   const last = state.replacing === null ? state.turns[state.lastReply] : state.turns[state.replacing];
   const busy = conversation.autoSubmitting || ['requesting', 'listening', 'transcribing', 'thinking'].includes(state.stage);
@@ -186,14 +186,18 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
 
   // 활동을 마치면(28 · 29) 작품을 서재에 저장하고 서버에 알린다.
   const finished = phase === 'done' || phase === 'credential';
+  // 그림이 다 나와 지도(25 · 26)에 오면 미리 저장한다. "다 봤어!"를 누르지 않고 나가도 리포트에 남는다.
+  // 고칠래로 다시 그려 내용이 바뀌면 다시 저장하고, 같은 내용이면 보내지 않는다.
+  // 그림을 아직 받는 중이면 다 받은 뒤(또는 받기를 멈춘 뒤) 저장해 기록이 두 번 쌓이지 않게 한다.
+  const drawn = (phase === 'scenes' || phase === 'view') && !(work.imageWaiting && bookPages.some((page) => page.drawing));
   useEffect(() => {
-    if (finished && !savedView && work.work) {
+    if ((finished || drawn) && !savedView && work.work) {
       saveActivity(activityCardPayload({
         version: 2, scripted: false, owner, selection, theme, notes: completed, work: work.work, sessionId: work.sessionId,
         pages: savedBookPages(authorBookPages(work.work.panels, completed, sceneImage)),
-      }));
+      }), finished);
     }
-  }, [finished, savedView, owner, selection, theme, completed, work.work, work.sessionId, saveActivity, sceneImage]);
+  }, [finished, drawn, savedView, owner, selection, theme, completed, work.work, work.sessionId, saveActivity, sceneImage]);
   const { finish } = work;
   const hasWork = Boolean(work.work);
   useEffect(() => {

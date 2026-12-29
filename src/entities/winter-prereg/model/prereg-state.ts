@@ -4,9 +4,9 @@ import type { WinterPreregStatus } from '../api/winter-prereg-api';
  * 사전신청 화면과 배너가 함께 쓰는 판단. 서버 호출 없이 값만 받아 정하므로 테스트로 확인한다.
  */
 
-/** 12/28 00:00 KST 오픈, 1/11까지 신청(1/12 00:00 KST 마감, 판매 마감과 같다). 상태 API를 못 읽었을 때만 쓴다. */
+/** 12/28 00:00 KST 오픈, 1/3까지 신청(1/4 00:00 KST 마감, 그날 구매가 열린다. 피그마 PRE-13). 상태 API를 못 읽었을 때만 쓴다. */
 export const WINTER_PREREG_OPENS_AT = '2026-12-28T00:00:00+09:00';
-export const WINTER_PREREG_CLOSES_AT = '2027-01-12T00:00:00+09:00';
+export const WINTER_PREREG_CLOSES_AT = '2027-01-04T00:00:00+09:00';
 
 export type WinterPreregPhase = 'before' | 'open' | 'closed';
 
@@ -112,7 +112,7 @@ export function winterSignupPath(search = ''): string {
 }
 
 export type WinterBannerCta =
-  /** 오픈 전. 예전처럼 "12월 28일 사전 신청 시작" 예고만 둔다. */
+  /** 오픈 전. "12월 28일 사전 신청 시작" 예고만 둔다. */
   | { kind: 'teaser' }
   | { kind: 'apply'; label: string; path: string }
   | { kind: 'applied'; label: string; path: string }

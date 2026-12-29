@@ -72,7 +72,7 @@ export function WinterAdventureBanner({ from, compact = false, childName = null 
           )}
         </View>
         {cta.kind === 'teaser' ? <Text style={styles.winterAccent}>12월 28일 사전 신청 시작</Text> : null}
-        {cta.kind === 'apply' && !report ? <Text style={styles.winterAccent}>1월 11일까지 사전 신청</Text> : null}
+        {cta.kind === 'apply' && !report ? <Text style={styles.winterAccent}>1월 3일까지 사전 신청</Text> : null}
         {cta.kind === 'teaser' ? null : <ArrowLink label={cta.label} />}
       </View>
       {compact ? null : report ? <AdventureBookCover /> : <TiltedPhoto />}
@@ -153,10 +153,10 @@ function AppliedBanner({ cta, compact, onOpen }: { cta: Extract<WinterBannerCta,
     <BannerFrame onOpen={onOpen} label={cta.label} style={[styles.applied, compact && styles.appliedCompact]}>
       <View style={styles.appliedText}>
         <View style={styles.appliedChip}>
-          <Text style={styles.appliedChipText}>겨울방학 그림책 모험대 1기</Text>
+          <Text style={styles.appliedChipText}>그림책 모험대 1기 · 접수 완료</Text>
         </View>
-        <Text style={[styles.appliedTitle, compact && styles.winterTitleCompact]}>그림책 모험대 사전신청 완료!</Text>
-        <Text style={[styles.appliedBody, compact && styles.winterBodyCompact]}>1월 11일까지 할인가로 구매할 수 있어요.</Text>
+        <Text style={[styles.appliedTitle, compact && styles.winterTitleCompact]}>1월 4일부터 할인가로 구매할 수 있어요.</Text>
+        <Text style={[styles.appliedBody, compact && styles.winterBodyCompact]}>사전 신청한 보호자 이메일로 로그인하면 11일까지 할인이 적용돼요.</Text>
         <View style={styles.appliedLink}>
           <Text style={styles.appliedLinkText}>{cta.label}</Text>
           <Icon name="next" size={24} color={C.purple600} strokeWidth={2.4} />

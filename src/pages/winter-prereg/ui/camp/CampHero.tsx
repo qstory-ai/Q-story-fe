@@ -102,7 +102,7 @@ function HeroArt() {
       <View style={[at(493.1, 194.18, 176.25, 235, -10), styles.cover]}>
         <Image source={{ uri: campImg('hero-cover.webp') }} resizeMode="cover" style={at(-7.11, 0, 190.474, 235) as ImageStyle} />
         <View style={styles.spine} />
-        <Text dataSet={CAMP_FONT.hand} style={styles.coverText}>{'눈사람은\n여름에 뭘 할까?'}</Text>
+        <Text dataSet={CAMP_FONT.book} style={styles.coverText}>{'눈사람은\n여름에 뭘 할까?'}</Text>
       </View>
 
       <Envelope />

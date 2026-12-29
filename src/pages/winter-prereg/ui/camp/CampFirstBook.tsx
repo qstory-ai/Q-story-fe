@@ -89,7 +89,7 @@ function MonCard({ origin }: { origin: ViewStyle }) {
       <View style={[at(356.66 + (251.221 - 217.5) / 2, 206 + (314.345 - 290) / 2, 217.5, 290, 7), styles.cover]}>
         <View style={[at(0, 0, 7.415, 290), styles.spine]} />
         <Image source={{ uri: campImg('book-cover-01.webp') }} resizeMode="cover" accessibilityLabel="첫 번째 그림책 표지" style={imgAt(-8.78, 0, 235.053, 290)} />
-        <Text dataSet={CAMP_FONT.hand} style={[styles.abs, { left: 19.99, top: 28.78 }, styles.coverTitle]}>{'눈사람은\n여름에 뭘 할까?'}</Text>
+        <Text dataSet={CAMP_FONT.book} style={[styles.abs, { left: 19.99, top: 28.78 }, styles.coverTitle]}>{'눈사람은\n여름에 뭘 할까?'}</Text>
       </View>
     </View>
   );
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   // 그림책 표지 - 하늘색 700 바탕, 반지름 4.9, 그림자 두 겹.
   cover: { borderRadius: 4.943, overflow: 'hidden', backgroundColor: '#2f7cb0', ...webOnly({ boxShadow: '0px 3px 6px rgba(24, 16, 80, 0.25), 0px 14px 30px rgba(24, 16, 80, 0.45)' }) },
   spine: { backgroundColor: CAMP.neutral900, opacity: 0.18 },
-  // 시안 손글씨(류뚱체, PDH)는 나눔손글씨 펜(CAMP_FONT.hand)으로 대신한다.
+  // 시안 손글씨 PDH는 나눔손글씨 펜(CAMP_FONT.hand)으로 대신한다. 표지 제목은 류류체(CAMP_FONT.book)다.
   coverTitle: { fontSize: 28.835, lineHeight: 28.835, fontWeight: '400', color: '#000000', letterSpacing: -0.29 },
   face: { borderRadius: 26, overflow: 'hidden' },
   bubble: { position: 'absolute', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 20 },

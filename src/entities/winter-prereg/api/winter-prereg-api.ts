@@ -90,3 +90,14 @@ export function updateMyWinterPreregMail(token: string, purchaseMailOptIn: boole
 export function cancelMyWinterPrereg(token: string, options?: RequestOptions): Promise<void> {
   return request('/v1/winter-prereg/me', { method: 'DELETE' }, token, options);
 }
+
+/**
+ * 비회원 신청 내역 찾기(피그마 PRE-15). 이메일 인증 토큰을 확인한 뒤에만 신청 여부를 알려 준다.
+ * 토큰은 한 번 쓰면 없어진다. 다시 찾으려면 인증번호를 새로 받는다.
+ */
+export function lookupGuestWinterPrereg(
+  input: { email: string; verificationToken: string },
+  options?: RequestOptions,
+): Promise<WinterPreregMe> {
+  return request('/v1/winter-prereg/guest/lookup', { method: 'POST', body: JSON.stringify(input) }, null, options);
+}

@@ -67,8 +67,8 @@ function PassForm({ token, draft, products, onDone, onCancel }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const waiting = kind === 'GRANT' && order && AWAITING.includes(order.status) ? order : null;
-  // 상품 바꾸기는 그 주문이 할인을 받았는지로 금액을 보여 준다. 주기는 1기 내내 누구나 할인가다(서버 grant와 같다).
-  const applied = kind === 'CHANGE_PRODUCT' ? (order?.discount ?? 0) > 0 || item.prereg : true;
+  // 상품 바꾸기는 그 주문이 할인을 받았는지로, 주기는 사전 신청 내역이 있는지로 금액을 보여 준다(서버 계산과 같다, 12-29 피그마 기준).
+  const applied = kind === 'CHANGE_PRODUCT' ? (order?.discount ?? 0) > 0 || item.prereg : item.prereg;
   const ready = kind === 'GRANT' ? note.trim().length > 0
     : kind === 'SET_START' ? /^\d{4}-\d{2}-\d{2}$/.test(startsOn) && startsOn !== order?.accessStartsOn
       : kind === 'CHANGE_PRODUCT' ? product !== order?.product : true;

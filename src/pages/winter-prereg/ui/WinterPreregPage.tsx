@@ -202,6 +202,9 @@ export function WinterPreregPage() {
   const orderMode = buying || (!historyView && hasOrder);
 
   const phase = status ? winterPreregPhase(status) : null;
+  // 상세 화면을 구매용으로 보일지. 주문이 있거나, 사전 신청이 끝나고 판매 중이면(1/4~1/11) 버튼과 문구를 구매로 바꾼다.
+  // 사전 신청 기간에 판매가 열려 있는 QA 계정은 사전 신청 화면을 그대로 본다.
+  const saleDetail = hasOrder || (saleOpen && phase !== 'open');
   const view = selectWinterPreregView({
     auth: state.status,
     phase,
@@ -431,10 +434,11 @@ export function WinterPreregPage() {
         <WinterDetail
           phone={phone}
           applied={Boolean(application)}
-          sale={hasOrder}
+          sale={saleDetail}
           saleOpen={saleOpen}
           onBenefits={() => scrollToId(WINTER_PRICE_ANCHOR, 'smooth')}
-          onApply={() => setStep('apply')}
+          // 판매 중에는 사전 신청 마감 안내를 거치지 않고 바로 구매 화면으로 간다. 비회원은 로그인한 뒤 돌아온다.
+          onApply={saleDetail ? toPass : () => setStep('apply')}
           onTrial={() => navigate('/demo')}
           // 체험 리포트에서 돌아온 보호자(B-07). 체험 화면이 from=trial을 붙이면 켜진다.
           trialReturn={params.get('from') === 'trial'}

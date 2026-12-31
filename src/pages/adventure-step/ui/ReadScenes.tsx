@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import type { ReadScreen } from '../model/flow';
-import { READING_QUESTIONS } from '../model/reading';
+import { READING_QUESTIONS, withAnswer } from '../model/reading';
 import { ReadingQuestion, ReadingScene, READING_STORY_ID } from './ReadingScenes';
 import { SunburstBackground, type SceneApi } from './scene-kit';
 import { A, Abs, adv, Background, Bubble, CenterRow, Crop, Img, MicPrompt, PhotoCard, PrimaryCta, SecondaryButton, T, Title, usePx } from './stage';
@@ -55,8 +55,7 @@ function Mon02({ api }: { api: SceneApi }) {
   // 표지 상상은 맞고 틀린 게 없어 서버에 묻지 않고 바로 받아 준다. 한 말은 모험 기록(turns)에 남는다.
   const take = (value: string) => {
     api.setAnswer('cover', value);
-    const scene = '그림책 표지를 보며';
-    api.patch({ turns: [...(api.answers.turns ?? []), { scene, from: 'guide', text: '눈사람은 왜 빨간 양동이를 쓰고 있을까?' }, { scene, from: 'child', text: value }] });
+    api.patch({ turns: withAnswer(api.answers.turns, '그림책 표지를 보며', '눈사람은 왜 빨간 양동이를 쓰고 있을까?', value) });
   };
   return (
     <>

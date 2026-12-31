@@ -1,4 +1,5 @@
 import type { GeneratedStoryScene } from '@/entities/story';
+import type { AdventureChatTurn } from '@/entities/winter-order';
 
 import type { SpeakerVariant } from '../ui/reading-kit';
 
@@ -113,4 +114,22 @@ export function buildReadingLines(scenes: readonly GeneratedStoryScene[], from: 
 /** 녹음이 없거나 재생이 막혔을 때 한 줄을 보여 줄 시간(ms). 글자 수에 맞춰 읽을 만큼. */
 export function lineDuration(text: string): number {
   return Math.min(9000, Math.max(2800, 1200 + text.length * 120));
+}
+
+/**
+ * 질문 하나에 대한 아이 답을 기록(turns)에 넣는다. 같은 질문에 다시 답하면 앞의 답을 지우고 새 답으로 바꾼다.
+ * 그래야 다시 말하기나 뒤로 갔다 오기를 해도 보고서 펼쳐 보기에 같은 질문이 두 번 나오지 않는다.
+ */
+export function withAnswer(turns: AdventureChatTurn[] | undefined, scene: string, question: string, answer: string): AdventureChatTurn[] {
+  const kept: AdventureChatTurn[] = [];
+  const list = turns ?? [];
+  for (let i = 0; i < list.length; i++) {
+    const turn = list[i];
+    if (turn.from === 'guide' && turn.scene === scene && turn.text === question) {
+      if (list[i + 1]?.from === 'child') i++;
+      continue;
+    }
+    kept.push(turn);
+  }
+  return [...kept, { scene, from: 'guide', text: question }, { scene, from: 'child', text: answer }];
 }

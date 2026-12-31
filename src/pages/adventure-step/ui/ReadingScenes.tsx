@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { loadStoryPackage, narrationUtteranceSlug, type StoryRuntimePackage } from '@/entities/story';
 
-import { buildReadingLines, lineDuration, READING_CHAPTERS, READING_QUESTIONS, type QuestionScreen, type ReadingLine, type ReadingScreen } from '../model/reading';
+import { buildReadingLines, lineDuration, READING_CHAPTERS, READING_QUESTIONS, withAnswer, type QuestionScreen, type ReadingLine, type ReadingScreen } from '../model/reading';
 import { GlowBuddy, QuestionCard, ReadingProgress, RecordNotice, SpeakerSubtitle, SubtitleShade } from './reading-kit';
 import { Dim, familiarName, type SceneApi } from './scene-kit';
 import { A, Abs, adv, Bubble, CenterRow, MicPrompt, PrimaryCta, SecondaryButton, usePx } from './stage';
@@ -187,10 +187,7 @@ function ReadingLines({ pkg, screen, api }: { pkg: StoryRuntimePackage; screen: 
 export function ReadingQuestion({ screen, text, api }: { screen: QuestionScreen; text: string; api: SceneApi }) {
   const take = (value: string) => {
     const said = value.trim();
-    if (said) {
-      const scene = READING_SCENE;
-      api.patch({ turns: [...(api.answers.turns ?? []), { scene, from: 'guide', text: questionText(screen) }, { scene, from: 'child', text: said }] });
-    }
+    if (said) api.patch({ turns: withAnswer(api.answers.turns, READING_SCENE, questionText(screen), said) });
     api.go();
   };
   const story = useStory(api.storyId ?? READING_STORY_ID);

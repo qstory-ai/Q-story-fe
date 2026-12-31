@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import type { GeneratedStoryContent } from '@/entities/story';
 
-import { buildReadingLines, chapterOf, lineDuration, speakerVariant } from './reading';
+import { buildReadingLines, chapterOf, lineDuration, speakerVariant, withAnswer } from './reading';
 
 const content = JSON.parse(
   readFileSync(new URL('../../../../content/stories/snowman-summer/generated/generated-story-content.json', import.meta.url), 'utf-8'),
@@ -47,4 +47,15 @@ test('화자는 장면에 맞는 시안 변형으로 보인다', () => {
 test('녹음이 없을 때 한 줄 시간은 글 길이를 따르되 너무 짧거나 길지 않다', () => {
   assert.equal(lineDuration(''), 2800);
   assert.equal(lineDuration('가'.repeat(500)), 9000);
+});
+
+test('withAnswer: 같은 질문에 다시 답하면 앞의 답을 바꾸고 다른 질문은 남긴다', () => {
+  const first = withAnswer(undefined, '표지', 'Q1', '처음 답');
+  const second = withAnswer([...first, ...withAnswer(undefined, '읽다가', 'Q2', '둘째')], '표지', 'Q1', '다시 답');
+  assert.deepEqual(second, [
+    { scene: '읽다가', from: 'guide', text: 'Q2' },
+    { scene: '읽다가', from: 'child', text: '둘째' },
+    { scene: '표지', from: 'guide', text: 'Q1' },
+    { scene: '표지', from: 'child', text: '다시 답' },
+  ]);
 });

@@ -100,6 +100,13 @@ export function useWinterOrder(token: string | null): WinterOrderState {
   };
 }
 
+export type WinterOrderStartMode = 'detail' | 'cancel';
+
+/** 주소의 ?order= 값을 처음 열 단계로 바꾼다. 모르는 값은 평소 화면이다. */
+export function orderStartMode(value: string | null): WinterOrderStartMode | null {
+  return value === 'detail' || value === 'cancel' ? value : null;
+}
+
 export function WinterOrderArea({
   auth,
   parent,
@@ -113,6 +120,7 @@ export function WinterOrderArea({
   onProgram,
   preferredProduct = null,
   preregClosesAt = null,
+  initialMode = null,
 }: {
   auth: 'loading' | 'anonymous' | 'authenticated';
   parent: boolean;
@@ -128,11 +136,13 @@ export function WinterOrderArea({
   preferredProduct?: WinterProduct | null;
   /** 사전 신청 마감 시각(GET /v1/winter-prereg/status). 할인 없는 계정 안내(PAY-01C)가 날짜를 적는다. */
   preregClosesAt?: string | null;
+  /** 처음 열 단계. 마이페이지 입금 확인 중 화면(MY-11A)의 주문 상세·주문 취소가 ?order=로 넘긴다. */
+  initialMode?: WinterOrderStartMode | null;
 }) {
   const { quote, mine, failed, reload, setMine } = order;
   // reorder: 입금 기한이 지난 주문 카드(ORD-02)에서 "다시 주문하기"를 눌렀다.
   // shipping: 프리미엄 배송지 입력·고치기. detail: 구매 내역.
-  const [mode, setMode] = useState<'view' | 'deposit' | 'cancel' | 'refund' | 'reorder' | 'shipping' | 'detail'>('view');
+  const [mode, setMode] = useState<'view' | 'deposit' | 'cancel' | 'refund' | 'reorder' | 'shipping' | 'detail'>(initialMode ?? 'view');
   // 방금 취소한 주문. 취소 완료 안내를 한 번 보인다.
   const [cancelled, setCancelled] = useState(false);
   const view = selectWinterOrderView({ auth, parent, mine, quote });

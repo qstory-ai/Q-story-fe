@@ -11,12 +11,15 @@ import { billingGuidance, formatLongDate, formatWon, paymentStatusLabel, receipt
 import { monthDay, useMyWinterStanding, winterBookProofReady } from '@/entities/winter-order';
 import { MT, MyButton, MyCard, MyCardHeading, MyChip, MyPageFrame, MyToast, myText } from '@/widgets/mypage-layout';
 
+import { WinterCheckingView } from './WinterCheckingView';
 import { WinterOrderDetail } from './WinterOrderDetail';
 import { WinterPassSections } from './WinterPassSections';
 import { WinterProofView } from './WinterProofView';
 import { WinterScheduleView } from './WinterScheduleView';
 
 const SUBSCRIPTION_PATH = '/mypage/subscription';
+/** 구매 화면(입금 안내 PAY-03). ?order=로 구매 내역이나 주문 취소 확인을 바로 연다. */
+const ORDER_PATH = '/winter?step=buy';
 
 /**
  * 보호자 이용권. 기관 이용권(OrganizationSubscriptionPage)과 같은 순서(상태 카드 → 결제 안내 → 결제 내역)를
@@ -27,6 +30,7 @@ const SUBSCRIPTION_PATH = '/mypage/subscription';
  * 다른 결제 내역이 있으면 그 아래에 예전 결제 내역 카드를 덧붙인다.
  * 모험대 하위 화면은 ?view=로 연다. schedule은 우리 집 모험 일정(MY-22), order는 주문 상세(MY-23),
  * book은 모험책 원고 확인(MY-25)이다. 원고가 아직 없으면 book은 이용권 화면으로 돌아간다.
+ * 주문했지만 입금 확인 중이면 이용권이 아직 없어도 시안 MY-11A 화면(WinterCheckingView)을 본다.
  */
 export function MyPageSubscriptionPage() {
   const navigate = useNavigate();
@@ -46,6 +50,25 @@ export function MyPageSubscriptionPage() {
   const { user, token } = state;
   const isParent = user.role === 'PARENT';
   if (isParent && winter === undefined) return null;
+  const checking = isParent && !winter ? standing?.checking ?? null : null;
+  if (checking) {
+    return (
+      <MyPageFrame
+        user={user}
+        layout={{ kind: 'menu', active: 'subscription' }}
+        title="이용권"
+        subtitle="이용권과 결제 내역을 확인하세요."
+        onBack={() => navigate('/mypage')}
+      >
+        <WinterCheckingView
+          order={checking}
+          onDeposit={() => navigate(ORDER_PATH)}
+          onDetail={() => navigate(`${ORDER_PATH}&order=detail`)}
+          onCancel={() => navigate(`${ORDER_PATH}&order=cancel`)}
+        />
+      </MyPageFrame>
+    );
+  }
   if (isParent && winter) {
     const back = () => navigate(SUBSCRIPTION_PATH);
     const frame = { user, layout: { kind: 'menu' as const, active: 'subscription' as const }, onBack: back };

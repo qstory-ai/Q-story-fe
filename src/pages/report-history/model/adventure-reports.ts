@@ -18,7 +18,7 @@ import { withParticle } from '@/shared/lib';
 /**
  * 리포트 목록의 그림책 모험대 보기(시안 RPT-19 · 20 · 21 · 25 · 26).
  *
- * 한 주의 리포트는 그 주 월요일에서 6일 뒤 일요일 오전 9시(한국 시각)에 열린다. 서버도 그 전에는 403을 준다.
+ * 한 주의 리포트는 그 주 모험 6일 차(첫날 + 5일) 오전 9시(한국 시각)에 열린다. 서버도 그 전에는 403을 준다.
  * 맨 위 카드는 한 장만 보인다.
  *  - complete(RPT-26): 모든 주의 리포트가 열렸다. 모험록으로 안내한다.
  *  - featured(RPT-19 · 25): 이번 주 리포트가 열렸고 기록이 있다. 이번 주가 아직이면 지난주 리포트를 대신 띄운다.
@@ -45,7 +45,7 @@ export type AdventureReportList = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** 그 일요일 오전 9시(한국 시각)의 시각 값. */
+/** 리포트가 열리는 날 오전 9시(한국 시각)의 시각 값. */
 export function reportOpensAt(reportOpensOn: string): number {
   return Date.parse(`${reportOpensOn}T09:00:00+09:00`);
 }
@@ -54,7 +54,7 @@ function listWeeks(schedule: WinterSchedule): AdventureListWeek[] {
   return (schedule.weeks ?? [])
     .flatMap((row) => {
       const read = row.steps.find((step) => step.step === 'READ');
-      return read ? [{ week: row.week, storyId: row.storyId, mondayOn: read.opensOn, reportOpensOn: addDays(read.opensOn, 6) }] : [];
+      return read ? [{ week: row.week, storyId: row.storyId, mondayOn: read.opensOn, reportOpensOn: addDays(read.opensOn, 5) }] : [];
     })
     .sort((a, b) => a.week - b.week);
 }
@@ -100,9 +100,12 @@ export function adventureReportList(schedule: WinterSchedule | null, done: reado
 
 /* ------------------------------------------------------------ 문구 */
 
-/** "1월 17일 일요일 오전 9시" */
+const WEEKDAY_LONG = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+
+/** "1월 16일 토요일 오전 9시" */
 export function reportOpensLabel(reportOpensOn: string): string {
-  return `${monthDay(reportOpensOn)} 일요일 오전 9시`;
+  const weekday = WEEKDAY_LONG[new Date(`${reportOpensOn}T00:00:00Z`).getUTCDay()];
+  return `${monthDay(reportOpensOn)} ${weekday} 오전 9시`;
 }
 
 /** "1월 4일 – 1월 10일" */

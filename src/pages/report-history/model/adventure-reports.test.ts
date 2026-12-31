@@ -42,8 +42,8 @@ function addDays(date: string, days: number): string {
 const at = (iso: string) => Date.parse(iso);
 const done = (week: number, step: 'READ' | 'TALK' | 'CREATE', completedAt = '2027-01-04T03:00:00Z') => ({ week, step, completedAt });
 
-test('리포트는 그 주 일요일 오전 9시(한국)에 열린다', () => {
-  assert.equal(reportOpensAt('2027-01-10'), at('2027-01-10T00:00:00Z'));
+test('리포트는 그 주 6일 차 오전 9시(한국)에 열린다', () => {
+  assert.equal(reportOpensAt('2027-01-09'), at('2027-01-09T00:00:00Z'));
 });
 
 test('RPT-20 평일에 기록이 있으면 준비 중 카드와 2~4주차 예정', () => {
@@ -61,8 +61,8 @@ test('RPT-21 이번 주 기록이 없으면 빈 카드', () => {
   assert.deepEqual(list.upcoming.map((week) => week.week), [2, 3, 4]);
 });
 
-test('일요일 오전 9시 전에는 아직 준비 중이다', () => {
-  const list = adventureReportList(schedule('2027-01-10'), [done(1, 'READ')], at('2027-01-09T23:59:00Z'));
+test('6일 차(토요일) 오전 9시 전에는 아직 준비 중이다', () => {
+  const list = adventureReportList(schedule('2027-01-09'), [done(1, 'READ')], at('2027-01-08T23:59:00Z'));
   assert.equal(list.top?.kind, 'preparing');
 });
 
@@ -91,7 +91,7 @@ test('다음 주 평일에 아직 기록이 없으면 지난주 리포트를 그
 
 test('RPT-26 네 주가 모두 열리면 모험록 완성 카드와 지난 리포트 네 줄', () => {
   const list = adventureReportList(schedule('2027-02-01'), [done(1, 'READ')], at('2027-02-01T02:00:00Z'));
-  assert.deepEqual(list.top, { kind: 'complete', firstMondayOn: '2027-01-04', lastSundayOn: '2027-01-31', weeks: 4 });
+  assert.deepEqual(list.top, { kind: 'complete', firstMondayOn: '2027-01-04', lastSundayOn: '2027-01-30', weeks: 4 });
   assert.deepEqual(list.past.map((week) => week.week), [1, 2, 3, 4]);
   assert.deepEqual(list.upcoming, []);
 });
@@ -103,8 +103,8 @@ test('일정이 없으면 아무 카드도 없다', () => {
 test('문구', () => {
   assert.equal(weekRowLabel(2), '2주차 · 마음을 잇는 친구');
   assert.equal(weekRowLabel(1, '눈사람은 여름에 뭘 할까?'), '1주차 · 눈사람은 여름에 뭘 할까?');
-  assert.equal(preparingLine(1, '2027-01-10'), '첫 리포트는 1월 10일 일요일 오전 9시에 열려요.');
-  assert.equal(preparingLine(2, '2027-01-17'), '2주차 리포트는 1월 17일 일요일 오전 9시에 열려요.');
+  assert.equal(preparingLine(1, '2027-01-09'), '첫 리포트는 1월 9일 토요일 오전 9시에 열려요.');
+  assert.equal(preparingLine(2, '2027-01-16'), '2주차 리포트는 1월 16일 토요일 오전 9시에 열려요.');
   assert.equal(adventureStartedLine([done(1, 'TALK', '2027-01-06T01:00:00Z'), done(1, 'READ', '2027-01-03T16:00:00Z')]), '1월 4일에 모험을 시작했어요.');
   assert.equal(adventureStartedLine([]), null);
   assert.equal(completeLine('아름이', 4, 4), '네 권의 그림책과 아름이가 만든 네 작품을 담았어요.');

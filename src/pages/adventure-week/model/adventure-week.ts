@@ -34,7 +34,7 @@ export function dayActionLabel(day: Pick<AdventureDay, 'step' | 'state' | 'opens
 /** "2027. 1. 4 (월) – 1. 10 (일)". 리포트 화면도 쓰므로 엔티티에 둔다. */
 export { adventureWeekRange as weekRangeLabel } from '@/entities/winter-order';
 
-/** 리포트는 그 주 일요일 오전 9시(한국 시각)에 열린다. */
+/** 리포트는 그 주 6일 차 오전 9시(한국 시각)에 열린다. */
 export function reportOpensAt(reportOpensOn: string): Date {
   return new Date(`${reportOpensOn}T09:00:00+09:00`);
 }

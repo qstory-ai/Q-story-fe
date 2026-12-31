@@ -4,8 +4,8 @@ import { View } from 'react-native';
 import type { ReadScreen } from '../model/flow';
 import { READING_QUESTIONS, withAnswer } from '../model/reading';
 import { ReadingQuestion, ReadingScene, READING_STORY_ID } from './ReadingScenes';
-import { SunburstBackground, type SceneApi } from './scene-kit';
-import { A, Abs, adv, Background, Bubble, CenterRow, Crop, Img, MicPrompt, PhotoCard, PrimaryCta, SecondaryButton, T, Title, usePx } from './stage';
+import { Envelope, SunburstBackground, type SceneApi } from './scene-kit';
+import { A, Abs, adv, Background, Bubble, CenterRow, Crop, Img, MicPrompt, PrimaryCta, SecondaryButton, T, Title, usePx } from './stage';
 
 /** 월요일 그림책 세계(시안 MON-01 · 02 · 05 · 06 · 07 · 10 · 13 · 16). */
 export function ReadScene({ screen, api }: { screen: ReadScreen; api: SceneApi }) {
@@ -125,21 +125,22 @@ function Mon05({ api }: { api: SceneApi }) {
   );
 }
 
-/** MON-16 책을 다 읽고 돌아오면 동글이 사진이 와 있다. 수요일 예고. */
+/**
+ * MON-16 책을 다 읽고 돌아오면 동글이 편지가 와 있다(기획서 3-4).
+ * 봉투는 닫힌 채로 둔다. 편지 내용은 모험 2(WED-01 ~ 03)에서 처음 읽는다.
+ */
 function Mon16({ api }: { api: SceneApi }) {
   return (
     <>
       <SunburstBackground />
-      <Title title="동글이가 사진을 보내왔어!" />
-      <Abs x={189.25} y={263.2} w={748}>
-        <PhotoCard src={adv('photo-birthday.png')} w={700} h={470} inner={{ x: 0, y: -377.7, w: 700, h: 875.3 }} caption="여름이 생일날" rotate={-4} />
-      </Abs>
-      <Abs x={1010} y={280} w={780}>
-        <Bubble speaker="qdori" text={'꼭 물어보고 싶은 게 있대!\n수요일에 비밀 우체국에서\n같이 편지를 열어 보자.'} />
+      <Title title="동글이에게서 편지가 왔어!" />
+      <Envelope x={150} y={280} childName={api.childName} />
+      <Abs x={1010} y={250} w={780}>
+        <Bubble speaker="qdori" text={`어? ${api.childName} 대원 앞으로 편지가 왔어!\n보낸 친구는 동글이네. 무슨 이야기가\n담겨 있을까? 다음 모험에서 같이 열어 보자!`} />
       </Abs>
       <Img src={adv('qdori-curious.png')} x={1210} y={600} w={370} h={370} fit="contain" label="큐돌이" />
       <CenterRow y={930}>
-        <PrimaryCta label="수요일에 만나!" onPress={() => api.go()} />
+        <PrimaryCta label="다음 모험에서 만나!" onPress={() => api.go()} />
       </CenterRow>
     </>
   );

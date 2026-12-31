@@ -73,6 +73,10 @@ export type SceneApi = {
   storyId?: string | null;
   /** 일시정지 덮개가 떠 있는지. 독서 중 낭독을 멈출 때 쓴다. */
   paused?: boolean;
+  /** 이어 하기로 다시 열었을 때 독서 화면이 읽기 시작할 장. 없으면 그 화면 처음부터다. */
+  resumeChapter?: number | null;
+  /** 독서 화면이 지금 읽는 장을 알린다. 이어 하기 기록에 남는다. */
+  onChapter?: (chapter: number) => void;
   home: () => void;
   pause: () => void;
 };

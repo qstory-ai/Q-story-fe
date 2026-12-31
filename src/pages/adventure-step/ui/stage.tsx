@@ -700,6 +700,20 @@ export function PauseOverlay({ onResume, onHome }: { onResume: () => void; onHom
   );
 }
 
+/** 하다 만 모험을 다시 열었을 때. 이어 하기를 누르는 손짓이 있어야 낭독 소리도 막히지 않고 나온다. */
+export function ResumeOverlay({ onContinue, onRestart }: { onContinue: () => void; onRestart: () => void }) {
+  const px = usePx();
+  return (
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, styles.dim, styles.center, { gap: px(32) }]}>
+      <T size={44} color={A.white} align="center">
+        {'지난번에 하던 곳부터\n이어서 할까?'}
+      </T>
+      <PrimaryCta label="이어서 하기" onPress={onContinue} />
+      <SecondaryButton label="처음부터 하기" onPress={onRestart} />
+    </View>
+  );
+}
+
 export const stageStyles = StyleSheet.create({
   dim: { backgroundColor: 'rgba(39, 34, 45, 0.6)' },
   row: { flexDirection: 'row', alignItems: 'center' },

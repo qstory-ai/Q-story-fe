@@ -7,8 +7,6 @@ import { ChildAvatar, useChildren } from '@/entities/child';
 import {
   adventureChildLine,
   adventureChildSummary,
-  adventureBookPath,
-  adventureReportPath,
   dottedDate,
   fetchAdventureProgress,
   formatWon,
@@ -42,6 +40,9 @@ export const REFUND_PATH = '/winter?step=buy';
 export const SCHEDULE_VIEW = '/mypage/subscription?view=schedule';
 export const ORDER_VIEW = '/mypage/subscription?view=order';
 export const BOOK_VIEW = '/mypage/subscription?view=book';
+// 리포트 목록(RPT-19 · 20)과 서재 작품 탭(LIB-14).
+const REPORTS_PATH = '/reports';
+const WORKS_PATH = '/library?view=works';
 
 export function WinterPassSections({ pass, token, onChanged }: { pass: MyWinterPass; token: string; onChanged: (mine: WinterOrderMine) => void }) {
   const navigate = useNavigate();
@@ -64,7 +65,7 @@ export function WinterPassSections({ pass, token, onChanged }: { pass: MyWinterP
         <PassTicket pass={pass} />
         {ended ? null : (
           <View style={styles.actions}>
-            <MyButton size="md" label="모험하러 가기" arrow onPress={() => navigate('/parent')} />
+            <MyButton size="md" label="모험하러 가기" onPress={() => navigate('/parent')} />
             <MyButton size="md" variant="secondary" label="모험 일정 보기" onPress={() => navigate(SCHEDULE_VIEW)} />
           </View>
         )}
@@ -94,7 +95,7 @@ export function WinterPassSections({ pass, token, onChanged }: { pass: MyWinterP
 function ChildrenCard({ pass, progress }: { pass: MyWinterPass; progress: AdventureChildProgress[] | null }) {
   const navigate = useNavigate();
   const compact = useCompact();
-  const { children } = useChildren();
+  const { children, selectChild } = useChildren();
 
   return (
     <MyCard>
@@ -107,17 +108,22 @@ function ChildrenCard({ pass, progress }: { pass: MyWinterPass; progress: Advent
           const done = progress?.find((row) => row.childId === child.id)?.done ?? [];
           const summary = adventureChildSummary(pass.schedule, done);
           const line = adventureChildLine(summary);
+          // RPT-20 리포트 목록은 고른 아이 기준이라, 그 아이를 먼저 고르고 연다.
+          const openReports = (childId: string) => {
+            selectChild(childId);
+            navigate(REPORTS_PATH);
+          };
           return (
             <View key={child.id} style={[styles.childRow, compact && styles.childRowCompact]}>
               <View style={styles.childWho}>
                 <ChildAvatar avatarKey={child.avatarKey} size="md" />
                 <View style={styles.childText}>
                   <Text style={styles.childName}>{child.name}</Text>
-                  <Text style={styles.subtle}>{line ?? '아직 첫 모험을 시작하지 않았어요.'}</Text>
+                  <Text style={styles.subtle}>{line ? `${line}.` : '아직 첫 모험을 시작하지 않았어요.'}</Text>
                 </View>
               </View>
               {line ? (
-                <MyButton size="md" variant="secondary" label="리포트 보기" onPress={() => navigate(adventureReportPath(summary.week, child.id))} />
+                <MyButton size="md" variant="secondary" label="리포트 보기" onPress={() => openReports(child.id)} />
               ) : (
                 <MyButton size="md" variant="secondary" label="첫 모험 시작하기" onPress={() => navigate('/parent')} />
               )}
@@ -286,12 +292,12 @@ function RecordCard({ pass, progress }: { pass: MyWinterPass; progress: Adventur
         ))}
       </View>
       <View style={[styles.links, compact && styles.linksCompact]}>
-        <LinkBox title="그림책 모험록" body="아이의 질문과 작품을 모았어요." label="모험록 보기" onPress={() => navigate(adventureBookPath(row?.childId))} />
+        <LinkBox title="그림책 모험록" body="아이의 질문과 작품을 모았어요." label="모험록 보기" onPress={() => navigate(WORKS_PATH)} />
         <LinkBox
           title="보호자 리포트"
           body="매주 아이가 한 말을 모았어요."
           label="리포트 보기"
-          onPress={() => navigate(adventureReportPath(weeks, row?.childId))}
+          onPress={() => navigate(REPORTS_PATH)}
         />
       </View>
     </MyCard>
@@ -357,10 +363,10 @@ const styles = StyleSheet.create({
 
   tiles: { flexDirection: 'row', gap: 16 },
   tilesCompact: { flexWrap: 'wrap', gap: 12 },
-  tile: { flex: 1, alignItems: 'center', gap: 8, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 24 },
+  tile: { flex: 1, alignItems: 'flex-start', gap: 6, borderRadius: 24, paddingLeft: 24, paddingRight: 16, paddingVertical: 24 },
   tileCompact: { flexBasis: '45%' },
-  tileValue: { fontSize: 24, lineHeight: 32, fontWeight: '700' },
-  tileLabel: { ...MT.bodySBold, color: C.neutral800, textAlign: 'center' },
+  tileValue: { fontSize: 24, lineHeight: 34, fontWeight: '700' },
+  tileLabel: { ...MT.bodySBold, color: C.neutral800 },
   premiumOnly: { flexDirection: 'row', gap: 16 },
   premiumOnlyStack: { flexDirection: 'column', gap: 12 },
   premiumItem: {

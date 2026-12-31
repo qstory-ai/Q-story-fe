@@ -94,7 +94,7 @@ export function WinterShippingDialog({
             errorText={errors.address}
           />
         </View>
-        <MyButton label="주소 찾기" variant="secondary" size="md" onPress={() => setSearching(true)} style={errors.address ? styles.findShifted : undefined} />
+        <MyButton label="주소 찾기" variant="secondary" size="md" onPress={() => setSearching(true)} style={[styles.find, errors.address ? styles.findShifted : null]} />
       </View>
       {manual ? (
         <MyTextField label="우편번호" value={draft.zip} onChangeText={set('zip')} placeholder="00000" keyboardType="number-pad" inputMode="numeric" maxLength={5} />
@@ -122,11 +122,13 @@ export function WinterShippingDialog({
 }
 
 const styles = StyleSheet.create({
-  lead: { ...MT.bodyS, color: C.neutral700 },
+  lead: { ...MT.bodyS, color: C.neutral700, textAlign: 'center' },
   pair: { flexDirection: 'row', gap: 12 },
   stack: { flexDirection: 'column', gap: 16 },
   addressRow: { alignItems: 'flex-end' },
   flex: { flex: 1, minWidth: 0 },
+  // MyButton 기본값이 alignSelf flex-start라 행의 flex-end가 먹지 않는다. 입력칸 바닥에 맞춘다.
+  find: { alignSelf: 'flex-end' },
   findShifted: { marginBottom: 28 },
   note: { ...MT.bodyS, color: C.neutral600 },
 });

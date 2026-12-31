@@ -7,7 +7,7 @@ import { getBetaSessionId } from '@/entities/analytics';
 import { useAuth } from '@/entities/auth';
 import { useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { authorQaState, type AuthorPhase as Phase } from '../model/qa';
-import { useActivityExit, useGoHome } from '@/features/reading-flow';
+import { ActivityDoneButtons, useActivityExit, useGoHome } from '@/features/reading-flow';
 import { useChildren } from '@/entities/child';
 import type { CredentialContent } from '@/entities/credential';
 import { activityCardPayload, activityGuideVoice, getAuthorPlan, getAuthorRecap, type AuthorPlan, type AuthorRecap } from '@/entities/story-activity';
@@ -684,7 +684,7 @@ function AuthorActivity({ childName }: ActivityAuthorPageProps) {
       case 'credential': {
         return (
           <AuthorShell label={credential.screenTitle} background={authorColor.yellow50} backdrop={<PatternBackdrop name={authorArt.sunburst} size={4968.56} />} title={credential.screenTitle} {...shell}
-            footer={<KidCtaButton label={exit.label} disabled={save.status === 'saving'} onPress={goLibrary} />}>
+            footer={<ActivityDoneButtons current="author" exitLabel={exit.label} disabled={save.status === 'saving'} onExit={goLibrary} beforeLeave={() => { conversation.cancel(); work.cancel(); }} />}>
             <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: k(240), alignItems: 'center' }}>
               <View style={{ width: k(900), maxWidth: '100%' }}><CredentialCard content={credential} photo={credentialPhoto ? <CredentialPhoto uri={credentialPhoto} label={`${owner} 사진`} /> : null} /></View>
             </View>

@@ -42,7 +42,7 @@ const ROWS: Row[] = [
   },
   {
     question: '우리 아이는 무슨 생각을 했을까?',
-    title: '주말마다 아이가 한 말을 전해 드려요',
+    title: '매주 아이가 한 말을 전해 드려요',
     body: '리포트를 보고 저녁 먹으며 한마디 건네 보세요.',
     bg: '#ffe4ee',
     icon: <Image source={{ uri: campImg('plan-report-icon.svg') }} accessibilityElementsHidden importantForAccessibility="no" style={imgAt(23.5, 18.8, 37.5, 50.6)} />,

@@ -103,6 +103,21 @@ export function formatWinterDay(iso: string | null | undefined, kind: 'open' | '
   return `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일`;
 }
 
+/**
+ * 그날 열린 이용권의 마지막 날. 한 달 뒤 전날이다(1월 4일 → 2월 3일). 서버 WinterAdventure.lastDay와 같다.
+ * 다음 달에 같은 날이 없으면 그달 마지막 날에서 하루 뺀다(1월 31일 → 2월 27일). 못 읽으면 빈 글자.
+ */
+export function formatWinterAccessEnd(iso: string | null | undefined, kind: 'open' | 'close'): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return '';
+  const kst = new Date((kind === 'close' ? t - 1 : t) + KST_MS);
+  const y = kst.getUTCFullYear();
+  const m = kst.getUTCMonth();
+  const lastOfNext = new Date(Date.UTC(y, m + 2, 0)).getUTCDate();
+  const end = new Date(Date.UTC(y, m + 1, Math.min(kst.getUTCDate(), lastOfNext)) - DAY_MS);
+  return `${end.getUTCMonth() + 1}월 ${end.getUTCDate()}일`;
+}
+
 /** "2027-01-04" → "2027. 1. 4"(피그마 PAY-04 영수증). 모양이 다르면 받은 글자 그대로. */
 export function formatWinterDotDate(day: string | null | undefined): string {
   if (!day) return '';

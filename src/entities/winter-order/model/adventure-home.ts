@@ -51,7 +51,7 @@ export type AdventureWeek = {
   storyId: string | null;
   days: AdventureDay[];
   focus: AdventureFocus;
-  /** 그 주 보호자 리포트가 열리는 일요일(월요일 + 6일). 오전 9시에 열린다. */
+  /** 그 주 보호자 리포트가 열리는 날. 모험 6일 차(첫날 + 5일) 오전 9시에 열린다. 서버 Step.REVIEW와 같다. */
   reportOpensOn: string;
   doneCount: number;
 };
@@ -117,7 +117,7 @@ export function adventureWeek(schedule: WinterSchedule, done: readonly DoneKey[]
     return [{ step: stepName, ...ADVENTURE_DAY[stepName], opensOn: step.opensOn, state }];
   });
   const readOpensOn = days.find((day) => day.step === 'READ')?.opensOn ?? schedule.startsOn;
-  const reportOpensOn = addDays(readOpensOn, 6);
+  const reportOpensOn = addDays(readOpensOn, 5);
   const doneCount = days.filter((day) => day.state === 'done').length;
   const today = days.find((day) => day.state === 'today');
   const locked = days.find((day) => day.state === 'locked');

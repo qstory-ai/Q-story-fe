@@ -76,7 +76,7 @@ export type WinterPassRecord = { books: number; adventures: number; works: numbe
 /**
  * 이용이 끝난 뒤 "4주 동안 남긴 것"(MY-20).
  * 읽은 그림책은 월요일 모험을 마친 주, 마친 모험은 월·수·금 모험 수, 만든 작품은 금요일 모험 수다.
- * 받은 리포트는 그 주 월요일에서 6일 뒤(일요일)가 오늘이거나 지난 주 수다.
+ * 받은 리포트는 그 주 첫날에서 5일 뒤(6일 차)가 오늘이거나 지난 주 수다.
  */
 export function winterPassRecord(done: readonly Pick<AdventureDoneStep, 'week' | 'step'>[], schedule: WinterSchedule | null): WinterPassRecord {
   const adventureSteps = done;
@@ -85,7 +85,7 @@ export function winterPassRecord(done: readonly Pick<AdventureDoneStep, 'week' |
   const reports = schedule
     ? (schedule.weeks ?? []).filter((week) => {
         const read = week.steps.find((step) => step.step === 'READ');
-        return read ? addDays(read.opensOn, 6) <= schedule.today : false;
+        return read ? addDays(read.opensOn, 5) <= schedule.today : false;
       }).length
     : 0;
   return { books, adventures: adventureSteps.length, works, reports };

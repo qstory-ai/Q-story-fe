@@ -140,7 +140,7 @@ function NotificationSection({ token, user, group }: { token: string; user: User
           />
           <SwitchField
             label="주간 리포트 알림"
-            description="일요일 오전 9시에 리포트가 열리면 알려드려요."
+            description="매주 리포트가 열리는 날 오전 9시에 알려드려요."
             checked={load.settings.adventureReportEnabled ?? true}
             onChange={(next) => toggle('adventureReportEnabled', next)}
             disabled={savingKey === 'adventureReportEnabled'}

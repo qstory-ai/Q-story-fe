@@ -86,8 +86,9 @@ function StoryReader({
   const qaEmbedded = useQaSession()?.activity === 'reading';
   const qaSceneId = 'sceneId' in runtime.runtimeState ? String(runtime.runtimeState.sceneId) : null;
   const qaStep = qaReaderStep(storyPackage.presentation.scenes, runtime.runtimeState.status, qaSceneId);
+  // 단계 목록에 없는 가운데 장면도 상태는 알린다. 안 그러면 제보에 마지막으로 지난 단계의 장면 상태가 남는다.
   useEffect(() => {
-    if (qaStep) qaReportStep?.(qaStep, `${runtime.runtimeState.status}:${qaSceneId ?? ''}`);
+    qaReportStep?.(qaStep, `${runtime.runtimeState.status}:${qaSceneId ?? ''}`);
   }, [qaReportStep, qaStep, qaSceneId, runtime.runtimeState.status]);
   // 홈 버튼 메뉴(player-chrome) - 여는 동안은 대화 음성도 멈춘다.
   const [playerMenuOpen, setPlayerMenuOpen] = useState(false);

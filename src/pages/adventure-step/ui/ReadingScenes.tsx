@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { loadStoryPackage, narrationUtteranceSlug, type StoryRuntimePackage } from '@/entities/story';
 
-import { buildReadingLines, lineDuration, READING_CHAPTERS, type QuestionScreen, type ReadingLine, type ReadingScreen } from '../model/reading';
+import { buildReadingLines, lineDuration, READING_CHAPTERS, READING_QUESTIONS, type QuestionScreen, type ReadingLine, type ReadingScreen } from '../model/reading';
 import { GlowBuddy, QuestionCard, ReadingProgress, RecordNotice, SpeakerSubtitle, SubtitleShade } from './reading-kit';
 import { Dim, familiarName, type SceneApi } from './scene-kit';
 import { A, Abs, adv, Bubble, CenterRow, MicPrompt, PrimaryCta, SecondaryButton, usePx } from './stage';
@@ -100,7 +100,8 @@ function ReadingLines({ pkg, screen, api }: { pkg: StoryRuntimePackage; screen: 
     return Math.max(0, at);
   });
   const [replay, setReplay] = useState(0);
-  const [notice, setNotice] = useState(screen === 'mon-10');
+  // 3장 끝 질문(MON-07)에 대답했을 때만 기억해 둔다고 말한다. 이어보기로 넘겼으면 띄우지 않는다.
+  const [notice, setNotice] = useState(() => screen === 'mon-10' && answeredQuestion(api.answers.turns, 'mon-07'));
   const { go, paused } = api;
   const ended = useRef(false);
 
@@ -181,9 +182,17 @@ function ReadingLines({ pkg, screen, api }: { pkg: StoryRuntimePackage; screen: 
 /**
  * 큐돌이가 물어보기(시안 MON-07 3장 끝 · MON-13 8장 끝).
  * 방금 읽은 장의 마지막 그림 위에 어두운 막, 질문 카드, 이어보기, 마이크. 큐돌이는 강한 빛으로 멈춰 있다.
- * 마이크는 모양만(눌러서 듣는 중 → 한 번 더 누르면 다음). 대답은 서버 기록에 남기지 않는다.
+ * 마이크를 눌러 말하고 한 번 더 누르면 받아 적어 다음으로 넘어간다. 질문과 대답은 모험 기록(turns)에 남아 리포트 펼쳐 보기에 보인다.
  */
 export function ReadingQuestion({ screen, text, api }: { screen: QuestionScreen; text: string; api: SceneApi }) {
+  const take = (value: string) => {
+    const said = value.trim();
+    if (said) {
+      const scene = READING_SCENE;
+      api.patch({ turns: [...(api.answers.turns ?? []), { scene, from: 'guide', text: questionText(screen) }, { scene, from: 'child', text: said }] });
+    }
+    api.go();
+  };
   const story = useStory(api.storyId ?? READING_STORY_ID);
   const chapter = screen === 'mon-07' ? 3 : 8;
   const uri = useMemo(() => {
@@ -200,8 +209,17 @@ export function ReadingQuestion({ screen, text, api }: { screen: QuestionScreen;
       <CenterRow y={600}>
         <SecondaryButton label="이어보기" tone="orange" icon={adv('icon-play-orange.svg')} onPress={() => api.go()} />
       </CenterRow>
-      <MicPrompt x={888} y={783} label="눌러서 대답해줘!" labelColor={A.white} listening={api.listening} busy={api.busy} onPress={() => api.mic(() => api.go())} />
+      <MicPrompt x={888} y={783} label="눌러서 대답해줘!" labelColor={A.white} listening={api.listening} busy={api.busy} onPress={() => api.mic(take)} />
       <GlowBuddy strong />
     </>
   );
+}
+
+const READING_SCENE = '그림책을 읽다가';
+const questionText = (screen: QuestionScreen) => READING_QUESTIONS[screen].replace(/\s*\n\s*/g, ' ');
+
+/** 그 질문에 아이가 대답한 기록이 있는지. */
+function answeredQuestion(turns: SceneApi['answers']['turns'], screen: QuestionScreen) {
+  const asked = questionText(screen);
+  return (turns ?? []).some((turn, index, all) => turn.from === 'guide' && turn.text === asked && all[index + 1]?.from === 'child');
 }

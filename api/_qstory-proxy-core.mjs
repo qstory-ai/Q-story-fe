@@ -219,6 +219,11 @@ const DYNAMIC_ROUTES = [
   // chat은 동글이·큐돌이 대답, work는 금요일 작품 정리와 그림 주문이다. 둘 다 BE가 보호자·주차 열림·하루 횟수를 확인한다.
   { method: 'GET', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}$`) },
   { method: 'POST', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}/steps$`) },
+  // 하다 만 모험(이어 하기, BE 204). 요일 칸은 READ · TALK · CREATE이고 서버가 다시 확인한다.
+  ...['GET', 'PUT', 'DELETE'].map((method) => ({
+    method,
+    pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}/drafts/[0-9a-fA-F-]{1,36}/[A-Za-z0-9-]{1,36}$`),
+  })),
   { method: 'GET', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}/weeks/[0-9a-fA-F-]{1,36}/report$`) },
   { method: 'POST', pattern: new RegExp(`^v1/winter-adventure/children/${UUID_SEGMENT}/weeks/[0-9a-fA-F-]{1,36}/(?:chat|work)$`) },
   // 관리자 리포트 정리 글 보기·다시 만들기·고치기. BE가 ADMIN 권한을 본다.

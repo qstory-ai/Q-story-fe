@@ -94,8 +94,9 @@ function ReadingLines({ pkg, screen, api }: { pkg: StoryRuntimePackage; screen: 
   const [search] = useSearchParams();
   const [from, to] = READING_CHAPTERS[screen];
   const lines = useMemo(() => buildReadingLines(pkg.presentation.scenes, from, to), [from, pkg, to]);
+  // QA ?chapter=가 먼저고, 없으면 이어 하기로 연 장(읽던 장의 처음)부터 읽는다.
   const [index, setIndex] = useState(() => {
-    const asked = Number(search.get('chapter'));
+    const asked = Number(search.get('chapter')) || api.resumeChapter || 0;
     const at = Number.isInteger(asked) && asked > from ? lines.findIndex((line) => line.chapter >= asked) : 0;
     return Math.max(0, at);
   });
@@ -118,6 +119,11 @@ function ReadingLines({ pkg, screen, api }: { pkg: StoryRuntimePackage; screen: 
   }, [go, lines.length]);
 
   const line = lines[index];
+  const { onChapter } = api;
+  const chapter = line?.chapter;
+  useEffect(() => {
+    if (chapter) onChapter?.(chapter);
+  }, [chapter, onChapter]);
 
   useEffect(() => {
     if (!line) {

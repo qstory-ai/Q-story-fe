@@ -53,7 +53,7 @@ export function PolicyChangeNotice() {
         <View style={styles.copy}>
           <Text style={styles.title}>개인정보 처리방침이 {PRIVACY_EFFECTIVE_DATE}부터 바뀌어요</Text>
           <Text style={styles.body}>
-            활동 그림을 만드는 업체(Higgsfield, 미국)를 처리 위탁·국외 이전 업체에 추가했어요.
+            활동 그림을 만드는 업체(Higgsfield, 미국)를 처리 위탁·국외 이전 업체에 추가했어요. 그림책 모험대 기록과 주문·배송 정보의 보관 기간도 적었어요.
           </Text>
         </View>
         <View style={styles.actions}>

@@ -1,5 +1,5 @@
 import { childCall } from '@/entities/narration';
-import { adventureOrdinal, monthDay, type AdventureFocus, type AdventureStep } from '@/entities/winter-order';
+import { adventureOrdinal, monthDayWeekday, type AdventureFocus, type AdventureStep } from '@/entities/winter-order';
 import { childGivenName } from '@/shared/lib';
 
 /**
@@ -42,8 +42,8 @@ export function adventureCopy(focus: AdventureFocus, childName: string, week: nu
       chip: '모험 완료',
       title: `${ordinal} 모험을 모두 마쳤어요`,
       body: focus.nextWeekOpensOn
-        ? `일요일 오전 9시에 주간 리포트가 열려요.\n다음 모험은 ${monthDay(focus.nextWeekOpensOn)} 월요일에 시작해요.`
-        : '일요일 오전 9시에 주간 리포트가 열려요.\n겨울 모험대를 끝까지 함께했어요.',
+        ? `${monthDayWeekday(focus.reportOpensOn)} 오전 9시에 주간 리포트가 열려요.\n다음 모험은 ${monthDayWeekday(focus.nextWeekOpensOn)}에 시작해요.`
+        : `${monthDayWeekday(focus.reportOpensOn)} 오전 9시에 주간 리포트가 열려요.\n겨울 모험대를 끝까지 함께했어요.`,
       art: 'friday',
       locked: false,
       primary: { label: '모험록 보기', action: { kind: 'book' } },
@@ -103,7 +103,7 @@ export function adventureCopy(focus: AdventureFocus, childName: string, week: nu
   if (focus.step === 'READ') {
     return {
       greeting: `${call}, 곧 모험이 시작돼!`,
-      greetingSub: `${monthDay(focus.opensOn)} 월요일에 그림책 세계가 열려요.`,
+      greetingSub: `${monthDayWeekday(focus.opensOn)}에 그림책 세계가 열려요.`,
       chip: '다음 모험',
       title: '월요일에 그림책이 열려요',
       body: `${adventureOrdinal(week)} 그림책은 「${story}」예요.\n월요일 아침부터 함께 읽을 수 있어요.`,

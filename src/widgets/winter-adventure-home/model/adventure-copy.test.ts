@@ -27,9 +27,10 @@ test('금요일 당일은 여름 만들러 가기(HOME-11)', () => {
   assert.deepEqual(copy.primary?.label, '여름 만들러 가기');
 });
 
-test('주간 완료는 다음 주 월요일 날짜를 알려 준다', () => {
-  const copy = adventureCopy({ kind: 'weekDone', reportOpensOn: '2027-01-10', nextWeekOpensOn: '2027-01-11' }, '서아', 1, null);
+test('주간 완료는 리포트가 열리는 날과 다음 주 시작 날짜를 알려 준다', () => {
+  const copy = adventureCopy({ kind: 'weekDone', reportOpensOn: '2027-01-09', nextWeekOpensOn: '2027-01-11' }, '서아', 1, null);
   assert.equal(copy.greeting, '서아야, 첫 번째 모험 완료!');
-  assert.match(copy.body, /1월 11일 월요일/);
+  assert.match(copy.body, /1월 9일 토요일 오전 9시에 주간 리포트가 열려요/);
+  assert.match(copy.body, /1월 11일 월요일에 시작해요/);
   assert.deepEqual(copy.primary?.action, { kind: 'book' });
 });

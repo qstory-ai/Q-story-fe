@@ -93,7 +93,6 @@ function ReportTablet() {
             <Text style={[ct(8.9, 12.5), styles.n900]}>그림책 모험대 1기 · 1주차</Text>
           </View>
           <Text style={[ct(17.8, 25, '800'), styles.n900, { position: 'absolute', left: 27.3, top: 30.4 }]}>아름이의 첫 번째 그림책 모험</Text>
-          <Image source={{ uri: campImg('record-qdori-read.webp') }} resizeMode="cover" style={atImg(529.6, -3.2, 73.8, 73.8)} />
           <View style={[at(27.3, 204.5, 591.5, 230.7), styles.paperBack2]} />
           <View style={[at(21, 199.3, 604, 230.7), styles.paperBack1]} />
 

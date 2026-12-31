@@ -6,6 +6,7 @@ import { ErrorState, Icon, LoadingState, openSupportMail, StatusBanner, SwitchFi
 import { messageForError } from '@/shared/api';
 import { LEGAL_DOCS } from '@/entities/legal';
 import { useAuth, type UserSummary } from '@/entities/auth';
+import { useMyWinterPass } from '@/entities/winter-order';
 import { MT, MyCard, MyCardHeading, MyChip, MyPageFrame } from '@/widgets/mypage-layout';
 
 import { RecordingConsentSection } from './RecordingConsentSection';
@@ -17,6 +18,7 @@ import { getNotificationSettings, updateNotificationSettings, type NotificationS
  * 설정(UX 정리 4번) - 예전 "알림 설정"(/mypage/notifications)과 "개인정보 및 데이터"(/mypage/privacy)를
  * 한 화면에 둔다(두 옛 경로는 여기로 넘어온다). 역할 가드는 그대로:
  *  - 알림: BE /v1/me/notification-settings가 모든 로그인 역할을 받으므로 모두에게 보인다.
+ *    그림책 모험대 알림(MY-21)은 이용권이 있고 아직 끝나지 않은 보호자에게만 보인다.
  *    수업 시작/완료 알림은 보호자에게만 발송되므로 PARENT에게만 스위치를 보인다.
  *  - 약관·개인정보·데이터 요청·탈퇴: 모든 역할.
  *  - 음성 연구 저장 동의: 보호자 동의라 PARENT만(BE도 PARENT만 받는다).
@@ -25,6 +27,10 @@ import { getNotificationSettings, updateNotificationSettings, type NotificationS
 export function MyPageSettingsPage() {
   const navigate = useNavigate();
   const { state } = useAuth();
+  const isParent = state.status === 'authenticated' && state.user.role === 'PARENT';
+  const winterPass = useMyWinterPass(state.status === 'authenticated' ? state.token : null, isParent);
+  // 시작 전(upcoming)에도 첫 모험이 열리는 날 알림이 필요하니 함께 보인다. 끝난 뒤에는 숨긴다.
+  const showAdventure = isParent && !!winterPass && winterPass.summary.state !== 'ended';
 
   useEffect(() => {
     if (state.status === 'loading') return;
@@ -41,7 +47,7 @@ export function MyPageSettingsPage() {
       subtitle="알림을 고르고, 개인정보와 데이터, 녹음·녹화 동의를 관리해요."
       onBack={() => navigate('/mypage')}
     >
-      {state.user.role === 'PARENT' ? (
+      {showAdventure ? (
         <MyCard>
           <MyCardHeading title="그림책 모험대 알림" />
           <NotificationSection token={state.token} user={state.user} group="adventure" />

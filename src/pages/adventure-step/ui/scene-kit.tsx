@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { childNickname } from '@/shared/lib';
-import type { AdventureChatReply, AdventureChatRequest, AdventureStep } from '@/entities/winter-order';
+import { ADVENTURE_DAY, ADVENTURE_STEPS, type AdventureChatReply, type AdventureChatRequest, type AdventureStep } from '@/entities/winter-order';
 
 import { DESIGN_QUESTIONS, type AdventureAction, type AdventureAnswers } from '../model/flow';
-import { A, Abs, adv, Img, T, Tag, stageStyles, usePx } from './stage';
+import { A, Abs, adv, T, Tag, stageStyles, usePx } from './stage';
 
 /** 화면 하나가 받는 것. 버튼은 go(행동)만 부르고, 다음 화면은 flow.ts가 정한다. */
 export type AnswerField = 'cover' | 'summer' | 'question' | 'design0' | 'design1' | 'design2';
@@ -56,6 +57,10 @@ export type SceneApi = {
   work: WorkState;
   /** 월요일 책 읽으러 가기. */
   readBook: () => void;
+  /** 이번 주 동화 id. 월요일 독서 중 화면이 이 동화의 그림 · 글 · 낭독을 쓴다. 모르면 null. */
+  storyId?: string | null;
+  /** 일시정지 덮개가 떠 있는지. 독서 중 낭독을 멈출 때 쓴다. */
+  paused?: boolean;
   home: () => void;
   pause: () => void;
 };
@@ -86,13 +91,14 @@ export function DesignPanel({ answers, active }: { answers: AdventureAnswers; ac
           const value = designValue(answers, index);
           const done = !!value && index !== active;
           const on = index === active;
+          const border = on ? Math.max(1.5, px(3)) : 0;
           return (
             <View
               key={question}
               style={[
                 stageStyles.row,
-                { position: 'absolute', left: px(28 - 3), top: px(29 + index * 64 - 3), width: px(418), height: px(52), paddingHorizontal: px(6), gap: px(14), borderRadius: px(36) },
-                on && { backgroundColor: A.white, borderWidth: Math.max(1.5, px(3)), borderColor: A.purple500 },
+                { position: 'absolute', left: px(28 - 3), top: px(29 + index * 64 - 3), width: px(418), height: px(52), paddingLeft: px(8) - border, paddingRight: px(16), gap: px(14), borderRadius: px(36) },
+                on && { backgroundColor: A.white, borderWidth: border, borderColor: A.purple500 },
               ]}
             >
               {done ? (
@@ -104,7 +110,7 @@ export function DesignPanel({ answers, active }: { answers: AdventureAnswers; ac
                   </T>
                 </View>
               )}
-              <T size={26} weight={done ? 'eb' : 'b'} color={done ? A.neutral900 : A.neutral700} lines={1} style={{ flex: 1 }}>
+              <T size={26} weight={done || on ? 'eb' : 'b'} color={done || on ? A.neutral900 : A.neutral700} lines={1} style={{ flex: 1 }}>
                 {done ? value : question}
               </T>
             </View>
@@ -112,7 +118,7 @@ export function DesignPanel({ answers, active }: { answers: AdventureAnswers; ac
         })}
       </Abs>
       <Abs x={90} y={447} w={480} pointerEvents="none" style={{ alignItems: 'center' }}>
-        <Tag label="여름 설계도" bg={A.purple700} size={26} border />
+        <Tag label="여름 설계도" bg={A.purple700} size={32} border />
       </Abs>
     </>
   );
@@ -162,64 +168,210 @@ export function NoteButton({ count, onPress }: { count: number; onPress: () => v
 
 /* -------------------------------------------------------------- 주문서(WED-12 · FRI-01) */
 
-/**
- * 동글이의 주문서. 시안의 종이 그림은 여러 겹 벡터라 같은 크기 카드로 옮겼다.
- * 크림색 종이, 위 하늘 띠, 동글이 얼굴 도장, 손글씨 주문 내용이다.
- */
-export function OrderSlip({ x, y, childName }: { x: number; y: number; childName: string }) {
+/** 둥근 사각 안 고정 크기 그림. */
+function Pic({ src, x, y, w, h }: { src: string; x: number; y: number; w: number; h?: number }) {
   const px = usePx();
+  return <Image source={{ uri: src }} resizeMode="cover" style={{ position: 'absolute', left: px(x), top: px(y), width: px(w), height: px(h ?? w) }} />;
+}
+
+/** 시안 회전 상자. 바깥 상자 크기 안 가운데에 size 상자를 놓고 deg만큼 돌린다. */
+function Rotated({ x, y, outer, size, deg, children }: { x: number; y: number; outer: number; size: number; deg: number; children: ReactNode }) {
+  const offset = (outer - size) / 2;
   return (
-    <Abs x={x} y={y} w={660} h={620} pointerEvents="none" style={{ transform: [{ rotate: '-3deg' }] }}>
-      <View
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: A.ivory, borderRadius: px(36), overflow: 'hidden' },
-          { boxShadow: `0px ${px(10)}px ${px(12)}px rgba(38, 33, 46, 0.16)` } as never,
-        ]}
-      >
-        <View style={[stageStyles.center, { height: px(110), backgroundColor: A.sky400 }]}>
-          <T size={44} color={A.white}>
-            여름 주문서
-          </T>
-        </View>
-        <View style={{ paddingHorizontal: px(56), paddingTop: px(40), gap: px(18) }} dataSet={{ hand: 'true' }}>
-          <T size={36} weight="b" color={A.neutral700}>
-            받는 곳 · 상상력 연구소
-          </T>
-          <T size={44} weight="b">
-            {`${childName} 대원님,`}
-          </T>
-          <T size={44} weight="b" color={A.purple500}>
-            {'눈사람도 즐길 수 있는\n여름을 하나 배달해 주세요!'}
-          </T>
-          <T size={36} weight="b" color={A.neutral700}>
-            주문한 친구 · 눈사람 동글이
-          </T>
-        </View>
-      </View>
-      <Img src={adv('stamp-outer.svg')} x={480} y={440} w={139.4} h={139.4} />
-      <Img src={adv('stamp-inner.svg')} x={490} y={450} w={119.4} h={119.4} />
-      <View style={{ position: 'absolute', left: px(500), top: px(460), width: px(100), height: px(100), borderRadius: px(50), overflow: 'hidden' }}>
-        <Image source={{ uri: adv('donggle-face.png') }} style={{ width: px(100), height: px(100) }} resizeMode="cover" />
-      </View>
+    <Abs x={x + offset} y={y + offset} w={size} h={size} style={{ transform: [{ rotate: `${deg}deg` }] }}>
+      {children}
     </Abs>
   );
 }
 
-/** 화면 전체를 덮는 어두운 막. */
-export function Dim() {
-  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, stageStyles.dim]} />;
+/**
+ * 특별한 주문서(공용 컴포넌트 3045:23358, 640×660).
+ * 아이보리 종이에 하늘색 안쪽 테두리, 위에 노란 테이프, 오른쪽 아래 분홍 접수 도장.
+ * 시안 인스턴스는 -3도 돌아가 있고 x · y는 돌린 종이의 왼쪽 위 꼭짓점이다.
+ * 웹은 상자 가운데를 축으로 돌리므로 그 꼭짓점이 x · y에 오도록 상자를 옮겨 놓는다.
+ */
+export function OrderSlip({ x, y, childName }: { x: number; y: number; childName: string }) {
+  const px = usePx();
+  const rad = (3 * Math.PI) / 180;
+  const dx = (640 * Math.cos(rad) + 660 * Math.sin(rad) - 640) / 2;
+  const dy = (660 * Math.cos(rad) - 640 * Math.sin(rad) - 660) / 2;
+  const line = (top: number) => <View style={{ position: 'absolute', left: px(60), top: px(top), width: px(520), height: px(3), backgroundColor: A.sky400 }} />;
+  const at = (left: number, top: number) => ({ position: 'absolute' as const, left: px(left), top: px(top) });
+  return (
+    <Abs x={x + dx} y={y + dy} w={640} h={660} pointerEvents="none" style={{ transform: [{ rotate: '-3deg' }] }}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: A.ivory, borderRadius: px(24) }, { boxShadow: `0px ${px(10)}px ${px(12)}px rgba(38, 33, 46, 0.16)` } as never]} />
+      <View style={{ position: 'absolute', left: px(22), top: px(22), width: px(596), height: px(616), borderRadius: px(16), borderWidth: Math.max(1.5, px(3)), borderColor: A.sky400 }} />
+      <T size={24} weight="b" color={A.sky700} style={at(60, 60)}>
+        비밀 우체국 · 1번 주문
+      </T>
+      <T size={52} style={at(60, 92)}>
+        특별한 주문서
+      </T>
+      {line(188)}
+      <View style={{ position: 'absolute', left: px(60), top: px(214), width: px(96), height: px(96), borderRadius: px(48), backgroundColor: A.sky100, overflow: 'hidden' }}>
+        <Pic src={adv('donggle-face.png')} x={-16.96} y={-4} w={112} />
+      </View>
+      <T size={24} weight="b" color={A.neutral700} style={at(180, 216)}>
+        주문한 친구
+      </T>
+      <T size={36} style={at(180, 250)}>
+        눈사람 동글이
+      </T>
+      {line(336)}
+      <T size={24} weight="b" color={A.neutral700} style={at(60, 356)}>
+        받고 싶은 선물
+      </T>
+      <T size={44} lh={1.35} style={at(60, 388)}>
+        {'나도 신나게\n놀 수 있는 여름!'}
+      </T>
+      {line(530)}
+      <T size={24} weight="b" color={A.neutral700} style={at(60, 560)}>
+        부탁할 모험대원
+      </T>
+      <T size={36} lines={1} style={[at(260, 548), { maxWidth: px(320) }]}>
+        {childName}
+      </T>
+      <View style={{ position: 'absolute', left: px(230), top: px(-22), width: px(180), height: px(44), backgroundColor: A.yellow300 }} />
+      <Rotated x={470} y={472.56} outer={156.56} size={132} deg={-12}>
+        <Pic src={adv('stamp-outer.svg')} x={-3.7} y={-3.7} w={139.4} />
+        <Pic src={adv('stamp-inner.svg')} x={6.3} y={6.3} w={119.4} />
+        <T size={34} color={A.pink500} align="center" lh={1.5} style={[at(0, 40), { width: px(132) }]}>
+          접수
+        </T>
+      </Rotated>
+    </Abs>
+  );
+}
+
+/**
+ * 편지 봉투(공용 컴포넌트 3045:23317, 800×500).
+ * 위아래 하늘·분홍 줄무늬, 보낸 친구와 받는 대원, 오른쪽 위 동글이 우표와 눈나라 소인.
+ */
+export function Envelope({ x, y, childName }: { x: number; y: number; childName: string }) {
+  const px = usePx();
+  const at = (left: number, top: number) => ({ position: 'absolute' as const, left: px(left), top: px(top) });
+  const stripes = (top: number) =>
+    Array.from({ length: 14 }, (_, index) => (
+      <Pic key={`${top}-${index}`} src={adv(index % 2 === 0 ? 'envelope-stripe-sky.svg' : 'envelope-stripe-pink.svg')} x={-10 + 62 * index} y={top} w={58} h={26} />
+    ));
+  return (
+    <Abs x={x} y={y} w={800} h={500} pointerEvents="none">
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: A.yellow50, borderRadius: px(36), overflow: 'hidden' }, { boxShadow: `0px ${px(10)}px ${px(24)}px rgba(38, 33, 46, 0.16)` } as never]}>
+        {stripes(0)}
+        {stripes(474)}
+      </View>
+      <T size={26} weight="b" color={A.neutral700} style={at(64, 84)}>
+        보낸 친구
+      </T>
+      <T size={44} style={at(64, 120)}>
+        눈사람 동글이
+      </T>
+      <T size={26} weight="b" color={A.neutral700} style={at(64, 236)}>
+        받는 대원
+      </T>
+      <T size={64} lines={1} style={[at(64, 272), { maxWidth: px(680) }]}>
+        {`${childName} 대원에게`}
+      </T>
+      <View style={{ position: 'absolute', left: px(574), top: px(72), width: px(160), height: px(190), backgroundColor: A.white, borderWidth: Math.max(1.5, px(4)), borderStyle: 'dashed', borderColor: A.sky300 }}>
+        <View style={{ position: 'absolute', left: px(12 - 4), top: px(12 - 4), width: px(128), height: px(158), borderRadius: px(8), backgroundColor: A.sky200, overflow: 'hidden' }}>
+          <Pic src={adv('donggle-face.png')} x={-33.44} y={0} w={168} />
+        </View>
+      </View>
+      <Rotated x={476} y={171.05} outer={142.33} size={120} deg={-12}>
+        <Pic src={adv('postmark-outer.svg')} x={0} y={0} w={120} />
+        <Pic src={adv('postmark-inner.svg')} x={14} y={14} w={92} />
+        <T size={22} color={A.sky700} align="center" style={[at(0, 44), { width: px(120) }]}>
+          눈나라
+        </T>
+      </Rotated>
+    </Abs>
+  );
+}
+
+const TICKET_STAMP: Record<AdventureStep, { bg: string; border: string; icon: string }> = {
+  READ: { bg: A.yellow200, border: A.yellow600, icon: 'ticket-stamp-check.svg' },
+  TALK: { bg: A.green200, border: A.green600, icon: 'ticket-stamp-check-wed.svg' },
+  CREATE: { bg: A.sky200, border: A.sky600, icon: 'ticket-stamp-check-fri.svg' },
+};
+
+/**
+ * 모험 티켓(공용 컴포넌트 3045:23463, 1160×248). 왼쪽 분홍 머리에 주차, 오른쪽에 월 · 수 · 금 도장.
+ * 마친 모험은 요일 색 도장에 체크, 아직이면 점선 동그라미에 요일 글자.
+ */
+export function AdventureTicket({ x, y, week, done }: { x: number; y: number; week: number; done: ReadonlySet<AdventureStep> }) {
+  const px = usePx();
+  return (
+    <Abs x={x} y={y} w={1160} h={248} style={{ borderRadius: px(36), overflow: 'hidden', backgroundColor: A.white }}>
+      <View style={{ position: 'absolute', left: 0, top: 0, width: px(268), height: px(248), backgroundColor: A.pink800 }}>
+        <T size={26} weight="b" color={A.pink100} style={{ position: 'absolute', left: px(36), top: px(64) }}>
+          그림책 모험대
+        </T>
+        <T size={40} lh={1.25} color={A.white} style={{ position: 'absolute', left: px(36), top: px(98) }}>
+          {`${week}주차\n모험 티켓`}
+        </T>
+      </View>
+      {Array.from({ length: 9 }, (_, index) => (
+        <View key={index} style={{ position: 'absolute', left: px(262), top: px(10 + 27 * index), width: px(12), height: px(12), borderRadius: px(6), backgroundColor: A.white }} />
+      ))}
+      {ADVENTURE_STEPS.map((step, index) => {
+        const stamped = done.has(step);
+        const look = TICKET_STAMP[step];
+        return (
+          <View key={step} style={{ position: 'absolute', left: px(300 + 284 * index), top: px(26), width: px(260), alignItems: 'center', gap: px(8) }}>
+            {stamped ? (
+              <View style={{ width: px(136), height: px(136), borderRadius: px(68), borderWidth: Math.max(1.5, px(4)), borderColor: look.border, backgroundColor: look.bg }}>
+                <Pic src={adv(look.icon)} x={22} y={22} w={84} />
+              </View>
+            ) : (
+              <View style={[stageStyles.center, { width: px(136), height: px(136), borderRadius: px(68), borderWidth: Math.max(1.5, px(4)), borderStyle: 'dashed', borderColor: A.neutral300, backgroundColor: A.neutral50 }]}>
+                <T size={48} color={A.neutral600}>
+                  {ADVENTURE_DAY[step].short}
+                </T>
+              </View>
+            )}
+            <T size={28} weight={stamped ? 'eb' : 'b'} color={stamped ? A.neutral900 : A.neutral600}>
+              {ADVENTURE_DAY[step].title}
+            </T>
+          </View>
+        );
+      })}
+    </Abs>
+  );
+}
+
+/**
+ * 화면 전체를 덮는 어두운 막.
+ * overTopBar를 주면 페이지가 나중에 그리는 상단 바(홈 · 일시정지)까지 덮는다(시안 FRI-07 · 08 · 14-2).
+ * 이때 막 위에 보일 카드 · 버튼은 AboveDim으로 감싼다.
+ */
+export function Dim({ overTopBar = false }: { overTopBar?: boolean } = {}) {
+  return <View pointerEvents={overTopBar ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, stageStyles.dim, overTopBar && styles.overTopBar]} />;
+}
+
+/** Dim overTopBar 위에 올릴 것들. */
+export function AboveDim({ children }: { children: ReactNode }) {
+  return (
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.aboveDim]}>
+      {children}
+    </View>
+  );
 }
 
 /** 해살 배경(MON-16 · WED-12). */
-export function SunburstBackground({ color = A.yellow50 }: { color?: string }) {
+export function SunburstBackground({ color = A.yellow50, src = adv('sunburst.svg') }: { color?: string; /** 햇살 그림. WED-12는 분홍 햇살. */ src?: string }) {
   const px = usePx();
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, overflow: 'hidden' }]}>
       <Image
-        source={{ uri: adv('sunburst.svg') }}
+        source={{ uri: src }}
         style={{ position: 'absolute', left: px(960 - 2484), top: px(540 - 2484), width: px(4968.56), height: px(4968.56), opacity: 0.6 }}
       />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // 페이지가 장면 다음에 그리는 상단 바보다 위.
+  overTopBar: { zIndex: 30 },
+  aboveDim: { zIndex: 31 },
+});

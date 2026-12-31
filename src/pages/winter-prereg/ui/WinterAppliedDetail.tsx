@@ -2,12 +2,13 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { ct, pick, campImg } from './camp/camp-kit';
 import { WINTER_PRICES } from './winter-prices';
+import { WinterLink, tx } from './winter-kit';
 
 /**
  * 사전 신청한 보호자가 프로그램을 다시 열었을 때(Figma CAMP-01B 3176:10816).
  * 긴 상세 대신 접수 완료 소개, 할인가 두 칸, 첫 그림책 미리보기 세 칸만 둔다.
  * 판매 기간에는 쓰지 않는다. 그때는 구매 카드가 서버 금액으로 보여 준다.
- * 돌아가기 링크는 페이지가 위에 그린다.
+ * 돌아가기는 맨 위 왼쪽에 둔다(시안 "돌아가기"). 어디로 갈지는 신청 화면이 정해 넘긴다.
  */
 
 const INK = '#27222d';
@@ -37,9 +38,14 @@ const STEPS = [
   },
 ] as const;
 
-export function WinterAppliedDetail({ phone }: { phone: boolean }) {
+export function WinterAppliedDetail({ phone, onBack }: { phone: boolean; onBack?: () => void }) {
   return (
-    <View style={[styles.page, phone && styles.pagePhone]}>
+    <View style={[styles.page, phone && styles.pagePhone, onBack && !phone && styles.pageWithBack]}>
+      {onBack ? (
+        <View style={[styles.back, phone && styles.backPhone]}>
+          <WinterLink label="←   돌아가기" onPress={onBack} text={phone ? tx(15, 23, '700') : tx(20, 30, '700')} />
+        </View>
+      ) : null}
       <View style={[styles.hero, phone && styles.heroPhone]}>
         <View style={styles.heroCopy}>
           <View style={styles.chip}>
@@ -117,6 +123,10 @@ export function WinterAppliedDetail({ phone }: { phone: boolean }) {
 const styles = StyleSheet.create({
   page: { width: '100%', maxWidth: 1232 + 48, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 40, paddingBottom: 120, gap: 72 },
   pagePhone: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 64, gap: 32 },
+  // 시안 CAMP-01B. 돌아가기는 머리 띠 아래 36, 카드는 그 아래 약 27.
+  pageWithBack: { paddingTop: 36 },
+  back: { alignSelf: 'flex-start', marginBottom: 27 - 72 },
+  backPhone: { marginBottom: 12 - 32 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 48, borderRadius: 32, backgroundColor: SKY, paddingVertical: 56, paddingLeft: 56, paddingRight: 48 },
   heroPhone: { paddingVertical: 28, paddingHorizontal: 20, borderRadius: 24 },
   heroCopy: { flex: 1, gap: 20 },

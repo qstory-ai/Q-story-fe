@@ -19,6 +19,8 @@ export type PinKeypadScreenProps = {
   initialError?: string;
   /** 오류 글 아래에 붙는 것(예: 비밀번호를 잊었어요 링크). */
   footer?: ReactNode;
+  /** 숫자 칸 바로 아래 가운데에 붙는 것(시안 RPT-14: 비밀번호를 잊으셨나요?). 칸과 키패드 줄의 높이는 바꾸지 않는다. */
+  codeFooter?: ReactNode;
 };
 
 /**
@@ -27,7 +29,7 @@ export type PinKeypadScreenProps = {
  * 틀리면 시안처럼 점 여섯 개를 채운 채 오류 글을 보여 준다. 다음에 숫자를 누르면 처음부터 다시 넣고,
  * 지우기와 ⌫는 평소처럼 지운다. 어느 키든 누르면 오류 글은 사라진다.
  */
-export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName, onSubmit, back, initialError = '', footer }: PinKeypadScreenProps) {
+export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName, onSubmit, back, initialError = '', footer, codeFooter }: PinKeypadScreenProps) {
   const { k } = useKidScale();
   const [code, setCode] = useState('');
   const [error, setError] = useState(initialError);
@@ -89,16 +91,19 @@ export function PinKeypadScreen({ chip, title, subtitle, submitLabel, fieldName,
 
         {/* 시안에서 숫자 칸과 키패드 줄의 가운데는 버튼 위 남는 자리보다 31.5 위에 있다. */}
         <View style={[styles.content, { gap: k(72), rowGap: 24, paddingBottom: k(31.5) }]}>
-          <View
-            accessibilityRole="text"
-            accessibilityLabel={`${fieldName} ${PIN_LENGTH}자리 중 ${code.length}자리 입력함`}
-            style={[styles.row, { gap: k(20) }]}
-          >
-            {Array.from({ length: PIN_LENGTH }, (_, index) => (
-              <View key={index} style={[styles.box, { width: k(93.6), height: k(115.2), borderRadius: k(31.5) }]}>
-                {index < code.length ? <View style={[styles.dot, { width: k(25.2), height: k(25.2), borderRadius: k(12.6) }]} /> : null}
-              </View>
-            ))}
+          <View>
+            <View
+              accessibilityRole="text"
+              accessibilityLabel={`${fieldName} ${PIN_LENGTH}자리 중 ${code.length}자리 입력함`}
+              style={[styles.row, { gap: k(20) }]}
+            >
+              {Array.from({ length: PIN_LENGTH }, (_, index) => (
+                <View key={index} style={[styles.box, { width: k(93.6), height: k(115.2), borderRadius: k(31.5) }]}>
+                  {index < code.length ? <View style={[styles.dot, { width: k(25.2), height: k(25.2), borderRadius: k(12.6) }]} /> : null}
+                </View>
+              ))}
+            </View>
+            {codeFooter ? <View style={[styles.codeFooter, { top: '100%', marginTop: k(35.8) }]}>{codeFooter}</View> : null}
           </View>
 
           <View style={[styles.keypad, { padding: k(24), gap: k(16), borderRadius: k(32), borderWidth: Math.max(1, k(2)) }]}>
@@ -176,6 +181,7 @@ const styles = StyleSheet.create({
   digit: { fontWeight: '800', color: kidColor.neutral900 },
   action: { fontWeight: '700', color: kidWebColor.purple600 },
   footer: { alignItems: 'center' },
+  codeFooter: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   error: { fontWeight: '400', textAlign: 'center', color: kidWebColor.pink600 },
   back: { position: 'absolute' },
 });

@@ -17,6 +17,7 @@ import { loadLocalStoryProgress, progressForSelectedChild } from '@/entities/ana
 import { WinterAdventureBanner } from '@/features/winter-banner';
 import { AdventureHome } from '@/widgets/winter-adventure-home';
 import {
+  adventureBookPath,
   adventureStepPath,
   adventureWeek,
   adventureWeekPath,
@@ -246,7 +247,7 @@ export function ParentHomePage() {
   const recentCard = recentRead ? (
     <DashCard style={[styles.sideCard, styles.recentCard, compact && styles.cardCompact]}>
       <Text accessibilityRole="header" style={styles.recentHeading}>최근 읽은 동화</Text>
-      <DashCover uri={recentStory?.coverImageUrl} width="100%" height={176} radius={16} label={recentStory ? `${recentStory.title} 표지 그림` : undefined} />
+      <DashCover uri={recentStory?.coverImageUrl} width="100%" height={adventureState ? 227 : 176} radius={16} label={recentStory ? `${recentStory.title} 표지 그림` : undefined} />
       <Text style={styles.recentTitle} numberOfLines={2}>{recentStory?.title ?? '읽은 이야기'}</Text>
       {adventureState && selectedChild && recentRead.storyId === adventureState.storyId ? (
         // 모험대 기간에는 이번 주 그림책을 월요일 모험(그림책 세계)으로 다시 연다(시안 HOME-09).
@@ -296,6 +297,7 @@ export function ParentHomePage() {
                 compact={compact}
                 onStep={(step) => navigate(adventureStepPath(adventureState.week, step, selectedChild.id))}
                 onWeek={() => navigate(adventureWeekPath(adventureState.week))}
+                onBook={() => navigate(adventureBookPath(selectedChild.id, adventureState.week))}
                 greetingAccessory={bellInGreeting ? <NotificationBell token={state.token} size="default" /> : null}
                 after={sideBySide ? null : recentCard}
               />

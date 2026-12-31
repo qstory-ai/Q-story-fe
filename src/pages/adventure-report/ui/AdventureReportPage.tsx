@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { AppNavShell, Icon, LoadingState, kidAsset, webColors as C } from '@/shared/ui';
 import { messageForError } from '@/shared/api';
+import { childGivenName } from '@/shared/lib';
 import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
@@ -22,6 +23,7 @@ import {
   type AdventureReport,
   type AdventureStep,
 } from '@/entities/winter-order';
+import { forgetPinUnlock } from '@/features/parent-pin';
 import { DASHBOARD_CONTENT_MAX, DASHBOARD_CONTENT_PADDING, useDashboardWidth } from '@/widgets/parent-dashboard-kit';
 
 import {
@@ -46,8 +48,10 @@ const DAY_ART: Record<AdventureStep, string> = {
   TALK: `${ART}/day-talk.webp`,
   CREATE: `${ART}/day-create.webp`,
 };
-const STEP_TITLE: Record<AdventureStep, string> = { READ: '그림책 세계로 출발!', TALK: '비밀 우체국', CREATE: '상상력 연구소' };
+const STEP_TITLE: Record<AdventureStep, string> = { READ: '그림책 세계로\n출발!', TALK: '비밀 우체국', CREATE: '상상력 연구소' };
 const STEP_COLOR: Record<AdventureStep, string> = { READ: C.skyblue700, TALK: C.pink700, CREATE: C.orange700 };
+// 03 타임라인 점은 요일 글자보다 한 단계 밝다(시안 Skyblue/500, Pink/500, Orange/500).
+const DOT_COLOR: Record<AdventureStep, string> = { READ: C.skyblue500, TALK: C.pink500, CREATE: '#fd7b26' };
 const SKY800 = '#236089';
 const PINK300 = '#ff9cb2';
 /** 펼친 대화에서 아이 말풍선 색과 한 줄 정리 화살표 색. */
@@ -143,7 +147,8 @@ export function AdventureReportPage() {
   if (state.status !== 'authenticated') return null;
 
   const report = load.status === 'ready' ? load.report : null;
-  const childName = report?.name ?? children.find((child) => child.id === childId)?.name ?? '아이';
+  // 보호자 화면은 성을 뺀 이름으로 부른다(시안: 이아름 → 아름이의, 아름이가).
+  const childName = childGivenName(report?.name ?? children.find((child) => child.id === childId)?.name) || '아이';
   const story = report?.storyId ? stories?.find((item) => item.storyId === report.storyId) ?? null : null;
   const bookLabel = report ? bookSectionTitle(reportBookState(reportDays(report)).kind) : TOC[5].label;
   const jump = (id: string) => {
@@ -160,7 +165,7 @@ export function AdventureReportPage() {
       <View style={styles.headingText}>
         <Text style={styles.eyebrow}>{`그림책 모험대 1기 · ${Number.isInteger(weekNumber) ? weekNumber : ''}주차`}</Text>
         <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact]}>
-          {`${childName}의 ${adventureOrdinal(weekNumber)} 그림책 모험`}
+          {`${childOwn(childName)} ${adventureOrdinal(weekNumber)} 그림책 모험`}
         </Text>
       </View>
     </View>
@@ -168,45 +173,47 @@ export function AdventureReportPage() {
 
   return (
     <AppNavShell tone="warm" items={dashboardNavItems(state.user, navigate, '/reports')}>
-      <View style={[styles.page, compact && styles.pageCompact]} onLayout={onLayout}>
-        {!report ? (
-          <View style={styles.main}>
-            {heading}
-            <StateCard
-              load={load}
-              noChild={!childId}
-              onRetry={() => setAttempt((n) => n + 1)}
-              onWeek={() => navigate(adventureWeekPath(weekNumber))}
-              onLibrary={() => navigate('/library')}
-            />
-          </View>
-        ) : (
-          <View style={[styles.row, stacked && styles.rowStacked]}>
-            {!stacked ? (
-              <View style={styles.side}>
-                <View style={styles.bookCard}>
-                  <Cover uri={story?.coverImageUrl ?? null} style={styles.sideCover} label={story?.title} />
-                  <View style={styles.bookText}>
-                    <Text style={styles.bookTitle}>{story?.title ?? `${report.week}주차 그림책`}</Text>
-                    <Text style={styles.bookDate}>{adventureWeekRange(report.startsOn)}</Text>
-                  </View>
-                </View>
-                <View style={styles.toc}>
-                  {TOC.map((item, index) => (
-                    <Pressable key={item.id} accessibilityRole="link" onPress={() => jump(item.id)} style={[styles.tocItem, active === item.id && styles.tocActive]}>
-                      <Text style={[styles.tocNum, active === item.id && styles.tocTextActive]}>{String(index + 1).padStart(2, '0')}</Text>
-                      <Text style={[styles.tocLabel, active === item.id && styles.tocTextActive]}>{item.id === 'rpt-book' ? bookLabel : item.label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            ) : null}
+      <View style={styles.backdrop}>
+        <View style={[styles.page, compact && styles.pageCompact]} onLayout={onLayout}>
+          {!report ? (
             <View style={styles.main}>
               {heading}
-              <ReportBody report={report} story={story} childName={childName} compact={compact} narrow={narrow} navigate={navigate} childId={childId} />
+              <StateCard
+                load={load}
+                noChild={!childId}
+                onRetry={() => setAttempt((n) => n + 1)}
+                onWeek={() => navigate(adventureWeekPath(weekNumber))}
+                onLibrary={() => navigate('/library')}
+              />
             </View>
-          </View>
-        )}
+          ) : (
+            <View style={[styles.row, stacked && styles.rowStacked]}>
+              {!stacked ? (
+                <View style={styles.side}>
+                  <View style={styles.bookCard}>
+                    <Cover uri={story?.coverImageUrl ?? null} style={styles.sideCover} label={story?.title} />
+                    <View style={styles.bookText}>
+                      <Text style={styles.bookTitle}>{story?.title ?? `${report.week}주차 그림책`}</Text>
+                      <Text style={styles.bookDate}>{adventureWeekRange(report.startsOn)}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.toc}>
+                    {TOC.map((item, index) => (
+                      <Pressable key={item.id} accessibilityRole="link" onPress={() => jump(item.id)} style={[styles.tocItem, active === item.id && styles.tocActive]}>
+                        <Text style={[styles.tocNum, active === item.id && styles.tocTextActive]}>{String(index + 1).padStart(2, '0')}</Text>
+                        <Text style={[styles.tocLabel, active === item.id && styles.tocTextActive]}>{item.id === 'rpt-book' ? bookLabel : item.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              <View style={styles.main}>
+                {heading}
+                <ReportBody report={report} story={story} childName={childName} compact={compact} narrow={narrow} navigate={navigate} childId={childId} />
+              </View>
+            </View>
+          )}
+        </View>
       </View>
     </AppNavShell>
   );
@@ -296,7 +303,7 @@ function ReportBody({
       <Section id="rpt-insight" num={4} title="큐돌이가 발견한 생각" compact={compact}>
         {insights.observations.length ? (
           <>
-            <View style={[styles.pair, compact && styles.pairStacked]}>
+            <View style={[styles.pair, styles.pairInsight, compact && styles.pairStacked]}>
               {insights.observations.slice(0, 2).map((item) => (
                 <View key={item.title} style={styles.insight}>
                   <Text style={styles.insightTitle}>{item.title}</Text>
@@ -335,7 +342,7 @@ function ReportBody({
             {insights.talk.imageUrl ? <Image source={{ uri: insights.talk.imageUrl }} style={[styles.talkImage, compact && styles.talkImageCompact]} resizeMode="cover" /> : null}
           </View>
           {insights.talk.prompts.length ? (
-            <View style={[styles.pair, compact && styles.pairStacked]}>
+            <View style={[styles.pair, styles.pairPrompt, compact && styles.pairStacked]}>
               {insights.talk.prompts.slice(0, 2).map((prompt) => (
                 <View key={prompt.text} style={styles.prompt}>
                   <View style={styles.promptChip}>
@@ -376,7 +383,7 @@ function ReportBody({
               <Text style={styles.bookHint}>아이와 함께 두 쪽을 펼쳐 보세요</Text>
               <Text style={styles.bookName}>{book.title}</Text>
             </View>
-            <Pressable accessibilityRole="button" onPress={() => navigate(adventureBookPath(childId, report.week))} style={({ pressed }) => [styles.cta, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPress={() => { forgetPinUnlock(); navigate(adventureBookPath(childId, report.week)); }} style={({ pressed }) => [styles.cta, pressed && styles.pressed]}>
               <Text style={styles.ctaText}>모험록 펼쳐 보기</Text>
               <Icon name="next" size={22} color={C.white} strokeWidth={2.4} />
             </Pressable>
@@ -404,7 +411,7 @@ function ReportBody({
         )}
         {report.nextWeek ? (
           <View style={[styles.next, compact && styles.nextCompact]}>
-            <Text style={styles.nextTitle}>{`다음 모험 : ${adventureWeekName(report.nextWeek.week)}`}</Text>
+            <Text style={styles.nextTitle}>{`다음 모험: ${adventureWeekName(report.nextWeek.week)}`}</Text>
             <Text style={styles.nextDate}>{`${monthDay(report.nextWeek.opensOn)} 월요일에 열려요`}</Text>
           </View>
         ) : (
@@ -507,10 +514,10 @@ function TimelineRow({
   return (
     <View style={[styles.tlRow, compact && styles.tlRowCompact]}>
       <View style={styles.tlRail}>
-        <View style={[styles.tlDot, { borderColor: color }]} />
+        <View style={[styles.tlDot, { borderColor: DOT_COLOR[day.step] }]} />
         {!last ? <View style={styles.tlLine} /> : null}
       </View>
-      <View style={[styles.tlBody, (compact || narrow) && styles.tlBodyCompact, !last && styles.tlGap]}>
+      <View style={[styles.tlBody, (compact || narrow) && styles.tlBodyCompact, !last && (open ? styles.tlGapOpen : styles.tlGap)]}>
         <View style={[styles.tlStep, (compact || narrow) && styles.tlStepCompact]}>
           <Text style={[styles.tlDay, { color }]}>{ADVENTURE_DAY[day.step].weekday}</Text>
           <Text style={styles.tlTitle}>{STEP_TITLE[day.step]}</Text>
@@ -620,8 +627,12 @@ function CreateDetail({ day, childName, compact }: { day: ReportDay; childName: 
             <Text style={styles.workChipText}>완성한 작품</Text>
           </View>
           <Text style={styles.workTitle}>{day.record.title ?? '동글이에게 줄 여름'}</Text>
-          {ideas.length ? <WorkFact label={`${childOwn(childName)} 생각`} value={ideas.join(', ')} /> : null}
-          {added.length ? <WorkFact label="그림에 더해진 것" value={added.join(', ')} /> : null}
+          {ideas.length || added.length ? (
+            <View style={styles.facts}>
+              {ideas.length ? <WorkFact label={`${childOwn(childName)} 생각`} value={ideas.join(', ')} /> : null}
+              {added.length ? <WorkFact label="그림에 더해진 것" value={added.join(', ')} /> : null}
+            </View>
+          ) : null}
         </View>
       </View>
     </View>
@@ -697,6 +708,8 @@ const R20 = { fontSize: 20, lineHeight: 30, fontWeight: '400' as const };
 
 const styles = StyleSheet.create({
   // 화면 - 하늘색 바탕, 위 48, 사이 40. 가로 여백은 대시보드 공통값을 쓴다.
+  // 시안 배경은 하늘색이다. 공용 셸은 그대로 두고 이 화면 본문만 칠한다.
+  backdrop: { flex: 1, width: '100%', backgroundColor: C.skyblue100 },
   page: { flex: 1, width: '100%', maxWidth: DASHBOARD_CONTENT_MAX, alignSelf: 'center', paddingHorizontal: DASHBOARD_CONTENT_PADDING, paddingTop: 48, paddingBottom: 80 },
   pageCompact: { paddingTop: 24 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 40 },
@@ -706,21 +719,21 @@ const styles = StyleSheet.create({
 
   // 왼쪽 - 너비 360, 스크롤해도 따라온다.
   side: { width: 360, flexShrink: 0, gap: 20, ...(Platform.OS === 'web' ? ({ position: 'sticky', top: 24 } as object) : null) },
-  bookCard: { backgroundColor: C.white, borderRadius: 32, padding: 20, paddingBottom: 28, gap: 20 },
+  bookCard: { backgroundColor: C.white, borderRadius: 32, padding: 20, paddingBottom: 24, gap: 16 },
   sideCover: { width: '100%', height: 270, borderRadius: 16 },
   coverEmpty: { backgroundColor: C.skyblue100 },
-  bookText: { gap: 4 },
+  bookText: { gap: 4, paddingHorizontal: 4 },
   bookTitle: { fontSize: 22, lineHeight: 32, fontWeight: '700', color: C.neutral900 },
   bookDate: { ...R17, color: C.neutral700 },
-  toc: { backgroundColor: C.white, borderRadius: 32, padding: 16 },
-  tocItem: { flexDirection: 'row', gap: 12, padding: 16, borderRadius: 16 },
+  toc: { backgroundColor: C.white, borderRadius: 32, padding: 16, gap: 4 },
+  tocItem: { flexDirection: 'row', gap: 16, padding: 16, borderRadius: 16 },
   tocActive: { backgroundColor: C.purple50 },
   tocNum: { ...B17, color: C.neutral500 },
   tocLabel: { ...B17, color: C.neutral700 },
   tocTextActive: { color: C.purple600 },
 
   main: { flex: 1, minWidth: 0, gap: 24 },
-  heading: { gap: 24, paddingBottom: 16 },
+  heading: { gap: 32, paddingBottom: 8 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   backIcon: { width: 20, height: 20 },
   backText: { ...B17, color: C.neutral700 },
@@ -744,15 +757,17 @@ const styles = StyleSheet.create({
   emptyBox: { backgroundColor: C.neutral50, borderRadius: 24, padding: 28, gap: 8 },
 
   // 01 한 장면.
-  scene: { backgroundColor: C.purple500, borderRadius: 40, paddingVertical: 48, paddingHorizontal: 40, gap: 10 },
+  scene: { backgroundColor: C.purple500, borderRadius: 40, paddingVertical: 40, paddingHorizontal: 48, gap: 10 },
   sceneCompact: { borderRadius: 28, paddingVertical: 28, paddingHorizontal: 24 },
   sceneContext: { ...B20, color: C.purple100 },
   sceneQuote: { fontSize: 44, lineHeight: 56, fontWeight: '700', color: C.white },
   sceneQuoteCompact: { fontSize: 28, lineHeight: 38 },
   sceneBody: { ...R20, color: C.white },
   pair: { flexDirection: 'row', gap: 24 },
+  pairInsight: { gap: 20 },
+  pairPrompt: { gap: 16 },
   pairStacked: { flexDirection: 'column' },
-  shot: { flex: 1, minWidth: 0, gap: 16 },
+  shot: { flex: 1, minWidth: 0, gap: 14 },
   shotImage: { width: '100%', height: 310, borderRadius: 24, backgroundColor: C.neutral100 },
   shotSingle: { height: 560 },
   shotText: { alignItems: 'center', gap: 2 },
@@ -764,7 +779,7 @@ const styles = StyleSheet.create({
   statsCompact: { flexWrap: 'wrap', gap: 12 },
   stat: { flex: 1, minWidth: 0, borderRadius: 40, paddingVertical: 28, paddingHorizontal: 16, gap: 8, alignItems: 'center' },
   statCompact: { flexBasis: '45%', borderRadius: 28, paddingVertical: 20 },
-  statHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   statIcon: { width: 24, height: 24 },
   statLabel: { ...B17, color: C.neutral800 },
   statValue: { fontSize: 32, lineHeight: 42, fontWeight: '800', textAlign: 'center' },
@@ -778,7 +793,8 @@ const styles = StyleSheet.create({
   tlLine: { flex: 1, width: 2, backgroundColor: C.neutral200 },
   tlBody: { flex: 1, minWidth: 0, flexDirection: 'row', gap: 28 },
   tlBodyCompact: { flexDirection: 'column', gap: 12 },
-  tlGap: { paddingBottom: 36 },
+  tlGap: { paddingBottom: 20 },
+  tlGapOpen: { paddingBottom: 36 },
   tlStep: { width: 180, gap: 4 },
   tlStepCompact: { width: '100%' },
   tlDay: { ...B17 },
@@ -835,6 +851,7 @@ const styles = StyleSheet.create({
   workChip: { alignSelf: 'flex-start', backgroundColor: C.orange100, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   workChipText: { ...B17, color: C.orange700 },
   workTitle: { fontSize: 24, lineHeight: 34, fontWeight: '800', color: C.neutral900 },
+  facts: { gap: 4 },
   fact: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   factLabel: { ...B17, width: 128, color: C.neutral700 },
   factValue: { ...R17, flex: 1, minWidth: 0, color: C.neutral700 },
@@ -843,31 +860,31 @@ const styles = StyleSheet.create({
   insight: { flex: 1, minWidth: 0, backgroundColor: C.neutral50, borderRadius: 24, padding: 28, gap: 12 },
   insightTitle: { fontSize: 24, lineHeight: 34, fontWeight: '700', color: C.neutral900 },
   insightBody: { ...R20, color: C.neutral800 },
-  evidence: { backgroundColor: C.white, borderRadius: 20, padding: 20, gap: 10, marginTop: 8 },
-  evidenceChip: { alignSelf: 'flex-start', backgroundColor: C.purple50, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  evidence: { backgroundColor: C.white, borderRadius: 20, paddingHorizontal: 20, paddingVertical: 18, gap: 10 },
+  evidenceChip: { alignSelf: 'flex-start', backgroundColor: C.purple50, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   evidenceChipText: { ...B17, color: C.purple600 },
   evidenceQuote: { ...B20, color: C.neutral900 },
 
   // 05 주말 이야기.
-  talk: { flexDirection: 'row', alignItems: 'center', gap: 36, backgroundColor: C.purple50, borderRadius: 32, paddingTop: 36, paddingHorizontal: 36, paddingBottom: 40 },
+  talk: { flexDirection: 'row', alignItems: 'center', gap: 36, backgroundColor: C.purple50, borderRadius: 32, paddingVertical: 36, paddingLeft: 40, paddingRight: 36 },
   talkCompact: { flexDirection: 'column', alignItems: 'stretch', gap: 20, padding: 24 },
-  talkText: { flex: 1, minWidth: 0, gap: 12 },
+  talkText: { flex: 1, minWidth: 0, gap: 16 },
   talkChip: { ...B20, color: C.purple600 },
   talkQuote: { fontSize: 32, lineHeight: 46, fontWeight: '800', color: C.neutral900 },
   talkQuoteCompact: { fontSize: 24, lineHeight: 34 },
-  talkHint: { ...R20, color: C.neutral700 },
+  talkHint: { ...R20, color: C.neutral800 },
   talkImage: { width: 400, height: 300, borderRadius: 24 },
   talkImageCompact: { width: '100%', height: 220 },
-  prompt: { flex: 1, minWidth: 0, backgroundColor: C.neutral50, borderRadius: 24, padding: 24, gap: 12 },
-  promptChip: { alignSelf: 'flex-start', backgroundColor: C.purple100, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  prompt: { flex: 1, minWidth: 0, backgroundColor: C.neutral50, borderRadius: 24, padding: 24, gap: 8 },
+  promptChip: { alignSelf: 'flex-start', backgroundColor: C.purple100, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   promptChipText: { ...B17, color: C.purple600 },
   promptText: { fontSize: 22, lineHeight: 32, fontWeight: '700', color: C.neutral900 },
   together: { flexDirection: 'row', alignItems: 'center', gap: 20, backgroundColor: C.neutral50, borderRadius: 24, padding: 24 },
   togetherCompact: { flexDirection: 'column', alignItems: 'flex-start' },
-  togetherChip: { backgroundColor: C.white, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
-  togetherChipText: { ...B17, color: C.neutral800 },
+  togetherChip: { backgroundColor: C.white, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  togetherChipText: { ...B17, color: C.neutral900 },
   togetherTitle: { fontSize: 22, lineHeight: 32, fontWeight: '700', color: C.neutral900 },
-  togetherBody: { ...R20, color: C.neutral700 },
+  togetherBody: { ...R20, color: C.neutral800 },
 
   // 06 모험록.
   bookRow: { flexDirection: 'row', alignItems: 'center', gap: 24, backgroundColor: C.neutral50, borderRadius: 24, padding: 18, paddingRight: 28 },
@@ -875,17 +892,17 @@ const styles = StyleSheet.create({
   spreadCompact: { width: '100%' },
   page2Compact: { flex: 1, width: 'auto', height: 110 },
   bookThumbCompact: { width: '100%', height: 150 },
-  spread: { flexDirection: 'row' },
+  spread: { flexDirection: 'row', gap: 4 },
   page2: { width: 200, height: 120 },
   pageLeft: { borderTopLeftRadius: 14, borderBottomLeftRadius: 14 },
   pageRight: { borderTopRightRadius: 14, borderBottomRightRadius: 14 },
   bookThumb: { width: 200, height: 120, borderRadius: 14 },
   bookHint: { ...B17, color: C.neutral700 },
   bookName: { fontSize: 24, lineHeight: 34, fontWeight: '800', color: C.neutral900 },
-  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 64, paddingHorizontal: 32, borderRadius: 999, backgroundColor: C.purple500 },
+  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 64, paddingHorizontal: 32, borderRadius: 999, backgroundColor: C.purple500 },
   ctaStart: { alignSelf: 'flex-start' },
   ctaText: { ...B20, color: C.white },
-  next: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: C.neutral50, borderRadius: 24, paddingVertical: 22, paddingHorizontal: 28 },
+  next: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: C.neutral50, borderRadius: 24, paddingVertical: 24, paddingHorizontal: 28 },
   nextCompact: { flexDirection: 'column', alignItems: 'flex-start' },
   nextTitle: { ...B20, color: C.neutral900 },
   nextDate: { ...B17, color: C.purple600 },

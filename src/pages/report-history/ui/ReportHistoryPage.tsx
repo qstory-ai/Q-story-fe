@@ -6,6 +6,7 @@ import { APP_NAV_WIDE_BREAKPOINT, AppNavShell, ErrorState, Icon, LoadingState, t
 import { dashboardNavItems, homePathFor, libraryPathFor, listClassMemberships, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { ChildSelector } from '@/features/child-selector';
+import { forgetPinUnlock } from '@/features/parent-pin';
 import { storyPlayPath } from '@/features/story-library';
 import { fetchStoryReportCopy, listStories, type StoryReportCopy } from '@/entities/story';
 import { listStoryActivities, type StoryActivityRecord } from '@/entities/story-activity';
@@ -139,7 +140,8 @@ export function ReportHistoryPage() {
   const adventureSchedule = winterPass?.schedule ?? null;
   const hasAdventure = Boolean(winterPass && adventureSchedule);
   const tab: Tab = tabChoice === 'adventure' && winterPass === null ? 'records' : tabChoice ?? (hasAdventure ? 'adventure' : 'records');
-  const adventureChildId = tab === 'adventure' && !showAllChildren ? selectedChild?.id ?? null : null;
+  // 모험대 탭은 아이 한 명의 기록만 보인다(RPT-19 시안에 "전체 아이"가 없다). 다른 탭에서 전체 아이를 골랐어도 선택 아이로 본다.
+  const adventureChildId = tab === 'adventure' ? selectedChild?.id ?? null : null;
   const adventure = useAdventureReports(token, adventureChildId, adventureSchedule, adventureAttempt);
 
   // 아이 목록이 오기 전엔 선택 아이를 몰라 "전체"로 한 번 불렀다가 다시 부르게 된다 - 기다린다.
@@ -241,6 +243,7 @@ export function ReportHistoryPage() {
   const classGroups = ready ? groupTutorReports(ready.tutorReports) : [];
   const comprehensiveHeader = section === 'child' && tab === 'comprehensive' && hasComprehensive;
   const adventureNickname = childNickname(selectedChild?.name) || '우리 아이';
+  const adventureView = section === 'child' && tab === 'adventure';
 
   const sidebar = (
     <View style={[styles.sidebar, sideBySide && styles.sidebarWide, webOnly(sideBySide ? { position: 'sticky', top: 24 } : {})]}>
@@ -248,10 +251,11 @@ export function ReportHistoryPage() {
         <HomeCard style={styles.sideCard}>
           <ChildSelector
             greeting="누구의 리포트를 볼까요?"
-            allOption={{ label: '전체 아이', selected: showAllChildren, onPress: () => setShowAllChildren(true) }}
+            allOption={adventureView ? undefined : { label: '전체 아이', selected: showAllChildren, onPress: () => setShowAllChildren(true) }}
             onSelect={() => setShowAllChildren(false)}
+            variant={adventureView ? 'dashboard' : 'default'}
           />
-          {section === 'child' && childFilterId ? (
+          {section === 'child' && childFilterId && !adventureView ? (
             <Text style={styles.filterNote}>
               선택된 아이로 진행한 기록만 표시 중이에요. 아이 프로필이 지정되지 않은 이전 기록은 &lsquo;전체 아이&rsquo;에서 볼 수 있어요.
             </Text>
@@ -394,7 +398,8 @@ export function ReportHistoryPage() {
         actions={{
           openReport: (week) => navigate(adventureReportPath(week, adventureChild)),
           openStep: (week, step) => navigate(adventureStepPath(week, step, adventureChild)),
-          openBook: () => navigate(adventureBookPath(adventureChild)),
+          // 모험록은 아이도 보는 서재 화면이라, 리포트로 돌아올 때 비밀번호를 다시 묻는다(시안 RPT-15·26 이동 메모).
+          openBook: () => { forgetPinUnlock(); navigate(adventureBookPath(adventureChild)); },
           retry: () => setAdventureAttempt((n) => n + 1),
         }}
       />
@@ -463,12 +468,17 @@ export function ReportHistoryPage() {
       // 리포트 02~04 시안은 넓은 화면에 "뒤로" 줄이 없다. 상단 메뉴에 홈이 있어서 좁은 화면 상단바에만 둔다.
       onBack={windowWidth >= APP_NAV_WIDE_BREAKPOINT ? undefined : () => navigate(homePathFor(state.user))}
     >
-      <View style={styles.content} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width - CONTENT_PADDING * 2)}>
-        <View style={[styles.layout, sideBySide && styles.layoutWide]}>
-          {sidebar}
-          <View style={styles.main}>
-            {header}
-            {body}
+      <View style={[styles.backdrop, adventureView && styles.backdropAdventure]}>
+        <View
+          style={[styles.content, adventureView && styles.contentAdventure]}
+          onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width - CONTENT_PADDING * 2)}
+        >
+          <View style={[styles.layout, sideBySide && styles.layoutWide]}>
+            {sidebar}
+            <View style={styles.main}>
+              {header}
+              {body}
+            </View>
           </View>
         </View>
       </View>
@@ -536,6 +546,10 @@ function SummaryStat({ value, label, color }: { value: string; label: string; co
 const CONTENT_PADDING = 24;
 
 const styles = StyleSheet.create({
+  backdrop: { flex: 1, width: '100%' },
+  // 모험대 시안(RPT-19~26)은 본문 배경이 하늘색이고 본문 폭 1632, 상단 바 아래 48 여백이다. 공용 셸은 그대로 둔다.
+  backdropAdventure: { backgroundColor: RP.sky100 },
+  contentAdventure: { maxWidth: 1632 + CONTENT_PADDING * 2, paddingTop: 48 },
   content: {
     flex: 1,
     width: '100%',

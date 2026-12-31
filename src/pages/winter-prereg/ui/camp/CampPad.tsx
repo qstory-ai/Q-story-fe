@@ -23,8 +23,8 @@ export function CampPad({ phone }: { phone: boolean }) {
   return (
     <CampSection
       phone={phone}
-      bg="#e6ebff"
-      style={[pick(phone, styles.pad, styles.padPhone), webOnly({ backgroundImage: 'linear-gradient(142.96deg, rgb(228, 241, 255) 14.286%, rgb(233, 226, 255) 85.714%)' })]}
+      bg={CAMP.white}
+      style={pick(phone, styles.pad, styles.padPhone)}
     >
       <View style={[styles.wrap, phone && styles.wrapPhone]}>
         <View style={styles.head}>

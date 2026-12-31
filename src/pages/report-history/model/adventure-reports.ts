@@ -151,6 +151,7 @@ export type FeaturedStory = {
  * 열린 리포트 카드의 큰 따옴표 문장과 한 줄, 그림.
  * - 문장: 리포트 정리 글의 한 장면(insights.highlight.quote). 없으면 아이가 마지막으로 남긴 말.
  * - 한 줄: 금요일 작품 이름이 있으면 "아름이가 동글이에게 수박 수영장을 선물했어요." 없으면 정리 글 본문.
+ *   작품 이름 앞의 "동글이의"는 뗀다.
  * - 그림: 금요일 그림, 없으면 월요일 그림. 둘 다 없으면 null(화면이 표지로 채운다).
  */
 export function featuredStory(
@@ -166,10 +167,12 @@ export function featuredStory(
   };
   const read = record('READ');
   const create = record('CREATE');
+  // 작품 이름이 "동글이의 수박 수영장"이면 "동글이에게 동글이의 ..."가 되지 않게 앞의 "동글이의"를 뗀다(시안 RPT-19).
+  const gift = create?.title?.replace(/^동글이의\s+/, '') || null;
   const lastQuote = [...ADVENTURE_STEPS].reverse().map((step) => record(step)?.quote ?? null).find((quote) => quote) ?? null;
   return {
     quote: highlight?.quote ?? lastQuote,
-    line: create?.title ? `${withParticle(nickname, '이/가')} 동글이에게 ${withParticle(create.title, '을/를')} 선물했어요.` : highlight?.body ?? null,
+    line: gift ? `${withParticle(nickname, '이/가')} 동글이에게 ${withParticle(gift, '을/를')} 선물했어요.` : highlight?.body ?? null,
     imageUrl: create?.imageUrl ?? read?.imageUrl ?? null,
     doneSteps: ADVENTURE_STEPS.filter((step) => rows.some((item) => item.step === step)),
   };

@@ -22,10 +22,20 @@
   font-weight: 800;
   font-display: swap;
 }
-/* 모험대 편지 손글씨(온글잎 류뤼). 한글 2,350자와 영문만 남긴 부분 글꼴이다. 편지가 그려질 때만 받는다. */
+/* 모험대 손글씨 두 가지. 눈누 배포 원본 파일을 그대로 싣는다.
+   라이선스가 글꼴 파일 수정을 막아서 글자를 잘라내지 않는다.
+   data-hand 글자가 화면에 그려질 때만 받고, 받는 동안은 기본 글꼴로 보인다.
+   - 온글잎 류류체(약 4MB): 그림책 표지 제목
+   - 온글잎 박다현체(약 1MB): 동글이 편지 봉투와 편지 본문 */
 @font-face {
   font-family: 'OwnglyphRyurue';
-  src: url('./fonts/Ownglyph_ryurue-Rg.subset.woff2') format('woff2');
+  src: url('./fonts/Ownglyph_ryurue-Rg.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'OwnglyphPDH';
+  src: url('./fonts/Ownglyph_ParkDaHyun.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
 }
@@ -78,10 +88,16 @@ body,
   font-family: var(--font-kid) !important;
 }
 
-/* 손글씨 범위(모험대 편지 봉투가 data-hand를 붙인다). */
+/* 손글씨 범위. dataSet={{ hand: 'true' }}는 류류체, { hand: 'pdh' }는 박다현체다.
+   두 글꼴 모두 Regular 한 벌뿐이고 시안도 Regular라 굵기를 400으로 묶는다(가짜 굵게 방지). */
 [data-hand],
 [data-hand] * {
   font-family: 'OwnglyphRyurue', var(--font-display) !important;
+  font-weight: 400 !important;
+}
+[data-hand='pdh'],
+[data-hand='pdh'] * {
+  font-family: 'OwnglyphPDH', var(--font-display) !important;
 }
 
 body {

@@ -15,13 +15,6 @@ const WEEKS = [
   { week: '4주차', date: '1월 25일~', title: '그림책 작가', body: '잃어버린 꿈의 조각으로\n결말을 지어요.', topic: '이야기 짓기', tone: '#8272ff', soft: '#eae6ff', icon: 'weeks-4-book.svg' },
 ] as const;
 
-/** 모험 도장. 1 읽기, 2 대화, 3 만들기. 요일 대신 순서로 적는다(시작한 날 모험 1이 열린다). */
-const DAYS = [
-  { day: '1', label: '읽기' },
-  { day: '2', label: '대화' },
-  { day: '3', label: '만들기' },
-] as const;
-
 /** 4주 뒤 남는 것. */
 const RESULTS = [
   { label: '그림책', count: '4권' },
@@ -63,16 +56,6 @@ export function CampWeeks({ phone }: { phone: boolean }) {
               </View>
               <Text dataSet={CAMP_FONT.title} style={[styles.cardTitle, phone && styles.cardTitlePhone]}>{item.title}</Text>
               <Text style={[pick(phone, ct(20, 29, '700'), ct(14, 20, '700')), styles.body, styles.center]}>{item.body}</Text>
-              <View style={[styles.days, phone && styles.daysPhone]}>
-                {DAYS.map((d) => (
-                  <View key={d.day} style={styles.day}>
-                    <View style={[styles.stamp, phone && styles.stampPhone, { backgroundColor: item.tone }]}>
-                      <Text dataSet={CAMP_FONT.title} style={[styles.stampText, phone && styles.stampTextPhone]}>{d.day}</Text>
-                    </View>
-                    <Text style={[pick(phone, ct(17, 25, '800'), ct(12, 17, '800')), styles.ink]}>{d.label}</Text>
-                  </View>
-                ))}
-              </View>
               <View style={[styles.topic, phone && styles.topicPhone, { backgroundColor: item.soft }]}>
                 <Text style={[pick(phone, ct(17, 25, '800'), ct(12, 17, '800')), styles.ink]}>{item.topic}</Text>
               </View>
@@ -139,15 +122,8 @@ const styles = StyleSheet.create({
   iconPhone: { width: 84, height: 84 },
   cardTitle: { ...ct(28, 41, '800'), color: CAMP.ink, textAlign: 'center', marginBottom: 8 },
   cardTitlePhone: { ...ct(20, 29, '800'), marginBottom: 4 },
-  days: { flexDirection: 'row', gap: 12, marginTop: 20, marginBottom: 18 },
-  daysPhone: { gap: 10, marginTop: 12, marginBottom: 12 },
-  day: { alignItems: 'center', gap: 6 },
-  stamp: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  stampPhone: { width: 40, height: 40, borderRadius: 20 },
-  stampText: { ...ct(24, 24, '800'), color: CAMP.white },
-  stampTextPhone: { ...ct(17, 17, '800') },
-  topic: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999 },
-  topicPhone: { paddingHorizontal: 12, paddingVertical: 4 },
+  topic: { marginTop: 20, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999 },
+  topicPhone: { marginTop: 12, paddingHorizontal: 12, paddingVertical: 4 },
   // 4주 뒤에 남는 것 - 보라, 반지름 32, 위아래 28, 사이 44.
   result: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 44, paddingVertical: 28, paddingHorizontal: 24, borderRadius: 32, backgroundColor: CAMP.brand },
   resultPhone: { flexDirection: 'column', gap: 10, paddingVertical: 20, paddingHorizontal: 16, borderRadius: 22 },

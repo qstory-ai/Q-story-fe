@@ -89,18 +89,58 @@ export function MyWorksList({ works, childName, width, compact, onOpen }: {
   const columns = width >= 1100 ? 3 : width >= 700 ? 2 : 1;
   const inner = width - (compact ? 40 : 88) - 2;
   const cardWidth = Math.floor((inner - WORK_GAP * (columns - 1)) / columns);
+  const [page, setPage] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(works.length / WORKS_PER_PAGE));
+  const current = Math.min(page, pageCount - 1);
+  const shown = works.slice(current * WORKS_PER_PAGE, (current + 1) * WORKS_PER_PAGE);
   return (
     <DashCard style={[styles.listCard, compact && styles.cardCompact]}>
-      <View style={styles.listHead}>
-        <Text accessibilityRole="header" style={styles.listTitle}>{childName ? `${childName}의 작품` : '내 작품'}</Text>
-        <Text style={styles.listCount}>{`${works.length}개`}</Text>
+      <View style={styles.listHeadRow}>
+        <View style={styles.listHead}>
+          <Text accessibilityRole="header" style={styles.listTitle}>{childName ? `${childName}의 작품` : '내 작품'}</Text>
+          <Text style={styles.listCount}>{`${works.length}개`}</Text>
+        </View>
+        {pageCount > 1 ? <WorksPager page={current} pageCount={pageCount} onChange={setPage} /> : null}
       </View>
       <View style={styles.workGrid}>
-        {works.map((work) => (
+        {shown.map((work) => (
           <WorkCard key={work.id} work={work} width={cardWidth} onPress={() => onOpen(work)} />
         ))}
       </View>
     </DashCard>
+  );
+}
+
+const WORKS_PER_PAGE = 3;
+
+/** 작품 넘기기(시안 WEB/작품 넘기기 3305:11554). 작품이 4개 이상이면 제목 오른쪽에 놓이고 3개씩 넘긴다. 첫 쪽 · 마지막 쪽에서는 그쪽 버튼이 꺼진다. */
+function WorksPager({ page, pageCount, onChange }: { page: number; pageCount: number; onChange: (page: number) => void }) {
+  const canPrev = page > 0;
+  const canNext = page < pageCount - 1;
+  return (
+    <View style={styles.pager}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="이전 작품"
+        accessibilityState={{ disabled: !canPrev }}
+        disabled={!canPrev}
+        onPress={() => onChange(page - 1)}
+        style={({ pressed }) => [styles.pagerButton, !canPrev && styles.pagerButtonOff, pressed && styles.pressed]}
+      >
+        <Icon name="chevronLeft" size={24} color={canPrev ? kidWebColor.purple600 : C.neutral400} />
+      </Pressable>
+      <Text style={styles.pagerText}>{`${page + 1} / ${pageCount}`}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="다음 작품"
+        accessibilityState={{ disabled: !canNext }}
+        disabled={!canNext}
+        onPress={() => onChange(page + 1)}
+        style={({ pressed }) => [styles.pagerButton, !canNext && styles.pagerButtonOff, pressed && styles.pressed]}
+      >
+        <Icon name="chevronRight" size={24} color={canNext ? kidWebColor.purple600 : C.neutral400} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -365,6 +405,11 @@ const styles = StyleSheet.create({
   bigPrimaryText: { ...dashText.bodyLBold, color: C.neutral50 },
   listCard: { gap: 28, paddingTop: 40, paddingBottom: 44, paddingHorizontal: 44 },
   listHead: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  listHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 },
+  pager: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  pagerButton: { width: 56, height: 56, borderRadius: 999, borderWidth: 2, borderColor: PURPLE200, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
+  pagerButtonOff: { borderWidth: 0, backgroundColor: C.neutral100 },
+  pagerText: { ...dashText.bodyM, color: C.neutral700 },
   listTitle: { ...dashText.h4, color: C.neutral900 },
   listCount: { ...dashText.bodyMRegular, color: kidWebColor.neutral600 },
   workGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: WORK_GAP },

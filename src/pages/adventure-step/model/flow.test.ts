@@ -39,8 +39,19 @@ function walk(from: AdventureScreen, actions: Parameters<typeof nextScreen>[1][]
   return seen;
 }
 
-test('월요일은 표지 질문 → 책 읽기 → 수요일 예고 → 완료다', () => {
-  assert.deepEqual(walk(FIRST_SCREEN.READ, ['next', 'next', 'next', 'next']), ['mon-01', 'mon-02', 'mon-05', 'mon-16', 'done']);
+test('월요일은 표지 질문 → 1~3장 → 물어보기 → 4~8장 → 물어보기 → 9~13장 → 수요일 예고 → 완료다', () => {
+  assert.deepEqual(walk(FIRST_SCREEN.READ, ['next', 'next', 'next', 'next', 'next', 'next', 'next', 'next', 'next']), [
+    'mon-01',
+    'mon-02',
+    'mon-05',
+    'mon-06',
+    'mon-07',
+    'mon-10',
+    'mon-13',
+    'mon-14',
+    'mon-16',
+    'done',
+  ]);
 });
 
 test('수요일 사진첩은 말하기 · 도와줘 · 다음으로 갈래가 시안 화살표와 같다', () => {
@@ -49,9 +60,15 @@ test('수요일 사진첩은 말하기 · 도와줘 · 다음으로 갈래가 �
   assert.equal(nextScreen('wed-07', 'help'), 'wed-10');
   assert.equal(nextScreen('wed-10', 'photos'), 'wed-07');
   assert.equal(nextScreen('wed-10', 'talk'), 'wed-08');
+  // 첫 질문에서 도와줘를 눌러 여름 이야기를 아직 안 했으면 그 질문으로 돌아간다.
+  assert.equal(nextScreen('wed-10', 'talk', { hasSummer: false }), 'wed-04');
+  assert.equal(nextScreen('wed-10', 'talk', { hasSummer: true }), 'wed-08');
+  assert.equal(nextScreen('wed-10', 'photos', { hasSummer: false }), 'wed-07');
   assert.equal(nextScreen('wed-08', 'photos'), 'wed-09');
   assert.equal(nextScreen('wed-08', 'more'), 'wed-07');
   assert.equal(nextScreen('wed-09', 'next'), 'wed-11');
+  assert.equal(nextScreen('wed-08', 'help'), 'wed-10');
+  assert.equal(nextScreen('wed-09', 'help'), 'wed-10');
   assert.deepEqual(walk('wed-11', ['next', 'next']), ['wed-11', 'wed-12', 'done']);
 });
 
@@ -61,18 +78,27 @@ test('금요일은 수요일 이야기가 있을 때만 FRI-02를 보인다', ()
   assert.equal(nextScreen('fri-02', 'other'), 'fri-03');
   assert.equal(nextScreen('fri-02', 'next'), 'fri-05');
   assert.equal(nextScreen('fri-08', 'edit'), 'fri-03');
+});
+
+test('금요일 설계와 배달은 시안 화살표 순서다', () => {
+  assert.deepEqual(walk('fri-03', ['next', 'next', 'next']), ['fri-03', 'fri-05', 'fri-06', 'fri-08']);
+  assert.equal(nextScreen('fri-03', 'help'), 'fri-07');
+  assert.equal(nextScreen('fri-05', 'help'), 'fri-07');
+  assert.equal(nextScreen('fri-06', 'help'), 'fri-07');
   // 도와줘는 비어 있던 칸을 채우고 그 칸 다음으로, 내가 말할래는 그 칸으로 돌아간다.
   assert.equal(nextScreen('fri-07', 'next', { helpSlot: 0 }), 'fri-05');
   assert.equal(nextScreen('fri-07', 'next', { helpSlot: 1 }), 'fri-06');
   assert.equal(nextScreen('fri-07', 'next', { helpSlot: 2 }), 'fri-08');
   assert.equal(nextScreen('fri-07', 'talk', { helpSlot: 2 }), 'fri-06');
-  assert.deepEqual(walk('fri-08', ['next', 'next', 'next', 'next', 'next', 'next', 'next']), [
+  assert.deepEqual(walk('fri-08', ['next', 'next', 'next', 'next', 'next', 'next', 'next', 'next', 'next']), [
     'fri-08',
     'fri-09',
     'fri-10',
     'fri-11',
+    'fri-12',
     'fri-13',
     'fri-14',
+    'fri-14-2',
     'fri-15',
     'done',
   ]);
@@ -81,6 +107,8 @@ test('금요일은 수요일 이야기가 있을 때만 FRI-02를 보인다', ()
 test('?screen=은 그 단계 화면만 받는다', () => {
   assert.equal(isScreenOf('TALK', 'wed-07'), true);
   assert.equal(isScreenOf('READ', 'wed-07'), false);
+  for (const screen of ['mon-06', 'mon-07', 'mon-10', 'mon-13', 'mon-14']) assert.equal(isScreenOf('READ', screen), true);
+  assert.equal(isScreenOf('TALK', 'mon-07'), false);
   assert.equal(isScreenOf('CREATE', 'done'), true);
   assert.equal(isScreenOf('CREATE', null), false);
 });

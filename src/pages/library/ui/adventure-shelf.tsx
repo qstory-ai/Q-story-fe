@@ -30,7 +30,6 @@ import {
  */
 
 const ART = '/guardian/winter/adventure';
-const SKY_TEXT = '#236089';
 const LILAC = '#ece6f6';
 
 export type AdventureLibrary = { schedule: WinterSchedule; rangeLabel: string | null; done: AdventureDoneStep[] };
@@ -122,7 +121,7 @@ export function AdventureShelf({
         {weeks.map((week) => {
           const story = week.storyId ? stories.find((item) => item.storyId === week.storyId) ?? null : null;
           return (
-            <View key={week.week} style={{ width: `${100 / columns}%`, padding: 8 }}>
+            <View key={week.week} style={{ width: `${100 / columns}%`, padding: 10 }}>
               {weekOpen(week) ? (
                 <OpenWeek week={week} story={story} current={week.week === current} childId={childId} navigate={navigate} />
               ) : (
@@ -173,7 +172,7 @@ function OpenWeek({
           <View key={day.step} style={styles.dayChipRow}>
             {day.state === 'done' ? (
               <View style={[styles.dayDot, styles.dayDotDone]}>
-                <Icon name="check" size={14} color={C.green600} strokeWidth={2.6} />
+                <Icon name="check" size={16} color={C.green600} strokeWidth={2.6} />
               </View>
             ) : day.state === 'today' ? (
               <View style={[styles.dayDot, styles.dayDotToday]}>
@@ -186,7 +185,7 @@ function OpenWeek({
                 <Text style={styles.dayDotLockedText}>{`${Number(day.opensOn.slice(8))}일`}</Text>
               </View>
             )}
-            <Text style={styles.dayShort}>{ADVENTURE_DAY[day.step].short}</Text>
+            <Text style={[styles.dayShort, day.state === 'today' && styles.dayShortToday]}>{ADVENTURE_DAY[day.step].short}</Text>
           </View>
         ))}
       </View>
@@ -213,7 +212,8 @@ function LockedWeek({ week, short }: { week: AdventureWeek; short: boolean }) {
   return (
     <View style={[styles.weekCard, styles.weekCardLocked]}>
       <View style={[styles.weekCover, styles.lockedArt, short && styles.lockedArtShort]}>
-        <Icon name="lock" size={44} color={C.neutral300} strokeWidth={1.8} />
+        {/* 시안 자물쇠 41.7×50, 선 굵기 약 6. 아이콘 24칸에서 자물쇠는 세로 20칸이라 60으로 그린다. */}
+        <Icon name="lock" size={60} color={C.neutral300} strokeWidth={2.5} />
       </View>
       <View style={styles.weekText}>
         <Text style={styles.weekEyebrow}>{`${week.week}주차 · ${adventureWeekName(week.week)}`}</Text>
@@ -259,7 +259,7 @@ export function AdventureBookShelf({
         {weeks.map((week) => {
           const story = week.storyId ? stories.find((item) => item.storyId === week.storyId) ?? null : null;
           return (
-            <View key={week.week} style={{ width: `${100 / columns}%`, padding: 6 }}>
+            <View key={week.week} style={{ width: `${100 / columns}%`, padding: 10 }}>
               <SpreadTile week={week} story={story} current={week.week === current} done={library.done} childId={childId} navigate={navigate} />
             </View>
           );
@@ -297,11 +297,14 @@ function SpreadTile({
           <View style={[styles.leaf, styles.leafLocked]} />
           <View style={[styles.leaf, styles.leafLocked]} />
           <View style={styles.spreadLock}>
-            <Icon name="lock" size={26} color={C.neutral300} strokeWidth={1.8} />
+            {/* 시안 자물쇠 30×36. 아이콘 24칸에서 자물쇠는 세로 20칸이라 43으로 그린다. */}
+            <Icon name="lock" size={43} color={C.neutral400} strokeWidth={2.2} />
           </View>
         </View>
-        <Text style={[styles.tileEyebrow, styles.tileEyebrowMuted]}>{eyebrow}</Text>
-        <Text style={styles.tileLocked}>{`${monthDay(mondayOf(week))}에 시작해요`}</Text>
+        <View style={styles.tileText}>
+          <Text style={[styles.tileEyebrow, styles.tileEyebrowMuted]}>{eyebrow}</Text>
+          <Text style={styles.tileLocked}>{`${monthDay(mondayOf(week))}에 시작해요`}</Text>
+        </View>
       </View>
     );
   }
@@ -321,10 +324,12 @@ function SpreadTile({
           {work?.imageUrl ? <Image source={{ uri: work.imageUrl }} style={styles.leafImage} resizeMode="cover" /> : <View style={styles.leafDashed} />}
         </View>
       </Pressable>
-      <Text style={styles.tileEyebrow}>{eyebrow}</Text>
-      <Text numberOfLines={1} style={styles.tileTitle}>
-        {title}
-      </Text>
+      <View style={styles.tileText}>
+        <Text style={styles.tileEyebrow}>{eyebrow}</Text>
+        <Text numberOfLines={1} style={styles.tileTitle}>
+          {title}
+        </Text>
+      </View>
       {next && !work ? (
         <Pressable accessibilityRole="button" onPress={() => navigate(adventureStepPath(week.week, next.step, childId))} style={({ pressed }) => [styles.tileButton, pressed && styles.pressed]}>
           <Text style={styles.tileButtonText}>{`${next.weekday} 모험 이어 하기`}</Text>
@@ -334,52 +339,54 @@ function SpreadTile({
   );
 }
 
-const B15 = { fontSize: 15, lineHeight: 22, fontWeight: '700' as const };
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.88 },
 
-  // LIB-12 하늘색 카드 - 위에서 아래로 옅어진다. 안쪽 44/36.
+  // LIB-12 하늘색 카드 - 위에서 아래로 옅어진다(하늘 300 → 200). 안쪽 위 40 · 좌우 44 · 아래 48, 제목과 카드 사이 28.
   sky: {
     borderRadius: 32,
-    paddingTop: 44,
-    paddingHorizontal: 36,
-    paddingBottom: 40,
-    gap: 20,
+    paddingTop: 40,
+    paddingHorizontal: 44,
+    paddingBottom: 48,
+    gap: 28,
     overflow: 'hidden',
     backgroundColor: C.skyblue200,
-    backgroundImage: `linear-gradient(180deg, ${C.skyblue300} 0%, ${C.skyblue100} 100%)`,
+    backgroundImage: `linear-gradient(180deg, ${C.skyblue300} 0%, ${C.skyblue200} 100%)`,
   } as never,
   skyCompact: { borderRadius: 24, paddingTop: 24, paddingHorizontal: 12, paddingBottom: 16 },
   flake: { position: 'absolute', width: 30, height: 30 },
   dot: { position: 'absolute', width: 7, height: 7, borderRadius: 4, backgroundColor: C.white, opacity: 0.9 },
-  skyHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, paddingHorizontal: 8 },
+  skyHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 },
   skyTitle: { fontSize: 26, lineHeight: 36, fontWeight: '800', color: C.neutral900 },
-  rangeChip: { backgroundColor: C.white, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 3 },
-  rangeText: { fontSize: 14, lineHeight: 21, fontWeight: '700', color: C.neutral800 },
-  weekGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -8, alignItems: 'stretch' },
+  rangeChip: { height: 28, justifyContent: 'center', backgroundColor: C.white, borderRadius: 999, paddingHorizontal: 14 },
+  rangeText: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: C.neutral700 },
+  // 카드 칸마다 안쪽 10을 둬서 카드 사이가 20이 된다. 바깥 -10으로 하늘색 카드 안쪽 여백을 그대로 둔다.
+  weekGrid: { flexDirection: 'row', flexWrap: 'wrap', margin: -10, alignItems: 'stretch' },
 
-  weekCard: { flex: 1, backgroundColor: C.white, borderRadius: 24, padding: 18, gap: 16, borderWidth: 3, borderColor: C.white },
+  // 시안 안쪽 위 20 · 좌우 20 · 아래 24. 이번 주 보라 테두리 3은 안쪽에 그려지므로 그만큼 안쪽 여백에서 뺀다.
+  weekCard: { flex: 1, backgroundColor: C.white, borderRadius: 24, paddingTop: 17, paddingHorizontal: 17, paddingBottom: 21, gap: 16, borderWidth: 3, borderColor: C.white },
   weekCardCurrent: { borderColor: C.purple500 },
-  weekCardLocked: { backgroundColor: 'rgba(255,255,255,0.88)', borderColor: 'transparent' },
+  weekCardLocked: { backgroundColor: C.neutral50, borderColor: C.neutral50 },
   weekCover: { width: '100%', aspectRatio: 330 / 220, borderRadius: 16 },
   weekCoverEmpty: { backgroundColor: C.skyblue100 },
   lockedArt: { aspectRatio: 330 / 356, backgroundColor: C.neutral100, alignItems: 'center', justifyContent: 'center' },
   lockedArtShort: { aspectRatio: 330 / 120 },
   weekText: { gap: 4 },
-  weekEyebrow: { ...B15, color: SKY_TEXT },
-  weekTitle: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: C.neutral900 },
-  weekLockedText: { fontSize: 20, lineHeight: 30, fontWeight: '400', color: C.neutral800 },
-  dayChips: { flexDirection: 'row', gap: 16, alignItems: 'center' },
+  weekEyebrow: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.skyblue700 },
+  weekTitle: { fontSize: 22, lineHeight: 32, fontWeight: '700', color: C.neutral900 },
+  weekLockedText: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: C.neutral600 },
+  dayChips: { flexDirection: 'row', gap: 20, alignItems: 'center' },
   dayChipRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dayDot: { minWidth: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  dayDotDone: { backgroundColor: C.green50 },
-  dayDotToday: { backgroundColor: C.purple500, paddingHorizontal: 8 },
-  dayDotTodayText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: C.white },
+  dayDot: { minWidth: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  dayDotDone: { backgroundColor: C.green100 },
+  dayDotToday: { backgroundColor: C.purple500 },
+  dayDotTodayText: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: C.white },
   dayDotOpen: { borderWidth: 2, borderColor: C.purple200, backgroundColor: C.white },
   dayDotLocked: { backgroundColor: C.neutral100 },
-  dayDotLockedText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: C.neutral600 },
-  dayShort: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.neutral800 },
+  dayDotLockedText: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: C.neutral600 },
+  dayShort: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.neutral700 },
+  dayShortToday: { color: C.purple600 },
   weekCta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 999, backgroundColor: C.purple500 },
   weekCtaText: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.white },
   weekCtaWait: { backgroundColor: C.neutral100 },
@@ -387,30 +394,32 @@ const styles = StyleSheet.create({
   weekCtaOutline: { backgroundColor: C.white, borderWidth: 2, borderColor: C.purple200 },
   weekCtaOutlineText: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.purple600 },
 
-  // LIB-14 모험록 카드 - 흰 카드, 안쪽 44, 펼친 책 네 장.
-  bookCard: { backgroundColor: C.white, borderRadius: 32, borderWidth: 1, borderColor: C.neutral200, paddingTop: 40, paddingHorizontal: 44, paddingBottom: 44, gap: 24 },
+  // LIB-14 모험록 카드 - 흰 카드, 안쪽 44, 펼친 책 네 장. 제목과 책 사이 28, 책 사이 20.
+  bookCard: { backgroundColor: C.white, borderRadius: 32, borderWidth: 1, borderColor: C.neutral200, paddingTop: 40, paddingHorizontal: 44, paddingBottom: 44, gap: 28 },
   bookCardCompact: { borderRadius: 24, paddingTop: 24, paddingHorizontal: 18, paddingBottom: 24 },
   bookHead: { gap: 4 },
   bookTitleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   bookTitle: { fontSize: 26, lineHeight: 36, fontWeight: '800', color: C.neutral900 },
   bookCount: { fontSize: 20, lineHeight: 30, fontWeight: '400', color: C.neutral600 },
-  bookSub: { fontSize: 17, lineHeight: 26, fontWeight: '400', color: C.neutral700 },
-  weekGridTight: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
-  tile: { gap: 6 },
-  spreadBox: { flexDirection: 'row', gap: 3, padding: 6, borderRadius: 14, aspectRatio: 370 / 210, marginBottom: 12 },
-  spreadCurrent: { backgroundColor: C.purple500 },
+  bookSub: { fontSize: 17, lineHeight: 26, fontWeight: '400', color: C.neutral600 },
+  weekGridTight: { flexDirection: 'row', flexWrap: 'wrap', margin: -10 },
+  // 펼친 두 쪽 · 글 · 버튼 사이 14. 두 쪽은 안쪽 위 8 · 좌우 8 · 아래 10, 쪽 사이 3, 쪽 안쪽 12.
+  tile: { gap: 14, alignItems: 'flex-start' },
+  tileText: { alignSelf: 'stretch', gap: 4, paddingHorizontal: 4 },
+  spreadBox: { alignSelf: 'stretch', flexDirection: 'row', gap: 3, paddingTop: 8, paddingHorizontal: 8, paddingBottom: 10, borderRadius: 16, aspectRatio: 370 / 210 },
+  spreadCurrent: { backgroundColor: C.purple600 },
   spreadOpen: { backgroundColor: LILAC },
-  spreadLocked: { backgroundColor: LILAC },
-  leaf: { flex: 1, borderRadius: 8, overflow: 'hidden' },
-  leafPaper: { backgroundColor: '#fffcf6' },
+  spreadLocked: { backgroundColor: C.neutral200 },
+  leaf: { flex: 1, borderRadius: 10, overflow: 'hidden' },
+  leafPaper: { backgroundColor: C.ivory },
   leafLocked: { backgroundColor: C.neutral50 },
-  leafImage: { ...StyleSheet.absoluteFill, margin: 6, borderRadius: 4 } as never,
-  leafDashed: { flex: 1, margin: 10, borderRadius: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.purple300 },
+  leafImage: { ...StyleSheet.absoluteFill, margin: 12, borderRadius: 8 } as never,
+  leafDashed: { flex: 1, margin: 12, borderRadius: 8, borderWidth: 2, borderStyle: 'dashed', borderColor: C.purple300 },
   spreadLock: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' } as never,
-  tileEyebrow: { ...B15, color: C.purple600 },
+  tileEyebrow: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.purple600 },
   tileEyebrowMuted: { color: C.neutral600 },
   tileTitle: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: C.neutral900 },
-  tileLocked: { fontSize: 20, lineHeight: 30, fontWeight: '400', color: C.neutral700 },
-  tileButton: { alignSelf: 'flex-start', marginTop: 10, height: 52, paddingHorizontal: 22, borderRadius: 999, borderWidth: 2, borderColor: C.purple200, justifyContent: 'center' },
+  tileLocked: { fontSize: 20, lineHeight: 30, fontWeight: '700', color: C.neutral600 },
+  tileButton: { height: 56, paddingHorizontal: 28, borderRadius: 999, borderWidth: 2, borderColor: C.purple200, backgroundColor: C.white, justifyContent: 'center' },
   tileButtonText: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.purple600 },
 });

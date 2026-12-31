@@ -14,8 +14,11 @@ import { DASHBOARD_CONTENT_MAX, DASHBOARD_CONTENT_PADDING, useDashboardWidth } f
 import { bookSpread, bookWeeks, pickBookWeek, type BookSpread } from '../model/adventure-book';
 
 const ART = '/guardian/winter/adventure';
-const PAPER = '#fffcf6';
-const BINDING = '#d9c3ad';
+// 시안 LIB-16 책 뒤에 겹친 책장 두 장과 가운데 접힌 그림자 색.
+const LEAF_FRONT = '#f6e5ce';
+const LEAF_BACK = '#d2bdab';
+const LEAF_LINE = '#cebaab';
+const CHIP_SKY_TEXT = '#226694';
 
 type Load = { status: 'loading' } | { status: 'ready'; progress: AdventureChildProgress } | { status: 'error'; message: string };
 
@@ -114,7 +117,7 @@ export function AdventureBookPage() {
             <Book spread={spread} story={story} compact={compact} onStart={(step) => navigate(adventureStepPath(week, step, childId))} />
             {spread.reply ? (
               <View style={styles.reply}>
-                <Image source={{ uri: `${ART}/stamp-donggeul.webp` }} style={styles.replyAvatar} resizeMode="contain" />
+                <Image source={{ uri: `${ART}/stamp-donggeul.webp` }} style={styles.replyAvatar} resizeMode="cover" />
                 <View style={styles.replyText}>
                   <Text style={styles.replyLabel}>여름을 선물 받은 동글이의 한마디</Text>
                   <Text style={styles.replyQuote}>{`“${spread.reply}”`}</Text>
@@ -134,7 +137,7 @@ export function AdventureBookPage() {
                     onPress={() => goWeek(n)}
                     style={[styles.pill, current && styles.pillActive]}
                   >
-                    {!open ? <Icon name="lock" size={16} color={C.neutral500} /> : null}
+                    {!open ? <Icon name="lock" size={19} color={C.neutral600} strokeWidth={2.4} /> : null}
                     <Text style={[styles.pillText, current && styles.pillTextActive, !open && styles.pillTextLocked]}>{`${n}주차`}</Text>
                   </Pressable>
                 );
@@ -161,6 +164,13 @@ function Book({
   return (
     <View style={[styles.frame, compact && styles.frameCompact]}>
       <View style={[styles.spread, compact && styles.spreadCompact]}>
+        <View style={styles.half}>
+          {compact ? null : (
+            <>
+              <View style={[styles.leaf, styles.leafFrontLeft]} />
+              <View style={[styles.leaf, styles.leafBack, styles.leafBackLeft]} />
+            </>
+          )}
         <View style={[styles.paper, styles.paperLeft, compact && styles.paperCompact]}>
           <Chip label="내가 만난 이야기" tone="sky" />
           {spread.left ? (
@@ -174,8 +184,16 @@ function Book({
           ) : (
             <EmptyPage body="월요일 그림책을 읽으면 이 쪽이 채워져요." action="그림책 펼쳐 보기" onPress={() => onStart('READ')} />
           )}
-          <View style={[styles.mark, { backgroundColor: C.skyblue200 }]} />
+          <View style={[styles.mark, { backgroundColor: C.skyblue100 }]} />
         </View>
+        </View>
+        <View style={styles.half}>
+          {compact ? null : (
+            <>
+              <View style={[styles.leaf, styles.leafFrontRight]} />
+              <View style={[styles.leaf, styles.leafBack, styles.leafBackRight]} />
+            </>
+          )}
         <View style={[styles.paper, styles.paperRight, compact && styles.paperCompact]}>
           <Chip label="내가 더한 이야기" tone="pink" />
           {spread.right ? (
@@ -191,7 +209,9 @@ function Book({
           )}
           <View style={[styles.mark, { backgroundColor: C.pink100 }]} />
         </View>
+        </View>
       </View>
+      {compact ? null : <View pointerEvents="none" style={styles.fold} />}
     </View>
   );
 }
@@ -199,7 +219,7 @@ function Book({
 function Chip({ label, tone }: { label: string; tone: 'sky' | 'pink' }) {
   return (
     <View style={[styles.chip, { backgroundColor: tone === 'sky' ? C.skyblue100 : C.pink100 }]}>
-      <Text style={[styles.chipText, { color: tone === 'sky' ? '#236089' : C.pink700 }]}>{label}</Text>
+      <Text style={[styles.chipText, { color: tone === 'sky' ? CHIP_SKY_TEXT : C.pink700 }]}>{label}</Text>
     </View>
   );
 }
@@ -221,33 +241,49 @@ function EmptyPage({ body, action, onPress }: { body: string; action: string; on
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, width: '100%', maxWidth: DASHBOARD_CONTENT_MAX, alignSelf: 'center', paddingHorizontal: DASHBOARD_CONTENT_PADDING, paddingTop: 40, paddingBottom: 64, gap: 24, alignItems: 'center' },
-  pageCompact: { paddingTop: 24 },
+  page: { flex: 1, width: '100%', maxWidth: DASHBOARD_CONTENT_MAX, alignSelf: 'center', paddingHorizontal: DASHBOARD_CONTENT_PADDING, paddingTop: 48, paddingBottom: 64, gap: 32, alignItems: 'center' },
+  pageCompact: { paddingTop: 24, gap: 24 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   backIcon: { width: 20, height: 20 },
   backText: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.neutral700 },
-  heading: { alignItems: 'center', gap: 6, paddingBottom: 8 },
+  heading: { alignItems: 'center', gap: 4 },
   eyebrow: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.purple600 },
   title: { fontSize: 32, lineHeight: 42, fontWeight: '800', color: C.neutral900, textAlign: 'center' },
   titleCompact: { fontSize: 26, lineHeight: 34 },
 
-  // 보라 테두리 책 - 안쪽 제본 색이 살짝 보인다.
-  frame: { width: '100%', maxWidth: 1460, backgroundColor: C.purple500, borderRadius: 40, padding: 18, paddingTop: 10, shadowColor: '#3b2a7a', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } },
+  // 시안 LIB-16 책: 보라 표지(1460×680) 안에 두 쪽(702×636)이 맞붙고, 쪽마다 뒤로 책장 두 장이 비껴 겹친다.
+  frame: { width: '100%', maxWidth: 1460, backgroundColor: C.purple600, borderRadius: 42, paddingTop: 10, paddingHorizontal: 28, paddingBottom: 34, shadowColor: '#361f73', shadowOpacity: 0.19, shadowRadius: 12, shadowOffset: { width: 0, height: 15 } },
   frameCompact: { borderRadius: 28, padding: 10 },
-  spread: { flexDirection: 'row', backgroundColor: BINDING, borderRadius: 28, paddingBottom: 12, paddingHorizontal: 8, gap: 4 },
-  spreadCompact: { flexDirection: 'column', gap: 8, paddingTop: 8 },
-  paper: { flex: 1, minWidth: 0, backgroundColor: PAPER, alignItems: 'center', gap: 20, paddingTop: 24, paddingHorizontal: 36, paddingBottom: 28 },
-  paperLeft: { borderTopLeftRadius: 24, borderBottomLeftRadius: 24, borderTopRightRadius: 6, borderBottomRightRadius: 6, marginTop: -2 },
-  paperRight: { borderTopRightRadius: 24, borderBottomRightRadius: 24, borderTopLeftRadius: 6, borderBottomLeftRadius: 6, marginTop: -2 },
-  paperCompact: { borderRadius: 20, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 22, gap: 14 },
-  chip: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 6 },
-  chipText: { fontSize: 20, lineHeight: 28, fontWeight: '700' },
-  pageTitle: { fontSize: 30, lineHeight: 40, fontWeight: '800', color: C.neutral900, textAlign: 'center' },
-  art: { width: '100%', aspectRatio: 16 / 9, borderRadius: 16 },
+  spread: { flexDirection: 'row' },
+  spreadCompact: { flexDirection: 'column', gap: 8 },
+  half: { flex: 1, minWidth: 0 },
+  leaf: { position: 'absolute', backgroundColor: LEAF_FRONT, borderWidth: 1, borderColor: LEAF_LINE, borderRadius: 30 },
+  leafBack: { backgroundColor: LEAF_BACK },
+  leafFrontLeft: { left: -5, right: 3, top: 16, bottom: -10 },
+  leafBackLeft: { left: -10, right: 8, top: 25, bottom: -19 },
+  leafFrontRight: { left: 5, right: -7, top: 16, bottom: -10 },
+  leafBackRight: { left: 10, right: -12, top: 25, bottom: -19 },
+  fold: {
+    position: 'absolute',
+    top: 22,
+    bottom: 34,
+    left: '50%',
+    width: 108,
+    marginLeft: -54,
+    backgroundImage: 'linear-gradient(90deg, rgba(82, 48, 26, 0) 0%, rgba(82, 48, 26, 0.105) 45%, rgba(82, 48, 26, 0.24) 50%, rgba(82, 48, 26, 0.105) 55%, rgba(82, 48, 26, 0) 100%)',
+  } as never,
+  paper: { flex: 1, backgroundColor: C.ivory, alignItems: 'center', paddingTop: 24, paddingHorizontal: 35, paddingBottom: 28 },
+  paperLeft: { borderTopLeftRadius: 32, borderBottomLeftRadius: 32, borderTopRightRadius: 16, borderBottomRightRadius: 16 },
+  paperRight: { borderTopRightRadius: 32, borderBottomRightRadius: 32, borderTopLeftRadius: 16, borderBottomLeftRadius: 16 },
+  paperCompact: { borderRadius: 20, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 22 },
+  chip: { height: 46, borderRadius: 23, paddingHorizontal: 23, justifyContent: 'center' },
+  chipText: { fontSize: 26, lineHeight: 39, fontWeight: '700', letterSpacing: -0.26 },
+  pageTitle: { marginTop: 7, fontSize: 40, lineHeight: 60, fontWeight: '800', letterSpacing: -0.4, color: C.neutral800, textAlign: 'center' },
+  art: { marginTop: 14, width: '100%', aspectRatio: 632 / 346, borderRadius: 20 },
   artEmpty: { backgroundColor: C.neutral100 },
-  quote: { fontSize: 26, lineHeight: 36, fontWeight: '700', color: C.neutral900, textAlign: 'center' },
-  quoteMuted: { fontSize: 20, lineHeight: 30, fontWeight: '400', color: C.neutral600 },
-  mark: { width: 46, height: 4, borderRadius: 2 },
+  quote: { marginTop: 6, paddingVertical: 22, paddingHorizontal: 28, fontSize: 32, lineHeight: 48, fontWeight: '800', letterSpacing: -0.32, color: C.neutral800, textAlign: 'center' },
+  quoteMuted: { fontSize: 20, lineHeight: 30, fontWeight: '400', letterSpacing: 0, color: C.neutral600 },
+  mark: { marginTop: 7, width: 64, height: 6, borderRadius: 3 },
   emptyPage: {
     flex: 1,
     alignSelf: 'stretch',
@@ -260,23 +296,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
     padding: 24,
+    marginTop: 14,
   },
   emptyText: { fontSize: 20, lineHeight: 30, color: C.neutral600, textAlign: 'center' },
   emptyLink: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8 },
   emptyLinkText: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.purple600 },
 
-  reply: { flexDirection: 'row', alignItems: 'center', gap: 16, maxWidth: '100%', backgroundColor: C.skyblue50, borderRadius: 28, paddingVertical: 20, paddingHorizontal: 28, marginTop: 8 },
-  replyAvatar: { width: 52, height: 64 },
+  reply: { flexDirection: 'row', alignItems: 'center', gap: 20, maxWidth: '100%', backgroundColor: C.skyblue50, borderRadius: 32, paddingVertical: 20, paddingLeft: 24, paddingRight: 32 },
+  replyAvatar: { width: 72, height: 72, borderRadius: 36 },
   replyText: { gap: 2, flexShrink: 1 },
-  replyLabel: { fontSize: 15, lineHeight: 22, fontWeight: '700', color: '#236089' },
-  replyQuote: { fontSize: 22, lineHeight: 32, fontWeight: '700', color: C.neutral900 },
+  replyLabel: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.skyblue700 },
+  replyQuote: { fontSize: 24, lineHeight: 34, fontWeight: '700', color: C.neutral900 },
 
-  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 20, borderRadius: 999, backgroundColor: C.neutral100 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 24 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 999, backgroundColor: C.neutral100 },
   pillActive: { backgroundColor: C.purple500 },
-  pillText: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.neutral700 },
+  pillText: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: C.neutral600 },
   pillTextActive: { color: C.white },
-  pillTextLocked: { color: C.neutral500 },
+  pillTextLocked: { color: C.neutral600 },
 
   empty: { fontSize: 20, lineHeight: 30, color: C.neutral600, textAlign: 'center' },
   errorBox: { alignItems: 'center', gap: 12 },

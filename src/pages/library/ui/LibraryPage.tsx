@@ -342,7 +342,7 @@ export function LibraryPage() {
       {adventure ? (
         <AdventureShelf library={adventure} stories={allStories} childId={selectedChildId} width={width} compact={compact} navigate={navigate} />
       ) : null}
-      <DashCard style={compact && styles.cardCompact}>
+      <DashCard style={[adventure && styles.shelfCardWinter, compact && styles.cardCompact]}>
         {adventure ? (
           <Text accessibilityRole="header" style={styles.shelfHeading}>
             내 책장
@@ -591,28 +591,29 @@ const styles = StyleSheet.create({
     gap: 24,
   },
   cardCompact: { paddingHorizontal: 20, paddingVertical: 20, gap: 18, borderRadius: 24 },
-  headCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 24 },
-  headText: { gap: 4, flexShrink: 1 },
-  headTools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 24 },
-  headToolsCompact: { width: '100%' },
+  // 시안 LIB-12 머리말: 제목 · 아이 칩 · 검색 · 전환 탭 사이 40, 제목과 소개 사이 8, 소개는 20 Regular.
+  headCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 40 },
+  headText: { gap: 8, flexShrink: 1 },
+  headTools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 40 },
+  headToolsCompact: { width: '100%', gap: 16 },
   childChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   childChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    minHeight: 54,
-    paddingLeft: 4,
-    paddingRight: 16,
+    gap: 10,
+    paddingVertical: 6,
+    paddingLeft: 6,
+    paddingRight: 20,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: C.neutral200,
     backgroundColor: C.white,
   },
-  childChipActive: { borderWidth: 3, borderColor: C.purple500, backgroundColor: C.purple50, paddingLeft: 2, paddingRight: 14 },
-  childName: { ...dashText.bodyMRegular, color: C.neutral700 },
-  childNameActive: { fontWeight: '700', color: kidWebColor.purple600 },
+  childChipActive: { borderWidth: 3, borderColor: C.purple500, backgroundColor: C.purple50 },
+  childName: { ...dashText.bodyM, color: C.neutral700 },
+  childNameActive: { color: kidWebColor.purple600 },
   title: { ...dashText.h3, color: C.neutral900 },
-  subtitle: { ...dashText.bodySRegular, color: C.neutral700 },
+  subtitle: { ...dashText.bodyMRegular, color: C.neutral700 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -629,7 +630,9 @@ const styles = StyleSheet.create({
   },
   searchCompact: { width: '100%' },
   searchInput: { flex: 1, minWidth: 0, height: 60, ...dashText.bodyMRegular, color: C.neutral900, outlineStyle: 'none' } as never,
-  shelfHeading: { fontSize: 26, lineHeight: 36, fontWeight: '800', color: C.neutral900, marginBottom: 20 },
+  // 시안 LIB-12 책장 카드: 「내 책장」 · 상태 탭 · 책 목록 사이 32.
+  shelfCardWinter: { gap: 32 },
+  shelfHeading: { fontSize: 26, lineHeight: 36, fontWeight: '800', color: C.neutral900 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   segment: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 6, borderRadius: 999, backgroundColor: C.neutral100 },
   segmentItem: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 54, borderRadius: 999, paddingHorizontal: 24, paddingVertical: 12 },

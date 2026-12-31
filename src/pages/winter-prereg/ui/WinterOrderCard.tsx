@@ -20,6 +20,8 @@ import {
   requestWinterRefund,
   saveWinterShipping,
   selectWinterOrderView,
+  shouldPollWinterOrder,
+  WINTER_ORDER_POLL_MS,
   sendWinterDepositCheck,
   shippingDraftFrom,
   shippingInput,
@@ -91,6 +93,32 @@ export function useWinterOrder(token: string | null): WinterOrderState {
   const setMine = useCallback((value: WinterOrderMine) => {
     if (token) setMineState({ token, value });
   }, [token]);
+
+  // 입금 대기·확인 중이면 화면을 열어 둔 동안 15초마다, 그리고 탭으로 돌아올 때 다시 읽는다.
+  // 관리자가 입금 확인을 누르면 새로고침하지 않아도 개통 카드로 바뀐다. 상태가 그대로면 화면을 건드리지 않는다.
+  const waitingStatus = token && mine?.token === token ? mine.value.order?.status : null;
+  useEffect(() => {
+    if (!token || !shouldPollWinterOrder(waitingStatus)) return undefined;
+    let alive = true;
+    const check = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      fetchMyWinterOrder(token)
+        .then((value) => {
+          if (alive && value.order?.status !== waitingStatus) setMineState({ token, value });
+        })
+        .catch(() => undefined);
+    };
+    const timer = setInterval(check, WINTER_ORDER_POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [token, waitingStatus]);
 
   return {
     quote: token && quote?.token === token ? quote.value : null,

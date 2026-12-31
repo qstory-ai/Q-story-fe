@@ -154,3 +154,11 @@ export function formatWinterDateTime(iso: string | null | undefined): string {
   const hour12 = hour % 12 === 0 ? 12 : hour % 12;
   return `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일(${WEEKDAYS[kst.getUTCDay()]}) ${half} ${hour12}:${minute}`;
 }
+
+/** 입금 대기·확인 중 주문 화면이 서버를 다시 읽는 간격. 관리자가 입금 확인을 누르면 새로고침 없이 개통 카드로 바뀐다. */
+export const WINTER_ORDER_POLL_MS = 15_000;
+
+/** 입금을 기다리는 주문이면 화면을 열어 둔 동안 주기적으로 다시 읽는다. 그 밖의 상태는 보호자가 움직여야 바뀌어서 읽지 않는다. */
+export function shouldPollWinterOrder(status: WinterOrderStatus | null | undefined): boolean {
+  return status === 'PENDING' || status === 'CHECKING';
+}

@@ -78,18 +78,23 @@ export function MyWorksEmpty({ compact, onPickStory }: { compact: boolean; onPic
   );
 }
 
-/** 작품 목록(시안 LIB-07). 제목 「{아이}의 작품 N개」 아래 작품 카드가 한 줄에 셋씩 놓인다. */
-export function MyWorksList({ works, childName, width, compact, onOpen }: {
+/**
+ * 작품 목록(시안 LIB-07). 제목 「{아이}의 작품 N개」 아래 작품 카드가 한 줄에 셋씩 놓인다.
+ * 쪽 번호는 부르는 쪽(LibraryPage)이 들고 있다. 창 폭이 넓은 화면 기준을 넘으면 AppNavShell이 틀을 바꿔 이 목록을
+ * 새로 그리는데, 여기 state로 두면 그때마다 1쪽으로 돌아갔다.
+ */
+export function MyWorksList({ works, childName, width, compact, page, onPageChange, onOpen }: {
   works: MyWork[];
   childName: string | null;
   width: number;
   compact: boolean;
+  page: number;
+  onPageChange: (page: number) => void;
   onOpen: (work: MyWork) => void;
 }) {
   const columns = width >= 1100 ? 3 : width >= 700 ? 2 : 1;
   const inner = width - (compact ? 40 : 88) - 2;
   const cardWidth = Math.floor((inner - WORK_GAP * (columns - 1)) / columns);
-  const [page, setPage] = useState(0);
   const pageCount = Math.max(1, Math.ceil(works.length / WORKS_PER_PAGE));
   const current = Math.min(page, pageCount - 1);
   const shown = works.slice(current * WORKS_PER_PAGE, (current + 1) * WORKS_PER_PAGE);
@@ -100,7 +105,7 @@ export function MyWorksList({ works, childName, width, compact, onOpen }: {
           <Text accessibilityRole="header" style={styles.listTitle}>{childName ? `${childName}의 작품` : '내 작품'}</Text>
           <Text style={styles.listCount}>{`${works.length}개`}</Text>
         </View>
-        {pageCount > 1 ? <WorksPager page={current} pageCount={pageCount} onChange={setPage} /> : null}
+        {pageCount > 1 ? <WorksPager page={current} pageCount={pageCount} onChange={onPageChange} /> : null}
       </View>
       <View style={styles.workGrid}>
         {shown.map((work) => (

@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useActivityParticipant } from '@/features/activity-participant';
 import { useGuideVoice } from '@/features/narrate-story';
-import { useActivityExit, useGoHome } from '@/features/reading-flow';
+import { finishedActivities, useActivityExit, useGoHome } from '@/features/reading-flow';
 import { KidBookMockup, KidPillButton, KidScope, KidWebIconButton, KidWebTopBar, kidAsset, kidColor, kidWebColor, useKidScale, useKidViewport } from '@/shared/ui';
 import { qaPath, useQaSession, useQaCurrentStep } from '@/shared/qa';
 import { primeResponseAudio } from '@/shared/lib';
@@ -13,7 +13,7 @@ import { STORY_IMAGE_ASSETS_BY_ID, afterReadingKinds, loadStoryPackage, useStory
 import { pickCopy, useActivityContent, useActivityGuideVoice } from '@/entities/story-activity';
 import { useTrialSession } from '@/entities/trial-session';
 
-import { activityPath, activityToStart, afterReadingReducer, completedActivities, ctaLabel, visibleActivities } from '../model/flow';
+import { activityPath, activityToStart, afterReadingReducer, completedActivities, ctaLabel, returningAfterReadingState, visibleActivities } from '../model/flow';
 import { afterReadingQaState } from '../model/qa';
 import { COPY, activitiesFor, activityById, doneHomeLabel, doneVoiceLine } from '../model/script';
 import { lastGeneratedArt, lastSceneArt } from '../model/scene-art';
@@ -37,7 +37,9 @@ export function AfterReadingPage() {
   const { width } = useKidViewport();
   const narrow = width < 700;
   const compact = narrow;
-  const [state, dispatch] = useReducer(afterReadingReducer, qa, afterReadingQaState);
+  // 활동을 마치고 [다른 독후활동 하기]로 돌아오면 라우터 state에 마친 활동이 적혀 있다.
+  const finished = useMemo(() => finishedActivities(location.state), [location.state]);
+  const [state, dispatch] = useReducer(afterReadingReducer, qa, (session) => returningAfterReadingState(afterReadingQaState(session), finished));
   useQaCurrentStep('after', state.step === 'pick' ? state.selected ?? 'pick' : state.step);
 
   const goLibrary = () => navigate(exit.path);
@@ -50,10 +52,10 @@ export function AfterReadingPage() {
   const copy = useMemo(() => pickCopy(content), [content]);
   const allActivities = useMemo(() => activitiesFor(copy), [copy]);
   const activities = visibleActivities(allActivities, allowed);
-  const target = activityToStart(state, allowed);
   // 체험에서 이미 끝낸 활동(결과물이 남은 것)은 카드에 완료 표시를 붙인다. 활동을 마치고 돌아오면 이 화면이 새로 열려 다시 센다.
   const trial = useTrialSession();
-  const done = useMemo(() => new Set(completedActivities(trial?.results() ?? [])), [trial]);
+  const done = useMemo(() => new Set([...completedActivities(trial?.results() ?? []), ...finished]), [trial, finished]);
+  const target = activityToStart(state, allowed, [...done]);
   // 고른 뒤에 목록이 도착해 그 활동이 닫힌 것으로 드러나면 바탕색도 되돌린다.
   const selected = state.selected && (!allowed || allowed.includes(state.selected)) ? activityById(state.selected, allActivities) : null;
 
@@ -83,7 +85,7 @@ export function AfterReadingPage() {
   };
 
   const titles = useMemo(() => Object.fromEntries(allActivities.map((activity) => [activity.id, activity.title])), [allActivities]);
-  const ctaText = ctaLabel(state, allowed, copy, titles);
+  const ctaText = ctaLabel(state, allowed, copy, titles, [...done]);
   // 시안 TR-02: 왼쪽 주황 '오늘은 여기까지'(활동 나가기와 같은 곳, 체험은 마무리 화면), 오른쪽 보라 시작 버튼.
   const buttons = (
     <View style={[styles.buttons, { gap: compact ? 12 : k(16) }]}>

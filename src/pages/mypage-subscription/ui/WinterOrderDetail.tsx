@@ -12,7 +12,7 @@ import {
   winterInquiryMessage,
   type MyWinterPass,
 } from '@/entities/winter-order';
-import { MT, MyButton, MyCard, MyCardHeading, MyToast } from '@/widgets/mypage-layout';
+import { MT, MyButton, MyCard, MyCardHeading } from '@/widgets/mypage-layout';
 
 import { REFUND_PATH } from './WinterPassSections';
 import { DialogActions, FormError, InfoRows, PassTicket, shippingAddress, type InfoRow } from './winter-pass-kit';
@@ -21,12 +21,13 @@ import { DialogActions, FormError, InfoRows, PassTicket, shippingAddress, type I
  * 주문 상세(시안 MY-23)와 이 주문 문의하기 창(MY-26).
  * 금액과 날짜는 주문 값 그대로다. 결제 증빙은 발급 방법이 정해지지 않아 줄을 두지 않는다.
  * 문의는 고객 의견(POST /v1/feedback)으로 보낸다. 글 앞에 주문번호와 고른 주제를 붙여 운영진이 알아보게 한다.
+ * 보내면 문의 창을 닫고 MY-17A 완료 창을 띄운다.
  */
 
 export function WinterOrderDetail({ pass, token, accountEmail }: { pass: MyWinterPass; token: string; accountEmail: string | null }) {
   const navigate = useNavigate();
   const [asking, setAsking] = useState(0);
-  const [toast, setToast] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
   const { order, summary } = pass;
   const ended = summary.state === 'ended';
   const email = order.accountEmail ?? accountEmail;
@@ -76,12 +77,22 @@ export function WinterOrderDetail({ pass, token, accountEmail }: { pass: MyWinte
           onClose={() => setAsking(0)}
           onSent={() => {
             setAsking(0);
-            setToast('문의를 보냈어요.');
+            setSent(true);
           }}
         />
       ) : null}
-      <MyToast message={toast} onHide={() => setToast(null)} />
+      <InquirySentDialog visible={sent} onClose={() => setSent(false)} />
     </>
+  );
+}
+
+/** 문의를 보낸 뒤 뜨는 작은 창(시안 MY-17A 고객지원 제출 완료와 같은 모양과 문구). */
+function InquirySentDialog({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  return (
+    <Modal visible={visible} size="dialog" title="의견을 보내 주셔서 고마워요!" accessibilityLabel="문의를 보냈어요">
+      <Text style={styles.sentNote}>남겨 주신 내용이 잘 전달됐어요.</Text>
+      <MyButton label="닫기" size="md" full onPress={onClose} style={styles.sentButton} />
+    </Modal>
   );
 }
 
@@ -193,4 +204,7 @@ const styles = StyleSheet.create({
   },
   areaFocused: { borderColor: C.purple500 },
   note: { ...MT.bodyS, color: C.neutral600 },
+  sentNote: { ...MT.bodyS, color: C.neutral500, textAlign: 'center' },
+  // 시안 WEB/버튼 넓게(64 높이).
+  sentButton: { minHeight: 64 },
 });

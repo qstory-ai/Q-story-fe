@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { activityPath, activityToStart, afterReadingReducer, completedActivities, ctaLabel, initialAfterReadingState, visibleActivities } from './flow';
+import { activityPath, activityToStart, afterReadingReducer, completedActivities, ctaLabel, initialAfterReadingState, returningAfterReadingState, visibleActivities } from './flow';
 import { doneVoiceLine } from './script';
 
 const run = (actions, from = initialAfterReadingState) => actions.reduce(afterReadingReducer, from);
@@ -92,4 +92,14 @@ test('완료 인사는 이름 받침에 맞춰 부르고, 이름이 없으면 �
 test('결과물이 남은 체험 활동만 완료로 친다', () => {
   assert.deepEqual(completedActivities([]), []);
   assert.deepEqual(completedActivities([{ activityType: 'ROBOT' }, { activityType: 'PRE_READING' }, { activityType: 'ROBOT' }, { activityType: 'REPORTER' }]), ['robot', 'reporter']);
+});
+
+test('다른 독후활동 하기로 돌아오면 바로 고르기 화면이고 안 한 활동부터 고른다', () => {
+  assert.equal(returningAfterReadingState(initialAfterReadingState, ['reporter']).step, 'pick');
+  assert.equal(returningAfterReadingState(initialAfterReadingState, []).step, 'done');
+  const picker = returningAfterReadingState(initialAfterReadingState, ['reporter']);
+  assert.equal(activityToStart(picker, null, ['reporter']), 'author');
+  assert.equal(activityToStart(picker, ['reporter', 'robot'], ['reporter']), 'robot');
+  assert.equal(activityToStart(picker, null, ['reporter', 'author', 'robot']), 'reporter');
+  assert.equal(activityToStart({ ...picker, selected: 'reporter' }, null, ['reporter']), 'reporter');
 });

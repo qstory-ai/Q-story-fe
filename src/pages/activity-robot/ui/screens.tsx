@@ -2,7 +2,7 @@ import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { CredentialContent } from '@/entities/credential';
-import { useActivityExit } from '@/features/reading-flow';
+import { ActivityDoneButtons, useActivityExit } from '@/features/reading-flow';
 import { KID_BUDDY_NAME, KidCtaButton, KidIcon, kidColor, kidModalSurface, useKidScale, useKidViewport } from '@/shared/ui';
 import { CredentialCard } from '@/widgets/credential';
 
@@ -474,13 +474,13 @@ export function CertificateScreen({ credential, photo, footer }: {
 }
 
 /** 13 완료 */
-export function DoneScreen({ onLibrary }: { onLibrary: () => void }) {
+export function DoneScreen({ onLibrary, onLeave }: { onLibrary: () => void; onLeave?: () => void }) {
   const exit = useActivityExit();
   const { k } = useKidScale();
   const copy = useRobotCopy();
   return (
     <View style={[styles.fill, { backgroundColor: robotColor.skyblue100 }]}>
-      <TitledColumn title={copy.doneTitle} footer={<KidCtaButton label={exit.label} onPress={onLibrary} />}>
+      <TitledColumn title={copy.doneTitle} footer={<ActivityDoneButtons current="robot" exitLabel={exit.label} onExit={onLibrary} beforeLeave={onLeave} />}>
         <View style={{ marginTop: k(24), width: k(640), height: k(640) }}>
           <Image
             source={{ uri: robotAsset('floor-shadow.svg') }}

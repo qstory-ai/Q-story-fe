@@ -419,7 +419,7 @@ function ReporterActivity() {
       photo={credentialPhoto ? <CredentialPhoto uri={credentialPhoto} label={`${reporter} 사진`} /> : null}
       onNext={() => dispatch({ type: 'next' })} {...chrome} />;
   } else if (state.screen === 'done') {
-    screen = <DoneScreen guide={doneScript.guide(reporter, save.status)} onBack={goLibrary} onHome={leaveHome} />;
+    screen = <DoneScreen guide={doneScript.guide(reporter, save.status)} onBack={goLibrary} onLeave={() => { conversation.cancel(); work.cancel(); hintRequest.current?.abort(); }} onHome={leaveHome} />;
   }
 
   return (

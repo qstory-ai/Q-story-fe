@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, webColors as C, type IconName } from '@/shared/ui';
+
+import { coverCrop } from '../model/cover-crop';
 
 /**
  * 보호자 홈·서재가 함께 쓰는 대시보드 조각. 값은 웹사이트 개편 시안("보호자 홈" 2186:3526, "서재" 2194:947)을 따른다.
@@ -121,16 +123,52 @@ export function DashChip({
   );
 }
 
-/** 표지 썸네일. 표지가 없으면 옅은 보라 칸에 책 아이콘만 둔다. */
-export function DashCover({ uri, width, height, radius = 12, label }: { uri: string | null | undefined; width: number | `${number}%`; height: number | `${number}%`; radius?: number; label?: string }) {
+/**
+ * 표지 썸네일. 표지가 없으면 옅은 보라 칸에 책 아이콘만 둔다.
+ * focusY를 주면 칸과 그림 크기를 재서 세로 어디를 남길지 정한다(0 위, 0.5 가운데, 1 아래). 재기 전에는 가운데 cover로 그린다.
+ */
+export function DashCover({
+  uri,
+  width,
+  height,
+  radius = 12,
+  label,
+  focusY,
+}: {
+  uri: string | null | undefined;
+  width: number | `${number}%`;
+  height: number | `${number}%`;
+  radius?: number;
+  label?: string;
+  focusY?: number;
+}) {
+  const positioned = focusY !== undefined && focusY !== 0.5;
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const [natural, setNatural] = useState<{ uri: string; width: number; height: number } | null>(null);
+  useEffect(() => {
+    if (!positioned || !uri) return undefined;
+    let alive = true;
+    Image.getSize(
+      uri,
+      (w, h) => { if (alive) setNatural({ uri, width: w, height: h }); },
+      () => undefined,
+    );
+    return () => { alive = false; };
+  }, [positioned, uri]);
+  const crop =
+    positioned && box && natural && natural.uri === uri ? coverCrop(box, natural, focusY) : null;
+  const a11y = label ? { accessibilityLabel: label } : { accessibilityElementsHidden: true, importantForAccessibility: 'no' as const };
   return (
-    <View style={[styles.cover, { width, height, borderRadius: radius }]}>
+    <View
+      style={[styles.cover, { width, height, borderRadius: radius }]}
+      onLayout={positioned ? (event: LayoutChangeEvent) => setBox(event.nativeEvent.layout) : undefined}
+    >
       {uri ? (
         <Image
           source={{ uri }}
-          style={styles.fill}
-          resizeMode="cover"
-          {...(label ? { accessibilityLabel: label } : { accessibilityElementsHidden: true, importantForAccessibility: 'no' as const })}
+          style={crop ? { position: 'absolute', ...crop } : styles.fill}
+          resizeMode={crop ? 'stretch' : 'cover'}
+          {...a11y}
         />
       ) : (
         <Icon name="book" size={typeof height === 'number' ? Math.min(28, Math.round(height / 3)) : 28} color={C.purple300} />

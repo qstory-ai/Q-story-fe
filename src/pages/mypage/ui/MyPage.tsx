@@ -32,7 +32,8 @@ const ORANGE_50 = '#fff5ef';
 const ORANGE_300 = '#ffa66b';
 const ORANGE_600 = '#e06414';
 const SCHEDULE_PATH = '/mypage/subscription?view=schedule';
-const DEPOSIT_PATH = '/winter';
+// 입금 안내(PAY-03)는 /winter 구매 단계의 주문 카드에 있다. 그냥 /winter는 소개 화면이다.
+const DEPOSIT_PATH = '/winter?step=buy';
 const REPORTS_PATH = '/reports';
 
 /** 홈 카드가 그리는 겨울 이용권 상태. 이용 중(MY-18 · 18B), 입금 확인 중(18C), 이용 끝(18D). */

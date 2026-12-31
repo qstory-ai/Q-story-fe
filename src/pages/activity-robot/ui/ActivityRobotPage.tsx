@@ -208,7 +208,7 @@ function RobotActivity({ startAt = 'intro', onHelp }: ActivityRobotPageProps) {
         </LabCardScreen>
       ) : null}
       {step === 'certificate' ? <RobotCertificatePhoto storyId={storyId} speakerId={activityGuideVoice(work.context)} paused={paused} storage={photoStorage} credential={robotCredential(generatedWork?.credential, designer, copy.robotName, copy)} photoLabel={`${designer} 사진`} onReceive={() => dispatch({ type: 'receive' })} /> : null}
-      {step === 'done' ? <DoneScreen onLibrary={goLibrary} /> : null}
+      {step === 'done' ? <DoneScreen onLibrary={goLibrary} onLeave={() => { conversation.cancel(); work.cancel(); help.close(); }} /> : null}
 
       {/* 홈 버튼 하나만 둔다. 활동 중에는 바로 나가지 않고 이어하기/마치기 덮개를 띄운다. 예전엔 홈(바로 나감)과 일시정지(덮개)가 따로 있어 겹쳤다(QA 12-02). */}
       <KidWebTopBar

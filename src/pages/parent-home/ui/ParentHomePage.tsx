@@ -247,7 +247,7 @@ export function ParentHomePage() {
   const recentCard = recentRead ? (
     <DashCard style={[styles.sideCard, styles.recentCard, compact && styles.cardCompact]}>
       <Text accessibilityRole="header" style={styles.recentHeading}>최근 읽은 동화</Text>
-      <DashCover uri={recentStory?.coverImageUrl} width="100%" height={adventureState ? 227 : 176} radius={16} label={recentStory ? `${recentStory.title} 표지 그림` : undefined} />
+      <DashCover uri={recentStory?.coverImageUrl} width="100%" height={adventureState ? 227 : 176} radius={16} focusY={RECENT_COVER_FOCUS_Y} label={recentStory ? `${recentStory.title} 표지 그림` : undefined} />
       <Text style={styles.recentTitle} numberOfLines={2}>{recentStory?.title ?? '읽은 이야기'}</Text>
       {adventureState && selectedChild && recentRead.storyId === adventureState.storyId ? (
         // 모험대 기간에는 이번 주 그림책을 월요일 모험(그림책 세계)으로 다시 연다(시안 HOME-09).
@@ -380,6 +380,9 @@ export function ParentHomePage() {
 }
 
 /** 리포트 도착 카드를 닫은 시점(그때 본 가장 새 리포트 시각). 아이마다 따로 둔다. */
+/** 최근 읽은 동화 표지는 시안 HOME-08처럼 그림 아래쪽을 남긴다(세로 0.32~0.91 구간이 보인다). */
+const RECENT_COVER_FOCUS_Y = 0.78;
+
 const ARRIVAL_SEEN_KEY = 'qstory.home.reportArrivalSeen';
 function readSeen(key: string): string | null {
   try { return authStorages().local()?.getItem(key) ?? null; } catch { return null; }

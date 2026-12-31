@@ -27,12 +27,13 @@ import {
  * - 책장(LIB-12): 하늘색 카드에 4주 카드. 이번 주는 보라 테두리에 요일 칩과 바로 가기, 안 열린 주는 자물쇠와 여는 날.
  * - 내 작품(LIB-14): 「{부르는 이름}의 그림책 모험록 N / 4」(이아름 → 아름이). 한 주를 마칠 때마다 두 쪽이 담긴다.
  * 이용권이 없거나 일정이 없으면 두 칸 모두 그리지 않는다. 기록은 아이 한 명 조회라 이용 기간이 끝나도 남는다.
+ * 이용 기간이 끝나면(passOpen false) 서버가 일정을 그대로 주므로 칸은 그리되, 모험 하기 · 이어 하기 버튼 대신 모험록 보기만 둔다.
  */
 
 const ART = '/guardian/winter/adventure';
 const LILAC = '#ece6f6';
 
-export type AdventureLibrary = { schedule: WinterSchedule; rangeLabel: string | null; done: AdventureDoneStep[] };
+export type AdventureLibrary = { schedule: WinterSchedule; rangeLabel: string | null; done: AdventureDoneStep[]; passOpen: boolean };
 
 export function useAdventureLibrary(token: string | null, childId: string | null): AdventureLibrary | null {
   const [value, setValue] = useState<{ childId: string; data: AdventureLibrary | null } | null>(null);
@@ -49,6 +50,7 @@ export function useAdventureLibrary(token: string | null, childId: string | null
           schedule,
           rangeLabel: order.accessStartsOn && order.accessEndsOn ? winterPassRange(order.accessStartsOn, order.accessEndsOn) : null,
           done: child?.done ?? [],
+          passOpen: mine.passOpen,
         };
       })
       .then((data) => {
@@ -123,7 +125,7 @@ export function AdventureShelf({
           return (
             <View key={week.week} style={{ width: `${100 / columns}%`, padding: 10 }}>
               {weekOpen(week) ? (
-                <OpenWeek week={week} story={story} current={week.week === current} childId={childId} navigate={navigate} />
+                <OpenWeek week={week} story={story} current={week.week === current} childId={childId} ended={!library.passOpen} navigate={navigate} />
               ) : (
                 <LockedWeek week={week} short={columns === 1} />
               )}
@@ -140,20 +142,23 @@ function OpenWeek({
   story,
   current,
   childId,
+  ended,
   navigate,
 }: {
   week: AdventureWeek;
   story: StoryCatalogEntry | null;
   current: boolean;
   childId: string | null;
+  ended: boolean;
   navigate: (to: string) => void;
 }) {
+  // 이용 기간이 끝나면 주 화면(새 활동)은 막혀 있으니 카드와 버튼 모두 모험록으로 보낸다.
   const focus = week.focus;
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`${week.week}주차 ${adventureWeekName(week.week)}`}
-      onPress={() => navigate(adventureWeekPath(week.week))}
+      onPress={() => navigate(ended ? adventureBookPath(childId, week.week) : adventureWeekPath(week.week))}
       style={[styles.weekCard, current && styles.weekCardCurrent]}
     >
       {story?.coverImageUrl ? (
@@ -189,12 +194,12 @@ function OpenWeek({
           </View>
         ))}
       </View>
-      {focus.kind === 'today' ? (
+      {!ended && focus.kind === 'today' ? (
         <Pressable accessibilityRole="button" onPress={() => navigate(adventureStepPath(week.week, focus.step, childId))} style={({ pressed }) => [styles.weekCta, pressed && styles.pressed]}>
           <Text style={styles.weekCtaText}>{`${ADVENTURE_DAY[focus.step].weekday} 모험 하기`}</Text>
           <Icon name="next" size={20} color={C.white} strokeWidth={2.4} />
         </Pressable>
-      ) : focus.kind === 'waiting' ? (
+      ) : !ended && focus.kind === 'waiting' ? (
         <View style={[styles.weekCta, styles.weekCtaWait]}>
           <Text style={styles.weekCtaWaitText}>{`${monthDay(focus.opensOn)}에 열려요`}</Text>
         </View>
@@ -260,7 +265,7 @@ export function AdventureBookShelf({
           const story = week.storyId ? stories.find((item) => item.storyId === week.storyId) ?? null : null;
           return (
             <View key={week.week} style={{ width: `${100 / columns}%`, padding: 10 }}>
-              <SpreadTile week={week} story={story} current={week.week === current} done={library.done} childId={childId} navigate={navigate} />
+              <SpreadTile week={week} story={story} current={week.week === current} done={library.done} childId={childId} ended={!library.passOpen} navigate={navigate} />
             </View>
           );
         })}
@@ -275,6 +280,7 @@ function SpreadTile({
   current,
   done,
   childId,
+  ended,
   navigate,
 }: {
   week: AdventureWeek;
@@ -282,6 +288,7 @@ function SpreadTile({
   current: boolean;
   done: readonly AdventureDoneStep[];
   childId: string | null;
+  ended: boolean;
   navigate: (to: string) => void;
 }) {
   const open = weekOpen(week);
@@ -330,7 +337,7 @@ function SpreadTile({
           {title}
         </Text>
       </View>
-      {next && !work ? (
+      {next && !work && !ended ? (
         <Pressable accessibilityRole="button" onPress={() => navigate(adventureStepPath(week.week, next.step, childId))} style={({ pressed }) => [styles.tileButton, pressed && styles.pressed]}>
           <Text style={styles.tileButtonText}>{`${next.weekday} 모험 이어 하기`}</Text>
         </Pressable>

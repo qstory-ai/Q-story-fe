@@ -35,6 +35,8 @@ const KIND_PRESENTATION: Record<string, Presentation> = {
   // 그림책 모험대 - 그 가정의 모험이 열린 날(월·수·금)과 주간 리포트가 열린 날(일 오전 9시)
   'adventure-open': { icon: 'book', tone: 'brand' },
   'adventure-report': { icon: 'report', tone: 'info' },
+  // 관리자가 입금을 확인했거나 이용권을 바로 열어 줌 → 부모: 이용권 개통(be winter-paid)
+  'winter-paid': { icon: 'sparkles', tone: 'positive' },
   // 부모가 튜터 초대 수락 → 튜터: 새 연결 성사
   'tutor-invite-accepted': { icon: 'users', tone: 'positive' },
   // 튜터가 기관 초대 수락 → 원장: 새 소속 선생님

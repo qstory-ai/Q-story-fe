@@ -60,8 +60,8 @@ export function completeAdventureStep(
  */
 export type AdventureChatScene = 'SUMMER' | 'ALBUM' | 'HELP' | 'RECALL' | 'DESIGN';
 
-/** 앞서 오간 말. friend는 동글이, guide는 큐돌이다. */
-export type AdventureChatTurn = { from: 'child' | 'friend' | 'guide'; text: string };
+/** 앞서 오간 말. friend는 동글이, guide는 큐돌이다. scene은 리포트 펼쳐 보기에서 말을 묶는 장면 이름이다. */
+export type AdventureChatTurn = { from: 'child' | 'friend' | 'guide'; text: string; scene?: string };
 
 /** 사진첩 사진 키. BE WinterAdventurePrompts.PHOTOS와 같다. */
 export type AdventurePhoto = 'birthday' | 'icecream' | 'bingsu' | 'skate' | 'vacation';

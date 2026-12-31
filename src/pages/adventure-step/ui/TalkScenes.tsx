@@ -428,7 +428,11 @@ function Wed10({ api }: { api: SceneApi }) {
   useEffect(() => {
     if (asked.current) return;
     asked.current = true;
-    void api.ask({ scene: 'HELP', photo: photo ?? null });
+    // 큐돌이가 건넨 놀이 생각(idea)은 아이 생각이 아직 없을 때만 남긴다. 금요일 제안과 리포트가 이 값을 쓴다.
+    const hadIdea = !!api.answers.idea?.trim();
+    void api.ask({ scene: 'HELP', photo: photo ?? null }).then((answer) => {
+      if (answer?.idea && !hadIdea) api.patch({ idea: answer.idea });
+    });
     // 들어올 때 한 번만 묻는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

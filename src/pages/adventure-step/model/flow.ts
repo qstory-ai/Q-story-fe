@@ -120,7 +120,7 @@ export const DESIGN_SCREENS = ['fri-03', 'fri-05', 'fri-06'] as const;
 export function nextScreen(
   screen: AdventureScreen,
   action: AdventureAction = 'next',
-  context: { hasTalkMemory?: boolean; helpSlot?: number } = {},
+  context: { hasTalkMemory?: boolean; helpSlot?: number; hasSummer?: boolean } = {},
 ): AdventureScreen {
   switch (screen) {
     case 'mon-01':
@@ -162,7 +162,9 @@ export function nextScreen(
       if (action === 'help') return 'wed-10';
       return action === 'more' ? 'wed-07' : 'wed-11';
     case 'wed-10':
-      return action === 'talk' ? 'wed-08' : 'wed-07';
+      // WED-04에서 도와줘로 와서 아직 여름 이야기를 안 했으면, 나도 말할래는 그 질문으로 돌아간다.
+      if (action === 'talk') return context.hasSummer === false ? 'wed-04' : 'wed-08';
+      return 'wed-07';
     case 'wed-11':
       return 'wed-12';
     case 'wed-12':

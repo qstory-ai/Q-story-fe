@@ -183,10 +183,10 @@ export function PricePanel({
  * 사전 신청 할인이 없는 계정의 안내(PAY-01C·02B). 사전 신청한 이메일로 다시 로그인하면 할인가로 살 수 있다고 알린다.
  * onLogin이 있으면(주문 확인 단계) 로그아웃하고 다시 로그인하는 버튼을 붙인다.
  */
-export function PreregAskBox({ amount, preregEnd, onLogin }: { amount: string; preregEnd: string; onLogin?: () => void }) {
+export function PreregAskBox({ amount, preregEnd, preregOpen = false, onLogin }: { amount: string; preregEnd: string; preregOpen?: boolean; onLogin?: () => void }) {
   const t = useWinterText();
   const lg = useWinterSize() === 'lg';
-  const ended = preregEnd ? ` 새 사전 신청은 ${preregEnd}에 끝났어요.` : '';
+  const ended = !preregEnd ? '' : preregOpen ? ` 사전 신청은 ${preregEnd}까지 받아요.` : ` 새 사전 신청은 ${preregEnd}에 끝났어요.`;
   return (
     <View style={[styles.ask, lg && styles.askLg]}>
       <Text style={[lg ? tx(18, 26, '700') : tx(16, 24, '700'), styles.ink]}>사전 신청하셨나요?</Text>

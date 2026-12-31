@@ -494,6 +494,9 @@ function OrderForm({
   const [terms, setTerms] = useState(false);
   const closeDay = formatWinterDay(quote.closesAt, 'close');
   const preregEnd = formatWinterDay(preregClosesAt, 'close');
+  // 사전 신청 마감 전이면 '받아요', 지나면 '끝났어요'로 안내한다.
+  const [openedAt] = useState(() => Date.now());
+  const preregOpen = preregClosesAt ? openedAt < new Date(preregClosesAt).getTime() : false;
   const price = prices.find((item) => item.product === product) ?? prices[0];
   const premium = price.product === 'PREMIUM';
   const name = winterProductName(price.product);
@@ -546,7 +549,7 @@ function OrderForm({
 
   const sale = price.discount > 0;
   const ask = sale ? null : (
-    <PreregAskBox amount={WINTER_PRICES[price.product === 'PREMIUM' ? 'PREMIUM' : 'BASIC'].prereg} preregEnd={preregEnd} onLogin={phase === 'confirm' ? onRelogin : undefined} />
+    <PreregAskBox amount={WINTER_PRICES[price.product === 'PREMIUM' ? 'PREMIUM' : 'BASIC'].prereg} preregEnd={preregEnd} preregOpen={preregOpen} onLogin={phase === 'confirm' ? onRelogin : undefined} />
   );
   const until = closeDay ? `${closeDay} 23:59까지` : '판매 기간 안에';
   const warning = cancelled ? <StatusBanner variant="warning" label="주문을 취소했어요. 다시 주문하려면 아래에서 진행해 주세요." /> : null;

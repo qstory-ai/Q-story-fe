@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, webColors as C } from '@/shared/ui';
-import { adventureOrdinal, type AdventureDay, type AdventureStep, type AdventureWeek } from '@/entities/winter-order';
+import { adventureOrdinal, monthDayWeekday, type AdventureDay, type AdventureStep, type AdventureWeek } from '@/entities/winter-order';
 import { childGivenName } from '@/shared/lib';
 
 import { adventureCopy, type AdventureAction, type AdventureCopy } from '../model/adventure-copy';
@@ -77,7 +77,7 @@ export function AdventureHome({ childName, week, storyTitle, storyCover, compact
           <Text style={styles.noteTitle}>{copy.noteTitle}</Text>
           <Text style={styles.noteBody}>{copy.noteBody}</Text>
         </View>
-        <Text style={styles.noteReport}>주간 리포트 · 일요일 오전 9시 공개</Text>
+        <Text style={styles.noteReport}>{`주간 리포트 · ${monthDayWeekday(week.reportOpensOn)} 오전 9시 공개`}</Text>
       </View>
     </View>
   );

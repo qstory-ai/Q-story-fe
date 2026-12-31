@@ -151,6 +151,8 @@ export function AdventureReportPage() {
   const childName = childGivenName(report?.name ?? children.find((child) => child.id === childId)?.name) || '아이';
   const story = report?.storyId ? stories?.find((item) => item.storyId === report.storyId) ?? null : null;
   const bookLabel = report ? bookSectionTitle(reportBookState(reportDays(report)).kind) : TOC[5].label;
+  // 05는 큐돌이 정리 글에 이야깃거리가 있을 때만 본문에 그린다. 목차도 같이 빼고 번호는 그대로 둔다.
+  const hasTalk = report ? Boolean(readReportInsights(report.insights).talk) : false;
   const jump = (id: string) => {
     setActive(id);
     if (Platform.OS === 'web' && typeof document !== 'undefined') document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -198,12 +200,12 @@ export function AdventureReportPage() {
                     </View>
                   </View>
                   <View style={styles.toc}>
-                    {TOC.map((item, index) => (
+                    {TOC.map((item, index) => (item.id === 'rpt-talk' && !hasTalk ? null : (
                       <Pressable key={item.id} accessibilityRole="link" onPress={() => jump(item.id)} style={[styles.tocItem, active === item.id && styles.tocActive]}>
                         <Text style={[styles.tocNum, active === item.id && styles.tocTextActive]}>{String(index + 1).padStart(2, '0')}</Text>
                         <Text style={[styles.tocLabel, active === item.id && styles.tocTextActive]}>{item.id === 'rpt-book' ? bookLabel : item.label}</Text>
                       </Pressable>
-                    ))}
+                    )))}
                   </View>
                 </View>
               ) : null}

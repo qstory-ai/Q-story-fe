@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 26, lineHeight: 34, fontWeight: '700', color: C.neutral900 },
   subtle: { ...MT.bodyS, color: C.neutral700 },
 
-  table: { gap: 8 },
+  table: { gap: 24 },
   weekRow: { flexDirection: 'row', gap: 8 },
   weekHead: { width: 132 },
   weekHeadCell: { justifyContent: 'center', gap: 2 },

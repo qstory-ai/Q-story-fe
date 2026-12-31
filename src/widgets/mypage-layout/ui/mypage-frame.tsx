@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     width: '100%',
-    maxWidth: 1640,
+    maxWidth: 1680,
     alignSelf: 'center',
     paddingHorizontal: CONTENT_PADDING,
     paddingTop: 24,

@@ -3,6 +3,7 @@ import { Image, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEv
 import { useNavigate } from 'react-router-dom';
 
 import { ErrorState, Icon, LoadingState, webColors as C } from '@/shared/ui';
+import { hasKoreanBatchim } from '@/shared/lib';
 import { homePathFor, isFreeAccess, listClassMemberships, useAuth, type UserSummary } from '@/entities/auth';
 import { ChildAvatar, formatChildAge, useChildren, type Child } from '@/entities/child';
 import { FREE_ACCESS_NOTICE, subscriptionStatusLabel } from '@/shared/config';
@@ -231,6 +232,11 @@ function ChildrenCard({ onManage, onAdd }: { onManage: () => void; onAdd: () => 
   );
 }
 
+/** 《눈사람은 여름에 뭘 할까?》예요 - 제목 끝의 물음표 같은 부호는 빼고 받침을 본다. */
+function storyTitleCopula(title: string): string {
+  return hasKoreanBatchim(title.replace(/[\s?!.…]+$/, '')) ? '이에요' : '예요';
+}
+
 /** 모험대 카드(MY-18) - 하늘 그라데이션 위에 기수와 기간, 이번 주 그림책, 네 주 칸. 이번 주 칸만 흰 바탕에 보라 테두리다. */
 function AdventureCard({ pass, onGo }: { pass: MyWinterPass; onGo: () => void }) {
   const compact = useCompact();
@@ -264,7 +270,7 @@ function AdventureCard({ pass, onGo }: { pass: MyWinterPass; onGo: () => void })
             </View>
           </View>
           <Text style={styles.adventureLine}>
-            {title ? `이번 주 그림책은 《${title}》이에요.` : `이번 주는 ${week}주차 ${ADVENTURE_WEEK_NAMES[week - 1] ?? ''} 모험이에요.`}
+            {title ? `이번 주 그림책은 《${title}》${storyTitleCopula(title)}.` : `이번 주는 ${week}주차 ${ADVENTURE_WEEK_NAMES[week - 1] ?? ''} 모험이에요.`}
           </Text>
         </View>
         <MyButton label="모험하러 가기" size="md" arrow onPress={onGo} />
@@ -396,7 +402,12 @@ function ClassAndSubscriptionRow({
             <MyCardHeading title="수업 연결" />
             <Text style={styles.pairBody}>{classCardMessage(classCount)}</Text>
           </View>
-          <MyButton label="반 코드 입력하기" size="md" arrow onPress={onJoin} />
+          {/* 모험대 시안(MY-18 · 18B · 18C · 18D)은 보조 버튼이고 화살표가 없다. */}
+          {winter ? (
+            <MyButton label="반 코드 입력하기" variant="secondary" size="md" onPress={onJoin} />
+          ) : (
+            <MyButton label="반 코드 입력하기" size="md" arrow onPress={onJoin} />
+          )}
         </MyCard>
       ) : null}
       {winter ? (

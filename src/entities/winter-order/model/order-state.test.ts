@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import type { WinterOrderMine, WinterOrderQuote, WinterOrderStatus } from '../api/winter-order-api';
 import {
+  formatWinterAccessEnd,
   formatWinterDate,
   formatWinterDateTime,
   formatWinterDay,
@@ -122,4 +123,14 @@ test('winterProductPrices falls back to the basic top-level price for an older s
   assert.equal(winterProductName('PREMIUM'), '프리미엄');
   assert.equal(winterProductName('BASIC'), '기본형');
   assert.equal(winterProductName('OTHER'), 'OTHER');
+});
+
+test('이용권 마지막 날은 열린 날부터 한 달 뒤 전날이다(서버 WinterAdventure.lastDay)', () => {
+  assert.equal(formatWinterAccessEnd('2027-01-03T15:00:00Z', 'open'), '2월 3일');
+  // 판매 마감 1/12 0시는 1/11로 읽어 2/10까지다.
+  assert.equal(formatWinterAccessEnd('2027-01-11T15:00:00Z', 'close'), '2월 10일');
+  // 다음 달에 같은 날이 없으면 그달 마지막 날에서 하루 뺀다.
+  assert.equal(formatWinterAccessEnd('2027-01-30T15:00:00Z', 'open'), '2월 27일');
+  assert.equal(formatWinterAccessEnd('2027-12-03T15:00:00Z', 'open'), '1월 3일');
+  assert.equal(formatWinterAccessEnd(null, 'open'), '');
 });

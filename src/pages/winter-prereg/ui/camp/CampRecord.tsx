@@ -33,7 +33,7 @@ export function CampRecord({ phone, onOpenReport, onOpenBook }: { phone: boolean
           <View style={[styles.copy, phone ? styles.copyPhone : styles.copyReport]}>
             <View style={styles.target}>
               <View style={[styles.chip, { backgroundColor: '#ffdb5c' }]}>
-                <Text style={[pick(phone, ct(17, 26), ct(13, 20)), { color: '#6a530e' }]}>주말</Text>
+                <Text style={[pick(phone, ct(17, 26), ct(13, 20)), { color: '#6a530e' }]}>매주</Text>
               </View>
               <Text style={[pick(phone, ct(20, 30), ct(14, 21)), { color: '#6a530e' }]}>부모님을 위한 주간 독서 리포트</Text>
             </View>

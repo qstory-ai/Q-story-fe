@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { isClassCode, normalizeClassCode, phoneCheckFailure, rosterSeats } from './join-flow';
+import { childIdsInClass, claimJoinFailure, isClassCode, normalizeClassCode, phoneCheckFailure, rosterSeats } from './join-flow';
 
 class FakeApiError extends Error {
   constructor(
@@ -43,4 +43,27 @@ test('뒷자리 불일치와 잠금을 구분한다', () => {
   assert.equal(phoneCheckFailure(new FakeApiError('잠김', 'PHONE_LAST4_LOCKED'))?.kind, 'locked');
   assert.equal(phoneCheckFailure(new FakeApiError('다른 오류', 'CLASS_NOT_FOUND')), null);
   assert.equal(phoneCheckFailure('문자열'), null);
+});
+
+test('체험 QR 연결 실패 중 이미 쓴 QR과 반에 이미 있는 프로필을 가린다', () => {
+  assert.equal(claimJoinFailure(Object.assign(new Error('x'), { code: 'NOT_FOUND', status: 404 }), true), 'used-claim');
+  assert.equal(claimJoinFailure(Object.assign(new Error('x'), { code: 'NOT_FOUND', status: 404 }), false), null);
+  assert.equal(claimJoinFailure(Object.assign(new Error('x'), { code: 'DUPLICATE_CHILD_LINK', status: 409 }), true), 'duplicate-child');
+  assert.equal(claimJoinFailure(Object.assign(new Error('x'), { code: 'INVALID_JOIN_CODE', status: 400 }), true), null);
+  assert.equal(claimJoinFailure(null, true), null);
+});
+
+test('이미 이 반에 있는 아이 프로필을 반 이름·기관과 이름으로 찾는다', () => {
+  const children = [
+    { id: 'c1', name: '강소윤' },
+    { id: 'c2', name: '강 채윤' },
+    { id: 'c3', name: '민서' },
+  ];
+  const memberships = [
+    { studentName: '강소윤', className: '송파 반', organizationName: '도서관' },
+    { studentName: '강채윤', className: '다른 반', organizationName: '도서관' },
+    { studentName: '민서', className: '송파 반', organizationName: null },
+  ];
+  assert.deepEqual([...childIdsInClass(children, memberships, { className: '송파 반', organizationName: '도서관' })], ['c1']);
+  assert.deepEqual([...childIdsInClass(children, [], { className: '송파 반', organizationName: '도서관' })], []);
 });

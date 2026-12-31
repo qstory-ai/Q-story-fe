@@ -51,6 +51,39 @@ export function completeAdventureStep(
   );
 }
 
+/* -------------------------------------------------------------- 하다 만 모험(BE 204 winter_adventure_draft) */
+
+/**
+ * 하다 만 모험. 다시 로그인하거나 다른 기기에서 그 자리부터 잇게 서버에 둔다.
+ * payload 모양은 FE(adventure-step/model/resume.ts)가 정한다. 없거나 그 뒤에 모험을 마쳤으면 payload가 null이다.
+ */
+export type AdventureDraftRecord = { week: number; step: AdventureStep; payload: Record<string, unknown> | null; updatedAt: string | null };
+
+function draftPath(childId: string, week: number, step: AdventureStep): string {
+  return `/v1/winter-adventure/children/${encodeURIComponent(childId)}/drafts/${week}/${step}`;
+}
+
+export function fetchAdventureDraft(token: string, childId: string, week: number, step: AdventureStep, options?: RequestOptions): Promise<AdventureDraftRecord> {
+  return request(draftPath(childId, week, step), { method: 'GET' }, token, options);
+}
+
+/** 덮어쓴다. 탭을 닫는 중에도 끝까지 가도록 keepalive로 보낸다(본문 64KB 아래, 서버 상한 32KB). */
+export function saveAdventureDraft(
+  token: string,
+  childId: string,
+  week: number,
+  step: AdventureStep,
+  payload: Record<string, unknown>,
+  options?: RequestOptions,
+): Promise<AdventureDraftRecord> {
+  return request(draftPath(childId, week, step), { method: 'PUT', body: JSON.stringify({ payload }), keepalive: true }, token, options);
+}
+
+/** 처음부터 다시 하거나 모험을 마쳤을 때 지운다. 없어도 204다. */
+export function discardAdventureDraft(token: string, childId: string, week: number, step: AdventureStep, options?: RequestOptions): Promise<void> {
+  return request(draftPath(childId, week, step), { method: 'DELETE' }, token, options);
+}
+
 /* -------------------------------------------------------------- 수·금 대화와 금요일 작품(BE WinterAdventureAiController) */
 
 /**

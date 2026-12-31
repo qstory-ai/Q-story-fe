@@ -41,3 +41,43 @@ export function phoneCheckFailure(failure: unknown): PhoneCheckFailure | null {
   if (code === 'PHONE_LAST4_LOCKED') return { kind: 'locked', message: LOCKED_MESSAGE };
   return null;
 }
+
+/** 이미 연결에 쓴 체험 QR을 다시 열었을 때 - 서버는 연결 코드를 지우고 404를 준다. */
+export const USED_CLAIM_MESSAGE =
+  '이 QR은 이미 다른 아이 연결에 쓰였어요. 이미 연결한 아이는 마이페이지 › 수업 연결에서 볼 수 있어요. 형제자매라면 출석표에서 아이를 골라 주세요.';
+
+/** 고른 프로필이 이미 이 반에 있을 때(409 DUPLICATE_CHILD_LINK) - 형제자매 QR을 언니 프로필로 이으려던 경우가 많다. */
+export const DUPLICATE_CHILD_MESSAGE = '이 프로필은 이미 이 반에 있어요. 다른 아이라면 "다른 아이예요"를 골라 새 프로필로 연결해 주세요.';
+
+export type ClaimJoinFailure = 'used-claim' | 'duplicate-child';
+
+/** 체험 QR 연결 실패 중 화면이 따로 안내해야 하는 두 경우를 가린다. */
+export function claimJoinFailure(failure: unknown, hasClaim: boolean): ClaimJoinFailure | null {
+  const error = failure as { code?: unknown; status?: unknown } | null;
+  if (!error || typeof error !== 'object') return null;
+  if (error.code === 'DUPLICATE_CHILD_LINK') return 'duplicate-child';
+  if (hasClaim && (error.code === 'NOT_FOUND' || error.status === 404)) return 'used-claim';
+  return null;
+}
+
+type MembershipLike = { studentName: string; className: string | null; organizationName: string | null };
+type ChildLike = { id: string; name: string };
+
+function sameName(a: string, b: string): boolean {
+  return a.replace(/\s+/g, '') === b.replace(/\s+/g, '');
+}
+
+/**
+ * 이미 이 반에 들어가 있는 아이 프로필 id. 반 목록 응답에 아이 id가 없어서 반 이름·기관과 아이 이름으로 맞춘다.
+ * 서버는 새 프로필을 만들 때 학생 이름을 그대로 쓰므로 대부분 맞는다. 못 맞추면 서버의 409로 한 번 더 막힌다.
+ */
+export function childIdsInClass(
+  children: ChildLike[],
+  memberships: MembershipLike[],
+  preview: { className: string; organizationName: string | null },
+): Set<string> {
+  const inClass = memberships.filter(
+    (m) => m.className === preview.className && (m.organizationName ?? null) === (preview.organizationName ?? null),
+  );
+  return new Set(children.filter((child) => inClass.some((m) => sameName(m.studentName, child.name))).map((child) => child.id));
+}

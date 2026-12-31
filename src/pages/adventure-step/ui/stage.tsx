@@ -511,7 +511,7 @@ export function SubtitleBar({ text, speaker = 'donggle', y = 811 }: { text: stri
   if (!speaker) {
     return (
       <Abs x={90} y={y} w={1480} h={144} pointerEvents="none">
-        <View style={[styles.row, { flex: 1, backgroundColor: A.ivory, borderWidth: Math.max(1.5, px(3)), borderColor: A.neutral400, borderRadius: px(48), overflow: 'hidden' }, shadow(px)]}>
+        <View style={[styles.row, { flex: 1, backgroundColor: A.ivory, borderWidth: Math.max(2, px(6)), borderColor: A.neutral400, borderRadius: px(48), overflow: 'hidden' }, shadow(px)]}>
           <View style={{ flex: 1, paddingHorizontal: px(61) }}>
             <T size={45} weight="b" color={A.neutral800} lines={2} lh={1.3}>
               {text}

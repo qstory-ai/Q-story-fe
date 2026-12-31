@@ -9,6 +9,7 @@ import {
   EMPTY_SHIPPING,
   fetchMyWinterOrder,
   fetchWinterOrderQuote,
+  formatWinterAccessEnd,
   formatWinterDate,
   formatWinterDateTime,
   formatWinterDay,
@@ -395,16 +396,9 @@ function useBookChild(token: string, premium: boolean) {
   return { kids, bookChild, setChildId };
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** PAY-04 왼쪽 그림(피그마에서 내려받음). */
 const PAID_ART = '/winter/paid-art.webp';
 
-/** ISO 시각에 이용 기간(28일 중 남은 27일)을 더한 날. 못 읽으면 빈 글자. */
-function accessEndDay(iso: string | null | undefined, kind: 'open' | 'close'): string {
-  const t = iso ? Date.parse(iso) : NaN;
-  if (!Number.isFinite(t)) return '';
-  return formatWinterDay(new Date(t + 27 * DAY_MS).toISOString(), kind);
-}
 
 /**
  * 구매 조건 창(PAY-02C). 이용 기간과 받는 것을 적는다.
@@ -414,11 +408,11 @@ function TermsModal({ visible, quote, onClose }: { visible: boolean; quote: Wint
   const t = useWinterText();
   const first = formatWinterDay(quote.opensAt);
   const last = formatWinterDay(quote.closesAt, 'close');
-  const firstEnd = accessEndDay(quote.opensAt, 'open');
-  const lastEnd = accessEndDay(quote.closesAt, 'close');
+  const firstEnd = formatWinterAccessEnd(quote.opensAt, 'open');
+  const lastEnd = formatWinterAccessEnd(quote.closesAt, 'close');
   const example = first && last && firstEnd && lastEnd ? ` ${first}에 열리면 ${firstEnd}까지, ${last}이면 ${lastEnd}까지예요.` : '';
   const sections = [
-    { head: '이용 기간', body: `이용권이 열린 날을 1일 차로 세어 28일 동안 이용해요.${example} 자동으로 다시 결제되지 않아요.` },
+    { head: '이용 기간', body: `이용권이 열린 날부터 한 달 동안 이용해요.${example} 자동으로 다시 결제되지 않아요.` },
     {
       head: '받는 것',
       body: '기본형은 그림책 4편, 활동 12회, 주간 리포트, 디지털 모험록이에요. 등록한 아이 모두 함께 이용해요. 프리미엄은 고른 아이 한 명의 맞춤 PDF, 실물 모험책 1권과 국내 기본 배송이 더해져요.',
@@ -598,7 +592,7 @@ function OrderForm({
               </View>
               <Rows>
                 <Row label="이용 계정" value={quote.accountEmail ?? '-'} />
-                <Row label="이용 기간" value="이용권이 열린 날부터 28일" />
+                <Row label="이용 기간" value="이용권이 열린 날부터 한 달" />
                 <Row label="결제 방법" value="계좌이체" />
               </Rows>
             </OrderBox>

@@ -1065,7 +1065,7 @@ function DoneView({
               <InfoRow label="프로그램" value="겨울방학 그림책 모험대 1기" />
               <InfoRow label="희망 이용권" value={product ? WINTER_PRICES[product].name : '정하지 않음'} />
               <InfoRow label="구매 기간" value={period} />
-              <InfoRow label="이용 기간" value="이용권이 열린 날부터 28일" />
+              <InfoRow label="이용 기간" value="이용권이 열린 날부터 한 달" />
               <InfoRow label="구매 안내 메일" value={optIn ? '한 번 받기' : '받지 않음'} />
               <Divider />
               <TotalRow label="오늘 결제한 금액" value="0원" />

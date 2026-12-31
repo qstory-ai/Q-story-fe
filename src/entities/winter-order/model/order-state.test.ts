@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import type { WinterOrderMine, WinterOrderQuote, WinterOrderStatus } from '../api/winter-order-api';
 import {
+  shouldPollWinterOrder,
   formatWinterAccessEnd,
   formatWinterDate,
   formatWinterDateTime,
@@ -133,4 +134,14 @@ test('이용권 마지막 날은 열린 날부터 한 달 뒤 전날이다(서�
   assert.equal(formatWinterAccessEnd('2027-01-30T15:00:00Z', 'open'), '2월 27일');
   assert.equal(formatWinterAccessEnd('2027-12-03T15:00:00Z', 'open'), '1월 3일');
   assert.equal(formatWinterAccessEnd(null, 'open'), '');
+});
+
+test('입금 대기와 확인 중 주문만 다시 읽는다', () => {
+  assert.equal(shouldPollWinterOrder('PENDING'), true);
+  assert.equal(shouldPollWinterOrder('CHECKING'), true);
+  for (const status of ['PAID', 'CANCELED', 'EXPIRED', 'REFUND_REQUESTED', 'REFUNDED'] as const) {
+    assert.equal(shouldPollWinterOrder(status), false);
+  }
+  assert.equal(shouldPollWinterOrder(null), false);
+  assert.equal(shouldPollWinterOrder(undefined), false);
 });

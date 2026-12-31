@@ -50,11 +50,21 @@ export function visibleActivities<T extends { id: ActivityId }>(all: readonly T[
  * 시작 버튼이 데려갈 활동. 고르지 않았으면 시안 버튼 글대로 꼬마 기자단이다.
  * 꼬마 기자단이 닫힌 이야기면 열린 활동 가운데 첫 번째로 간다. 열린 활동이 없으면 null.
  */
-export function activityToStart(state: AfterReadingState, allowed: AllowedActivities = null): ActivityId | null {
-  if (!allowed) return state.selected ?? DEFAULT_ACTIVITY;
-  if (state.selected && allowed.includes(state.selected)) return state.selected;
-  if (allowed.includes(DEFAULT_ACTIVITY)) return DEFAULT_ACTIVITY;
-  return allowed[0] ?? null;
+export function activityToStart(state: AfterReadingState, allowed: AllowedActivities = null, done: readonly ActivityId[] = []): ActivityId | null {
+  const open: readonly ActivityId[] = allowed ?? ACTIVITY_ORDER;
+  if (state.selected && open.includes(state.selected)) return state.selected;
+  // 활동 하나를 마치고 돌아왔으면(다른 독후활동 하기) 아직 안 한 활동부터 고른다.
+  const fresh = open.filter((id) => !done.includes(id));
+  const pool = fresh.length ? fresh : open;
+  if (pool.includes(DEFAULT_ACTIVITY)) return DEFAULT_ACTIVITY;
+  return pool[0] ?? null;
+}
+
+const ACTIVITY_ORDER: readonly ActivityId[] = ['reporter', 'author', 'robot'];
+
+/** 활동을 마치고 [다른 독후활동 하기]로 돌아왔으면 완료 인사를 건너뛰고 바로 고르기 화면을 연다. */
+export function returningAfterReadingState(base: AfterReadingState, finished: readonly ActivityId[]): AfterReadingState {
+  return finished.length && base.step === 'done' ? { ...base, step: 'pick' } : base;
 }
 
 export function ctaLabel(
@@ -62,9 +72,10 @@ export function ctaLabel(
   allowed: AllowedActivities = null,
   copy: { doneCta: string } = COPY,
   titles: Partial<Record<ActivityId, string>> = {},
+  done: readonly ActivityId[] = [],
 ): string {
   if (state.step === 'done') return copy.doneCta;
-  const target = activityToStart(state, allowed);
+  const target = activityToStart(state, allowed, done);
   // 열린 활동이 없으면 버튼은 서재로 돌려보낸다.
   if (!target) return COPY.toLibrary;
   // 웹 시안(TR-02)은 고른 활동 이름을 붙여 '작가 되기 시작하기'로 쓴다.

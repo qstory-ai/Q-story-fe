@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import type { ReporterPaper } from '@/entities/story-activity';
-import { useActivityExit } from '@/features/reading-flow';
-import { KID_BUDDY_NAME, KidCtaButton, KidIcon, kidAsset, kidColor, useKidScale } from '@/shared/ui';
+import { ActivityDoneButtons, useActivityExit } from '@/features/reading-flow';
+import { KID_BUDDY_NAME, KidIcon, kidAsset, kidColor, useKidScale } from '@/shared/ui';
 
 import { PRESS_BRAND, paperDate, reporterArt } from '../model/script';
 import { paperThoughtQuote } from '../model/steps';
@@ -303,7 +303,7 @@ export function NewspaperScreen({ paper, title, body, bookTitle, coverUrl, owner
   );
 }
 
-export function DoneScreen({ guide, onBack, ...chrome }: Chrome & { guide: string; onBack: () => void }) {
+export function DoneScreen({ guide, onBack, onLeave, ...chrome }: Chrome & { guide: string; onBack: () => void; onLeave?: () => void }) {
   const exit = useActivityExit();
   const { doneScript } = useReporterScripts();
   const { k } = useKidScale();
@@ -316,7 +316,7 @@ export function DoneScreen({ guide, onBack, ...chrome }: Chrome & { guide: strin
       footer={
         <View style={[styles.footer, { gap: k(58) }]}>
           <Text accessibilityLiveRegion="polite" style={[kidText(k, 26, '700'), styles.centerText]}>{guide}</Text>
-          <KidCtaButton label={exit.label} onPress={onBack} />
+          <ActivityDoneButtons current="reporter" exitLabel={exit.label} onExit={onBack} beforeLeave={onLeave} />
         </View>
       }
       {...chrome}

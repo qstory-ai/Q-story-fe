@@ -39,7 +39,7 @@ test('월요일에 읽고 나면 수요일 편지를 기다린다(HOME-08)', () 
   assert.ok(week);
   assert.deepEqual(week.days.map((day) => day.state), ['done', 'locked', 'locked']);
   assert.deepEqual(week.focus, { kind: 'waiting', step: 'TALK', opensOn: '2027-01-06', lastDone: 'READ' });
-  assert.equal(week.reportOpensOn, '2027-01-10');
+  assert.equal(week.reportOpensOn, '2027-01-09');
 });
 
 test('수요일인데 월요일을 안 했으면 월요일이 오늘의 모험이고 수요일은 열린 채로 둔다', () => {
@@ -66,7 +66,7 @@ test('세 모험을 다 마치면 주간 완료이고 다음 주 월요일을 �
     { week: 1, step: 'CREATE' },
   ]);
   assert.ok(week);
-  assert.deepEqual(week.focus, { kind: 'weekDone', reportOpensOn: '2027-01-10', nextWeekOpensOn: '2027-01-11' });
+  assert.deepEqual(week.focus, { kind: 'weekDone', reportOpensOn: '2027-01-09', nextWeekOpensOn: '2027-01-11' });
 });
 
 test('2주차 월요일이 열리면 이번 주는 2주차이고 1주차 기록은 섞이지 않는다', () => {

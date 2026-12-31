@@ -6,7 +6,7 @@ import { WinterOrderApiError } from './winter-order-api';
 
 /**
  * 주간 보호자 리포트(BE winter-adventure report, 198).
- * - 그 주 일요일 오전 9시 전에는 403 STORY_NOT_YET_OPEN과 "1월 10일 일요일 오전 9시에 열려요."가 온다.
+ * - 그 주 6일 차 오전 9시 전에는 403 STORY_NOT_YET_OPEN과 "1월 9일 토요일 오전 9시에 열려요."가 온다.
  * - 이용권이 없으면 402다. 이용 기간이 끝난 뒤에도 읽힌다.
  * - insights는 큐돌이가 정리한 글이다. 아직 없으면 null이다.
  * - nextWeek는 4주차면 null이다.

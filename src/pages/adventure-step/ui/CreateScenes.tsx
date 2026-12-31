@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import type { AdventureAnswers } from '../model/flow';
-import { DESIGN_QUESTIONS, designFilled, designNote, photoCaption, workTitle, type CreateScreen } from '../model/flow';
+import { STORY_IMAGE_ASSETS_BY_ID } from '@/entities/story';
+
+import { DESIGN_QUESTIONS, designFilled, designNote, NO_TALK_PROMPT, photoCaption, recallLine, workTitle, type CreateScreen } from '../model/flow';
 import { AboveDim, designValue, DesignPanel, Dim, familiarName, NoteButton, OrderSlip, type SceneApi } from './scene-kit';
 import {
   A,
@@ -175,7 +177,14 @@ function Fri01({ api }: { api: SceneApi }) {
         <Bubble speaker="qdori" text={'상상력 연구소에 온 걸 환영해!\n오늘은 동글이만의 여름을\n만들어서 배달해 줄 거야.'} tailX={360} />
       </Abs>
       <CenterRow y={930}>
-        <PrimaryCta label="만들러 가기" onPress={() => api.go()} />
+        <PrimaryCta
+          label="만들러 가기"
+          onPress={() => {
+            // 수요일 기록이 아예 없으면 첫 칸 질문을 부탁 이야기로 연다(기획서 5-2).
+            if (!api.talk.hasRecord) api.setDesignPrompt(0, NO_TALK_PROMPT);
+            api.go();
+          }}
+        />
       </CenterRow>
     </>
   );
@@ -189,13 +198,20 @@ function Fri02({ api }: { api: SceneApi }) {
   const fallback = said ? `“${said}”\n이렇게 말해 줬잖아.\n그 이야기로 동글이의 여름을\n만들어 볼까?` : '수요일에 들려준 이야기로\n동글이의 여름을 만들어 볼까?';
   const text = api.reply?.text ?? (api.busy ? '수요일 이야기를 떠올리는 중이야…' : fallback);
   const suggestion = api.reply?.note?.trim();
+  // 사진첩 기억(기획서 5-2). 직접 누른 사진만 "골랐었지?", 미리 보기로 들은 이야기는 "들려줬지?"로 말한다.
+  const recall = recallLine(api.talk);
   return (
     <>
       <LabBackground />
       <Abs x={370} y={309} w={1180} style={[cardStyle(px), stageStyles.row, { paddingHorizontal: px(56), paddingVertical: px(50), gap: px(32) }]}>
         <Image source={{ uri: adv('qdori-lab.png') }} accessibilityLabel="큐돌이" style={{ width: px(240), height: px(240) }} resizeMode="contain" />
-        <View style={{ flex: 1 }}>
-          <T size={44} lines={4}>
+        <View style={{ flex: 1, gap: px(12) }}>
+          {recall ? (
+            <T size={32} weight="b" color={A.purple600} lines={1}>
+              {recall}
+            </T>
+          ) : null}
+          <T size={44} lines={recall ? 3 : 4}>
             {text}
           </T>
         </View>
@@ -246,6 +262,8 @@ function DesignAsk({ api, index }: { api: SceneApi; index: number }) {
   };
   const said = api.heard;
   const filled = !!designValue(api.answers, index) && !!api.reply?.understood;
+  // 세 칸이 다 찼으면 남은 질문 없이 바로 설계 노트 확인(FRI-08)으로 간다(기획서 5-3).
+  const full = designFilled(api.answers) === 3;
   const text = api.listening ? '응응, 듣고 있어…' : (api.notice ?? api.reply?.text ?? api.designPrompts[index]);
   return (
     <>
@@ -268,7 +286,7 @@ function DesignAsk({ api, index }: { api: SceneApi; index: number }) {
       {filled && !api.listening ? (
         <ButtonRow x={697} y={918}>
           <SecondaryButton label={api.busy ? '생각하는 중…' : '더 말할래'} tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.mic(take)} />
-          <SecondaryButton label={index === 2 ? '설계 노트 보기' : '다음 질문'} tone="orange" icon={adv('fri-check-orange.svg')} onPress={() => api.go()} />
+          <SecondaryButton label={index === 2 || full ? '설계 노트 보기' : '다음 질문'} tone="orange" icon={adv('fri-check-orange.svg')} onPress={() => api.go()} />
         </ButtonRow>
       ) : api.listening ? (
         // 듣는 중(FRI-04). 한 번 더 누르면 다 말한 것으로 받아 적는다.
@@ -439,6 +457,7 @@ function Fri08({ api }: { api: SceneApi }) {
 /** FRI-09 큐돌이가 그리는 중. 그림이 다 그려지거나 기다림이 끝나면 넘어간다(AdventureStepPage). */
 function Fri09({ api }: { api: SceneApi }) {
   const px = usePx();
+  if (api.work.image === 'failed') return <Fri09Retry api={api} />;
   const drawn = api.work.image === 'done';
   const steps: { label: string; state: 'done' | 'now' | 'next' }[] = [
     { label: '설계 노트 정리', state: 'done' },
@@ -485,6 +504,29 @@ function Fri09({ api }: { api: SceneApi }) {
           ))}
         </View>
       </Abs>
+    </>
+  );
+}
+
+/**
+ * FRI-09 그림을 못 받았을 때. 배달하지 않고 다시 만들기를 권한다.
+ * 이번 주에 이미 배달한 작품이 있으면 그 기록은 그대로 남아 있다고 알려 준다(기획서 5-6).
+ */
+function Fri09Retry({ api }: { api: SceneApi }) {
+  const message = api.hadDelivery
+    ? '그림이 잘 안 그려졌어.\n앞에서 배달한 여름은 그대로 있어.\n한 번 더 만들어 볼까?'
+    : '그림이 잘 안 그려졌어.\n조금 있다가 한 번 더 만들어 볼까?';
+  return (
+    <>
+      <LabBackground />
+      <Abs x={630} y={250} w={1160}>
+        <Bubble speaker="qdori" text={message} tail="none" />
+      </Abs>
+      <Img src={adv('qdori-lab.png')} x={190} y={300} w={420} h={420} fit="contain" label="큐돌이" />
+      <CenterRow y={900}>
+        <SecondaryButton label="나중에 할래" tone="plain" icon={adv('icon-replay.svg')} onPress={api.home} />
+        <PrimaryCta label="다시 만들기" onPress={api.retryWork} />
+      </CenterRow>
     </>
   );
 }
@@ -640,7 +682,7 @@ function Fri14Thanks({ api }: { api: SceneApi }) {
           </Abs>
         </Abs>
         <CenterRow y={850}>
-          <PrimaryCta label="모험록에 담기" onPress={() => api.go()} />
+          <PrimaryCta label="이번 모험 마치기" onPress={() => api.go()} />
         </CenterRow>
       </AboveDim>
     </>
@@ -649,7 +691,10 @@ function Fri14Thanks({ api }: { api: SceneApi }) {
 
 /* -------------------------------------------------------------- FRI-15 모험록 */
 
-/** FRI-15 모험록에 담겼다. 왼쪽은 만난 이야기, 오른쪽은 더한 이야기. */
+/** 모험록 왼쪽 그림. 1주차 동화의 여름 바닷가 장면(p50)이다(기획서 6). */
+const BOOK_LEFT_IMAGE = STORY_IMAGE_ASSETS_BY_ID.SN?.['p50-beach-drive']?.uri ?? adv('photo-vacation.png');
+
+/** FRI-15 모험록에 담겼다. 왼쪽은 만난 이야기, 오른쪽은 더한 이야기. QA 주소로만 열린다(금요일 끝은 FRI-14-2에서 완료로 간다). */
 function Fri15({ api }: { api: SceneApi }) {
   const px = usePx();
   const note = designNote(api.answers);
@@ -711,7 +756,7 @@ function Fri15({ api }: { api: SceneApi }) {
           '#d8edff',
           '#226694',
           '눈사람은 여름에 뭘 할까?',
-          <Crop src={adv('photo-birthday.png')} w={632} h={346} inner={{ x: 0, y: -380, w: 632, h: 790 }} radius={20} />,
+          <Crop src={BOOK_LEFT_IMAGE} w={632} h={346} inner={{ x: 0, y: -1.75, w: 632, h: 355.5 }} radius={20} />,
           met ? `“${met}”` : '',
         )}
         {page(

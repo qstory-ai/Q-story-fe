@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { loadStoryPackage } from '@/entities/story';
 import { clearQaSandboxSession, fetchQaTestSession, qaSandboxSessionOwner, seedQaSandboxSession, useAuth } from '@/entities/auth';
 import { messageForError } from '@/shared/api';
-import { QA_ACCOUNT_SANDBOX_NAME, QA_SERVERS, provideQaTestLogin, qaAppUrl, qaPath, qaSandboxAuth, qaSandboxStorages, qaServerForHost, resetQaSandboxAuth, type QaAppActivity, type QaAppCheckpoint, type QaScreen, type QaTestRole } from '@/shared/qa';
+import { QA_ACCOUNT_SANDBOX_NAME, QA_SERVERS, provideQaTestLogin, qaAppUrl, qaPath, qaSandboxAuth, qaSandboxStorages, qaServerForHost, resetQaSandboxAuth, type QaAppActivity, type QaAppCheckpoint, type QaScreen, type QaServer, type QaTestRole } from '@/shared/qa';
 import { QaRunTools } from './QaRunTools';
 import './qa-workspace.css';
 
@@ -27,8 +27,14 @@ function framePath(frame: HTMLIFrameElement | null) {
 
 const LOGIN_ROLES: Record<string, QaTestRole> = { 보호자: 'PARENT', '보호자(이용권)': 'PARENT_PASS', 선생님: 'TUTOR', 기관: 'DIRECTOR' };
 const TEST_ROLE_LABELS: Record<QaTestRole, string> = { PARENT: '보호자', PARENT_PASS: '보호자(이용권)', TUTOR: '선생님', DIRECTOR: '기관' };
-/** 운영서버 공용 보호자 계정에 정해 둔 리포트 비밀번호. 리포트 탭을 열 때 물어본다. 개발서버 계정은 따로 정하지 않았다. */
-const PROD_PARENT_REPORT_PIN = '000000';
+/**
+ * 공용 보호자 계정에 정해 둔 리포트 비밀번호. 리포트 탭과 모험 리포트를 열 때 물어본다.
+ * 운영서버는 보호자 계정에, 개발서버는 보호자와 보호자(이용권) 계정에 정해 두었다(2026-12-31).
+ */
+const QA_PARENT_REPORT_PIN = '000000';
+const REPORT_PIN_ROLES: Record<QaServer, QaTestRole[]> = { prod: ['PARENT'], dev: ['PARENT', 'PARENT_PASS'] };
+/** dev.qstory.ai.kr은 보안 헤더(X-Frame-Options: DENY)가 iframe을 막아 앱 화면이 비어 보인다. */
+const FRAME_BLOCKED_HOSTS = ['dev.qstory.ai.kr'];
 
 /** 이 QA 창에서 받은 역할별 테스트 계정 id. iframe 안 로그인이 테스트 계정인지 볼 때 쓴다. */
 const testUserIds = new Map<QaTestRole, string>();
@@ -181,9 +187,10 @@ export function QaAppFrame({ activity }: { activity: QaAppActivity }) {
         <span className="qa-account-path" title="화면 안의 현재 주소">{path || url || checkpoint.url}</span>
       </div>
       <p className="qa-account-note">
+        {FRAME_BLOCKED_HOSTS.includes(window.location.hostname) && <strong>이 주소에서는 앱 화면이 비어 보여요. 개발서버 QA는 {QA_SERVERS.dev.host}/qa에서 열어 주세요. </strong>}
         {checkpoint.hint && <strong>{checkpoint.hint} </strong>}
         {frameLogin.ready?.role && <strong>{TEST_ROLE_LABELS[frameLogin.ready.role]} 테스트 계정으로 로그인한 화면이에요. </strong>}
-        {serverId === 'prod' && frameLogin.ready?.role === 'PARENT' && <strong>리포트 비밀번호는 {PROD_PARENT_REPORT_PIN}이에요. </strong>}
+        {frameLogin.ready?.role && REPORT_PIN_ROLES[serverId].includes(frameLogin.ready.role) && <strong>리포트 비밀번호는 {QA_PARENT_REPORT_PIN}이에요. 다른 숫자로 바꾸지 말아 주세요. </strong>}
         칸은 미리 채워져 있어요. 가입 완료를 누르면 새 계정을 만들지 않고 역할별 테스트 계정으로 들어가요. 아이 등록과 첫 반 만들기, 기관 등록은 미리보기라 저장하지 않아요. 다른 화면에서 저장한 내용은 {server.label}의 공용 테스트 계정에 실제로 남아요.
       </p>
       <div className="qa-run-action-row">

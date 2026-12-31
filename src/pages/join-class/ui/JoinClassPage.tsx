@@ -9,10 +9,12 @@ import { betaErrorCode, trackBetaEvent } from '@/entities/analytics';
 import {
   homePathFor,
   joinExistingClass,
+  listClassMemberships,
   listClassRosterByCode,
   previewClassByCode,
   requestClassLink,
   useAuth,
+  type ClassMembershipResponse,
   type ClassPreview,
 } from '@/entities/auth';
 import { BirthYearChips, listChildren, useChildren, type Child } from '@/entities/child';
@@ -30,6 +32,10 @@ import {
 
 import { clearJoinClaim, resolveJoinClaim, sessionStore } from '../model/join-claim';
 import {
+  DUPLICATE_CHILD_MESSAGE,
+  USED_CLAIM_MESSAGE,
+  childIdsInClass,
+  claimJoinFailure,
   isClassCode,
   normalizeClassCode,
   phoneCheckFailure,
@@ -77,8 +83,10 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
   const { reload: reloadChildren } = useChildren();
   const [codeInput, setCodeInput] = useState(initialCode);
   const code = normalizeClassCode(codeInput);
+  /** 연결을 마쳤거나 이미 쓴 체험 QR이라 출석표로 넘어갔으면 claim을 더 쓰지 않는다. */
+  const [claimDropped, setClaimDropped] = useState(false);
   // claim은 링크의 반 코드에 묶여 있다 - 코드를 바꿔 적으면 쓰지 않는다.
-  const claim = code === initialCode ? urlClaim : null;
+  const claim = code === initialCode && !claimDropped ? urlClaim : null;
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<PreviewState | null>(null);
   const [step, setStep] = useState<Step>('code');
@@ -89,7 +97,14 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
   const [children, setChildren] = useState<Child[] | null>(null);
   const [childrenError, setChildrenError] = useState<string | null>(null);
   const [childrenAttempt, setChildrenAttempt] = useState(0);
-  const [profile, setProfile] = useState<string>(NEW_CHILD);
+  /** 보호자 아이들이 들어가 있는 반 - 이 반에 이미 있는 아이 프로필은 고를 수 없게 뺀다. */
+  const [memberships, setMemberships] = useState<ClassMembershipResponse[]>([]);
+  /** 서버가 "이미 이 반에 있다"(409)고 알려 준 프로필 - 이름으로 못 맞춘 경우를 보탠다. */
+  const [rejectedChildIds, setRejectedChildIds] = useState<string[]>([]);
+  /** null이면 고를 수 있는 첫 아이를 쓰고, 없으면 새 프로필을 만든다. */
+  const [profile, setProfile] = useState<string | null>(null);
+  /** 이미 쓴 체험 QR - 연결 대신 출석표로 안내한다. */
+  const [usedClaim, setUsedClaim] = useState(false);
   const [childName, setChildName] = useState('');
   const [childBirthYear, setChildBirthYear] = useState<number>(() => new Date().getFullYear() - 6);
   const [digits, setDigits] = useState('');
@@ -147,11 +162,12 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
   useEffect(() => {
     if (!isParent || !token) return;
     let cancelled = false;
-    listChildren(token)
-      .then((list) => {
+    // 반 목록은 고를 수 없는 프로필을 빼는 데만 쓴다. 못 불러와도 연결은 막지 않는다(서버가 409로 한 번 더 막는다).
+    Promise.all([listChildren(token), listClassMemberships(token).catch((): ClassMembershipResponse[] => [])])
+      .then(([list, joinedClasses]) => {
         if (cancelled) return;
         setChildren(list);
-        if (list.length > 0) setProfile(list[0].id);
+        setMemberships(joinedClasses);
       })
       .catch((failure: unknown) => {
         // 목록을 못 불러왔는데 "아이 없음"으로 보면 이미 있는 아이를 또 만들게 된다 - 오류로 보이고 다시 시도하게 한다.
@@ -319,7 +335,7 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
                 variant={seats.length > 0 ? 'secondary' : 'primary'}
                 onPress={() => {
                   setSeat(null);
-                  setProfile(children && children.length > 0 ? children[0].id : NEW_CHILD);
+                  setProfile(null);
                   setStep('profile');
                 }}
               />
@@ -396,14 +412,22 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
     );
   }
 
-  const isNew = profile === NEW_CHILD;
-  const pickedChild = children.find((child) => child.id === profile) ?? null;
+  // 이미 이 반에 있는 프로필은 다시 이을 수 없다(서버 409). 형제자매의 체험 QR이면 보통 새 프로필이 맞다.
+  const inClassIds = childIdsInClass(children, memberships, readyPreview);
+  for (const id of rejectedChildIds) inClassIds.add(id);
+  const choosable = children.filter((child) => !inClassIds.has(child.id));
+  const currentProfile =
+    profile !== null && (profile === NEW_CHILD || choosable.some((child) => child.id === profile))
+      ? profile
+      : (choosable[0]?.id ?? NEW_CHILD);
+  const isNew = currentProfile === NEW_CHILD;
+  const pickedChild = choosable.find((child) => child.id === currentProfile) ?? null;
   // 새 프로필 이름 - 출석표에서 고른 자리가 있으면 그 이름, 없으면 보호자가 적은 이름.
   const newChildName = seat ? seat.name : childName.trim();
   const finalChildName = isNew ? newChildName : (pickedChild?.name ?? '아이');
   const profileBase = isNew
     ? { classCode: readyPreview.classCode, childName: newChildName, childBirthYear }
-    : { classCode: readyPreview.classCode, childId: profile };
+    : { classCode: readyPreview.classCode, childId: currentProfile };
   const needsPhone = !claim && seat !== null && seat.needsPhoneLast4;
 
   async function submit() {
@@ -416,7 +440,12 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
         ...(claim ? { studentClaimCode: claim } : seat ? { rosterStudentId: seat.id } : {}),
         ...(needsPhone ? { guardianPhoneLast4: digits } : {}),
       });
-      if (claim) clearJoinClaim(sessionStore());
+      if (claim) {
+        clearJoinClaim(sessionStore());
+        // 주소와 방문 기록에 쓴 연결 코드를 남기지 않는다. 뒤로 가기·새로 고침으로 같은 QR을 다시 쓰면 404가 난다.
+        setClaimDropped(true);
+        navigate(`/join?code=${encodeURIComponent(profileBase.classCode)}`, { replace: true });
+      }
       // 반 소속으로 기관 이용권이 생길 수 있어 응답의 사용자 정보로 세션을 갱신한다.
       setSession(response.token, response.user);
       void trackBetaEvent('class_join', { step: 'success', via: 'invite_link' });
@@ -426,8 +455,17 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
     } catch (failure) {
       void trackBetaEvent('class_join', { step: 'error', via: 'invite_link', error_code: betaErrorCode(failure) });
       const phone = needsPhone ? phoneCheckFailure(failure) : null;
+      const claimFailure = claimJoinFailure(failure, claim !== null);
       if (phone) {
         setPhoneFailure(phone);
+      } else if (claimFailure === 'used-claim') {
+        clearJoinClaim(sessionStore());
+        setUsedClaim(true);
+        setError(USED_CLAIM_MESSAGE);
+      } else if (claimFailure === 'duplicate-child' && !isNew) {
+        setRejectedChildIds((ids) => [...ids, currentProfile]);
+        setProfile(NEW_CHILD);
+        setError(DUPLICATE_CHILD_MESSAGE);
       } else {
         setError(messageForError(failure, '반에 들어가지 못했어요. 잠시 후 다시 시도해 주세요.'));
       }
@@ -517,18 +555,49 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
     );
   }
 
+  // ── 이미 쓴 체험 QR ─────────────────────────────────────────────────────
+  if (usedClaim) {
+    return (
+      <ClassLinkStage
+        title="이미 연결에 쓴 QR이에요"
+        subtitle="체험 QR 하나로는 아이 한 명만 연결할 수 있어요."
+        maxWidth={1020}
+        footer={
+          <>
+            <ClassLinkButton
+              label="출석표에서 아이 고르기 →"
+              onPress={() => {
+                setUsedClaim(false);
+                setError(null);
+                setClaimDropped(true);
+                setProfile(null);
+                navigate(`/join?code=${encodeURIComponent(readyPreview.classCode)}`, { replace: true });
+                setStep('seat');
+              }}
+            />
+            <ClassLinkButton label="보호자 홈으로" variant="secondary" onPress={() => navigate(homePath, { replace: true })} />
+          </>
+        }
+      >
+        <ClassLinkCard style={joinStyles.cardGap}>
+          <ClassLinkBanner tone="info" title={USED_CLAIM_MESSAGE} />
+        </ClassLinkCard>
+      </ClassLinkStage>
+    );
+  }
+
   // ── PJ-03 어느 아이 프로필에 이을까요 ───────────────────────────────────
   const seatLabel = seat ? `${className} ${seat.number}번 어린이` : `${className} 우리 아이`;
   const canContinue = !submitting && (!isNew || newChildName.length > 0);
   const subtitle =
-    children.length === 1
+    choosable.length === 1
       ? `등록해 둔 프로필이 ${withParticle(seatLabel, '과/와')} 같은 아이인지 확인해 주세요.`
-      : children.length > 1
+      : choosable.length > 1
         ? `등록한 프로필 중 ${withParticle(seatLabel, '과/와')} 같은 아이를 골라 주세요.`
         : `${seatLabel} 프로필을 새로 만들어요. 출생연도를 골라 주세요.`;
   return (
     <ClassLinkStage
-      title={children.length > 0 ? '등록한 아이와 같은 아이인가요?' : '우리 아이 프로필을 만들어요'}
+      title={choosable.length > 0 ? '등록한 아이와 같은 아이인가요?' : '우리 아이 프로필을 만들어요'}
       subtitle={claim ? `체험 때 읽은 기록과 이어져요. ${subtitle}` : subtitle}
       onBack={() => setStep(claim ? 'code' : 'seat')}
       maxWidth={1020}
@@ -549,14 +618,14 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
       }
     >
       <ClassLinkCard style={joinStyles.cardGap}>
-        {children.length > 0 ? (
+        {choosable.length > 0 ? (
           <View accessibilityRole="radiogroup" accessibilityLabel="반에 이을 아이 프로필" style={joinStyles.choices}>
-            {children.map((child) => (
+            {choosable.map((child) => (
               <ChoiceCard
                 key={child.id}
-                title={children.length === 1 ? '같은 아이예요' : `${child.name}${child.birthYear ? ` · ${child.birthYear}년생` : ''}`}
+                title={choosable.length === 1 ? '같은 아이예요' : `${child.name}${child.birthYear ? ` · ${child.birthYear}년생` : ''}`}
                 body={`${child.name} 프로필에 ${withParticle(className, '을/를')} 연결해요. 읽은 기록도 그대로 남아요.`}
-                selected={profile === child.id}
+                selected={currentProfile === child.id}
                 onPress={() => setProfile(child.id)}
               />
             ))}
@@ -573,6 +642,9 @@ function ClassInvite({ initialCode, claim: urlClaim }: { initialCode: string; cl
         ) : null}
         {isNew ? <BirthYearChips value={childBirthYear} onChange={setChildBirthYear} minAge={3} maxAge={12} /> : null}
         {error ? <ClassLinkBanner tone="error" title={error} /> : null}
+        {inClassIds.size > 0 ? (
+          <Text style={joinStyles.note}>이미 이 반에 연결된 아이 프로필은 목록에서 뺐어요.</Text>
+        ) : null}
         <Text style={joinStyles.note}>나중에 마이페이지 › 아이 관리에서 바꿀 수 있어요.</Text>
       </ClassLinkCard>
     </ClassLinkStage>

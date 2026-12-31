@@ -40,7 +40,7 @@ test('원고 확인은 원고가 올라온 확인 단계에서만 열리고 인�
   assert.equal(winterBookLocked({ book: null }), false);
 });
 
-test('4주 일정은 1·3·5일 차 모험과 7일 차 리포트를 그린다(시안 MY-22)', () => {
+test('4주 일정은 1·3·5일 차 모험과 6일 차 리포트를 그린다(시안 MY-22)', () => {
   const grid = winterScheduleGrid('2027-01-04', '2027-01-31', '2027-01-07', [
     { week: 1, step: 'READ' },
     { week: 1, step: 'TALK' },
@@ -58,8 +58,8 @@ test('4주 일정은 1·3·5일 차 모험과 7일 차 리포트를 그린다(�
       ['6', '비밀 우체국', true, false],
       ['7', null, false, true],
       ['8', '상상력 연구소', false, false],
-      ['9', null, false, false],
-      ['10', '주간 리포트', false, false],
+      ['9', '주간 리포트', false, false],
+      ['10', null, false, false],
     ],
   );
   assert.equal(grid.rows[3].cells[6].date, '2027-01-31');
@@ -71,13 +71,15 @@ test('요약은 오늘, 다음 모험, 다음 리포트를 보여 준다', () =>
   assert.deepEqual(winterScheduleSummary('2027-01-04', '2027-01-31', '2027-01-07'), {
     today: { value: '28일 중 4일째', sub: '1월 7일 목요일' },
     next: { value: '상상력 연구소', sub: '1월 8일 금요일에 열려요' },
-    report: { value: '1월 10일 일요일', sub: '오전 9시에 열려요' },
+    report: { value: '1월 9일 토요일', sub: '오전 9시에 열려요' },
   });
   const friday = winterScheduleSummary('2027-01-04', '2027-01-31', '2027-01-08');
   assert.equal(friday.next.value, '그림책 읽기');
   assert.equal(friday.next.sub, '1월 11일 월요일에 열려요');
+  const reportDay = winterScheduleSummary('2027-01-04', '2027-01-31', '2027-01-09');
+  assert.equal(reportDay.report.value, '1월 9일 토요일');
   const sunday = winterScheduleSummary('2027-01-04', '2027-01-31', '2027-01-10');
-  assert.equal(sunday.report.value, '1월 10일 일요일');
+  assert.equal(sunday.report.value, '1월 16일 토요일');
   const before = winterScheduleSummary('2027-01-04', '2027-01-31', '2027-01-02');
   assert.equal(before.today.value, '2일 뒤 시작');
   assert.equal(before.next.sub, '1월 4일 월요일에 열려요');

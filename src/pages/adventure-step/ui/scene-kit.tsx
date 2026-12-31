@@ -4,17 +4,19 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { childNickname } from '@/shared/lib';
 import { ADVENTURE_DAY, ADVENTURE_STEPS, type AdventureChatReply, type AdventureChatRequest, type AdventureStep } from '@/entities/winter-order';
 
-import { DESIGN_QUESTIONS, type AdventureAction, type AdventureAnswers } from '../model/flow';
+import { DESIGN_QUESTIONS, type AdventureAction, type AdventureAnswers, type TalkRecord } from '../model/flow';
 import { A, Abs, adv, T, Tag, stageStyles, usePx } from './stage';
 
 /** 화면 하나가 받는 것. 버튼은 go(행동)만 부르고, 다음 화면은 flow.ts가 정한다. */
 export type AnswerField = 'cover' | 'summer' | 'question' | 'design0' | 'design1' | 'design2';
 
-/** 수요일 기록에서 꺼낸 것. 금요일 큐돌이가 떠올린다. */
-export type TalkRecord = { summer?: string; question?: string; idea?: string };
+export type { TalkRecord };
 
-/** 작품을 만드는 중인지. summary는 FRI-08 정리 글, image는 FRI-09 그림이다. */
-export type WorkState = { summary: 'idle' | 'loading' | 'done'; image: 'idle' | 'loading' | 'done' };
+/** 작품을 만드는 중인지. summary는 FRI-08 정리 글, image는 FRI-09 그림이다. failed는 그림을 끝내 못 받은 것이다. */
+export type WorkState = { summary: 'idle' | 'loading' | 'done'; image: 'idle' | 'loading' | 'done' | 'failed' };
+
+/** 모험 기록(모험록 재료)을 서버에 남기는 중인지. 완료 화면 안내가 이걸 본다. */
+export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
 export type SceneApi = {
   week: number;
@@ -55,6 +57,16 @@ export type SceneApi = {
   setDesignPrompt: (slot: number, text: string) => void;
   /** 금요일 작품 만들기 진행. */
   work: WorkState;
+  /** 그림을 못 받았을 때 다시 만든다(FRI-09). */
+  retryWork: () => void;
+  /** 이번 주에 이미 배달한 작품이 있는지. 다시 만들다 실패해도 그 기록은 그대로 둔다. */
+  hadDelivery: boolean;
+  /** 모험 기록 저장 상태. */
+  save: SaveState;
+  /** 저장을 다시 시도한다. */
+  retrySave: () => void;
+  /** 이번 주 모험록을 연다. */
+  openBook: () => void;
   /** 월요일 책 읽으러 가기. */
   readBook: () => void;
   /** 이번 주 동화 id. 월요일 독서 중 화면이 이 동화의 그림 · 글 · 낭독을 쓴다. 모르면 null. */
@@ -246,6 +258,7 @@ export function OrderSlip({ x, y, childName }: { x: number; y: number; childName
 /**
  * 편지 봉투(공용 컴포넌트 3045:23317, 800×500).
  * 위아래 하늘·분홍 줄무늬, 보낸 친구와 받는 대원, 오른쪽 위 동글이 우표와 눈나라 소인.
+ * 모험 1 끝(MON-16)에 닫힌 채로 보인다. 기획서 3-4대로 '보낸 친구 동글이', '받는 대원 ○○'만 적는다.
  */
 export function Envelope({ x, y, childName }: { x: number; y: number; childName: string }) {
   const px = usePx();
@@ -264,13 +277,13 @@ export function Envelope({ x, y, childName }: { x: number; y: number; childName:
         보낸 친구
       </T>
       <T size={44} style={at(64, 120)}>
-        눈사람 동글이
+        동글이
       </T>
       <T size={26} weight="b" color={A.neutral700} style={at(64, 236)}>
         받는 대원
       </T>
       <T size={64} lines={1} style={[at(64, 272), { maxWidth: px(680) }]}>
-        {`${childName} 대원에게`}
+        {childName}
       </T>
       <View style={{ position: 'absolute', left: px(574), top: px(72), width: px(160), height: px(190), backgroundColor: A.white, borderWidth: Math.max(1.5, px(4)), borderStyle: 'dashed', borderColor: A.sky300 }}>
         <View style={{ position: 'absolute', left: px(12 - 4), top: px(12 - 4), width: px(128), height: px(158), borderRadius: px(8), backgroundColor: A.sky200, overflow: 'hidden' }}>

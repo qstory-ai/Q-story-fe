@@ -7,7 +7,7 @@ import { messageForError } from '@/shared/api';
 import { childNickname } from '@/shared/lib';
 import { dashboardNavItems, useAuth, useRoleGuard } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
-import { listStories, type StoryCatalogEntry } from '@/entities/story';
+import { listStories, STORY_IMAGE_ASSETS_BY_ID, type StoryCatalogEntry } from '@/entities/story';
 import { adventureBookPath, adventureStepPath, adventureWeekName, fetchAdventureChild, type AdventureChildProgress } from '@/entities/winter-order';
 import { DASHBOARD_CONTENT_MAX, DASHBOARD_CONTENT_PADDING, useDashboardWidth } from '@/widgets/parent-dashboard-kit';
 
@@ -81,11 +81,11 @@ export function AdventureBookPage() {
   const done = useMemo(() => progress?.done ?? [], [progress]);
   const weeks = useMemo(() => bookWeeks(done), [done]);
   const week = pickBookWeek(requested, weeks);
-  const spread = useMemo(() => bookSpread(done, week), [done, week]);
+  const name = (load.status === 'ready' ? load.progress.name : null) ?? children.find((child) => child.id === childId)?.name ?? '아이';
+  const spread = useMemo(() => bookSpread(done, week, name), [done, week, name]);
 
   if (state.status !== 'authenticated') return null;
 
-  const name = (load.status === 'ready' ? load.progress.name : null) ?? children.find((child) => child.id === childId)?.name ?? '아이';
   const story = spread.storyId ? stories?.find((item) => item.storyId === spread.storyId) ?? null : null;
   const goWeek = (next: number) => setSearch(new URLSearchParams(adventureBookPath(childId, next).split('?')[1]), { replace: true });
 
@@ -97,7 +97,7 @@ export function AdventureBookPage() {
           <Text style={styles.backText}>내 작품</Text>
         </Pressable>
         <View style={styles.heading}>
-          <Text style={styles.eyebrow}>{`${week}주차 · ${adventureWeekName(week)}`}</Text>
+          <Text style={styles.eyebrow}>{`${week}주차 · ${spread.storyTitle ?? adventureWeekName(week)}`}</Text>
           <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact]}>{`${childNickname(name) || '아이'}의 그림책 모험록`}</Text>
         </View>
 
@@ -173,7 +173,14 @@ function Book({
           )}
         <View style={[styles.paper, styles.paperLeft, compact && styles.paperCompact]}>
           <Chip label="내가 만난 이야기" tone="sky" />
-          {spread.left ? (
+          {spread.left && spread.left.lines.length > 0 ? (
+            <>
+              <Text style={styles.pageTitle}>{spread.left.title}</Text>
+              <Art uri={BOOK_LEFT_ART[spread.week] ?? story?.coverImageUrl ?? spread.left.imageUrl} />
+              <Text style={styles.manuscript}>{spread.left.lines.join('\n')}</Text>
+              {story?.title ? <Text style={styles.source}>{`《${story.title}》`}</Text> : null}
+            </>
+          ) : spread.left ? (
             <>
               <Text style={styles.pageTitle}>{story?.title ?? `${spread.week}주차 그림책`}</Text>
               <Art uri={story?.coverImageUrl ?? spread.left.imageUrl} />
@@ -215,6 +222,11 @@ function Book({
     </View>
   );
 }
+
+// 공통 원고 주차의 대표 삽화. 1주차는 본편 p50(트럭 창밖으로 바다를 보는 동글이).
+const BOOK_LEFT_ART: Record<number, string | undefined> = {
+  1: STORY_IMAGE_ASSETS_BY_ID.SN?.['p50-beach-drive']?.uri,
+};
 
 function Chip({ label, tone }: { label: string; tone: 'sky' | 'pink' }) {
   return (
@@ -282,6 +294,8 @@ const styles = StyleSheet.create({
   art: { marginTop: 14, width: '100%', aspectRatio: 632 / 346, borderRadius: 20 },
   artEmpty: { backgroundColor: C.neutral100 },
   quote: { marginTop: 6, paddingVertical: 22, paddingHorizontal: 28, fontSize: 32, lineHeight: 48, fontWeight: '800', letterSpacing: -0.32, color: C.neutral800, textAlign: 'center' },
+  manuscript: { marginTop: 6, paddingVertical: 18, paddingHorizontal: 24, fontSize: 20, lineHeight: 34, fontWeight: '500', color: C.neutral800, textAlign: 'center' },
+  source: { fontSize: 15, lineHeight: 22, color: C.neutral600, textAlign: 'center' },
   quoteMuted: { fontSize: 20, lineHeight: 30, fontWeight: '400', letterSpacing: 0, color: C.neutral600 },
   mark: { marginTop: 7, width: 64, height: 6, borderRadius: 3 },
   emptyPage: {

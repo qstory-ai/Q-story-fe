@@ -15,7 +15,7 @@ export type NotificationSettings = {
   lessonReportEnabled: boolean;
   /** 그림책 모험대 모험이 열리는 날(월·수·금) 알림. 예전 서버는 보내지 않아 없으면 켜진 것으로 본다. */
   adventureOpenEnabled?: boolean;
-  /** 그림책 모험대 주간 리포트(일요일 오전 9시) 알림. */
+  /** 그림책 모험대 주간 리포트(모험 6일 차 오전 9시) 알림. */
   adventureReportEnabled?: boolean;
 };
 

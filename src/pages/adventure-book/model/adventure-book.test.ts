@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { AdventureDoneStep } from '@/entities/winter-order';
 
-import { bookSpread, bookWeeks, pickBookWeek } from './adventure-book';
+import { bookCall, bookSpread, bookWeeks, pickBookWeek } from './adventure-book';
 
 const at = '2027-01-04T01:00:00Z';
 const done: AdventureDoneStep[] = [
@@ -30,4 +30,20 @@ test('two pages for a finished week, an empty right page otherwise', () => {
   assert.equal(two.left?.quote, null);
   assert.equal(two.right, null);
   assert.equal(bookSpread(done, 3).left, null);
+});
+
+test('1주차 왼쪽은 공통 원고에 이름만 바꾸고, 모험 1만 읽었으면 부탁 줄을 뺀다', () => {
+  const one = bookSpread(done, 1, '김하람');
+  assert.equal(one.storyTitle, '동글이에게 여름을 배달했어요');
+  assert.equal(one.left?.title, '겨울을 배달하는 눈사람');
+  assert.equal(one.left?.lines.length, 4);
+  assert.equal(one.left?.lines[3], '“하람아, 이번에는 네가 나한테 여름을 배달해 줄 수 있어?”');
+  assert.equal(bookSpread(done, 1, '윤지').left?.lines[3], '“윤지야, 이번에는 네가 나한테 여름을 배달해 줄 수 있어?”');
+  const readOnly = bookSpread([done[0]], 1, '하람');
+  assert.equal(readOnly.left?.lines.length, 3);
+  assert.equal(readOnly.right, null);
+  assert.equal(readOnly.reply, null);
+  // 공통 원고가 없는 주는 예전처럼 아이 말을 싣는다.
+  assert.deepEqual(bookSpread(done, 2, '하람').left?.lines, []);
+  assert.equal(bookCall('Ann'), 'Ann');
 });

@@ -7,6 +7,7 @@ import { KidScope, KidViewport } from '@/shared/ui';
 import { useAuth, useRoleGuard } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import {
+  adventureBookPath,
   adventureWeek,
   chatAdventure,
   completeAdventureStep,
@@ -30,6 +31,7 @@ import {
   parseAdventureWeek,
   DESIGN_PROMPTS,
   readingMarkKey,
+  recallLine,
   talkMemory,
   talkRecord,
   type AdventureAction,
@@ -43,7 +45,7 @@ import { CreateScene } from './CreateScenes';
 import { DoneScene } from './DoneScene';
 import { ReadScene } from './ReadScenes';
 import { useAdventureVoice } from '../model/use-adventure-voice';
-import type { AnswerField, SceneApi, WorkState } from './scene-kit';
+import type { AnswerField, SaveState, SceneApi, WorkState } from './scene-kit';
 import { TalkScene } from './TalkScenes';
 import { A, PauseOverlay, Stage, TopBar, WriteSheet } from './stage';
 
@@ -132,6 +134,9 @@ export function AdventureStepPage() {
   const [childName, setChildName] = useState<string | null>(null);
   const [storyId, setStoryId] = useState<string | null>(null);
   const sent = useRef(false);
+  const [save, setSave] = useState<SaveState>('idle');
+  const [saveTry, setSaveTry] = useState(0);
+  const [workTry, setWorkTry] = useState(0);
 
   useEffect(() => {
     if (!step || !week) navigate(HOME, { replace: true });
@@ -161,6 +166,10 @@ export function AdventureStepPage() {
   const talkPayload = useMemo(() => done.find((item) => item.week === week && item.step === 'TALK')?.payload, [done, week]);
   const memory = useMemo(() => talkMemory(talkPayload), [talkPayload]);
   const talk = useMemo(() => talkRecord(talkPayload), [talkPayload]);
+  // 수요일에 사진첩을 직접 누르거나 같이 본 기록만 있어도 FRI-02에서 그 이야기로 시작한다.
+  const hasTalkMemory = !!memory || !!recallLine(talk);
+  const createPayload = useMemo(() => done.find((item) => item.week === week && item.step === 'CREATE')?.payload, [done, week]);
+  const hadDelivery = !!createPayload && (createPayload.delivered === true || typeof createPayload.imageUrl === 'string');
 
   const voice = useAdventureVoice({
     storyId,
@@ -194,11 +203,11 @@ export function AdventureStepPage() {
           const previous = current.history[current.history.length - 1];
           return previous ? { screen: previous, history: current.history.slice(0, -1) } : current;
         }
-        const context = { hasTalkMemory: !!memory, helpSlot: empty < 0 ? 2 : empty, hasSummer: !!answersRef.current.summer?.trim() };
+        const context = { hasTalkMemory, helpSlot: empty < 0 ? 2 : empty, hasSummer: !!answersRef.current.summer?.trim(), designFull: empty < 0 };
         return { screen: nextScreen(current.screen, action, context), history: [...current.history, current.screen] };
       });
     },
-    [cancelVoice, memory, stopSpeaking],
+    [cancelVoice, hasTalkMemory, stopSpeaking],
   );
 
   const patch = useCallback((change: Partial<AdventureAnswers>) => setAnswers((current) => ({ ...current, ...change })), []);
@@ -295,6 +304,12 @@ export function AdventureStepPage() {
     const key = design.join('|');
     const finish = () => {
       if (controller.signal.aborted) return;
+      // 그림을 끝내 못 받았으면 배달하지 않는다. 다시 만들기를 보이고, 앞서 배달한 기록은 건드리지 않는다(기획서 5-6).
+      if (!answersRef.current.work?.imageUrl) {
+        imageKey.current = null;
+        setWork((current) => ({ ...current, image: 'failed' }));
+        return;
+      }
       setWork((current) => ({ ...current, image: 'done' }));
       const wait = Math.max(0, MAKING_MIN_MS - (Date.now() - startedAt));
       setTimeout(() => {
@@ -335,7 +350,7 @@ export function AdventureStepPage() {
       finish();
     })();
     return () => controller.abort();
-  }, [childId, screen, token, week]);
+  }, [childId, screen, token, week, workTry]);
 
   // 저절로 넘어가는 화면.
   useEffect(() => {
@@ -345,16 +360,25 @@ export function AdventureStepPage() {
     return () => clearTimeout(timer);
   }, [go, paused, screen]);
 
-  // 끝에 오면 서버에 한 번 남긴다.
+  // 서버에 한 번 남긴다. 월 · 수는 끝(done)에 오면, 금요일은 작품이 동글이에게 배달될 때(FRI-10 도착, 그림이 있을 때만) 남긴다.
+  // 금요일은 작품과 동글이의 첫 반응을 함께 남긴다. 실패하면 완료 화면에서 다시 시도할 수 있다.
+  const saveAt: AdventureScreen = step === 'CREATE' ? 'fri-10' : 'done';
   useEffect(() => {
-    if (screen !== 'done' || sent.current || !step || !week || !token || !childId) return;
+    if (screen !== saveAt || sent.current || !step || !week || !token || !childId) return;
+    const current = answersRef.current;
+    if (step === 'CREATE' && !current.work?.imageUrl) return;
     sent.current = true;
-    const payload = adventurePayload(step, answers);
-    completeAdventureStep(token, childId, { week, step, payload }).catch(() => {
-      // 기록이 안 남아도 아이에게는 완료 화면을 보인다. 다음에 다시 하면 남는다.
-      sent.current = false;
-    });
-  }, [answers, childId, screen, step, token, week]);
+    setSave('saving');
+    const payload = adventurePayload(step, step === 'CREATE' ? { ...current, delivered: true } : current);
+    completeAdventureStep(token, childId, { week, step, payload })
+      .then(() => setSave('saved'))
+      .catch(() => {
+        // 기록이 안 남아도 아이에게는 완료 화면을 보인다. 완료 화면에서 다시 시도한다.
+        sent.current = false;
+        setSave('failed');
+      });
+    // answers는 ref로 읽는다. 다시 시도는 saveTry가 바뀌어 돈다.
+  }, [childId, saveAt, saveTry, screen, step, token, week]);
 
   const setAnswer = useCallback((field: AnswerField, value: string) => {
     setAnswers((current) => {
@@ -369,6 +393,23 @@ export function AdventureStepPage() {
   }, []);
 
   const home = useCallback(() => navigate(HOME), [navigate]);
+  const retrySave = useCallback(() => {
+    if (step === 'CREATE' && !answersRef.current.work?.imageUrl) return;
+    sent.current = false;
+    // 금요일은 배달 화면을 지났으니 완료 화면에서 바로 남긴다.
+    if (step === 'CREATE' && screen === 'done' && token && childId && week) {
+      sent.current = true;
+      setSave('saving');
+      completeAdventureStep(token, childId, { week, step, payload: adventurePayload(step, { ...answersRef.current, delivered: true }) })
+        .then(() => setSave('saved'))
+        .catch(() => {
+          sent.current = false;
+          setSave('failed');
+        });
+      return;
+    }
+    setSaveTry((value) => value + 1);
+  }, [childId, screen, step, token, week]);
 
   if (!step || !week) return null;
 
@@ -403,6 +444,16 @@ export function AdventureStepPage() {
     designPrompts,
     setDesignPrompt: (slot, text) => setDesignPrompts((current) => current.map((value, index) => (index === slot ? text : value))),
     work,
+    retryWork: () => {
+      setNotice(null);
+      setWorkTry((value) => value + 1);
+    },
+    hadDelivery,
+    save,
+    retrySave,
+    openBook: () => {
+      if (childId && week) navigate(adventureBookPath(childId, week));
+    },
     readBook: () => {
       if (!storyId) {
         go();

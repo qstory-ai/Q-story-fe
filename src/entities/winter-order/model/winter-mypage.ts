@@ -65,7 +65,7 @@ export const WINTER_SCHEDULE_LABEL: Record<Exclude<WinterScheduleKind, 'EMPTY'>,
   REPORT: '주간 리포트',
 };
 
-const DAY_KIND: Partial<Record<number, Exclude<WinterScheduleKind, 'EMPTY'>>> = { 0: 'READ', 2: 'TALK', 4: 'CREATE', 6: 'REPORT' };
+const DAY_KIND: Partial<Record<number, Exclude<WinterScheduleKind, 'EMPTY'>>> = { 0: 'READ', 2: 'TALK', 4: 'CREATE', 5: 'REPORT' };
 
 export type WinterScheduleCell = {
   date: string;

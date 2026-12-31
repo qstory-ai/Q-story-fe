@@ -356,7 +356,7 @@ export function ReportHistoryPage() {
               : tab === 'adventure'
                 ? winterPass?.summary.state === 'ended'
                   ? '새 활동은 끝났지만 리포트와 모험록은 다시 볼 수 있어요.'
-                  : '그림책 모험대의 한 주가 끝나면 일요일 오전 9시에 리포트가 열려요.'
+                  : '그림책 모험대는 한 주의 세 번째 모험 다음 날 오전 9시에 리포트가 열려요.'
               : comprehensiveHeader
                 ? `최근 ${recentRecords.length}회의 독서 기록을 모아, 여러 번 나타난 관심과 새롭게 보인 생각을 정리했어요.`
                 : tab === 'by-story'

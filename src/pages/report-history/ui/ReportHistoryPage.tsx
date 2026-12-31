@@ -6,6 +6,7 @@ import { APP_NAV_WIDE_BREAKPOINT, AppNavShell, ErrorState, Icon, LoadingState, t
 import { dashboardNavItems, homePathFor, libraryPathFor, listClassMemberships, useAuth } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
 import { ChildSelector } from '@/features/child-selector';
+import { forgetPinUnlock } from '@/features/parent-pin';
 import { storyPlayPath } from '@/features/story-library';
 import { fetchStoryReportCopy, listStories, type StoryReportCopy } from '@/entities/story';
 import { listStoryActivities, type StoryActivityRecord } from '@/entities/story-activity';
@@ -397,7 +398,8 @@ export function ReportHistoryPage() {
         actions={{
           openReport: (week) => navigate(adventureReportPath(week, adventureChild)),
           openStep: (week, step) => navigate(adventureStepPath(week, step, adventureChild)),
-          openBook: () => navigate(adventureBookPath(adventureChild)),
+          // 모험록은 아이도 보는 서재 화면이라, 리포트로 돌아올 때 비밀번호를 다시 묻는다(시안 RPT-15·26 이동 메모).
+          openBook: () => { forgetPinUnlock(); navigate(adventureBookPath(adventureChild)); },
           retry: () => setAdventureAttempt((n) => n + 1),
         }}
       />

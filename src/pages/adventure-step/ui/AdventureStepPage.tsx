@@ -42,7 +42,7 @@ import {
   type TalkScreen,
 } from '../model/flow';
 import { CreateScene } from './CreateScenes';
-import { DoneScene } from './DoneScene';
+import { DoneScene, PreparingScene } from './DoneScene';
 import { ReadScene } from './ReadScenes';
 import { useAdventureVoice } from '../model/use-adventure-voice';
 import type { AnswerField, SaveState, SceneApi, WorkState } from './scene-kit';
@@ -133,6 +133,8 @@ export function AdventureStepPage() {
   const [done, setDone] = useState<AdventureDoneStep[]>([]);
   const [childName, setChildName] = useState<string | null>(null);
   const [storyId, setStoryId] = useState<string | null>(null);
+  // 2주차부터 그 주 그림책이 아직 없으면 1주차 대본을 틀지 않고 준비 중 화면을 보인다.
+  const [storyMissing, setStoryMissing] = useState(false);
   const sent = useRef(false);
   const [save, setSave] = useState<SaveState>('idle');
   const [saveTry, setSaveTry] = useState(0);
@@ -156,7 +158,11 @@ export function AdventureStepPage() {
       const doneList = progress?.done ?? [];
       setDone(doneList);
       if (progress?.name) setChildName(progress.name);
-      if (mine?.schedule) setStoryId(adventureWeek(mine.schedule, doneList, week)?.storyId ?? null);
+      if (mine?.schedule) {
+        const id = adventureWeek(mine.schedule, doneList, week)?.storyId ?? null;
+        setStoryId(id);
+        setStoryMissing(week > 1 && !id);
+      }
     });
     return () => {
       cancelled = true;
@@ -355,16 +361,16 @@ export function AdventureStepPage() {
   // 저절로 넘어가는 화면.
   useEffect(() => {
     const wait = AUTO_ADVANCE_MS[screen];
-    if (!wait || paused) return;
+    if (!wait || paused || storyMissing) return;
     const timer = setTimeout(() => go(), wait);
     return () => clearTimeout(timer);
-  }, [go, paused, screen]);
+  }, [go, paused, screen, storyMissing]);
 
   // 서버에 한 번 남긴다. 월 · 수는 끝(done)에 오면, 금요일은 작품이 동글이에게 배달될 때(FRI-10 도착, 그림이 있을 때만) 남긴다.
   // 금요일은 작품과 동글이의 첫 반응을 함께 남긴다. 실패하면 완료 화면에서 다시 시도할 수 있다.
   const saveAt: AdventureScreen = step === 'CREATE' ? 'fri-10' : 'done';
   useEffect(() => {
-    if (screen !== saveAt || sent.current || !step || !week || !token || !childId) return;
+    if (storyMissing || screen !== saveAt || sent.current || !step || !week || !token || !childId) return;
     const current = answersRef.current;
     if (step === 'CREATE' && !current.work?.imageUrl) return;
     sent.current = true;
@@ -378,7 +384,7 @@ export function AdventureStepPage() {
         setSave('failed');
       });
     // answers는 ref로 읽는다. 다시 시도는 saveTry가 바뀌어 돈다.
-  }, [childId, saveAt, saveTry, screen, step, token, week]);
+  }, [childId, saveAt, saveTry, screen, step, storyMissing, token, week]);
 
   const setAnswer = useCallback((field: AnswerField, value: string) => {
     setAnswers((current) => {
@@ -472,7 +478,7 @@ export function AdventureStepPage() {
     <KidViewport>
       <KidScope style={styles.fill}>
         <Stage background={A.white}>
-          <SceneView screen={screen} api={api} />
+          {storyMissing ? <PreparingScene api={api} /> : <SceneView screen={screen} api={api} />}
           {/* 완료 화면도 시안(MON-17 · WED-13 · FRI-16)처럼 상단 바를 둔다. */}
           <TopBar onHome={home} onPause={api.pause} />
           {writing ? (

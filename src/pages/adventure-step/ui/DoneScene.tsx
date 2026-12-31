@@ -70,3 +70,21 @@ function BookActions({ api }: { api: SceneApi }) {
     </>
   );
 }
+
+/**
+ * 그 주 그림책이 아직 정해지지 않은 주(서버 일정의 storyId가 null). 모험 대본이 1주차 그림책 기준이라
+ * 다른 주에 그대로 틀면 지난주 이야기가 나온다. 그래서 장면 대신 준비 중 안내만 보인다.
+ */
+export function PreparingScene({ api }: { api: SceneApi }) {
+  return (
+    <>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: A.sky100 }]} />
+      <Title title={`${api.week}주차 모험을 준비하고 있어요`} subtitle="그림책이 도착하면 바로 열어 줄게. 조금만 기다려 줘!" />
+      <Img src={adv('shadow.svg')} x={856} y={560} w={208} h={60} />
+      <Img src={adv('qdori-celebrate.png')} x={760} y={210} w={400} h={400} fit="contain" label="큐돌이" />
+      <CenterRow y={918}>
+        <PrimaryCta label="홈으로 가기" onPress={api.home} />
+      </CenterRow>
+    </>
+  );
+}

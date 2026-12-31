@@ -11,8 +11,11 @@ import {
   adventureWeek,
   chatAdventure,
   completeAdventureStep,
+  discardAdventureDraft,
   fetchAdventureChild,
+  fetchAdventureDraft,
   fetchMyWinterOrder,
+  saveAdventureDraft,
   waitAdventureImage,
   workAdventure,
   type AdventureChatReply,
@@ -45,9 +48,20 @@ import { CreateScene } from './CreateScenes';
 import { DoneScene, PreparingScene } from './DoneScene';
 import { ReadScene } from './ReadScenes';
 import { useAdventureVoice } from '../model/use-adventure-voice';
+import {
+  buildDraft,
+  draftKey,
+  parseDraft,
+  pickDraft,
+  readLocalDraft,
+  resumeChapter,
+  resumeScreen,
+  writeLocalDraft,
+  type AdventureDraft,
+} from '../model/resume';
 import type { AnswerField, SaveState, SceneApi, WorkState } from './scene-kit';
 import { TalkScene } from './TalkScenes';
-import { A, PauseOverlay, Stage, TopBar, WriteSheet } from './stage';
+import { A, PauseOverlay, ResumeOverlay, Stage, TopBar, WriteSheet } from './stage';
 
 const HOME = '/parent';
 
@@ -59,6 +73,13 @@ const DEFAULT_VOICE = { friend: 'SN-SPK-DONGGLE', guide: 'SN-SPK-GUIDE' };
 const MAKING_MIN_MS = 3200;
 const MAKING_MAX_MS = 90_000;
 const KID_RETRY = '동글이가 잠깐 못 들었어. 다시 말하거나 글로 적어 줘.';
+/** 서버 기록은 화면이 바뀌거나 대답이 멈춘 뒤 이만큼 지나 한 번 보낸다. 탭을 숨기면 바로 보낸다. */
+const DRAFT_SAVE_MS = 1500;
+/** 서버 기록을 이만큼 기다려도 안 오면 브라우저 저장소 것만 보고 시작한다. */
+const DRAFT_WAIT_MS = 4000;
+
+/** 이어 하기 확인. checking은 기록을 찾는 중, ask는 이어 할지 묻는 중, off는 모험이 돌아가는 중이다. */
+type Resume = { status: 'checking' } | { status: 'ask'; draft: AdventureDraft } | { status: 'off' };
 
 function readMark(key: string): boolean {
   try {
@@ -85,6 +106,7 @@ function setMark(key: string, on: boolean) {
  * - ?screen=wed-07처럼 주면 그 화면부터 연다(QA용). ?child=로 아이를 고른다.
  * - 수 · 금 대화는 서버(winter-adventure chat)가 동글이 · 큐돌이 답을 만들고, 답은 그 목소리로 읽는다.
  * - 금요일 FRI-08에서 큐돌이 정리 글을, FRI-09에서 작품 그림을 만든다. 그림이 오거나 90초가 지나면 넘어간다.
+ * - 하다 만 자리는 브라우저 저장소와 서버에 남는다. 다시 열면 이어 할지 묻는다(model/resume.ts).
  */
 export function AdventureStepPage() {
   const navigate = useNavigate();
@@ -112,6 +134,12 @@ export function AdventureStepPage() {
     return { screen: first(), history: [] };
   });
   const screen = nav.screen;
+  // QA 주소(?screen=)나 동화 플레이어에서 돌아온 길이면 이어 하기를 묻지 않는다.
+  const [resume, setResume] = useState<Resume>(() =>
+    !step || nav.screen !== FIRST_SCREEN[step] ? { status: 'off' } : { status: 'checking' },
+  );
+  const [chapter, setChapter] = useState<number | null>(null);
+  const [startChapter, setStartChapter] = useState<number | null>(null);
   const [answers, setAnswers] = useState<AdventureAnswers>({});
   // 비동기 호출이 끝난 뒤 최신 기록을 읽으려고 둔다. 그리기가 끝난 직후에 맞춘다.
   const answersRef = useRef(answers);
@@ -180,7 +208,7 @@ export function AdventureStepPage() {
   const voice = useAdventureVoice({
     storyId,
     sceneId: `winter-w${week ?? 0}-${(step ?? 'read').toLowerCase()}`,
-    enabled: !paused && !writing,
+    enabled: !paused && !writing && resume.status === 'off',
     onText: (text) => {
       if (!text) {
         setNotice('말소리가 들리지 않았어. 다시 말해 줄래?');
@@ -202,6 +230,7 @@ export function AdventureStepPage() {
       setHeard(null);
       setReply(null);
       setNotice(null);
+      setStartChapter(null);
       const design = answersRef.current.design ?? [];
       const empty = [0, 1, 2].findIndex((index) => !design[index]?.trim());
       setNav((current) => {
@@ -358,13 +387,116 @@ export function AdventureStepPage() {
     return () => controller.abort();
   }, [childId, screen, token, week, workTry]);
 
+  /* ------------------------------------------------------------ 이어 하기 */
+
+  const draftStore = step && week && childId ? draftKey(childId, week, step) : null;
+
+  // 처음 열 때 하다 만 기록을 찾는다. 브라우저 저장소와 서버 가운데 나중 것을 고르고, 이미 마친 모험이면 버린다.
+  useEffect(() => {
+    if (resume.status !== 'checking' || !step || !week) return;
+    if (!token || !childId || !draftStore) {
+      // 아이를 아직 못 골랐으면 조금 기다린다. 끝내 없으면 그냥 시작한다.
+      const timer = setTimeout(() => setResume({ status: 'off' }), DRAFT_WAIT_MS);
+      return () => clearTimeout(timer);
+    }
+    let cancelled = false;
+    const local = readLocalDraft(step, draftStore);
+    const server = Promise.race([
+      fetchAdventureDraft(token, childId, week, step)
+        .then((record) => parseDraft(step, record.payload))
+        .catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), DRAFT_WAIT_MS)),
+    ]);
+    void (async () => {
+      const remote = await server;
+      if (cancelled) return;
+      const now = Date.now();
+      let draft = pickDraft([local, remote], { now });
+      if (draft) {
+        const progress = await fetchAdventureChild(token, childId).catch(() => null);
+        if (cancelled) return;
+        const finishedAt = progress?.done.find((item) => item.week === week && item.step === step)?.completedAt;
+        draft = pickDraft([draft], { now, finishedAt });
+        if (!draft) writeLocalDraft(draftStore, null);
+      }
+      setResume(draft ? { status: 'ask', draft } : { status: 'off' });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [childId, draftStore, resume.status, step, token, week]);
+
+  const continueDraft = useCallback(
+    (draft: AdventureDraft) => {
+      if (!step) return;
+      const at = resumeScreen(step, draft);
+      const design = (draft.answers.design ?? ['', '', '']).map((value) => value?.trim() ?? '');
+      // 정리 글 · 그림을 이미 받아 뒀으면 같은 설계 노트로 다시 만들지 않는다.
+      if (draft.answers.work?.summary) summaryKey.current = design.join('|');
+      if (draft.answers.work?.imageUrl) imageKey.current = design.join('|');
+      setWork({ summary: draft.answers.work?.summary ? 'done' : 'idle', image: draft.answers.work?.imageUrl ? 'done' : 'idle' });
+      answersRef.current = draft.answers;
+      setAnswers(draft.answers);
+      if (draft.designPrompts) setDesignPrompts(draft.designPrompts);
+      setStartChapter(resumeChapter(at, draft.chapter));
+      setNav({ screen: at, history: draft.history });
+      setResume({ status: 'off' });
+    },
+    [step],
+  );
+
+  const restart = useCallback(() => {
+    if (draftStore) writeLocalDraft(draftStore, null);
+    if (token && childId && week && step) void discardAdventureDraft(token, childId, week, step).catch(() => undefined);
+    setResume({ status: 'off' });
+  }, [childId, draftStore, step, token, week]);
+
+  // 자리가 바뀔 때마다 브라우저 저장소에 바로, 서버에는 잠깐 뒤에 남긴다. 다 마쳐 기록이 남은 뒤에는 남기지 않는다.
+  const pendingDraft = useRef<AdventureDraft | null>(null);
+  const flushDraft = useCallback(() => {
+    const draft = pendingDraft.current;
+    pendingDraft.current = null;
+    if (!draft || !token || !childId || !week || !step) return;
+    void saveAdventureDraft(token, childId, week, step, draft as unknown as Record<string, unknown>).catch(() => undefined);
+  }, [childId, step, token, week]);
+  const recording = resume.status === 'off' && !storyMissing && save !== 'saving' && save !== 'saved';
+  useEffect(() => {
+    if (!recording || !step || !draftStore) return;
+    const draft = buildDraft(step, { screen, history: nav.history, answers, chapter, designPrompts }, Date.now());
+    if (!draft) return;
+    writeLocalDraft(draftStore, draft);
+    pendingDraft.current = draft;
+    const timer = setTimeout(flushDraft, DRAFT_SAVE_MS);
+    return () => clearTimeout(timer);
+  }, [answers, chapter, designPrompts, draftStore, flushDraft, nav.history, recording, screen, step]);
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flushDraft();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', flushDraft);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', flushDraft);
+      // 화면을 떠날 때(홈으로 가기 등) 남은 기록을 보낸다.
+      flushDraft();
+    };
+  }, [flushDraft]);
+  // 모험 기록이 서버에 남으면 하다 만 기록은 지운다. 보내려던 기록도 버린다.
+  useEffect(() => {
+    if (save !== 'saved' || !draftStore) return;
+    pendingDraft.current = null;
+    writeLocalDraft(draftStore, null);
+    if (token && childId && week && step) void discardAdventureDraft(token, childId, week, step).catch(() => undefined);
+  }, [childId, draftStore, save, step, token, week]);
+
   // 저절로 넘어가는 화면.
   useEffect(() => {
     const wait = AUTO_ADVANCE_MS[screen];
-    if (!wait || paused || storyMissing) return;
+    if (!wait || paused || storyMissing || resume.status !== 'off') return;
     const timer = setTimeout(() => go(), wait);
     return () => clearTimeout(timer);
-  }, [go, paused, screen, storyMissing]);
+  }, [go, paused, resume.status, screen, storyMissing]);
 
   // 서버에 한 번 남긴다. 월 · 수는 끝(done)에 오면, 금요일은 작품이 동글이에게 배달될 때(FRI-10 도착, 그림이 있을 때만) 남긴다.
   // 금요일은 작품과 동글이의 첫 반응을 함께 남긴다. 실패하면 완료 화면에서 다시 시도할 수 있다.
@@ -470,6 +602,8 @@ export function AdventureStepPage() {
     },
     storyId,
     paused,
+    resumeChapter: startChapter,
+    onChapter: setChapter,
     home,
     pause: () => setPaused(true),
   };
@@ -478,7 +612,10 @@ export function AdventureStepPage() {
     <KidViewport>
       <KidScope style={styles.fill}>
         <Stage background={A.white}>
-          {storyMissing ? <PreparingScene api={api} /> : <SceneView screen={screen} api={api} />}
+          {/* 이어 하기를 묻거나 기록을 찾는 동안은 첫 화면을 띄우지 않는다. 첫 화면 말소리와 저절로 넘어가기가 돌지 않게 한다. */}
+          {resume.status === 'off' ? (
+            storyMissing ? <PreparingScene api={api} /> : <SceneView screen={screen} api={api} />
+          ) : null}
           {/* 완료 화면도 시안(MON-17 · WED-13 · FRI-16)처럼 상단 바를 둔다. */}
           <TopBar onHome={home} onPause={api.pause} />
           {writing ? (
@@ -494,6 +631,7 @@ export function AdventureStepPage() {
             />
           ) : null}
           {paused ? <PauseOverlay onResume={() => setPaused(false)} onHome={home} /> : null}
+          {resume.status === 'ask' ? <ResumeOverlay onContinue={() => continueDraft(resume.draft)} onRestart={restart} /> : null}
         </Stage>
       </KidScope>
     </KidViewport>

@@ -24,6 +24,15 @@ export function qaScenarioStep(activity: QaActivity, step: string): string | nul
   return ['ask2', 'ask3'].includes(step) ? step : 'ask';
 }
 /** A running activity reports its real reducer state; transient dialogue states return to its nearest startable checkpoint. */
+/**
+ * QA 상단 바와 제보에 담을 현재 화면. step이 null이면 QA 단계 목록에 없는 화면(예: 독서 중 가운데 장면)이라
+ * 단계는 그대로 두고 runtimeStage만 지금 상태로 바꾼다. 단계까지 멈추면 제보에 옛 장면 상태가 남는다.
+ */
+export function qaNextCurrent(previous: { step: string; runtimeStage: string }, step: string | null, runtimeStage: string) {
+  const nextStep = step ?? previous.step;
+  return previous.step === nextStep && previous.runtimeStage === runtimeStage ? previous : { step: nextStep, runtimeStage };
+}
+
 export function qaCurrentStep(activity: QaActivity, stage: string, detail = 0): string | null {
   if (activity === 'before') {
     if (stage === 'ask' || ['requesting', 'listening'].includes(stage)) return 'prompt';

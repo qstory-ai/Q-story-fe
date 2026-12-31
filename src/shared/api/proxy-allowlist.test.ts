@@ -197,3 +197,13 @@ test('모험대 대화·작품·관리자 리포트 경로만 연다', async () 
   assert.equal(isAllowedRoute('PUT', admin), true);
   assert.equal(isAllowedRoute('DELETE', admin), false);
 });
+
+test('하다 만 모험은 읽기 · 남기기 · 지우기만 연다', async () => {
+  const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
+  const draft = `v1/winter-adventure/children/${SAMPLE_ID}/drafts/2/CREATE`;
+  assert.equal(isAllowedRoute('GET', draft), true);
+  assert.equal(isAllowedRoute('PUT', draft), true);
+  assert.equal(isAllowedRoute('DELETE', draft), true);
+  assert.equal(isAllowedRoute('POST', draft), false);
+  assert.equal(isAllowedRoute('GET', `v1/winter-adventure/children/${SAMPLE_ID}/drafts/1/READ/x`), false);
+});

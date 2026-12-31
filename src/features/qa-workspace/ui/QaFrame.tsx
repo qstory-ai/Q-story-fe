@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { ArrowLeft, ChevronLeft, ChevronRight, Copy, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getActivityContext, type ActivityContext } from '@/entities/story-activity';
-import { QA_ACTIVITIES, QA_SCENARIOS, QaRuntimeContext, QaSessionContext, qaActivityEnabled, qaCheckpointEnabled, qaPath, qaScenario, qaScenarioStep, qaScreenPath, qaSelection, type QaActivity, type QaMessage, type QaScenario, type QaScreen } from '@/shared/qa';
+import { QA_ACTIVITIES, QA_SCENARIOS, QaRuntimeContext, QaSessionContext, qaActivityEnabled, qaCheckpointEnabled, qaPath, qaScenario, qaScenarioStep, qaScreenPath, qaNextCurrent, qaSelection, type QaActivity, type QaMessage, type QaScenario, type QaScreen } from '@/shared/qa';
 import { QaRunTools } from './QaRunTools';
 import { qaReturnPath } from '../model/navigation';
 import './qa-workspace.css';
@@ -52,8 +52,8 @@ function QaRun({ storyId, activity, step, scenario, context, restart, children, 
   const [current, setCurrent] = useState({ step, runtimeStage: step });
   const [messages, setMessages] = useState<QaMessage[]>([]);
   const [notice, setNotice] = useState('');
-  const reportStep = useCallback((nextStep: string, runtimeStage: string) => {
-    setCurrent(previous => previous.step === nextStep && previous.runtimeStage === runtimeStage ? previous : { step: nextStep, runtimeStage });
+  const reportStep = useCallback((nextStep: string | null, runtimeStage: string) => {
+    setCurrent(previous => qaNextCurrent(previous, nextStep, runtimeStage));
   }, []);
   const append = useCallback((message: Omit<QaMessage, 'id' | 'at' | 'sample'> & { sample?: boolean }) => {
     if (!message.text.trim()) return;

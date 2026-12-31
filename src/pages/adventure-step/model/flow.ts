@@ -99,7 +99,8 @@ export function isScreenOf(step: AdventureStep, screen: string | null | undefine
 
 /**
  * 버튼마다 가는 곳. 시안의 화살표를 옮겨 적었다.
- * - 수요일 사진첩(WED-07)은 말하기 → WED-08, 도와줘 → WED-10이고 WED-10의 사진 더 보기는 WED-07로 돌아간다.
+ * - 수요일 사진첩(WED-07)에서 사진을 누르면 WED-08(여름휴가는 WED-09 두 컷), 도와줘 → WED-10, 동글이의 부탁 듣기 → WED-11이다.
+ *   WED-08 · 09의 사진 더 볼래(more)는 사진첩으로 돌아가고, 보던 사진과 대화는 그대로 둔다.
  * - 금요일 FRI-02는 수요일에 나눈 이야기가 있을 때만 보인다. 없으면 FRI-01 다음이 바로 FRI-03이다.
  * - 금요일 설계 노트는 FRI-03(①) · FRI-05(②) · FRI-06(③)에서 한 칸씩 채운다. 한 화면이 시안의 묻기 · 듣는 중(FRI-04) · 맞장구 모습을 차례로 보인다.
  *   FRI-02 좋아, 이걸로!는 ① 칸을 채우고 FRI-05로 간다. FRI-07 도와줘는 비어 있던 칸을 채우고 그 칸 다음으로 간다.
@@ -120,7 +121,7 @@ export const DESIGN_SCREENS = ['fri-03', 'fri-05', 'fri-06'] as const;
 export function nextScreen(
   screen: AdventureScreen,
   action: AdventureAction = 'next',
-  context: { hasTalkMemory?: boolean; helpSlot?: number; hasSummer?: boolean } = {},
+  context: { hasTalkMemory?: boolean; helpSlot?: number; hasSummer?: boolean; designFull?: boolean } = {},
 ): AdventureScreen {
   switch (screen) {
     case 'mon-01':
@@ -153,17 +154,23 @@ export function nextScreen(
     case 'wed-04':
       return action === 'help' ? 'wed-10' : 'wed-07';
     case 'wed-07':
+      // 여름휴가 사진은 두 컷(WED-09)으로 바로 보여 준다. 다른 사진은 WED-08에서 동글이가 이야기한다.
       if (action === 'help') return 'wed-10';
+      if (action === 'photos') return 'wed-09';
       return action === 'talk' ? 'wed-08' : 'wed-11';
     case 'wed-08':
+      // 사진 더 볼래 → 사진첩, 그때 사진 보기 → 여름휴가 두 컷, 동글이의 부탁 듣기 → 부탁.
       if (action === 'help') return 'wed-10';
-      return action === 'more' ? 'wed-07' : 'wed-09';
+      if (action === 'more') return 'wed-07';
+      return action === 'photos' ? 'wed-09' : 'wed-11';
     case 'wed-09':
       if (action === 'help') return 'wed-10';
+      if (action === 'talk') return 'wed-08';
       return action === 'more' ? 'wed-07' : 'wed-11';
     case 'wed-10':
       // WED-04에서 도와줘로 와서 아직 여름 이야기를 안 했으면, 나도 말할래는 그 질문으로 돌아간다.
       if (action === 'talk') return context.hasSummer === false ? 'wed-04' : 'wed-08';
+      if (action === 'photos') return 'wed-09';
       return 'wed-07';
     case 'wed-11':
       return 'wed-12';
@@ -177,9 +184,12 @@ export function nextScreen(
     case 'fri-02':
       return action === 'other' ? 'fri-03' : 'fri-05';
     case 'fri-03':
-      return action === 'help' ? 'fri-07' : 'fri-05';
+      // 세 칸을 한 번에 다 말했으면 남은 질문을 건너뛰고 바로 확인(FRI-08)으로 간다.
+      if (action === 'help') return 'fri-07';
+      return context.designFull ? 'fri-08' : 'fri-05';
     case 'fri-05':
-      return action === 'help' ? 'fri-07' : 'fri-06';
+      if (action === 'help') return 'fri-07';
+      return context.designFull ? 'fri-08' : 'fri-06';
     case 'fri-06':
       return action === 'help' ? 'fri-07' : 'fri-08';
     case 'fri-07': {
@@ -202,7 +212,8 @@ export function nextScreen(
     case 'fri-14':
       return 'fri-14-2';
     case 'fri-14-2':
-      return 'fri-15';
+      // 이번 모험 마치기는 완료 화면으로 간다. 모험록은 완료 화면에서 따로 연다(FRI-15는 QA 주소로만 남는다).
+      return 'done';
     case 'fri-15':
       return 'done';
 
@@ -233,9 +244,8 @@ export const DESIGN_PROMPTS = [
   '거기서 동글이한테\n어떤 재미있는 일이 생길까?',
 ] as const;
 
-/** 동글이 사진첩 사진(WED-07). 키는 서버 대화의 photo와 같다. */
-export const ALBUM_PHOTOS: { key: AdventurePhoto; caption: string }[] = [
-  { key: 'birthday', caption: '여름이 생일날' },
+/** 동글이 사진첩 사진(WED-07). 키는 서버 대화의 photo와 같다. 기획서 4-3에 따라 네 장이다. */
+export const ALBUM_PHOTOS: { key: Exclude<AdventurePhoto, 'birthday'>; caption: string }[] = [
   { key: 'icecream', caption: '아이스크림 가게' },
   { key: 'bingsu', caption: '빙수 가게' },
   { key: 'skate', caption: '스케이트장' },
@@ -243,8 +253,61 @@ export const ALBUM_PHOTOS: { key: AdventurePhoto; caption: string }[] = [
 ];
 
 export function photoCaption(key: AdventurePhoto | undefined): string {
-  return ALBUM_PHOTOS.find((photo) => photo.key === key)?.caption ?? '여름이 생일날';
+  return ALBUM_PHOTOS.find((photo) => photo.key === key)?.caption ?? '아이스크림 가게';
 }
+
+/** 사진첩을 처음 열면 큰 사진 자리에 미리 보이는 사진. 아이가 누른 것이 아니라서 선택으로 치지 않는다. */
+export const PREVIEW_PHOTO: AdventurePhoto = 'icecream';
+
+/** 사진을 처음 눌렀을 때 동글이가 들려주는 이야기(기획서 4-3). */
+export const PHOTO_EPISODES: Record<Exclude<AdventurePhoto, 'birthday'>, string> = {
+  icecream: '어떤 손님이 ‘눈사람 하나 주세요!’ 하는 거야.\n나를 데려가겠다는 줄 알았지 뭐야!',
+  bingsu: '숟가락이 내 쪽으로 오는 거야!\n‘저는 빙수가 아니라 직원인데요!’ 하고 소리쳤지.',
+  skate: '얼음을 쓸다가 꼬마 눈사람을 만들었어.\n친구들이 우르르 모여서 눈 오리도 만들고,\n한여름에 눈이 폴폴 내렸다니까!',
+  vacation: '나도 하루는 일을 쉬고 바다에 갔어.\n준비는 완벽했는데 말이야…….',
+};
+
+/** 이미 들은 사진으로 돌아왔을 때. 처음부터 다시 말하지 않고 이어서 말한다. */
+export const PHOTO_RETURNS: Record<Exclude<AdventurePhoto, 'birthday'>, string> = {
+  icecream: '아까 ‘눈사람 하나 주세요!’ 했던 손님 기억나?\n궁금한 게 있으면 더 물어봐!',
+  bingsu: '아까 나한테 숟가락을 들이댔던 손님 기억나?\n궁금한 게 있으면 더 물어봐!',
+  skate: '아까 같이 만든 눈 오리 기억나?\n궁금한 게 있으면 더 물어봐!',
+  vacation: '내 코가 먼저 휴가 갈 뻔한 그날 말이야.\n궁금한 게 있으면 더 물어봐!',
+};
+
+/** 사진의 첫 이야기. 이미 들었으면 이어 말하기. */
+export function photoLine(photo: AdventurePhoto, told: readonly AdventurePhoto[] = []): string {
+  const key = photo === 'birthday' ? PREVIEW_PHOTO : photo;
+  const table = told.includes(key) ? PHOTO_RETURNS : PHOTO_EPISODES;
+  return table[key as Exclude<AdventurePhoto, 'birthday'>];
+}
+
+/** 사진첩에서 사진을 누른 기록을 더한다. 누른 순서를 지키고 같은 사진은 한 번만 남긴다. */
+export function withTapped(answers: AdventureAnswers, photo: AdventurePhoto): Partial<AdventureAnswers> {
+  const tapped = answers.tapped ?? [];
+  return { photo, tapped: tapped.includes(photo) ? tapped : [...tapped, photo] };
+}
+
+/** 같이 본 이야기에 더한다. 아이가 누르지 않고 동글이가 먼저 들려준 것도 여기 남는다. */
+export function withTold(answers: AdventureAnswers, photo: AdventurePhoto): Partial<AdventureAnswers> {
+  const told = answers.told ?? [];
+  return { told: told.includes(photo) ? told : [...told, photo] };
+}
+
+/** 동글이의 부탁 듣기를 열 수 있는지. 이야기를 하나라도 함께 봤으면 된다(네 장을 다 볼 필요는 없다). */
+export function canHearRequest(answers: AdventureAnswers): boolean {
+  return (answers.told?.length ?? 0) > 0 || (answers.vacationCuts ?? 0) > 0;
+}
+
+/** 부탁 앞에 동글이가 하는 말. 본 사진에 따라 달라진다(기획서 4-5). */
+export function requestLead(answers: AdventureAnswers): string {
+  const cuts = answers.vacationCuts ?? 0;
+  if (cuts >= 2) return '튜브까지 챙겨 갔는데 내 코가 먼저 미끄러졌잖아!';
+  if (cuts === 1) return '트럭 문을 여니까 햇볕에 내 코가 주르륵 미끄러졌어.\n그래서 물에도 못 들어갔지.';
+  return '일하다가도 재미있는 일이 많았어.\n그런데 햇볕 아래에선 내가 녹을까 봐\n오래 놀 수가 없었어.';
+}
+
+export const REQUEST_WISH = '나도 이번에는 일하러 가는 거 말고\n진짜 여름휴가를 가 보고 싶어!';
 
 /** 금요일 작품. 큐돌이 정리 글(FRI-08)과 그림 · 동글이 이야기(FRI-09 뒤). */
 export type AdventureWork = {
@@ -267,8 +330,20 @@ export type AdventureAnswers = {
   design?: string[];
   /** 수요일에 아이가 동글이를 위해 스스로 낸 방법. 금요일 리포트에 쓴다. */
   idea?: string;
-  /** 수요일에 고른 사진첩 사진. */
+  /** 수요일 사진첩에서 마지막으로 크게 본 사진. 미리 보기 사진도 여기 들어갈 수 있다. */
   photo?: AdventurePhoto;
+  /** 아이가 직접 누른 사진(누른 순서). 미리 보기는 들어가지 않는다. */
+  tapped?: AdventurePhoto[];
+  /** 동글이가 이야기를 들려준 사진. 아이가 말없이 기다려서 동글이가 먼저 들려준 것도 들어간다. */
+  told?: AdventurePhoto[];
+  /** 여름휴가 컷을 몇 장까지 봤는지(0 · 1 · 2). 두 컷은 선택 하나로 센다. */
+  vacationCuts?: number;
+  /** 동글이가 "내 부탁 들어 줄래?" 하고 이미 물었는지. 같은 질문을 되풀이하지 않으려고 둔다. 서버에 보내지 않는다. */
+  offered?: boolean;
+  /** 주문서를 받았는지(WED-12). */
+  orderForm?: boolean;
+  /** 금요일 작품이 동글이에게 배달됐는지(FRI-10 도착). */
+  delivered?: boolean;
   /** 금요일 FRI-07에서 그림 카드로 고른 칸. */
   picked?: string[];
   /** 그날 오간 말. 리포트가 아이 말을 그대로 옮길 때 쓴다. */
@@ -301,7 +376,17 @@ export function adventurePayload(step: AdventureStep, answers: AdventureAnswers)
   const turns = answers.turns?.length ? answers.turns.slice(-40) : undefined;
   if (step === 'READ') return compact({ cover: pick(answers.cover), turns });
   if (step === 'TALK') {
-    return compact({ summer: pick(answers.summer), question: pick(answers.question), idea: pick(answers.idea), photo: answers.photo, turns });
+    return compact({
+      summer: pick(answers.summer),
+      question: pick(answers.question),
+      idea: pick(answers.idea),
+      photo: answers.photo,
+      tapped: answers.tapped?.length ? answers.tapped : undefined,
+      told: answers.told?.length ? answers.told : undefined,
+      vacationCuts: answers.vacationCuts || undefined,
+      orderForm: answers.orderForm || undefined,
+      turns,
+    });
   }
   const design = (answers.design ?? []).map((value) => value?.trim() ?? '');
   const work = answers.work ?? {};
@@ -314,6 +399,7 @@ export function adventurePayload(step: AdventureStep, answers: AdventureAnswers)
     aftertale: pick(work.aftertale ?? undefined),
     imageUrl: pick(work.imageUrl ?? undefined),
     picked: answers.picked?.length ? answers.picked : undefined,
+    delivered: answers.delivered || undefined,
     turns,
   });
 }
@@ -322,14 +408,50 @@ function compact(input: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
 }
 
+export type TalkRecord = { summer?: string; question?: string; idea?: string; photo?: AdventurePhoto; tapped?: AdventurePhoto[]; told?: AdventurePhoto[]; hasRecord?: boolean };
+
+const PHOTO_KEYS: readonly AdventurePhoto[] = ['icecream', 'bingsu', 'skate', 'vacation'];
+
 /** 수요일 기록에서 금요일 큐돌이가 떠올릴 것. */
-export function talkRecord(payload: Record<string, unknown> | null | undefined): { summer?: string; question?: string; idea?: string } {
+export function talkRecord(payload: Record<string, unknown> | null | undefined): TalkRecord {
   const text = (key: string) => {
     const value = payload?.[key];
     return typeof value === 'string' && value.trim() ? value.trim() : undefined;
   };
-  return compact({ summer: text('summer'), question: text('question'), idea: text('idea') }) as { summer?: string; question?: string; idea?: string };
+  const photos = (key: string) => {
+    const value = payload?.[key];
+    const list = Array.isArray(value) ? value.filter((item): item is AdventurePhoto => PHOTO_KEYS.includes(item as AdventurePhoto)) : [];
+    return list.length ? list : undefined;
+  };
+  const photo = PHOTO_KEYS.includes(payload?.photo as AdventurePhoto) ? (payload?.photo as AdventurePhoto) : undefined;
+  return compact({
+    summer: text('summer'),
+    question: text('question'),
+    idea: text('idea'),
+    photo,
+    tapped: photos('tapped'),
+    told: photos('told'),
+    hasRecord: payload ? true : undefined,
+  }) as TalkRecord;
 }
+
+/**
+ * 금요일 큐돌이가 수요일 사진첩을 떠올리는 첫마디(기획서 5-2).
+ * "골랐었지?"는 아이가 직접 누른 사진에만 쓴다. 미리 보기로만 본 아이스크림 가게는 "들려줬지?"로 말한다.
+ */
+export function recallLine(talk: TalkRecord): string | null {
+  const tapped = talk.tapped ?? [];
+  if (tapped.length) {
+    const photo = talk.photo && tapped.includes(talk.photo) ? talk.photo : tapped[tapped.length - 1];
+    return `${photoCaption(photo)} 사진을 골랐었지?`;
+  }
+  const told = talk.told ?? [];
+  if (told.length) return `동글이가 ${photoCaption(told[0])} 이야기를 들려줬지?`;
+  return null;
+}
+
+/** 수요일 기록이 아예 없을 때 금요일 첫 칸 질문. */
+export const NO_TALK_PROMPT = '동글이가 여름을 배달해 달라고\n부탁했어. 어떤 선물을 만들어\n주면 좋을까?';
 
 /** 수요일 기록에서 금요일 FRI-02에 보여 줄 이야기. 없으면 null이고 FRI-03부터 시작한다. */
 export function talkMemory(payload: Record<string, unknown> | null | undefined): string | null {
@@ -340,9 +462,9 @@ export function talkMemory(payload: Record<string, unknown> | null | undefined):
 /* -------------------------------------------------------------- 완료 화면 */
 
 export const DONE_COPY: Record<AdventureStep, { title: string; subtitle: string }> = {
-  READ: { title: '월요일 모험 완료!', subtitle: '그림책을 끝까지 읽고 내 이야기도 들려줬어. 정말 멋져!' },
-  TALK: { title: '수요일 모험 완료!', subtitle: '동글이한테 내 여름을 알려 줬어. 네 이야기는 금요일에 꼭 쓸게!' },
-  CREATE: { title: '첫 번째 모험 완료!', subtitle: '동글이에게 여름을 배달해 준 모험대원' },
+  READ: { title: '모험 1 완료!', subtitle: '그림책을 끝까지 읽고 내 이야기도 들려줬어. 정말 멋져!' },
+  TALK: { title: '모험 2 완료!', subtitle: '동글이한테 내 여름을 알려 줬어. 네 이야기는 다음 모험에서 꼭 쓸게!' },
+  CREATE: { title: '첫 번째 모험 성공!', subtitle: '동글이에게 특별한 여름을 선물했어!' },
 };
 
 /** 월요일 책을 동화 플레이어에서 읽으러 간 동안 표시(이야기를 못 불러왔을 때만). 돌아오면 MON-16부터 잇는다. */

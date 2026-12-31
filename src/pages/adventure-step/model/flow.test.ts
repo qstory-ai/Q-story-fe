@@ -60,6 +60,10 @@ test('수요일 사진첩은 말하기 · 도와줘 · 다음으로 갈래가 �
   assert.equal(nextScreen('wed-07', 'help'), 'wed-10');
   assert.equal(nextScreen('wed-10', 'photos'), 'wed-07');
   assert.equal(nextScreen('wed-10', 'talk'), 'wed-08');
+  // 첫 질문에서 도와줘를 눌러 여름 이야기를 아직 안 했으면 그 질문으로 돌아간다.
+  assert.equal(nextScreen('wed-10', 'talk', { hasSummer: false }), 'wed-04');
+  assert.equal(nextScreen('wed-10', 'talk', { hasSummer: true }), 'wed-08');
+  assert.equal(nextScreen('wed-10', 'photos', { hasSummer: false }), 'wed-07');
   assert.equal(nextScreen('wed-08', 'photos'), 'wed-09');
   assert.equal(nextScreen('wed-08', 'more'), 'wed-07');
   assert.equal(nextScreen('wed-09', 'next'), 'wed-11');

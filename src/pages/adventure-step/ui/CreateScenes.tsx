@@ -74,17 +74,39 @@ function withDesign(answers: AdventureAnswers, slot: number, value: string, also
   return design;
 }
 
-/** 작품 그림. 아직 없으면 시안의 자리 그림을 둔다. */
-const workImage = (answers: AdventureAnswers) => answers.work?.imageUrl || adv('record-added.png');
-
 /**
- * 사진 칸에 작품을 채운다. 자리 그림(1920×1080)은 시안대로 잘라 넣고,
- * 큐돌이가 그린 그림은 비율을 모르니 칸에 맞춰 가운데를 채운다.
+ * 그림이 없을 때(실패했거나 90초 안에 못 받았을 때) 작품 자리에 두는 설계 노트 카드.
+ * 예전에는 시안 자리 그림(수박 수영장)을 넣어, 다른 걸 설계한 아이에게 남의 작품이 보였다.
  */
-function WorkCrop({ answers, w, h, inner, radius }: { answers: AdventureAnswers; w: number; h: number; inner: { x: number; y: number; w: number; h: number }; radius: number }) {
+function WorkNote({ answers, w, h, radius = 20 }: { answers: AdventureAnswers; w: number; h: number; radius?: number }) {
+  const px = usePx();
+  const notes = designNote(answers).filter(Boolean);
+  const unit = Math.min(w / 16, h / 9);
+  return (
+    <View
+      accessibilityLabel={workTitle(answers)}
+      style={{ width: px(w), height: px(h), borderRadius: px(radius), overflow: 'hidden', backgroundColor: A.purple50, borderWidth: Math.max(1, px(unit * 0.12)), borderColor: A.purple200, alignItems: 'center', justifyContent: 'center', paddingHorizontal: px(unit * 1.2), gap: px(unit * 0.5) }}
+    >
+      <T size={unit * 0.9} weight="b" color={A.purple600} align="center">
+        {workTitle(answers)}
+      </T>
+      {notes.length ? (
+        <T size={unit * 0.6} weight="b" color={A.neutral700} align="center" lines={3}>
+          {notes.join(' · ')}
+        </T>
+      ) : null}
+      <T size={unit * 0.45} weight="b" color={A.neutral600} align="center">
+        그림 대신 설계 노트를 담았어
+      </T>
+    </View>
+  );
+}
+
+/** 사진 칸에 작품을 채운다. 큐돌이가 그린 그림은 비율을 모르니 칸에 맞춰 가운데를 채우고, 그림이 없으면 설계 노트 카드를 둔다. */
+function WorkCrop({ answers, w, h, radius }: { answers: AdventureAnswers; w: number; h: number; inner?: { x: number; y: number; w: number; h: number }; radius: number }) {
   const px = usePx();
   const url = answers.work?.imageUrl;
-  if (!url) return <Crop src={adv('record-added.png')} w={w} h={h} inner={inner} radius={radius} />;
+  if (!url) return <WorkNote answers={answers} w={w} h={h} radius={radius} />;
   return (
     <View style={{ width: px(w), height: px(h), borderRadius: px(radius), overflow: 'hidden' }}>
       <Image source={{ uri: url }} resizeMode="cover" style={{ width: px(w), height: px(h) }} />
@@ -494,10 +516,10 @@ function Delivery({ api, subtitle, tag, narrator, cta }: { api: SceneApi; subtit
         </Abs>
       ) : null}
       {narrator ? (
-        <Img src={workImage(api.answers)} x={560} y={200} w={800} h={580} fit="contain" label={workTitle(api.answers)} />
+        <WorkArt answers={api.answers} x={560} y={200} w={800} h={580} />
       ) : (
         <>
-          <Img src={workImage(api.answers)} x={660} y={190} w={600} h={520} fit="contain" label={workTitle(api.answers)} />
+          <WorkArt answers={api.answers} x={660} y={190} w={600} h={520} />
           <Img src={adv('donggle-wave.png')} x={1240} y={360} w={460} h={420} fit="contain" label="동글이" />
         </>
       )}
@@ -509,6 +531,18 @@ function Delivery({ api, subtitle, tag, narrator, cta }: { api: SceneApi; subtit
       ) : null}
       <HelpBuddy glow label={null} y={cta ? 719 : 799} onPress={() => api.go()} />
     </>
+  );
+}
+
+/** 배달 장면의 작품. 그림이 있으면 그대로, 없으면 설계 노트 카드를 가운데에 둔다. */
+function WorkArt({ answers, x, y, w, h }: { answers: AdventureAnswers; x: number; y: number; w: number; h: number }) {
+  const url = answers.work?.imageUrl;
+  if (url) return <Img src={url} x={x} y={y} w={w} h={h} fit="contain" label={workTitle(answers)} />;
+  const cardH = Math.round(w * 0.6);
+  return (
+    <Abs x={x} y={y + (h - cardH) / 2} w={w} h={cardH} pointerEvents="none">
+      <WorkNote answers={answers} w={w} h={cardH} radius={32} />
+    </Abs>
   );
 }
 

@@ -1,6 +1,6 @@
 import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { A, Abs, adv, T, usePx } from './stage';
+import { A, Abs, adv, SubtitleBar, T, usePx } from './stage';
 
 /**
  * 독서 중 화면 조각(시안 MON-06 · 07 · 10 · 13, 공용 컴포넌트 3045:23316).
@@ -59,13 +59,14 @@ export type SpeakerVariant = keyof typeof SPEAKER_VARIANTS;
 
 /**
  * 자막 바 화자 표시(1480×255). 아래 144가 아이보리 자막 바이고, 말하는 이 얼굴이 바 위로 솟고 이름 알약이 걸친다.
- * 해설은 얼굴 대신 책 그림 칸을 두고 테두리가 얇다. y는 컴포넌트 윗변(시안 MON-10은 700)이다.
+ * y는 컴포넌트 윗변(시안 MON-10은 700)이다.
+ * 해설은 12-31 시안(MON-06 3110:24243)부터 책 그림 칸 없이 금요일과 같은 무늬 없는 자막 바를 쓴다. 바 윗변은 y+111(811).
  */
 export function SpeakerSubtitle({ variant, text, y = 700 }: { variant: SpeakerVariant; text: string; y?: number }) {
   const px = usePx();
   const look = SPEAKER_VARIANTS[variant];
-  const tone = look ? TONE[look.tone] : null;
-  const border = tone ? 6 : 3;
+  if (!look) return <SubtitleBar text={text} speaker={null} y={y + 111} />;
+  const tone = TONE[look.tone];
   return (
     <Abs x={90} y={y} w={1480} h={255} pointerEvents="none">
       <View
@@ -78,38 +79,30 @@ export function SpeakerSubtitle({ variant, text, y = 700 }: { variant: SpeakerVa
             height: px(144),
             backgroundColor: A.ivory,
             borderRadius: px(48),
-            borderWidth: Math.max(1.5, px(border)),
-            borderColor: tone ? tone.border : A.neutral200,
+            borderWidth: Math.max(2, px(6)),
+            borderColor: tone.border,
             overflow: 'hidden',
           },
           { boxShadow: `0px ${px(10)}px 0px ${A.shadow}` } as never,
         ]}
       >
-        {tone ? (
-          <View style={{ position: 'absolute', left: px(-6), top: px(-6), width: px(196), height: px(144), backgroundColor: tone.cell }} />
-        ) : (
-          <Image source={{ uri: adv('speakers/narrator-book.svg') }} style={{ position: 'absolute', left: px(-3), top: px(-3), width: px(196), height: px(144) }} />
-        )}
-        <View style={{ position: 'absolute', left: px(tone ? 190 : 193), top: px(tone ? -6 : -3), right: 0, height: px(144), paddingLeft: px(44), paddingRight: px(40), justifyContent: 'center' }}>
+        <View style={{ position: 'absolute', left: px(-6), top: px(-6), width: px(196), height: px(144), backgroundColor: tone.cell }} />
+        <View style={{ position: 'absolute', left: px(190), top: px(-6), right: 0, height: px(144), paddingLeft: px(44), paddingRight: px(40), justifyContent: 'center' }}>
           <T size={40} lines={2}>
             {text}
           </T>
         </View>
       </View>
-      {look ? (
-        <>
-          <View style={{ position: 'absolute', left: px(6), top: px(6), width: px(196), height: px(243), borderBottomLeftRadius: px(42), overflow: 'hidden' }}>
-            {look.faces.map((item) => (
-              <Image key={item.src} source={{ uri: adv(item.src) }} resizeMode="cover" style={{ position: 'absolute', left: px(item.x), top: px(item.y), width: px(item.size), height: px(item.size) }} />
-            ))}
-          </View>
-          <View style={[styles.center, { position: 'absolute', left: px(228), top: px(85), height: px(52), paddingHorizontal: px(26), borderRadius: px(26), backgroundColor: tone!.border }]}>
-            <T size={30} color={A.white} lh={1.2}>
-              {look.name}
-            </T>
-          </View>
-        </>
-      ) : null}
+      <View style={{ position: 'absolute', left: px(6), top: px(6), width: px(196), height: px(243), borderBottomLeftRadius: px(42), overflow: 'hidden' }}>
+        {look.faces.map((item) => (
+          <Image key={item.src} source={{ uri: adv(item.src) }} resizeMode="cover" style={{ position: 'absolute', left: px(item.x), top: px(item.y), width: px(item.size), height: px(item.size) }} />
+        ))}
+      </View>
+      <View style={[styles.center, { position: 'absolute', left: px(228), top: px(85), height: px(52), paddingHorizontal: px(26), borderRadius: px(26), backgroundColor: tone.border }]}>
+        <T size={30} color={A.white} lh={1.2}>
+          {look.name}
+        </T>
+      </View>
     </Abs>
   );
 }

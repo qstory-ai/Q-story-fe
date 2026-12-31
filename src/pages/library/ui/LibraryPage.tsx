@@ -77,6 +77,8 @@ export function LibraryPage() {
   const [pickerStoryId, setPickerStoryId] = useState<string | null>(null);
   const [tab, setTab] = useState<LibraryTab>('all');
   const [query, setQuery] = useState('');
+  // 내 작품 쪽 번호. 아이를 바꾸면 1쪽부터 본다.
+  const [worksPage, setWorksPage] = useState<{ childId: string | null; page: number }>({ childId: null, page: 0 });
   const [catalogReload, setCatalogReload] = useState(0);
 
   useRoleGuard(navigate, ['PARENT']);
@@ -332,7 +334,15 @@ export function LibraryPage() {
   ) : activitiesError ? (
     <ErrorState message="작품을 불러오지 못했어요. 네트워크 상태를 확인해 주세요." onRetry={retryActivities} />
   ) : works && works.length > 0 ? (
-    <MyWorksList works={works} childName={childName} width={width} compact={compact} onOpen={(work) => goView('works', work.id)} />
+    <MyWorksList
+      works={works}
+      childName={childName}
+      width={width}
+      compact={compact}
+      page={worksPage.childId === selectedChildId ? worksPage.page : 0}
+      onPageChange={(page) => setWorksPage({ childId: selectedChildId, page })}
+      onOpen={(work) => goView('works', work.id)}
+    />
   ) : (
     <MyWorksEmpty compact={compact} onPickStory={() => goView('shelf')} />
   );

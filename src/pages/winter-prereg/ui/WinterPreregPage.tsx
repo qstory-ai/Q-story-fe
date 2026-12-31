@@ -34,7 +34,7 @@ import { normalizeEmail, useEmailVerification } from '@/features/onboarding';
 
 import { WINTER_PRICES, WINTER_PRICE_ANCHOR, WinterDetail } from './WinterDetail';
 import { Card, CardButton, CardTitle, NoticeCard, Row, Rows } from './winter-card';
-import { WINTER_CLOSED_NOTICE, WinterOrderArea, useWinterOrder } from './WinterOrderCard';
+import { WINTER_CLOSED_NOTICE, WinterOrderArea, orderStartMode, useWinterOrder } from './WinterOrderCard';
 import { WinterGuestLookup } from './WinterGuestLookup';
 import { EMPTY_DRAFT, GUEST_DRAFT_KEY, MEMBER_DRAFT_KEY, clearDraft, readDraft, writeDraft, type WinterApplyDraft } from '../model/apply-draft';
 import {
@@ -304,6 +304,7 @@ export function WinterPreregPage() {
         onProgram={() => setStep('detail')}
         preferredProduct={me?.application?.product === 'BASIC' || me?.application?.product === 'PREMIUM' ? me.application.product : null}
         preregClosesAt={status?.closesAt ?? null}
+        initialMode={orderStartMode(params.get('order'))}
       />
     );
   } else if (cancelled && !application) {

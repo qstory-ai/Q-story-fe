@@ -116,8 +116,9 @@ const styles = StyleSheet.create({
   subtle: { ...MT.bodyS, color: C.neutral700 },
   pages: { flexDirection: 'row', gap: 16 },
   pagesWrap: { flexWrap: 'wrap', gap: 12 },
-  page: { flex: 1, minWidth: 0, gap: 12 },
-  pageCompact: { flexBasis: '46%', flexGrow: 1 },
+  // 시안처럼 한 줄에 네 장 너비로 둔다. 원고가 셋 이하여도 칸이 늘어나지 않는다.
+  page: { flex: 1, minWidth: 0, maxWidth: '25%', gap: 12 },
+  pageCompact: { flexBasis: '46%', flexGrow: 1, maxWidth: '100%' },
   pageImage: { width: '100%', height: 270, borderRadius: 16, borderWidth: 1, borderColor: C.neutral300, backgroundColor: C.neutral50 },
   pageImageCompact: { height: 180 },
   pageLabel: { ...MT.bodySBold, color: C.neutral900 },

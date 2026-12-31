@@ -127,4 +127,6 @@ test('열린 리포트 카드는 정리 글 문장과 금요일 작품 이름을
   assert.equal(fallback.quote, '눈사람도 여름이 좋을까?');
   assert.equal(fallback.line, null);
   assert.equal(fallback.imageUrl, 'read.png');
+  const owned = featuredStory([{ week: 1, step: 'CREATE' as const, payload: { title: '동글이의 수박 수영장' } }], 1, '아름이', null);
+  assert.equal(owned.line, '아름이가 동글이에게 수박 수영장을 선물했어요.');
 });

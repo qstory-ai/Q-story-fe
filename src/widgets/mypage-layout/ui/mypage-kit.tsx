@@ -278,10 +278,12 @@ export function MyTextField({ label, required, hint, errorText, style, accessibi
   const invalid = Boolean(errorText);
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>
-        {label}
-        {required ? <Text style={styles.required} aria-hidden>{' *'}</Text> : null}
-      </Text>
+      {label ? (
+        <Text style={styles.fieldLabel}>
+          {label}
+          {required ? <Text style={styles.required} aria-hidden>{' *'}</Text> : null}
+        </Text>
+      ) : null}
       <TextInput
         dataSet={FIELD_RING_DATASET}
         placeholderTextColor={C.neutral500}

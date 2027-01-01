@@ -238,7 +238,7 @@ export function AdventureStepPage() {
           const previous = current.history[current.history.length - 1];
           return previous ? { screen: previous, history: current.history.slice(0, -1) } : current;
         }
-        const context = { hasTalkMemory, helpSlot: empty < 0 ? 2 : empty, hasSummer: !!answersRef.current.summer?.trim(), designFull: empty < 0 };
+        const context = { hasTalkMemory, helpSlot: empty < 0 ? 2 : empty, hasSummer: !!answersRef.current.summer?.trim(), hasPhoto: !!answersRef.current.photo, designFull: empty < 0, editSlot: answersRef.current.editing };
         return { screen: nextScreen(current.screen, action, context), history: [...current.history, current.screen] };
       });
     },

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import type { ReadScreen } from '../model/flow';
 import { READING_QUESTIONS, withAnswer } from '../model/reading';
 import { ReadingQuestion, ReadingScene, READING_STORY_ID } from './ReadingScenes';
-import { Envelope, SunburstBackground, type SceneApi } from './scene-kit';
+import { Envelope, EnvelopeBackground, type SceneApi } from './scene-kit';
 import { A, Abs, adv, Background, Bubble, CenterRow, Crop, Img, MicPrompt, PrimaryCta, SecondaryButton, T, Title, usePx } from './stage';
 
 /** 월요일 그림책 세계(시안 MON-01 · 02 · 05 · 06 · 07 · 10 · 13 · 16). */
@@ -132,13 +132,12 @@ function Mon05({ api }: { api: SceneApi }) {
 function Mon16({ api }: { api: SceneApi }) {
   return (
     <>
-      <SunburstBackground />
-      <Title title={`어? ${api.childName} 대원 앞으로 편지가 왔어!`} />
-      <Envelope x={118} y={328} childName={api.childName} />
-      <Abs x={1012} y={240} w={780}>
-        <Bubble speaker="qdori" text={'보낸 친구는 동글이네.\n무슨 이야기가 담겨 있을까?\n다음 모험에서 열어 보자!'} />
+      <EnvelopeBackground />
+      <Title title="동글이에게서 편지가 왔어!" />
+      <Envelope x={118} y={327.5} childName={api.childName} />
+      <Abs x={1012} y={361.5} w={780}>
+        <Bubble speaker="qdori" tail="none" text={`어? ${api.childName} 대원 앞으로 편지가 왔어\n보낸 친구는 동글이네.\n무슨 이야기가 담겨 있을까?\n다음 모험에서 같이 열어 보자!`} />
       </Abs>
-      <Img src={adv('qdori-celebrate.png')} x={1200} y={597} w={351} h={351} fit="contain" label="큐돌이" />
       <CenterRow y={930}>
         <PrimaryCta label="다음 모험에서 만나!" onPress={() => api.go()} />
       </CenterRow>

@@ -56,7 +56,7 @@ test('user-flow steps keep valid unique ids and open sample screens with known p
 test('winter pre-registration steps sit at the end of the user flow and open /winter states', () => {
   const winter = QA_TRIAL_ACTIVITY.checkpoints.filter(checkpoint => checkpoint.group === '6 겨울 사전신청');
   const adventure = QA_TRIAL_ACTIVITY.checkpoints.filter(checkpoint => checkpoint.group === '7 그림책 모험대');
-  assert.equal(winter.length, 18);
+  assert.equal(winter.length, 19);
   assert.deepEqual(QA_TRIAL_ACTIVITY.checkpoints.slice(-(winter.length + adventure.length), -adventure.length), winter);
   // 모험대는 사전신청 다음, 맨 끝이다. 이용권이 열린 보호자(이용권) 계정으로 홈·서재·요일 활동·리포트를 연다.
   assert.deepEqual(QA_TRIAL_ACTIVITY.checkpoints.slice(-adventure.length), adventure);
@@ -67,7 +67,7 @@ test('winter pre-registration steps sit at the end of the user flow and open /wi
   // 사전신청·구매 단계는 이용권 없는 보호자 계정 그대로다.
   assert.ok(winter.every(checkpoint => checkpoint.login !== '보호자(이용권)'));
   const urls = new Set(winter.map(checkpoint => checkpoint.url));
-  for (const url of ['/winter', '/winter?step=apply', '/winter?step=buy', '/winter?view=me', '/winter?from=trial', '/winter?view=find']) assert.ok(urls.has(url), url);
+  for (const url of ['/winter', '/winter?step=apply', '/winter?step=buy', '/winter?view=me', '/winter?from=trial', '/winter?view=find', '/mail/unsubscribe']) assert.ok(urls.has(url), url);
   // 회원 폼은 보호자 테스트 계정으로, 비회원 폼은 로그인 없이 연다.
   const apply = winter.filter(checkpoint => checkpoint.url === '/winter?step=apply');
   assert.deepEqual(apply.map(checkpoint => checkpoint.login ?? null), ['보호자', null, null]);

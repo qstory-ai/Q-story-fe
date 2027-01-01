@@ -458,8 +458,10 @@ export function ReadingQuestion({ screen, text, api }: { screen: QuestionScreen;
       <Illustration uri={uri} />
       <Dim />
       <TopProgress chapter={chapter} />
-      <QuestionCard text={text} />
+      {/* 마이크가 안 되면 그 안내를 질문 자리에 잠깐 보인다. 다시 누르거나 넘어가면 질문으로 돌아온다. */}
+      <QuestionCard text={api.notice ?? text} />
       <CenterRow y={600}>
+        <SecondaryButton label="글로 쓰기" tone="white" icon={adv('icon-pencil.svg')} onPress={() => api.write(questionText(screen), take)} />
         <SecondaryButton label="이어보기" tone="orange" icon={adv('icon-play-orange.svg')} onPress={() => api.go()} />
       </CenterRow>
       <MicPrompt x={888} y={783} label="눌러서 대답해줘!" labelColor={A.white} listening={api.listening} busy={api.busy} onPress={() => api.mic(take)} />

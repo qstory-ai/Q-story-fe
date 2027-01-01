@@ -558,6 +558,7 @@ function Fri08({ api }: { api: SceneApi }) {
 function Fri09({ api }: { api: SceneApi }) {
   const px = usePx();
   if (api.work.image === 'failed') return <Fri09Retry api={api} />;
+  if (api.work.image === 'limit') return <Fri09Limit api={api} />;
   const drawn = api.work.image === 'done';
   const steps: { label: string; state: 'done' | 'now' | 'next' }[] = [
     { label: '설계 노트 정리', state: 'done' },
@@ -626,6 +627,28 @@ function Fri09Retry({ api }: { api: SceneApi }) {
       <CenterRow y={900}>
         <SecondaryButton label="나중에 할래" tone="plain" icon={adv('icon-replay.svg')} onPress={api.home} />
         <PrimaryCta label="다시 만들기" onPress={api.retryWork} />
+      </CenterRow>
+    </>
+  );
+}
+
+/**
+ * 이번 주 그림을 다섯 번 다 만들었을 때(서버 429). 따로 그린 시안이 없어 다시 만들기 화면 모습을 빌려 쓴다.
+ * 다시 만들기 버튼은 두지 않는다.
+ */
+function Fri09Limit({ api }: { api: SceneApi }) {
+  const message = api.hadDelivery
+    ? '이번 주 그림은 다섯 번까지 만들 수 있어.\n앞에서 배달한 여름은 그대로 있어.\n다음 주에 또 만들어 보자!'
+    : '이번 주 그림은 다섯 번까지 만들 수 있어.\n다음 주에 또 만들어 보자!';
+  return (
+    <>
+      <LabBackground />
+      <Abs x={630} y={250} w={1160}>
+        <Bubble speaker="qdori" text={message} tail="none" />
+      </Abs>
+      <Img src={adv('qdori-lab.png')} x={190} y={300} w={420} h={420} fit="contain" label="큐돌이" />
+      <CenterRow y={900}>
+        <PrimaryCta label="홈으로 가기" onPress={api.home} />
       </CenterRow>
     </>
   );

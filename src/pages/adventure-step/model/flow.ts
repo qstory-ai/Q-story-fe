@@ -7,10 +7,11 @@ import type { AdventurePhoto, AdventureStep, AdventureChatTurn } from '@/entitie
  */
 
 /**
- * 월요일. MON-06(1~3장 읽기) → MON-07(3장 끝 물어보기) → MON-10(4~8장, 처음에 대화 기록 알림) → MON-13(8장 끝 물어보기).
+ * 월요일. MON-01 간판 → MON-01A · 01B 큐돌이 첫인사 두 장(2027-01 추가) → MON-02 표지.
+ * MON-06(1~3장 읽기) → MON-07(3장 끝 물어보기) → MON-10(4~8장, 처음에 대화 기록 알림) → MON-13(8장 끝 물어보기).
  * mon-14는 9~13장 읽기다. 시안에 따로 그린 장이 없어서 MON-10과 같은 모습으로 읽고 MON-16으로 간다.
  */
-export type ReadScreen = 'mon-01' | 'mon-02' | 'mon-05' | 'mon-06' | 'mon-07' | 'mon-10' | 'mon-13' | 'mon-14' | 'mon-16';
+export type ReadScreen = 'mon-01' | 'mon-01a' | 'mon-01b' | 'mon-02' | 'mon-05' | 'mon-06' | 'mon-07' | 'mon-10' | 'mon-13' | 'mon-14' | 'mon-16';
 export type TalkScreen =
   | 'wed-00'
   | 'wed-01'
@@ -70,7 +71,7 @@ export function parseAdventureWeek(value: string | undefined): number | null {
 }
 
 const SCREENS: Record<AdventureStep, readonly AdventureScreen[]> = {
-  READ: ['mon-01', 'mon-02', 'mon-05', 'mon-06', 'mon-07', 'mon-10', 'mon-13', 'mon-14', 'mon-16', 'done'],
+  READ: ['mon-01', 'mon-01a', 'mon-01b', 'mon-02', 'mon-05', 'mon-06', 'mon-07', 'mon-10', 'mon-13', 'mon-14', 'mon-16', 'done'],
   TALK: ['wed-00', 'wed-01', 'wed-02', 'wed-03', 'wed-04', 'wed-07', 'wed-08', 'wed-10', 'wed-11', 'wed-12', 'done'],
   CREATE: [
     'fri-00',
@@ -130,6 +131,10 @@ export function nextScreen(
 ): AdventureScreen {
   switch (screen) {
     case 'mon-01':
+      return 'mon-01a';
+    case 'mon-01a':
+      return 'mon-01b';
+    case 'mon-01b':
       return 'mon-02';
     case 'mon-02':
       return 'mon-05';
@@ -472,7 +477,7 @@ export function talkMemory(payload: Record<string, unknown> | null | undefined):
 
 export const DONE_COPY: Record<AdventureStep, { title: string; subtitle: string }> = {
   READ: { title: '첫 번째 모험 완료!', subtitle: '그림책을 끝까지 읽고 내 이야기도 들려줬어. 정말 멋져!' },
-  TALK: { title: '모험 2 완료!', subtitle: '동글이한테 내 여름을 알려 줬어. 네 이야기는 다음 모험에서 꼭 쓸게!' },
+  TALK: { title: '두 번째 모험 완료!', subtitle: '동글이한테 내 여름을 알려 줬어. 네 이야기는 다음 모험에서 꼭 쓸게!' },
   CREATE: { title: '첫 번째 모험 성공!', subtitle: '동글이에게 특별한 여름을 선물했어!' },
 };
 

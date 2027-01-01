@@ -6,9 +6,6 @@ import { BookSpread } from './CreateScenes';
 import { AdventureTicket, EnvelopeBackground, type SceneApi } from './scene-kit';
 import { A, Abs, adv, CenterRow, Img, PrimaryCta, Scaled, SecondaryButton, T, Title } from './stage';
 
-// 시안 바탕: MON-17은 편지 무늬(2026-12 수정), WED-13은 pink100(#ffe0e8).
-const DONE_BG: Record<'TALK', string> = { TALK: A.pink100 };
-
 /**
  * 요일 모험 완료(시안 MON-17 · WED-13). 금요일은 CreateDone(FRI-15 · 16 · 16A)이 그린다.
  * 아래 모험 티켓(공용 컴포넌트)에 이번 주 세 모험 도장을 찍는다. 방금 마친 모험은 늘 찍혀 있다.
@@ -21,7 +18,8 @@ export function DoneScene({ api }: { api: SceneApi }) {
   const ticketY = api.step === 'READ' ? 620 : 628;
   return (
     <>
-      {api.step === 'READ' ? <EnvelopeBackground /> : <View style={[StyleSheet.absoluteFill, { backgroundColor: DONE_BG.TALK }]} />}
+      {/* 완료 화면 바탕은 모험 1 · 2 · 3 모두 편지 무늬(민재 님 2027-01-01, 예전 WED-13은 분홍 단색). */}
+      <EnvelopeBackground />
       <Title title={copy.title} subtitle={copy.subtitle} />
       <Img src={adv('shadow.svg')} x={856} y={560} w={208} h={60} />
       <Img src={adv('qdori-celebrate.png')} x={760} y={210} w={400} h={400} fit="contain" label="큐돌이" />

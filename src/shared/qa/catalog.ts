@@ -1,4 +1,4 @@
-export type QaActivity = 'before' | 'reading' | 'after' | 'author' | 'reporter' | 'robot' | 'account' | 'pages' | 'trial';
+export type QaActivity = 'before' | 'reading' | 'after' | 'author' | 'reporter' | 'robot' | 'account' | 'pages' | 'trial' | 'adventure';
 export type QaCheckpoint = { id: string; label: string; sample?: boolean; requires?: 'AUTHOR' | 'REPORTER' | 'ROBOT' };
 export const QA_ACTIVITIES: { id: QaActivity; label: string; description: string; checkpoints: QaCheckpoint[] }[] = [
   { id: 'before', label: '독서 전 활동', description: '표지 보고 상상하기', checkpoints: [
@@ -65,7 +65,7 @@ export const QA_ACCOUNT_ACTIVITY: QaAppActivity = {
 
 /** url의 :story는 고른 책 ID, :lastScene은 그 책의 마지막 장면 ID로 바꿔 연다. hint는 이 단계를 보기 전에 해 둘 일. */
 export type QaAppCheckpoint = QaCheckpoint & { url: string; group?: string; login?: string; hint?: string };
-export type QaAppActivity = { id: 'account' | 'pages' | 'trial'; storyId: string; title: string; label: string; description: string; checkpoints: QaAppCheckpoint[] };
+export type QaAppActivity = { id: 'account' | 'pages' | 'trial' | 'adventure'; storyId: string; title: string; label: string; description: string; checkpoints: QaAppCheckpoint[] };
 
 /**
  * 책 활동이 아닌 나머지 앱 화면. 계정 화면처럼 iframe 안에서 연다.
@@ -261,14 +261,36 @@ const ADVENTURE_CHECKPOINTS: QaAppCheckpoint[] = [
   { id: 'advBook', group: ADVENTURE_GROUP, label: '모험 그림책 모음', url: '/library/adventure-book', login: '보호자(이용권)', hint: `금요일에 만든 작품이 모여요. ${ADVENTURE_HINT}` },
 ];
 
+/**
+ * 그림책 모험대만 따로 보는 QA 활동. 1/1 지명 요청으로 QA 첫 화면에 모험 전 → 모험 1·2·3 → 리포트 순서로 띄운다.
+ * 단계는 위 유저 플로우 7번과 같은 주소다. 묶음 이름만 모험 순서로 바꾼다. 민재 수정 시안이 확정되기 전 화면이다.
+ */
+export const QA_ADVENTURE_STORY_ID = 'ADVENTURE';
+export const QA_ADVENTURE_PHASES: { phase: string; title: string; step: string }[] = [
+  { phase: '모험 전', title: '홈 일정과 주차 화면', step: 'advHome' },
+  { phase: '모험 1', title: '월요일 그림책 세계', step: 'advRead' },
+  { phase: '모험 2', title: '수요일 비밀 우체국', step: 'advTalk' },
+  { phase: '모험 3', title: '금요일 상상력 연구소', step: 'advCreate' },
+  { phase: '리포트', title: '보호자 리포트와 그림책 모음', step: 'advReport' },
+];
+const ADVENTURE_PHASE_OF: Record<string, string> = {
+  advHome: '모험 전 화면', advWeek: '모험 전 화면',
+  advRead: '모험 1 · 월요일 그림책 세계', advTalk: '모험 2 · 수요일 비밀 우체국', advCreate: '모험 3 · 금요일 상상력 연구소',
+  advReport: '리포트', advBook: '리포트',
+};
+export const QA_ADVENTURE_ACTIVITY: QaAppActivity = {
+  id: 'adventure', storyId: QA_ADVENTURE_STORY_ID, title: '그림책 모험대', label: '그림책 모험대 (이전 버전)', description: '모험 전 화면, 모험 1 읽기, 모험 2 대화, 모험 3 작품, 보호자 리포트 순서',
+  checkpoints: ADVENTURE_CHECKPOINTS.map(item => ({ ...item, group: ADVENTURE_PHASE_OF[item.id] })),
+};
+
 export const QA_TRIAL_ACTIVITY: QaAppActivity = {
   id: 'trial', storyId: QA_TRIAL_DEFAULT_STORY_ID, title: '유저 플로우', label: '유저 플로우 (피그마)', description: '피그마 유저 플로우 순서대로: 무료 체험, 체험 종료와 보호자 리포트, 1분 후기, 로그인·회원가입, 가입 후 리포트, 그 밖의 앱 화면, 겨울 사전신청, 그림책 모험대',
   checkpoints: [...TRIAL_FLOW_CHECKPOINTS, ...TRIAL_EXTRA_PAGES, ...WINTER_PREREG_CHECKPOINTS, ...ADVENTURE_CHECKPOINTS],
 };
 
-export const QA_APP_ACTIVITIES = { account: QA_ACCOUNT_ACTIVITY, pages: QA_PAGES_ACTIVITY, trial: QA_TRIAL_ACTIVITY } as const;
+export const QA_APP_ACTIVITIES = { account: QA_ACCOUNT_ACTIVITY, pages: QA_PAGES_ACTIVITY, trial: QA_TRIAL_ACTIVITY, adventure: QA_ADVENTURE_ACTIVITY } as const;
 export function qaAppActivity(activity: string | undefined): QaAppActivity | null {
-  return activity === 'account' || activity === 'pages' || activity === 'trial' ? QA_APP_ACTIVITIES[activity] : null;
+  return activity === 'account' || activity === 'pages' || activity === 'trial' || activity === 'adventure' ? QA_APP_ACTIVITIES[activity] : null;
 }
 
 /** 무료 체험은 아무 책에서나 열고, 계정·앱 화면은 정해진 storyId에서만 연다. */
@@ -307,7 +329,7 @@ export function qaActivityEnabled(activity: QaActivity, enabled: readonly string
   // Every book has a reader. The server does not list it as an activity.
   if (activity === 'reading') return true;
   // 계정 화면과 앱 화면은 책마다 여는 활동이 아니다.
-  if (activity === 'account' || activity === 'pages' || activity === 'trial') return false;
+  if (activity === 'account' || activity === 'pages' || activity === 'trial' || activity === 'adventure') return false;
   return enabled.includes(activity === 'before' ? 'PRE_READING' : activity.toUpperCase());
 }
 

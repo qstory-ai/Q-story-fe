@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { QA_ACTIVITIES, QA_TRIAL_ACTIVITY, QA_WEBSITE, isAdminHost, qaAppUrl, qaActivityEnabled, qaCheckpointEnabled, qaHostAllowed, qaPath, qaSelection } from './catalog';
+import { QA_ACTIVITIES, QA_ADVENTURE_ACTIVITY, QA_ADVENTURE_PHASES, QA_TRIAL_ACTIVITY, qaAppActivity, QA_WEBSITE, isAdminHost, qaAppUrl, qaActivityEnabled, qaCheckpointEnabled, qaHostAllowed, qaPath, qaSelection } from './catalog';
 
 test('every QA checkpoint has a stable, unambiguous deep link', () => {
   const paths = QA_ACTIVITIES.flatMap(group => group.checkpoints.map(checkpoint => {
@@ -86,4 +86,16 @@ test('website steps open qstory.ai.kr and send its buttons back to the same QA w
   assert.equal(qaAppUrl(QA_WEBSITE, 'SLEEP', null, 'localhost'), 'https://qstory.ai.kr/?app=admin');
   assert.equal(qaAppUrl('/stories/:story/before', 'SLEEP', null, 'qa.qstory.ai.kr'), '/stories/SLEEP/before', '앱 화면 주소는 그대로');
   assert.deepEqual(web.map(checkpoint => checkpoint.login ?? null), [null, null, '보호자']);
+});
+
+test('그림책 모험대 QA 활동은 모험 전 → 모험 1·2·3 → 리포트 순서로 유저 플로우와 같은 주소를 연다', () => {
+  assert.equal(qaAppActivity('adventure'), QA_ADVENTURE_ACTIVITY);
+  assert.equal(qaActivityEnabled('adventure', ['PRE_READING', 'AUTHOR']), false);
+  const groups = [...new Set(QA_ADVENTURE_ACTIVITY.checkpoints.map(item => item.group))];
+  assert.deepEqual(groups, ['모험 전 화면', '모험 1 · 월요일 그림책 세계', '모험 2 · 수요일 비밀 우체국', '모험 3 · 금요일 상상력 연구소', '리포트']);
+  const trial = QA_TRIAL_ACTIVITY.checkpoints.filter(item => item.group === '7 그림책 모험대');
+  assert.deepEqual(QA_ADVENTURE_ACTIVITY.checkpoints.map(({ id, url, login }) => ({ id, url, login })), trial.map(({ id, url, login }) => ({ id, url, login })));
+  assert.deepEqual(QA_ADVENTURE_PHASES.map(item => item.phase), ['모험 전', '모험 1', '모험 2', '모험 3', '리포트']);
+  for (const phase of QA_ADVENTURE_PHASES) assert.ok(qaSelection('adventure', phase.step), phase.step);
+  assert.equal(qaPath('ADVENTURE', 'adventure', 'advTalk'), '/qa/ADVENTURE/adventure?step=advTalk');
 });

@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, Columns2, Copy, Search, SlidersHorizontal } from 
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { QaSidebar, QaBuildInfo, QaCheckControl, QaSavedScreens, QaServerDiff, useQaBridge, useQaBridgeChecks, useQaResource, type QaBridge, type QaCheck } from '@/features/qa-workspace';
 import { listStories, type StoryCatalogEntry } from '@/entities/story';
-import { QA_ACTIVITIES, QA_SERVERS, QA_STATUSES, qaActivityEnabled, qaCheckpointEnabled, qaPath, qaServerForHost, qaServerSwitchUrl, qaSplitPath, type QaCheckStatus, type QaScreen, type QaServer } from '@/shared/qa';
+import { QA_ACTIVITIES, QA_ADVENTURE_PHASES, QA_ADVENTURE_STORY_ID, QA_SERVERS, QA_STATUSES, qaActivityEnabled, qaCheckpointEnabled, qaPath, qaServerForHost, qaServerSwitchUrl, qaSplitPath, type QaCheckStatus, type QaScreen, type QaServer } from '@/shared/qa';
 import { storyQaActivities } from '../model/story-qa';
 
 const SHORT: Record<QaServer, string> = { dev: '개발', prod: '운영' };
@@ -84,6 +84,15 @@ export function AdminPage() {
         : <a key={value} href={qaServerSwitchUrl(value, location.pathname, location.search)} title={`${QA_SERVERS[value].host}에서 같은 화면 열기`}>{QA_SERVERS[value].label}</a>)}</div></header>
       {prod && <div className="qa-server-notice" role="note"><strong>운영서버에서 확인하고 있어요</strong><p>운영 AI가 실제로 답하고, 진행한 기록은 운영 DB에 남아요. QA 주소와 QA 계정 기록은 이용 통계에서 빠져요. 확인 상태도 운영서버에 따로 저장돼요.</p></div>}
       <QaServerDiff />
+      {/* 그림책 모험대는 책을 고르지 않는다. 독서 전·중·후와 따로 모험 순서대로 바로 연다(1/1 지명 요청). */}
+      <nav className="qa-activity-groups" aria-label="그림책 모험대 QA">
+        <span className="qa-field-label">그림책 모험대 · 이전 버전 화면</span>
+        <div className="qa-activity-options">{QA_ADVENTURE_PHASES.map(item => <Link className="qa-activity-option" key={item.step} state={returnState} to={qaPath(QA_ADVENTURE_STORY_ID, 'adventure', item.step)}>
+          <span className="qa-activity-phase">{item.phase}</span>
+          <strong>{item.title}</strong>
+          <span className="qa-activity-progress">화면 열기 <ArrowRight size={13} aria-hidden="true" /></span>
+        </Link>)}</div>
+      </nav>
       {status === 'loading' && <div className="qa-empty" role="status">책 목록을 불러오고 있어요…</div>}
       {status === 'error' && <div className="qa-empty" role="alert"><p>책 목록을 불러오지 못했어요.</p><button onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>다시 불러오기</button></div>}
       {status === 'ready' && !story && <div className="qa-empty">{QA_SERVERS[server].label}에 등록된 책이 없어요.</div>}

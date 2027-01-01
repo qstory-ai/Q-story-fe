@@ -12,6 +12,7 @@ import {
   winterPreregEntryBody,
 } from '@/entities/analytics';
 import {
+  cancelGuestWinterPrereg,
   cancelMyWinterPrereg,
   fallbackWinterPreregStatus,
   fetchMyWinterPrereg,
@@ -19,12 +20,14 @@ import {
   selectWinterPreregView,
   submitGuestWinterPrereg,
   submitWinterPrereg,
+  updateGuestWinterPreregMail,
   updateMyWinterPreregMail,
   winterBackTo,
   winterLoginPath,
   winterPreregPhase,
   winterSignupPath,
   type WinterPreregApplication,
+  type WinterPreregMe,
   type WinterPreregProduct,
   type WinterPreregStatus,
   type WinterPreregSubmitInput,
@@ -140,6 +143,8 @@ export function WinterPreregPage() {
     created: boolean;
     guest: boolean;
     lookup?: boolean;
+    /** 비회원 조회로 받은 신청 전용 열쇠(30분). 있으면 로그인 없이 메일 끄기와 취소를 할 수 있다. */
+    guestKey?: string | null;
   } | null>(null);
   // 완료 카드에서 연 하위 화면. 메일 설정(22621)과 취소 확인(22513)은 카드 자리를 통째로 바꾼다.
   const [doneMode, setDoneMode] = useState<'view' | 'mail' | 'confirm'>('view');
@@ -253,8 +258,8 @@ export function WinterPreregPage() {
     nextParams.set('view', 'find');
     navigate({ pathname, search: `?${nextParams.toString()}` }, { state: { winterApply: true } });
   };
-  const onFound = (found: WinterPreregApplication) => {
-    setDoneState({ owner, application: found, created: false, guest: true, lookup: true });
+  const onFound = (found: WinterPreregApplication, guestKey: string | null) => {
+    setDoneState({ owner, application: found, created: false, guest: true, lookup: true, guestKey });
     setDoneMode('view');
     scrollToId(TOP_ANCHOR, 'auto');
   };
@@ -273,6 +278,26 @@ export function WinterPreregPage() {
 
   const created = done ? done.created : false;
   const guestDone = done ? done.guest : false;
+  const guestKey = guestDone ? done?.guestKey ?? null : null;
+  // 메일 설정·취소를 어떻게 부를지. 회원은 로그인 토큰, 비회원 조회는 신청 전용 열쇠를 쓴다. 둘 다 없으면 링크를 숨긴다.
+  let manage: { saveMail: (optIn: boolean) => Promise<WinterPreregMe>; cancel: () => Promise<void> } | null = null;
+  if (token && !guestDone) {
+    const memberToken = token;
+    manage = { saveMail: (optIn) => updateMyWinterPreregMail(memberToken, optIn), cancel: () => cancelMyWinterPrereg(memberToken) };
+  } else if (guestKey) {
+    manage = {
+      saveMail: (optIn) => updateGuestWinterPreregMail({ guestKey, purchaseMailOptIn: optIn }),
+      cancel: () => cancelGuestWinterPrereg({ guestKey }),
+    };
+  }
+  // 비회원 열쇠가 지났거나 못 쓰면 인증부터 다시 하게 한다.
+  const reverify = guestKey
+    ? () => {
+        setDoneState(null);
+        setDoneMode('view');
+        goFind();
+      }
+    : undefined;
 
   const member = state.status === 'authenticated';
   // 판매 기간. 보호자는 서버 quote 값을, 그 밖에는 기본값(1/4 00:00 ~ 1/12 00:00 KST)을 쓴다. 오픈 안내 띠와 신청 내용이 읽는다.
@@ -312,6 +337,7 @@ export function WinterPreregPage() {
       <CancelledCard
         application={cancelled}
         closesAt={status?.closesAt ?? null}
+        canReapply={phase === 'open'}
         onApplyAgain={() => setCancelled(null)}
         onProgram={() => {
           setCancelled(null);
@@ -319,10 +345,27 @@ export function WinterPreregPage() {
         }}
       />
     );
-  } else if (application && doneMode === 'confirm' && token) {
-    card = <CancelConfirmCard application={application} token={token} onKeep={() => setDoneMode('view')} onCancelled={onCancelled} />;
-  } else if (application && doneMode === 'mail' && token) {
-    card = <MailCard token={token} optIn={application.purchaseMailOptIn} onChanged={onMailChanged} onClose={() => setDoneMode('view')} />;
+  } else if (application && doneMode === 'confirm' && manage) {
+    card = (
+      <CancelConfirmCard
+        application={application}
+        cancel={manage.cancel}
+        onKeep={() => setDoneMode('view')}
+        onCancelled={onCancelled}
+        onReverify={reverify}
+        canReapply={phase === 'open'}
+      />
+    );
+  } else if (application && doneMode === 'mail' && manage) {
+    card = (
+      <MailCard
+        save={manage.saveMail}
+        optIn={application.purchaseMailOptIn}
+        onChanged={onMailChanged}
+        onClose={() => setDoneMode('view')}
+        onReverify={reverify}
+      />
+    );
   } else if (application) {
     layout = 'wide';
     showBack = false;
@@ -337,6 +380,7 @@ export function WinterPreregPage() {
         created={created}
         again={Boolean(done) && !created && !done?.lookup}
         member={memberDone}
+        manage={Boolean(manage)}
         main={main}
         onMail={() => setDoneMode('mail')}
         onCancel={() => setDoneMode('confirm')}
@@ -1002,6 +1046,7 @@ function DoneView({
   created,
   again,
   member,
+  manage,
   main,
   onMail,
   onCancel,
@@ -1011,6 +1056,8 @@ function DoneView({
   /** 신청했는데 이미 신청한 이메일이었다. */
   again: boolean;
   member: boolean;
+  /** 메일 설정과 취소 링크를 보일지. 회원이거나 비회원 조회로 열쇠를 받았을 때 true. */
+  manage: boolean;
   main: { label: string; onPress: () => void };
   onMail: () => void;
   onCancel: () => void;
@@ -1078,9 +1125,9 @@ function DoneView({
             product={product ?? 'BASIC'}
             button={main}
             links={
-              member ? (
+              manage ? (
                 <>
-                  <DoneLink label="안내 메일 설정" onPress={onMail} strong />
+                  <DoneLink label={member ? '안내 메일 설정' : '구매 안내 메일 설정'} onPress={onMail} strong />
                   <DoneLink label="사전 신청 취소" onPress={onCancel} strong />
                 </>
               ) : null
@@ -1095,26 +1142,36 @@ function DoneView({
 /** 취소 전 확인(Figma 22513, PRE-06). 할인과 구매 안내 메일이 함께 사라진다는 걸 먼저 보인다. */
 function CancelConfirmCard({
   application,
-  token,
+  cancel: request,
   onKeep,
   onCancelled,
+  onReverify,
+  canReapply,
 }: {
   application: WinterPreregApplication;
-  token: string;
+  /** 회원은 DELETE /v1/winter-prereg/me, 비회원 조회는 POST /v1/winter-prereg/guest/cancel. */
+  cancel: () => Promise<void>;
   onKeep: () => void;
   onCancelled: () => void;
+  /** 비회원 열쇠가 지났을 때 이메일 인증을 다시 하러 간다. 회원은 없다. */
+  onReverify?: () => void;
+  /** 사전 신청 기간이라 취소해도 다시 신청할 수 있는지. 마감 뒤면 다시 못 받는다고 알린다. */
+  canReapply: boolean;
 }) {
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
 
   const cancel = async () => {
     setError(null);
     setCancelling(true);
     try {
-      await cancelMyWinterPrereg(token);
+      await request();
       onCancelled();
     } catch (failure) {
-      setError(messageForError(failure, '신청을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      const keyExpired = Boolean(onReverify) && statusOf(failure) === 400;
+      setExpired(keyExpired);
+      setError(keyExpired ? GUEST_KEY_EXPIRED : messageForError(failure, '신청을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'));
       setCancelling(false);
     }
   };
@@ -1124,13 +1181,19 @@ function CancelConfirmCard({
       <CardTitle
         chip={{ label: '취소 전 확인', tone: 'pink' }}
         title="사전신청을 취소할까요?"
-        subtitle="취소하면 이 이메일의 사전 신청 할인이 사라져요. 구매 안내 메일도 발송되지 않아요."
+        subtitle={`취소하면 이 이메일의 사전 신청 할인이 사라져요. 구매 안내 메일도 발송되지 않아요.${
+          canReapply ? '' : '\n사전 신청이 마감돼서 취소한 뒤에는 다시 신청할 수 없어요.'
+        }`}
       />
       <BasicRows application={application} />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
       <View style={styles.gap10}>
         <CardButton label="신청 유지하기" onPress={onKeep} disabled={cancelling} />
-        <CardButton label="사전신청 취소하기" variant="outline" danger onPress={() => void cancel()} loading={cancelling} />
+        {expired && onReverify ? (
+          <CardButton label="이메일 인증 다시 하기" variant="outline" onPress={onReverify} />
+        ) : (
+          <CardButton label="사전신청 취소하기" variant="outline" danger onPress={() => void cancel()} loading={cancelling} />
+        )}
       </View>
     </Card>
   );
@@ -1140,12 +1203,15 @@ function CancelConfirmCard({
 function CancelledCard({
   application,
   closesAt,
+  canReapply,
   onApplyAgain,
   onProgram,
 }: {
   application: WinterPreregApplication;
   /** 사전 신청 마감 시각(GET /v1/winter-prereg/status). 못 읽었으면 날짜 없이 안내한다. */
   closesAt: string | null;
+  /** 사전 신청이 아직 열려 있는지. 마감 뒤(비회원 조회로 취소한 경우 등)에는 다시 신청 버튼을 숨긴다. */
+  canReapply: boolean;
   onApplyAgain: () => void;
   onProgram: () => void;
 }) {
@@ -1155,11 +1221,17 @@ function CancelledCard({
       <CardTitle
         chip={{ label: '취소 완료', tone: 'pink' }}
         title="신청을 취소했어요"
-        subtitle={until ? `${until}까지 다시 신청할 수 있어요.` : '사전 신청 기간에는 다시 신청할 수 있어요.'}
+        subtitle={
+          !canReapply
+            ? '사전 신청은 마감됐어요. 그림책 모험대는 정가로 구매할 수 있어요.'
+            : until
+              ? `${until}까지 다시 신청할 수 있어요.`
+              : '사전 신청 기간에는 다시 신청할 수 있어요.'
+        }
       />
       <BasicRows application={application} />
       <View style={styles.gap10}>
-        <CardButton label="다시 사전신청하기" onPress={onApplyAgain} />
+        {canReapply ? <CardButton label="다시 사전신청하기" onPress={onApplyAgain} /> : null}
         <CardButton label="프로그램으로 돌아가기" variant="outline" onPress={onProgram} />
       </View>
     </Card>
@@ -1167,33 +1239,40 @@ function CancelledCard({
 }
 
 /**
- * 할인 구매 안내 메일 수신 바꾸기(Figma 22621, PATCH /v1/winter-prereg/me). 회원만 쓴다.
+ * 할인 구매 안내 메일 수신 바꾸기(Figma 22621). 회원과 비회원 조회(열쇠)가 같이 쓴다.
  * 메일을 끊어도 할인 자격은 그대로라는 걸 같이 알려 준다. 입금 안내 같은 주문 메일은 이 설정과 상관없이 간다.
  */
 function MailCard({
-  token,
+  save: request,
   optIn,
   onChanged,
   onClose,
+  onReverify,
 }: {
-  token: string;
+  /** 회원은 PATCH /v1/winter-prereg/me, 비회원 조회는 POST /v1/winter-prereg/guest/mail. */
+  save: (optIn: boolean) => Promise<WinterPreregMe>;
   optIn: boolean;
   onChanged: (application: WinterPreregApplication) => void;
   onClose: () => void;
+  /** 비회원 열쇠가 지났을 때 이메일 인증을 다시 하러 간다. 회원은 없다. */
+  onReverify?: () => void;
 }) {
   const sale = useWinterWindow();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
 
   const save = async () => {
     setError(null);
     setSaving(true);
     try {
-      const result = await updateMyWinterPreregMail(token, !optIn);
+      const result = await request(!optIn);
       if (result.application) onChanged(result.application);
       else onClose();
     } catch (failure) {
-      setError(messageForError(failure, '메일 설정을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      const keyExpired = Boolean(onReverify) && statusOf(failure) === 400;
+      setExpired(keyExpired);
+      setError(keyExpired ? GUEST_KEY_EXPIRED : messageForError(failure, '메일 설정을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'));
       setSaving(false);
     }
   };
@@ -1211,7 +1290,11 @@ function MailCard({
       />
       {error ? <StatusBanner variant="warning" label={error} /> : null}
       <View style={styles.gap10}>
-        <CardButton label={optIn ? '메일 받지 않기' : '동의하고 한 번 받기'} onPress={() => void save()} loading={saving} />
+        {expired && onReverify ? (
+          <CardButton label="이메일 인증 다시 하기" onPress={onReverify} />
+        ) : (
+          <CardButton label={optIn ? '메일 받지 않기' : '동의하고 한 번 받기'} onPress={() => void save()} loading={saving} />
+        )}
         <CardButton label={optIn ? '그대로 받기' : '받지 않기'} variant="outline" onPress={onClose} disabled={saving} />
       </View>
     </Card>
@@ -1223,6 +1306,9 @@ function submitBody(product: WinterPreregProduct | null, mail: boolean): WinterP
   const entry = winterPreregEntryBody();
   return { product: product ?? 'UNDECIDED', privacyAgreed: true, purchaseMailOptIn: mail, entryFrom: entry.entryFrom, utmSource: entry.utmSource };
 }
+
+/** 비회원 열쇠(30분)가 지났을 때. 서버도 400으로 같은 뜻을 돌려준다. */
+const GUEST_KEY_EXPIRED = '확인 시간이 지났어요. 이메일 인증을 다시 해 주세요.';
 
 function codeOf(failure: unknown): string | undefined {
   const code = (failure as { code?: unknown } | null)?.code;

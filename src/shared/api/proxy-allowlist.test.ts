@@ -169,6 +169,11 @@ test('겨울방학 사전신청은 상태·내 신청·신청·비회원 신청�
   assert.equal(isAllowedRoute('DELETE', 'v1/winter-prereg/me'), true);
   assert.equal(isAllowedRoute('POST', 'v1/winter-prereg'), true);
   assert.equal(isAllowedRoute('POST', 'v1/winter-prereg/guest'), true);
+  assert.equal(isAllowedRoute('POST', 'v1/winter-prereg/guest/mail'), true);
+  assert.equal(isAllowedRoute('POST', 'v1/winter-prereg/guest/cancel'), true);
+  assert.equal(isAllowedRoute('GET', 'v1/winter-prereg/guest/cancel'), false);
+  assert.equal(isAllowedRoute('POST', 'v1/mail/unsubscribe'), true);
+  assert.equal(isAllowedRoute('GET', 'v1/mail/unsubscribe'), false);
   assert.equal(isAllowedRoute('GET', 'v1/winter-prereg'), false);
   assert.equal(isAllowedRoute('DELETE', 'v1/winter-prereg'), false);
 });

@@ -34,6 +34,15 @@ export type WinterPreregMe = {
   application: WinterPreregApplication | null;
 };
 
+/**
+ * 비회원 조회 결과. 신청이 있으면 그 신청에만 쓰는 짧은 열쇠(guestKey, 30분)가 같이 온다.
+ * 열쇠로 메일 끄기와 신청 취소를 한다. 시간이 지나면 이메일 인증을 다시 받는다.
+ */
+export type WinterPreregGuestLookup = WinterPreregMe & {
+  guestKey?: string | null;
+  guestKeyExpiresAt?: string | null;
+};
+
 export type WinterPreregSubmitResult = {
   created: boolean;
   application: WinterPreregApplication;
@@ -98,6 +107,30 @@ export function cancelMyWinterPrereg(token: string, options?: RequestOptions): P
 export function lookupGuestWinterPrereg(
   input: { email: string; verificationToken: string },
   options?: RequestOptions,
-): Promise<WinterPreregMe> {
+): Promise<WinterPreregGuestLookup> {
   return request('/v1/winter-prereg/guest/lookup', { method: 'POST', body: JSON.stringify(input) }, null, options);
+}
+
+/** 비회원 구매 안내 메일 받기 바꾸기. 열쇠가 지났으면 400, 신청이 없어졌으면 404. */
+export function updateGuestWinterPreregMail(
+  input: { guestKey: string; purchaseMailOptIn: boolean },
+  options?: RequestOptions,
+): Promise<WinterPreregMe> {
+  return request('/v1/winter-prereg/guest/mail', { method: 'POST', body: JSON.stringify(input) }, null, options);
+}
+
+/** 비회원 신청 취소. 204로 끝나고 이미 취소했어도 204다. */
+export function cancelGuestWinterPrereg(input: { guestKey: string }, options?: RequestOptions): Promise<void> {
+  return request('/v1/winter-prereg/guest/cancel', { method: 'POST', body: JSON.stringify(input) }, null, options);
+}
+
+export type MailUnsubscribeResult = {
+  /** winter-prereg: 사전 신청 구매 안내 메일, marketing: 회원 마케팅 소식 */
+  kind: 'winter-prereg' | 'marketing' | string;
+  done: boolean;
+};
+
+/** 메일 하단 수신 거부 링크(/mail/unsubscribe?t=). 로그인 없이 서명된 t만으로 끈다. */
+export function unsubscribeMail(token: string, options?: RequestOptions): Promise<MailUnsubscribeResult> {
+  return request('/v1/mail/unsubscribe', { method: 'POST', body: JSON.stringify({ token }) }, null, options);
 }

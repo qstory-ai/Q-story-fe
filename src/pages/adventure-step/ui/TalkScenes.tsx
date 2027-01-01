@@ -588,6 +588,8 @@ function Wed08({ api }: { api: SceneApi }) {
         ) : (
           <>
             <SecondaryButton label={micLabel} tone="purple" onPress={() => api.mic(take)} />
+            {/* 마이크가 안 될 때 자막이 '글로 적어 줘'라고 하므로 글로 묻는 길도 둔다. */}
+            <SecondaryButton label="글로 쓰기" tone="plain" icon={adv('icon-pencil.svg')} onPress={() => api.write('사진을 보고 동글이한테 궁금한 걸 적어 줘', take)} />
             <SecondaryButton label="동글이의 부탁 듣기" tone="orange" disabled={!unlocked} onPress={() => api.go()} />
           </>
         )}

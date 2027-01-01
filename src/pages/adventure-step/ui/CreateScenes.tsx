@@ -316,6 +316,8 @@ function DesignAsk({ api, index }: { api: SceneApi; index: number }) {
   // 세 칸이 다 찼으면 남은 질문 없이 바로 설계 노트 확인(FRI-08)으로 간다(기획서 5-3).
   const full = designFilled(api.answers) === 3;
   const text = api.listening ? '응응, 듣고 있어…' : (api.notice ?? api.reply?.text ?? api.designPrompts[index]);
+  // 마이크가 안 되면 큐돌이가 '글로 적어 줘'라고 한다. 설계 노트 버튼만으로는 글로 쓰는 곳인지 몰라서 마이크 옆에 따로 둔다.
+  const write = () => api.write(api.designPrompts[index].replace(/\n/g, ' '), take, designValue(api.answers, index));
   return (
     <>
       <LabBackground />
@@ -335,8 +337,10 @@ function DesignAsk({ api, index }: { api: SceneApi; index: number }) {
         <Bubble speaker="qdori" text={text} tail="none" />
       </Abs>
       {filled && !api.listening ? (
-        <ButtonRow x={697} y={918}>
+        // 버튼 셋(더 말할래 · 글로 고칠래 · 다음 질문)이 가운데 오도록 둔다.
+        <ButtonRow x={544} y={918}>
           <SecondaryButton label={api.busy ? '생각하는 중…' : '더 말할래'} tone="purple" icon={adv('icon-mic-purple.svg')} onPress={() => api.mic(take)} />
+          <SecondaryButton label="글로 고칠래" tone="white" icon={adv('icon-pencil.svg')} onPress={write} />
           <SecondaryButton label={index === 2 || full ? '설계 노트 보기' : '다음 질문'} tone="orange" icon={adv('fri-check-orange.svg')} onPress={() => api.go()} />
         </ButtonRow>
       ) : api.listening ? (
@@ -347,12 +351,14 @@ function DesignAsk({ api, index }: { api: SceneApi; index: number }) {
           </Pressable>
         </Abs>
       ) : (
-        <MicPrompt x={888} y={783} listening={false} busy={api.busy} onPress={() => api.mic(take)} />
+        <>
+          <MicPrompt x={888} y={783} listening={false} busy={api.busy} onPress={() => api.mic(take)} />
+          <Abs x={1096} y={819}>
+            <SecondaryButton label="글로 쓰기" tone="purple" icon={adv('icon-pencil.svg')} onPress={write} />
+          </Abs>
+        </>
       )}
-      <NoteButton
-        count={designFilled(api.answers)}
-        onPress={() => api.write(api.designPrompts[index].replace(/\n/g, ' '), take, designValue(api.answers, index))}
-      />
+      <NoteButton count={designFilled(api.answers)} onPress={write} />
       <HelpBuddy onPress={() => api.go('help')} />
     </>
   );

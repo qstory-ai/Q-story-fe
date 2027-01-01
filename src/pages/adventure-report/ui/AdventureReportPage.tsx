@@ -19,6 +19,7 @@ import {
   fetchAdventureReport,
   monthDay,
   readReportInsights,
+  todayKst,
   WinterOrderApiError,
   type AdventureReport,
   type AdventureStep,
@@ -34,6 +35,7 @@ import {
   reportBookState,
   reportDays,
   reportStats,
+  reportExpired,
   reportSummaryLine,
   sceneShots,
   timelineLine,
@@ -244,6 +246,9 @@ function ReportBody({
   const insights = useMemo(() => readReportInsights(report.insights), [report.insights]);
   const highlight = insights.highlight ?? fallbackHighlight(days);
   const book = reportBookState(days);
+  // 이용 기간이 끝났으면 이어 하기 · 다음 모험 안내를 숨긴다. 지난 기록과 모험록은 그대로 볼 수 있다.
+  const today = todayKst();
+  const expired = reportExpired(report.accessEndsOn, today);
   const shots = sceneShots(days, childName);
   // 여러 날을 함께 펼칠 수 있다(시안 3144:18324는 월요일과 수요일을 같이 펼친 모습).
   const [open, setOpen] = useState<AdventureStep[]>([]);
@@ -277,7 +282,7 @@ function ReportBody({
       </Section>
 
       <Section id="rpt-stats" num={2} title="이번 주 모험 기록" compact={compact}>
-        <Text style={styles.lead}>{reportSummaryLine(days, report.accessEndsOn)}</Text>
+        <Text style={styles.lead}>{reportSummaryLine(days, report.accessEndsOn, today)}</Text>
         <View style={[styles.stats, compact && styles.statsCompact]}>
           {reportStats(days).map((stat) => (
             <StatTile key={stat.key} stat={stat} compact={compact} />
@@ -293,6 +298,7 @@ function ReportBody({
               day={day}
               childName={childName}
               last={index === days.length - 1}
+              expired={expired}
               compact={compact}
               narrow={narrow}
               open={open.includes(day.step)}
@@ -401,6 +407,7 @@ function ReportBody({
               <Text style={styles.bookHint}>{book.kind === 'notSaved' ? '내가 더한 이야기' : '내가 만난 이야기'}</Text>
               <Text style={styles.bookName}>{book.kind === 'notSaved' ? book.title ?? '금요일 작품' : story?.title ?? `${report.week}주차 그림책`}</Text>
             </View>
+            {expired ? null : (
             <Pressable
               accessibilityRole="link"
               onPress={() => navigate(adventureStepPath(report.week, book.kind === 'notSaved' ? 'CREATE' : book.next, childId))}
@@ -409,16 +416,17 @@ function ReportBody({
               <Text style={styles.textLinkText}>{book.kind === 'notSaved' ? '다시 담기' : `${ADVENTURE_DAY[book.next].weekday} 모험 이어 하기`}</Text>
               <Icon name="next" size={22} color={C.purple600} strokeWidth={2.4} />
             </Pressable>
+            )}
           </View>
         )}
-        {report.nextWeek ? (
+        {report.nextWeek && !expired ? (
           <View style={[styles.next, compact && styles.nextCompact]}>
             <Text style={styles.nextTitle}>{`다음 모험: ${adventureWeekName(report.nextWeek.week)}`}</Text>
             <Text style={styles.nextDate}>{`${monthDay(report.nextWeek.opensOn)} 월요일에 열려요`}</Text>
           </View>
         ) : (
           <View style={[styles.next, compact && styles.nextCompact]}>
-            <Text style={styles.nextTitle}>네 주의 모험을 모두 지나왔어요</Text>
+            <Text style={styles.nextTitle}>{expired ? '이용 기간이 끝났어요' : '네 주의 모험을 모두 지나왔어요'}</Text>
             <Text style={styles.nextDate}>모험록은 이용 기간이 끝나도 볼 수 있어요</Text>
           </View>
         )}
@@ -498,6 +506,7 @@ function TimelineRow({
   day,
   childName,
   last,
+  expired,
   compact,
   narrow,
   open,
@@ -506,12 +515,13 @@ function TimelineRow({
   day: ReportDay;
   childName: string;
   last: boolean;
+  expired: boolean;
   compact: boolean;
   narrow: boolean;
   open: boolean;
   onToggle: () => void;
 }) {
-  const line = timelineLine(day);
+  const line = timelineLine(day, expired);
   const color = STEP_COLOR[day.step];
   return (
     <View style={[styles.tlRow, compact && styles.tlRowCompact]}>

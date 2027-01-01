@@ -46,9 +46,11 @@ function walk(from: AdventureScreen, actions: Parameters<typeof nextScreen>[1][]
   return seen;
 }
 
-test('월요일은 표지 질문 → 1~3장 → 물어보기 → 4~8장 → 물어보기 → 9~13장 → 닫힌 편지 → 완료다', () => {
-  assert.deepEqual(walk(FIRST_SCREEN.READ, ['next', 'next', 'next', 'next', 'next', 'next', 'next', 'next', 'next']), [
+test('월요일은 간판 → 큐돌이 첫인사 두 장 → 표지 질문 → 1~3장 → 물어보기 → 4~8장 → 물어보기 → 9~13장 → 닫힌 편지 → 완료다', () => {
+  assert.deepEqual(walk(FIRST_SCREEN.READ, ['next', 'next', 'next', 'next', 'next', 'next', 'next', 'next', 'next', 'next', 'next']), [
     'mon-01',
+    'mon-01a',
+    'mon-01b',
     'mon-02',
     'mon-05',
     'mon-06',

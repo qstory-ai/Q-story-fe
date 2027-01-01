@@ -13,7 +13,7 @@ export type AnswerField = 'cover' | 'summer' | 'question' | 'design0' | 'design1
 export type { TalkRecord };
 
 /** 작품을 만드는 중인지. summary는 FRI-08 정리 글, image는 FRI-09 그림이다. failed는 그림을 끝내 못 받은 것이다. */
-export type WorkState = { summary: 'idle' | 'loading' | 'done'; image: 'idle' | 'loading' | 'done' | 'failed' };
+export type WorkState = { summary: 'idle' | 'loading' | 'done'; image: 'idle' | 'loading' | 'done' | 'failed' | 'limit' };
 
 /** 모험 기록(모험록 재료)을 서버에 남기는 중인지. 완료 화면 안내가 이걸 본다. */
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';

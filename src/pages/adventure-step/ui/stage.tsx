@@ -64,6 +64,17 @@ export function usePx(): Px {
   return useContext(StageContext);
 }
 
+/** 안쪽 좌표를 scale배로 줄여 (x, y)에 그린다. 큰 장면을 미리보기로 작게 다시 쓸 때. */
+export function Scaled({ x, y, scale, children }: { x: number; y: number; scale: number; children: ReactNode }) {
+  const px = usePx();
+  const inner = useMemo<Px>(() => (value) => px(value * scale), [px, scale]);
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: px(x), top: px(y) }}>
+      <StageContext.Provider value={inner}>{children}</StageContext.Provider>
+    </View>
+  );
+}
+
 export function Stage({ background, children }: { background: string; children: ReactNode }) {
   const { width, height } = useKidViewport();
   const scale = width > 0 && height > 0 ? Math.min(width / 1920, height / 1080) : 1;
@@ -270,23 +281,39 @@ export function PrimaryCta({ label, onPress, arrow = true, disabled }: { label: 
   );
 }
 
-type SecondaryTone = 'purple' | 'white' | 'orange' | 'plain';
+type SecondaryTone = 'purple' | 'white' | 'orange' | 'plain' | 'off';
 
 const SECONDARY: Record<SecondaryTone, { bg: string; border: string }> = {
   purple: { bg: A.purple100, border: A.purple500 },
   white: { bg: A.white, border: A.purple200 },
   orange: { bg: A.orange100, border: A.orange500 },
   plain: { bg: A.white, border: A.purple200 },
+  off: { bg: A.neutral100, border: A.neutral300 },
 };
 
 /** 보조 알약(h72, 테두리 3, 48 아이콘, Bold 36). */
-export function SecondaryButton({ label, onPress, icon, tone = 'white' }: { label: string; onPress: () => void; icon?: string; tone?: SecondaryTone }) {
+export function SecondaryButton({
+  label,
+  onPress,
+  icon,
+  tone = 'white',
+  disabled = false,
+}: {
+  label: string;
+  onPress: () => void;
+  icon?: string;
+  tone?: SecondaryTone;
+  /** 잠긴 버튼. 회색(시안 '꺼짐')으로 보이고 눌리지 않는다. */
+  disabled?: boolean;
+}) {
   const px = usePx();
-  const look = SECONDARY[tone];
+  const look = SECONDARY[disabled ? 'off' : tone];
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
@@ -304,7 +331,7 @@ export function SecondaryButton({ label, onPress, icon, tone = 'white' }: { labe
       ]}
     >
       {icon ? <Image source={{ uri: icon }} style={{ width: px(48), height: px(48) }} resizeMode="contain" /> : null}
-      <T size={36} weight="b">
+      <T size={36} weight="b" color={disabled ? A.neutral600 : A.neutral900}>
         {label}
       </T>
     </Pressable>
@@ -363,10 +390,10 @@ export function Title({ title, subtitle, y = 92 }: { title: string; subtitle?: s
 
 type Speaker = 'qdori' | 'donggle' | 'me';
 
-const SPEAKER: Record<Speaker, { name: string; border: string; nameColor: string; face?: string; tail: string }> = {
-  qdori: { name: '큐돌이', border: A.purple500, nameColor: A.purple600, face: 'qdori-face.png', tail: 'tail-down-purple.svg' },
-  donggle: { name: '동글이', border: A.sky500, nameColor: A.sky700, face: 'donggle-face.png', tail: 'tail-left-sky.svg' },
-  me: { name: '나', border: A.purple200, nameColor: A.purple600, tail: '' },
+const SPEAKER: Record<Speaker, { name: string; border: string; nameColor: string; face?: string; tail: string; tailDown: string }> = {
+  qdori: { name: '큐돌이', border: A.purple500, nameColor: A.purple600, face: 'qdori-face.png', tail: 'tail-down-purple.svg', tailDown: 'tail-down-purple.svg' },
+  donggle: { name: '동글이', border: A.sky500, nameColor: A.sky700, face: 'donggle-face.png', tail: 'tail-left-sky.svg', tailDown: 'tail-down-sky.svg' },
+  me: { name: '나', border: A.purple200, nameColor: A.purple600, tail: '', tailDown: '' },
 };
 
 /**
@@ -433,7 +460,7 @@ export function Bubble({
         </T>
       </View>
       {side === 'down' ? (
-        <Image source={{ uri: adv(look.tail) }} style={[{ position: 'absolute', bottom: px(-34), width: px(68), height: px(40) }, tailX != null ? { left: px(tailX) } : { left: '50%', marginLeft: px(-34) }]} />
+        <Image source={{ uri: adv(look.tailDown) }} style={[{ position: 'absolute', bottom: px(-34), width: px(68), height: px(40) }, tailX != null ? { left: px(tailX) } : { left: '50%', marginLeft: px(-34) }]} />
       ) : null}
       {side === 'left' ? (
         <Image source={{ uri: adv(look.tail) }} style={{ position: 'absolute', left: px(-34), top: px(60), width: px(40), height: px(68) }} />

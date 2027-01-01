@@ -61,38 +61,44 @@ test('월요일은 표지 질문 → 1~3장 → 물어보기 → 4~8장 → 물�
   ]);
 });
 
-test('수요일 사진첩은 말하기 · 도와줘 · 다음으로 갈래가 시안 화살표와 같다', () => {
-  assert.deepEqual(walk('wed-00', ['next', 'next', 'next', 'next', 'photos']), ['wed-00', 'wed-01', 'wed-02', 'wed-03', 'wed-04', 'wed-07']);
+test('수요일 사진첩은 고르기(WED-05A) → 크게 보기(WED-06 ~ 09) → 부탁 순서다', () => {
+  assert.deepEqual(walk('wed-00', ['next', 'next', 'next', 'next', 'next']), ['wed-00', 'wed-01', 'wed-02', 'wed-03', 'wed-04', 'wed-07']);
+  // 어떤 사진을 골라도 크게 보는 화면으로 간다. 여름휴가 두 컷도 그 화면 안에서 이어진다.
   assert.equal(nextScreen('wed-07', 'talk'), 'wed-08');
   assert.equal(nextScreen('wed-07', 'help'), 'wed-10');
-  assert.equal(nextScreen('wed-10', 'more'), 'wed-07');
-  assert.equal(nextScreen('wed-10', 'talk'), 'wed-08');
+  assert.equal(nextScreen('wed-08', 'help'), 'wed-10');
+  // 동글이의 부탁 듣기 · 응, 부탁이 뭔데? 는 부탁으로 간다.
+  assert.equal(nextScreen('wed-08', 'next'), 'wed-11');
+  // 도와줘에서 돌아갈 때: 본 사진이 있으면 크게 보기, 없으면 고르기.
+  assert.equal(nextScreen('wed-10', 'more', { hasPhoto: true }), 'wed-08');
+  assert.equal(nextScreen('wed-10', 'more', { hasPhoto: false }), 'wed-07');
+  assert.equal(nextScreen('wed-10', 'talk', { hasSummer: true, hasPhoto: true }), 'wed-08');
+  assert.equal(nextScreen('wed-10', 'talk', { hasSummer: true, hasPhoto: false }), 'wed-07');
   // 첫 질문에서 도와줘를 눌러 여름 이야기를 아직 안 했으면 그 질문으로 돌아간다.
   assert.equal(nextScreen('wed-10', 'talk', { hasSummer: false }), 'wed-04');
-  assert.equal(nextScreen('wed-10', 'talk', { hasSummer: true }), 'wed-08');
-  assert.equal(nextScreen('wed-10', 'more', { hasSummer: false }), 'wed-07');
-  // 여름휴가 사진은 사진첩 · 도와줘 어디서 눌러도 두 컷으로 간다.
-  assert.equal(nextScreen('wed-07', 'photos'), 'wed-09');
-  assert.equal(nextScreen('wed-10', 'photos'), 'wed-09');
-  assert.equal(nextScreen('wed-08', 'photos'), 'wed-09');
-  assert.equal(nextScreen('wed-08', 'more'), 'wed-07');
-  // 동글이의 부탁 듣기는 사진첩 · 이야기 · 두 컷 어디서든 부탁으로 간다.
-  assert.equal(nextScreen('wed-07', 'next'), 'wed-11');
-  assert.equal(nextScreen('wed-08', 'next'), 'wed-11');
-  assert.equal(nextScreen('wed-09', 'next'), 'wed-11');
-  assert.equal(nextScreen('wed-09', 'more'), 'wed-07');
-  assert.equal(nextScreen('wed-09', 'talk'), 'wed-08');
-  assert.equal(nextScreen('wed-08', 'help'), 'wed-10');
-  assert.equal(nextScreen('wed-09', 'help'), 'wed-10');
   assert.deepEqual(walk('wed-11', ['next', 'next']), ['wed-11', 'wed-12', 'done']);
 });
 
-test('금요일은 수요일 이야기가 있을 때만 FRI-02를 보인다', () => {
-  assert.equal(nextScreen('fri-01', 'next', { hasTalkMemory: true }), 'fri-02');
-  assert.equal(nextScreen('fri-01', 'next', { hasTalkMemory: false }), 'fri-03');
+test('금요일은 주문 소식 → 주문서 → 수요일 이야기(없으면 동글이의 부탁) 순서다', () => {
+  assert.equal(nextScreen('fri-01'), 'fri-01a');
+  assert.equal(nextScreen('fri-01a', 'next', { hasTalkMemory: true }), 'fri-02');
+  assert.equal(nextScreen('fri-01a', 'next', { hasTalkMemory: false }), 'fri-02b');
   assert.equal(nextScreen('fri-02', 'other'), 'fri-03');
   assert.equal(nextScreen('fri-02', 'next'), 'fri-05');
+  // FRI-02B 내가 말할래는 첫 질문으로, 같이 생각해 줘는 도와줘 카드로 간다.
+  assert.equal(nextScreen('fri-02b', 'talk'), 'fri-03');
+  assert.equal(nextScreen('fri-02b', 'help'), 'fri-07');
+});
+
+test('설계 노트 고치기는 고른 칸 하나만 다시 묻고 확인 화면으로 돌아온다(FRI-08A)', () => {
   assert.equal(nextScreen('fri-08', 'edit'), 'fri-03');
+  assert.equal(nextScreen('fri-08', 'edit', { editSlot: 1 }), 'fri-05');
+  assert.equal(nextScreen('fri-08', 'edit', { editSlot: 2 }), 'fri-06');
+  // 고친 칸을 채우면 나머지 칸은 차 있으니 바로 FRI-08이다.
+  assert.equal(nextScreen('fri-03', 'next', { designFull: true }), 'fri-08');
+  // 도와줘 카드로 고친 칸을 채워도 다음 칸이 아니라 FRI-08로 간다.
+  assert.equal(nextScreen('fri-07', 'next', { helpSlot: 0, editSlot: 0 }), 'fri-08');
+  assert.equal(nextScreen('fri-07', 'talk', { helpSlot: 1, editSlot: 1 }), 'fri-05');
 });
 
 test('금요일 설계와 배달은 시안 화살표 순서다', () => {
@@ -144,7 +150,7 @@ test('사진첩은 직접 누른 사진만 선택으로 남기고, 같이 본 �
 test('사진 이야기는 처음엔 에피소드, 다시 오면 이어 말한다', () => {
   assert.match(photoLine('bingsu'), /숟가락이 내 쪽으로/);
   assert.match(photoLine('bingsu', ['bingsu']), /숟가락을 들이댔던 손님 기억나/);
-  assert.match(photoLine('vacation'), /바다에 갔어/);
+  assert.match(photoLine('vacation'), /바다에 갔거든/);
   // 예전 기록의 birthday는 미리 보기 사진 이야기로 본다.
   assert.match(photoLine('birthday'), /눈사람 하나 주세요/);
 });

@@ -1,5 +1,6 @@
 import {
   ADVENTURE_DAY,
+  monthDay,
   readAdventureRecord,
   type AdventureRecord,
   type AdventureReport,
@@ -17,16 +18,23 @@ export function reportDays(report: Pick<AdventureReport, 'days'>): ReportDay[] {
 
 const COUNT = ['', '한', '두', '세'];
 
-/** 02 이번 주 모험 기록 첫 줄. 안 한 모험은 이용 기간 안에 이어 할 수 있다고 알려 준다. */
-export function reportSummaryLine(days: readonly Pick<ReportDay, 'step' | 'done'>[]): string {
+/**
+ * 02 이번 주 모험 기록 첫 줄. 안 한 모험은 가정별 마지막 이용일까지 이어 할 수 있다고 알려 준다(시안 RPT-18B).
+ * 주말 안내는 쓰지 않는다. 날짜를 모르면 "이용 기간 안에"로 쓴다.
+ */
+export function reportSummaryLine(days: readonly Pick<ReportDay, 'step' | 'done'>[], accessEndsOn?: string | null): string {
   const done = days.filter((day) => day.done).length;
+  const until = accessEndsOn ? `${monthDay(accessEndsOn)}까지` : '이용 기간 안에';
   if (done === 0) return '이번 주에는 아직 모험을 하지 않았어요. 열린 모험은 이용 기간 안에 언제든 할 수 있어요.';
   if (done >= days.length) return `${COUNT[done] ?? done} 번의 모험을 모두 마쳤어요.`;
-  if (done === 1) return '첫 번째 모험을 마쳤어요. 남은 모험은 주말에 이어 할 수 있어요.';
+  if (done === 1) {
+    const first = days.find((day) => day.done)?.step === 'READ' ? '모험 1을 마쳤어요.' : '한 번의 모험을 마쳤어요.';
+    return `${first} 남은 모험은 ${until} 이어 할 수 있어요.`;
+  }
   const missing = days.filter((day) => !day.done).map((day) => ADVENTURE_DAY[day.step].title);
   const names = missing.map((name, index) => (index < missing.length - 1 ? `${name}${endsWithBatchim(name) ? '과' : '와'}` : name)).join(' ');
   const last = missing[missing.length - 1];
-  return `${COUNT[done] ?? done} 번의 모험을 마쳤어요. ${names}${endsWithBatchim(last) ? '은' : '는'} 주말에 이어 할 수 있어요.`;
+  return `${COUNT[done] ?? done} 번의 모험을 마쳤어요. ${names}${endsWithBatchim(last) ? '은' : '는'} ${until} 이어 할 수 있어요.`;
 }
 
 function endsWithBatchim(word: string): boolean {

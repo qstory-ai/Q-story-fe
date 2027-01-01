@@ -43,6 +43,11 @@ test('모양이 다르거나 다른 요일 화면인 기록은 버린다', () =>
   assert.equal(parsed?.chapter, 5);
 });
 
+test('예전 여름휴가 두 컷 화면(wed-09) 기록은 크게 보는 화면(wed-08)으로 이어 연다', () => {
+  const old = { ...draft({}), screen: 'wed-09' } as unknown;
+  assert.equal(parseDraft('TALK', old)?.screen, 'wed-08');
+});
+
 test('두 곳 가운데 나중 것을 고르고, 오래됐거나 마친 뒤의 옛 기록은 버린다', () => {
   const local = draft({ savedAt: NOW - 60_000 });
   const server = draft({ savedAt: NOW - 1_000, screen: 'mon-14' });

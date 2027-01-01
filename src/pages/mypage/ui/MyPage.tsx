@@ -453,8 +453,8 @@ function WinterPassCard({ winter, onSubscription, onSchedule }: { winter: Winter
         ? { label: '이용 종료', tone: 'neutral' }
         : { label: summary.state === 'upcoming' ? '이용 전' : '이용 중', tone: 'green' };
   const left =
-    winter.kind === 'checking' ? `이용권이 열린 날부터 ${summary.totalDays}일` : winter.kind === 'ended' ? `${monthDay(order.accessEndsOn)}에 끝났어요` : summary.untilLabel;
-  const right = winter.kind === 'checking' ? '시작 전' : winter.kind === 'ended' ? `${summary.totalDays}일 완료` : `${summary.daysLeft}일 남음`;
+    winter.kind === 'checking' ? '이용권이 열린 날부터 한 달' : winter.kind === 'ended' ? `${monthDay(order.accessEndsOn)}에 끝났어요` : summary.untilLabel;
+  const right = winter.kind === 'checking' ? '시작 전' : winter.kind === 'ended' ? `${summary.totalDays}일 완료` : summary.leftLabel;
   const progress = winter.kind === 'checking' ? 0 : winter.kind === 'ended' ? 1 : summary.progress;
   const fill = winter.kind === 'ended' ? C.neutral500 : premium ? C.purple500 : C.skyblue600;
 

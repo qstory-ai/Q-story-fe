@@ -14,16 +14,18 @@ export type WinterPassSummary = {
   state: WinterPassState;
   /** "4주 기본형" */
   productLabel: string;
-  /** "2027. 1. 4 – 1. 31" */
+  /** "2027. 1. 4 – 2. 3" */
   rangeLabel: string;
-  /** "1월 31일까지" */
+  /** "2월 3일까지" */
   untilLabel: string;
-  /** 이용 기간 날짜 수(1월 4일 ~ 31일이면 28). */
+  /** 이용 기간 날짜 수(1월 4일 ~ 2월 3일이면 31). */
   totalDays: number;
   /** 오늘이 며칠째인지. 시작 전이면 0, 끝났으면 totalDays다. */
   dayIndex: number;
-  /** 남은 날. 오늘을 뺀다(28일 중 4일째면 24일 남음). */
+  /** 남은 날. 오늘을 빼고 마지막 이용일까지 센다(1월 7일이면 27일, 2월 3일이면 0). */
   daysLeft: number;
+  /** 이용 중 남은 날 표기. "27일 남음", 마지막 날은 "오늘까지 이용 가능". 마지막 날 다음 날 0시부터는 ended라 "이용 종료"다. */
+  leftLabel: string;
   /** 진행 막대 비율(0~1). */
   progress: number;
 };
@@ -39,7 +41,7 @@ export function todayKst(now: Date = new Date()): string {
   return new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-/** "2027. 1. 4 – 1. 31". 해가 바뀌면 끝 날짜에도 해를 쓴다. */
+/** "2027. 1. 4 – 2. 3". 해가 바뀌면 끝 날짜에도 해를 쓴다. */
 export function winterPassRange(startsOn: string, endsOn: string): string {
   const sameYear = startsOn.slice(0, 4) === endsOn.slice(0, 4);
   const [, m, d] = endsOn.split('-').map(Number);
@@ -54,6 +56,7 @@ export function winterPassSummary(
   const raw = daysBetween(order.accessStartsOn, today) + 1;
   const state: WinterPassState = raw < 1 ? 'upcoming' : raw > totalDays ? 'ended' : 'active';
   const dayIndex = Math.min(totalDays, Math.max(0, raw));
+  const daysLeft = state === 'upcoming' ? totalDays : totalDays - dayIndex;
   return {
     state,
     productLabel: `${Math.round(totalDays / 7)}주 ${winterProductName(order.product)}`,
@@ -61,7 +64,8 @@ export function winterPassSummary(
     untilLabel: `${monthDay(order.accessEndsOn)}까지`,
     totalDays,
     dayIndex,
-    daysLeft: state === 'upcoming' ? totalDays : totalDays - dayIndex,
+    daysLeft,
+    leftLabel: state === 'active' && daysLeft === 0 ? '오늘까지 이용 가능' : `${daysLeft}일 남음`,
     progress: dayIndex / totalDays,
   };
 }

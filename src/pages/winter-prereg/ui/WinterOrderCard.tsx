@@ -438,7 +438,7 @@ function TermsModal({ visible, quote, onClose }: { visible: boolean; quote: Wint
   const last = formatWinterDay(quote.closesAt, 'close');
   const firstEnd = formatWinterAccessEnd(quote.opensAt, 'open');
   const lastEnd = formatWinterAccessEnd(quote.closesAt, 'close');
-  const example = first && last && firstEnd && lastEnd ? ` ${first}에 열리면 ${firstEnd}까지, ${last}이면 ${lastEnd}까지예요.` : '';
+  const example = first && last && firstEnd && lastEnd ? ` ${first}에 열리면 ${firstEnd}까지, ${last}에 열리면 ${lastEnd}까지예요.` : '';
   const sections = [
     { head: '이용 기간', body: `이용권이 열린 날부터 한 달 동안 이용해요.${example} 자동으로 다시 결제되지 않아요.` },
     {

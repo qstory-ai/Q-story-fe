@@ -4,27 +4,36 @@ import { test } from 'node:test';
 import type { WinterSchedule } from '../api/winter-order-api';
 import { daysUntilStart, winterPassRange, winterPassRecord, winterPassSummary } from './winter-pass';
 
-const order = { product: 'BASIC', accessStartsOn: '2027-01-04', accessEndsOn: '2027-01-31' };
+const order = { product: 'BASIC', accessStartsOn: '2027-01-04', accessEndsOn: '2027-02-03' };
 
-test('이용 중이면 며칠째인지와 남은 날을 센다(시안 MY-19: 28일 중 4일째, 24일 남음)', () => {
+test('이용 중이면 며칠째인지와 남은 날을 센다(1월 4일 개통, 1월 7일: 2월 3일까지 · 27일 남음)', () => {
   const summary = winterPassSummary(order, '2027-01-07');
   assert.equal(summary.state, 'active');
   assert.equal(summary.productLabel, '4주 기본형');
-  assert.equal(summary.rangeLabel, '2027. 1. 4 – 1. 31');
-  assert.equal(summary.untilLabel, '1월 31일까지');
-  assert.equal(summary.totalDays, 28);
+  assert.equal(summary.rangeLabel, '2027. 1. 4 – 2. 3');
+  assert.equal(summary.untilLabel, '2월 3일까지');
+  assert.equal(summary.totalDays, 31);
   assert.equal(summary.dayIndex, 4);
-  assert.equal(summary.daysLeft, 24);
+  assert.equal(summary.daysLeft, 27);
+  assert.equal(summary.leftLabel, '27일 남음');
+});
+
+test('남은 날은 오늘을 빼고 마지막 이용일까지 센다. 마지막 날은 오늘까지, 다음 날부터 이용 종료', () => {
+  assert.equal(winterPassSummary(order, '2027-02-01').leftLabel, '2일 남음');
+  const last = winterPassSummary(order, '2027-02-03');
+  assert.equal(last.state, 'active');
+  assert.equal(last.leftLabel, '오늘까지 이용 가능');
+  assert.equal(winterPassSummary(order, '2027-02-04').state, 'ended');
 });
 
 test('시작 전과 끝난 뒤를 가른다', () => {
   assert.equal(winterPassSummary(order, '2027-01-03').state, 'upcoming');
   assert.equal(winterPassSummary(order, '2027-01-03').dayIndex, 0);
-  const ended = winterPassSummary(order, '2027-02-01');
+  const ended = winterPassSummary(order, '2027-02-04');
   assert.equal(ended.state, 'ended');
-  assert.equal(ended.dayIndex, 28);
+  assert.equal(ended.dayIndex, 31);
   assert.equal(ended.progress, 1);
-  assert.equal(winterPassSummary(order, '2027-01-31').state, 'active');
+  assert.equal(winterPassSummary(order, '2027-02-03').state, 'active');
   assert.equal(daysUntilStart('2027-01-04', '2027-01-01'), 3);
 });
 

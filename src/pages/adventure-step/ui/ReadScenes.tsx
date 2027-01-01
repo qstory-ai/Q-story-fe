@@ -133,12 +133,12 @@ function Mon16({ api }: { api: SceneApi }) {
   return (
     <>
       <SunburstBackground />
-      <Title title="동글이에게서 편지가 왔어!" />
-      <Envelope x={150} y={280} childName={api.childName} />
-      <Abs x={1010} y={250} w={780}>
-        <Bubble speaker="qdori" text={`어? ${api.childName} 대원 앞으로 편지가 왔어!\n보낸 친구는 동글이네. 무슨 이야기가\n담겨 있을까? 다음 모험에서 같이 열어 보자!`} />
+      <Title title={`어? ${api.childName} 대원 앞으로 편지가 왔어!`} />
+      <Envelope x={118} y={328} childName={api.childName} />
+      <Abs x={1012} y={240} w={780}>
+        <Bubble speaker="qdori" text={'보낸 친구는 동글이네.\n무슨 이야기가 담겨 있을까?\n다음 모험에서 열어 보자!'} />
       </Abs>
-      <Img src={adv('qdori-curious.png')} x={1210} y={600} w={370} h={370} fit="contain" label="큐돌이" />
+      <Img src={adv('qdori-celebrate.png')} x={1200} y={597} w={351} h={351} fit="contain" label="큐돌이" />
       <CenterRow y={930}>
         <PrimaryCta label="다음 모험에서 만나!" onPress={() => api.go()} />
       </CenterRow>

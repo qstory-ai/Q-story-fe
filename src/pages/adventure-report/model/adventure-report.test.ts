@@ -10,6 +10,7 @@ import {
   reportBookState,
   reportDays,
   reportStats,
+  reportExpired,
   reportSummaryLine,
   sceneShots,
   timelineLine,
@@ -99,4 +100,26 @@ test('timeline, highlight and book states', () => {
   const made = reportDays({ days: [day('CREATE', { title: '수박 수영장', imageUrl: 'x.png' })] });
   assert.equal(reportBookState(made).kind, 'filled');
   assert.deepEqual(reportBookState(reportDays({ days: [day('CREATE', { title: '수박 수영장' })] })), { kind: 'notSaved', title: '수박 수영장' });
+});
+
+test('이용 기간이 끝난 뒤 리포트는 참여를 권하지 않고 한 일만 적는다', () => {
+  const mondayOnly = [
+    { step: 'READ' as const, done: true },
+    { step: 'TALK' as const, done: false },
+    { step: 'CREATE' as const, done: false },
+  ];
+  assert.equal(reportExpired('2027-02-03', '2027-02-03'), false);
+  assert.equal(reportExpired('2027-02-03', '2027-02-04'), true);
+  assert.equal(reportExpired(null, '2027-02-04'), false);
+  assert.equal(reportSummaryLine(mondayOnly, '2027-02-03', '2027-02-03'), '모험 1을 마쳤어요. 남은 모험은 2월 3일까지 이어 할 수 있어요.');
+  assert.equal(reportSummaryLine(mondayOnly, '2027-02-03', '2027-02-04'), '모험 1을 마쳤어요.');
+  assert.equal(reportSummaryLine(mondayOnly.map((day) => ({ ...day, done: false })), '2027-02-03', '2027-02-04'), '이번 주에는 모험을 하지 않았어요.');
+  const noTalk = mondayOnly.map((day) => ({ ...day, done: day.step !== 'TALK' }));
+  assert.equal(reportSummaryLine(noTalk, '2027-02-03', '2027-02-10'), '두 번의 모험을 마쳤어요.');
+});
+
+test('이용 기간이 끝나면 안 한 날 줄에 주말 안내 대신 하지 않았다고만 쓴다', () => {
+  const [missing] = reportDays({ days: [day('TALK', null, false)] });
+  assert.equal(timelineLine(missing).text, '주말에 동글이의 편지를 열어 볼 수 있어요');
+  assert.deepEqual(timelineLine(missing, true), { context: '참여하지 않았어요', text: '이용 기간 안에 하지 않은 모험이에요', missing: true });
 });

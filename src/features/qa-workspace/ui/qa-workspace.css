@@ -68,6 +68,9 @@
 .qa-activity-options { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
 .qa-shell .qa-activity-option { display: flex; flex-direction: column; gap: 5px; padding: 13px 14px; text-align: left; position: relative; border-radius: 11px; }
 .qa-activity-option strong { font-size: 14px; letter-spacing: -.3px; }
+/* 그림책 모험대 카드는 링크라 버튼 모양을 따로 입힌다. */
+.qa-shell a.qa-activity-option { border: 1px solid #dfe2eb; background: white; color: #42485e; font-weight: 600; transition: background .15s, border-color .15s; }
+.qa-shell a.qa-activity-option:hover { background: #f0eef9; border-color: #c4bce9; }
 .qa-activity-option .qa-activity-phase { font-size: 10px; color: #858b9c; font-weight: 500; }
 .qa-activity-progress { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 400; color: #777e91; margin-top: auto; }
 .qa-shell button[aria-pressed=true] { color: #5b45c4; border-color: #b6a8eb; background: #f0ecfc; }

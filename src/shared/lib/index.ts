@@ -13,3 +13,4 @@ export * from './play-response-audio';
 export * from './format-date';
 export * from './pin-keypad';
 export { looksLikeKoreanQuestion, punctuateChildQuestion } from './question-punctuation';
+export * from './reader-text-scale';

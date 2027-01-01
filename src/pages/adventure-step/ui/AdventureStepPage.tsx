@@ -48,6 +48,7 @@ import {
 import { CreateScene } from './CreateScenes';
 import { DoneScene, PreparingScene } from './DoneScene';
 import { ReadScene } from './ReadScenes';
+import { isReadingScreen } from '../model/reading';
 import { useAdventureVoice } from '../model/use-adventure-voice';
 import {
   buildDraft,
@@ -612,7 +613,11 @@ export function AdventureStepPage() {
     onChapter: setChapter,
     home,
     pause: () => setPaused(true),
+    resume: () => setPaused(false),
   };
+  // 독서 중 화면(MON-06 · 10 · 14)은 동화 플레이어와 같은 상단 바(메뉴 · 끌 수 있는 진행 막대 · 일시정지)와
+  // 일시정지 모습을 스스로 그린다(ReadingScenes). 페이지 상단 바와 일시정지 덮개는 그 화면에서만 빼 둔다.
+  const ownChrome = resume.status === 'off' && !storyMissing && isReadingScreen(screen);
 
   return (
     <KidViewport>
@@ -623,7 +628,7 @@ export function AdventureStepPage() {
             storyMissing ? <PreparingScene api={api} /> : <SceneView screen={screen} api={api} />
           ) : null}
           {/* 완료 화면도 시안(MON-17 · WED-13 · FRI-16)처럼 상단 바를 둔다. */}
-          <TopBar onHome={home} onPause={api.pause} />
+          {ownChrome ? null : <TopBar onHome={home} onPause={api.pause} />}
           {writing ? (
             <WriteSheet
               prompt={writing.prompt}
@@ -636,7 +641,7 @@ export function AdventureStepPage() {
               }}
             />
           ) : null}
-          {paused ? <PauseOverlay onResume={() => setPaused(false)} onHome={home} /> : null}
+          {paused && !ownChrome ? <PauseOverlay onResume={() => setPaused(false)} onHome={home} /> : null}
           {resume.status === 'ask' ? <ResumeOverlay onContinue={() => continueDraft(resume.draft)} onRestart={restart} /> : null}
         </Stage>
       </KidScope>

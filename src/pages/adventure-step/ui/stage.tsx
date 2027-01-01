@@ -533,14 +533,31 @@ export function PhotoCard({
  * 화자 없는 해설은 시안 MON-06처럼 얇은 테두리에 글만 둔다.
  * 장면마다 다른 화자(여름이 · 손님 등)는 reading-kit의 SpeakerSubtitle을 쓴다.
  */
-export function SubtitleBar({ text, speaker = 'donggle', y = 811 }: { text: string; speaker?: 'donggle' | 'qdori' | null; y?: number }) {
+/**
+ * 글씨 크기 배율(독서 중 메뉴의 글씨 크기)만큼 두 줄이 더 차지하는 높이. 자막 바는 바닥을 그대로 두고 그만큼 위로 늘린다.
+ */
+export const subtitleGrowth = (size: number, lh: number, scale: number) => Math.max(0, Math.round(2 * size * lh * (scale - 1)));
+
+export function SubtitleBar({
+  text,
+  speaker = 'donggle',
+  y = 811,
+  scale = 1,
+}: {
+  text: string;
+  speaker?: 'donggle' | 'qdori' | null;
+  y?: number;
+  /** 해설 자막 글씨 배율. 독서 중 화면만 메뉴에서 고른 값을 준다. */
+  scale?: number;
+}) {
   const px = usePx();
   if (!speaker) {
+    const grow = subtitleGrowth(45, 1.3, scale);
     return (
-      <Abs x={90} y={y} w={1480} h={144} pointerEvents="none">
+      <Abs x={90} y={y - grow} w={1480} h={144 + grow} pointerEvents="none">
         <View style={[styles.row, { flex: 1, backgroundColor: A.ivory, borderWidth: Math.max(2, px(6)), borderColor: A.neutral400, borderRadius: px(48), overflow: 'hidden' }, shadow(px)]}>
           <View style={{ flex: 1, paddingHorizontal: px(61) }}>
-            <T size={45} weight="b" color={A.neutral800} lines={2} lh={1.3}>
+            <T size={45 * scale} weight="b" color={A.neutral800} lines={2} lh={1.3}>
               {text}
             </T>
           </View>

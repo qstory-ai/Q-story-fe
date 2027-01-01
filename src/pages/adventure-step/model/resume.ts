@@ -61,8 +61,10 @@ export function buildDraft(
 /** 저장소나 서버에서 읽은 값을 믿을 수 있는 기록으로. 모양이 다르거나 다른 요일 화면이면 null이다. */
 export function parseDraft(step: AdventureStep, raw: unknown): AdventureDraft | null {
   if (!raw || typeof raw !== 'object') return null;
-  const value = raw as Record<string, unknown>;
+  const value = { ...(raw as Record<string, unknown>) };
   if (value.v !== DRAFT_VERSION) return null;
+  // 예전 여름휴가 두 컷 화면(wed-09)은 크게 보는 화면(wed-08)에 합쳐졌다.
+  if (step === 'TALK' && value.screen === 'wed-09') value.screen = 'wed-08';
   if (typeof value.screen !== 'string' || !isScreenOf(step, value.screen) || value.screen === 'done') return null;
   if (typeof value.savedAt !== 'number' || !Number.isFinite(value.savedAt)) return null;
   if (!value.answers || typeof value.answers !== 'object' || Array.isArray(value.answers)) return null;

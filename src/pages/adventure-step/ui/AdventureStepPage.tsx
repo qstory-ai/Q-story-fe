@@ -18,6 +18,7 @@ import {
   saveAdventureDraft,
   waitAdventureImage,
   workAdventure,
+  WinterOrderApiError,
   type AdventureChatReply,
   type AdventureDoneStep,
   type AdventureStep,
@@ -238,7 +239,7 @@ export function AdventureStepPage() {
           const previous = current.history[current.history.length - 1];
           return previous ? { screen: previous, history: current.history.slice(0, -1) } : current;
         }
-        const context = { hasTalkMemory, helpSlot: empty < 0 ? 2 : empty, hasSummer: !!answersRef.current.summer?.trim(), designFull: empty < 0 };
+        const context = { hasTalkMemory, helpSlot: empty < 0 ? 2 : empty, hasSummer: !!answersRef.current.summer?.trim(), hasPhoto: !!answersRef.current.photo, designFull: empty < 0, editSlot: answersRef.current.editing };
         return { screen: nextScreen(current.screen, action, context), history: [...current.history, current.screen] };
       });
     },
@@ -379,8 +380,13 @@ export function AdventureStepPage() {
           const url = await waitAdventureImage(token, made.imageJobId, controller.signal, { timeoutMs: MAKING_MAX_MS - (Date.now() - startedAt) });
           if (url && !controller.signal.aborted) setAnswers((current) => ({ ...current, work: { ...current.work, imageUrl: url } }));
         }
-      } catch {
+      } catch (error) {
         imageKey.current = null;
+        // 이번 주 그림 다섯 번을 다 썼으면(429 ADVENTURE_IMAGE_LIMIT) 새 글도 그림도 오지 않는다. 안내만 보이고 앞서 배달한 기록은 그대로 둔다.
+        if (error instanceof WinterOrderApiError && (error.code === 'ADVENTURE_IMAGE_LIMIT' || error.status === 429)) {
+          if (!controller.signal.aborted) setWork((current) => ({ ...current, image: 'limit' }));
+          return;
+        }
       }
       finish();
     })();

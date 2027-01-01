@@ -13,7 +13,7 @@ export type AnswerField = 'cover' | 'summer' | 'question' | 'design0' | 'design1
 export type { TalkRecord };
 
 /** 작품을 만드는 중인지. summary는 FRI-08 정리 글, image는 FRI-09 그림이다. failed는 그림을 끝내 못 받은 것이다. */
-export type WorkState = { summary: 'idle' | 'loading' | 'done'; image: 'idle' | 'loading' | 'done' | 'failed' };
+export type WorkState = { summary: 'idle' | 'loading' | 'done'; image: 'idle' | 'loading' | 'done' | 'failed' | 'limit' };
 
 /** 모험 기록(모험록 재료)을 서버에 남기는 중인지. 완료 화면 안내가 이걸 본다. */
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
@@ -205,8 +205,10 @@ function Rotated({ x, y, outer, size, deg, children }: { x: number; y: number; o
  * 아이보리 종이에 하늘색 안쪽 테두리, 위에 노란 테이프, 오른쪽 아래 분홍 접수 도장.
  * 시안 인스턴스는 -3도 돌아가 있고 x · y는 돌린 종이의 왼쪽 위 꼭짓점이다.
  * 웹은 상자 가운데를 축으로 돌리므로 그 꼭짓점이 x · y에 오도록 상자를 옮겨 놓는다.
+ * lab은 금요일 FRI-01A의 '기획안 반영' 주문서다. 머리글이 '비밀 우체국'뿐이고, 선물 문구에 '녹지 않고'가 붙고,
+ * 아래 칸에 다음 모험(상상력 연구소)이 더해지며 접수 도장이 위로 올라간다.
  */
-export function OrderSlip({ x, y, childName }: { x: number; y: number; childName: string }) {
+export function OrderSlip({ x, y, childName, lab = false }: { x: number; y: number; childName: string; lab?: boolean }) {
   const px = usePx();
   const rad = (3 * Math.PI) / 180;
   const dx = (640 * Math.cos(rad) + 660 * Math.sin(rad) - 640) / 2;
@@ -218,7 +220,7 @@ export function OrderSlip({ x, y, childName }: { x: number; y: number; childName
       <View style={[StyleSheet.absoluteFill, { backgroundColor: A.ivory, borderRadius: px(24) }, { boxShadow: `0px ${px(10)}px ${px(12)}px rgba(38, 33, 46, 0.16)` } as never]} />
       <View style={{ position: 'absolute', left: px(22), top: px(22), width: px(596), height: px(616), borderRadius: px(16), borderWidth: Math.max(1.5, px(3)), borderColor: A.sky400 }} />
       <T size={24} weight="b" color={A.sky700} style={at(60, 60)}>
-        비밀 우체국 · 1번 주문
+        {lab ? '비밀 우체국' : '비밀 우체국 · 1번 주문'}
       </T>
       <T size={52} style={at(60, 92)}>
         특별한 주문서
@@ -238,17 +240,36 @@ export function OrderSlip({ x, y, childName }: { x: number; y: number; childName
         받고 싶은 선물
       </T>
       <T size={44} lh={1.35} style={at(60, 388)}>
-        {'나도 신나게\n놀 수 있는 여름!'}
+        {lab ? '나도 녹지 않고 신나게\n놀 수 있는 여름!' : '나도 신나게\n놀 수 있는 여름!'}
       </T>
       {line(530)}
-      <T size={24} weight="b" color={A.neutral700} style={at(60, 560)}>
-        부탁할 모험대원
-      </T>
-      <T size={36} lines={1} style={[at(260, 548), { maxWidth: px(320) }]}>
-        {childName}
-      </T>
+      {lab ? (
+        <>
+          <T size={24} weight="b" color={A.neutral700} style={at(60, 544)}>
+            부탁할 모험대원
+          </T>
+          <T size={36} lines={1} style={[at(60, 576), { maxWidth: px(230) }]}>
+            {childName}
+          </T>
+          <T size={24} weight="b" color={A.neutral700} style={at(310, 544)}>
+            다음 모험
+          </T>
+          <T size={36} style={at(310, 576)}>
+            상상력 연구소
+          </T>
+        </>
+      ) : (
+        <>
+          <T size={24} weight="b" color={A.neutral700} style={at(60, 560)}>
+            부탁할 모험대원
+          </T>
+          <T size={36} lines={1} style={[at(260, 548), { maxWidth: px(320) }]}>
+            {childName}
+          </T>
+        </>
+      )}
       <View style={{ position: 'absolute', left: px(230), top: px(-22), width: px(180), height: px(44), backgroundColor: A.yellow300 }} />
-      <Rotated x={470} y={472.56} outer={156.56} size={132} deg={-12}>
+      <Rotated x={lab ? 456 : 470} y={lab ? 168.56 : 472.56} outer={156.56} size={132} deg={-12}>
         <Pic src={adv('stamp-outer.svg')} x={-3.7} y={-3.7} w={139.4} />
         <Pic src={adv('stamp-inner.svg')} x={6.3} y={6.3} w={119.4} />
         <T size={34} color={A.pink500} align="center" lh={1.5} style={[at(0, 40), { width: px(132) }]}>
@@ -261,7 +282,7 @@ export function OrderSlip({ x, y, childName }: { x: number; y: number; childName
 
 /**
  * 편지 봉투(공용 컴포넌트 3045:23317, 800×500).
- * 위아래 하늘·분홍 줄무늬, 보낸 친구와 받는 대원, 오른쪽 위 동글이 우표와 눈나라 소인.
+ * 위아래 하늘·분홍 줄무늬, 보낸 친구와 받는 대원, 오른쪽 위 동글이 우표. 소인은 시안(2026-12 수정)에서 빠졌다.
  * 모험 1 끝(MON-16)에 닫힌 채로 보인다. 기획서 3-4대로 '보낸 친구 동글이', '받는 대원 ○○'만 적는다.
  */
 export function Envelope({ x, y, childName }: { x: number; y: number; childName: string }) {
@@ -280,13 +301,13 @@ export function Envelope({ x, y, childName }: { x: number; y: number; childName:
       <T size={26} weight="b" color={A.neutral700} style={at(64, 84)}>
         보낸 친구
       </T>
-      <T size={44} style={at(64, 120)}>
+      <T size={50} style={at(64, 120)}>
         동글이
       </T>
       <T size={26} weight="b" color={A.neutral700} style={at(64, 236)}>
         받는 대원
       </T>
-      <T size={64} lines={1} style={[at(64, 272), { maxWidth: px(680) }]}>
+      <T size={70} lines={1} style={[at(64, 272), { maxWidth: px(680) }]}>
         {childName}
       </T>
       <View style={{ position: 'absolute', left: px(574), top: px(72), width: px(160), height: px(190), backgroundColor: A.white, borderWidth: Math.max(1.5, px(4)), borderStyle: 'dashed', borderColor: A.sky300 }}>
@@ -294,14 +315,18 @@ export function Envelope({ x, y, childName }: { x: number; y: number; childName:
           <Pic src={adv('donggle-face.png')} x={-33.44} y={0} w={168} />
         </View>
       </View>
-      <Rotated x={476} y={171.05} outer={142.33} size={120} deg={-12}>
-        <Pic src={adv('postmark-outer.svg')} x={0} y={0} w={120} />
-        <Pic src={adv('postmark-inner.svg')} x={14} y={14} w={92} />
-        <T size={22} color={A.sky700} align="center" style={[at(0, 44), { width: px(120) }]}>
-          눈나라
-        </T>
-      </Rotated>
     </Abs>
+  );
+}
+
+/** 편지 무늬 바탕(시안 MON-16 · 17, FRI-15 · 16 · 16A). */
+export function EnvelopeBackground() {
+  const px = usePx();
+  return (
+    <>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: A.sky100 }]} />
+      <Image source={{ uri: adv('done-envelope-bg.png') }} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width: px(1920), height: px(1080) }} />
+    </>
   );
 }
 

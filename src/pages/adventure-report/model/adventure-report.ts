@@ -1,5 +1,6 @@
 import {
   ADVENTURE_DAY,
+  monthDay,
   readAdventureRecord,
   type AdventureRecord,
   type AdventureReport,
@@ -17,16 +18,35 @@ export function reportDays(report: Pick<AdventureReport, 'days'>): ReportDay[] {
 
 const COUNT = ['', '한', '두', '세'];
 
-/** 02 이번 주 모험 기록 첫 줄. 안 한 모험은 이용 기간 안에 이어 할 수 있다고 알려 준다. */
-export function reportSummaryLine(days: readonly Pick<ReportDay, 'step' | 'done'>[]): string {
+/** 가정별 마지막 이용일(accessEndsOn)이 지났는지. 날짜를 모르면 안 지난 것으로 본다. 날짜는 둘 다 'YYYY-MM-DD'라 글자로 비교한다. */
+export function reportExpired(accessEndsOn: string | null | undefined, today: string | undefined): boolean {
+  return !!accessEndsOn && !!today && today > accessEndsOn;
+}
+
+/**
+ * 02 이번 주 모험 기록 첫 줄. 안 한 모험은 가정별 마지막 이용일까지 이어 할 수 있다고 알려 준다(시안 RPT-18B).
+ * 주말 안내는 쓰지 않는다. 날짜를 모르면 "이용 기간 안에"로 쓴다.
+ */
+export function reportSummaryLine(days: readonly Pick<ReportDay, 'step' | 'done'>[], accessEndsOn?: string | null, today?: string): string {
   const done = days.filter((day) => day.done).length;
+  // 이용 기간이 끝난 뒤 다시 열면 참여를 권하지 않고 한 일만 적는다(지명 님 2027-01-01). 기록은 그대로 보인다.
+  if (reportExpired(accessEndsOn, today)) {
+    if (done === 0) return '이번 주에는 모험을 하지 않았어요.';
+    if (done >= days.length) return `${COUNT[done] ?? done} 번의 모험을 모두 마쳤어요.`;
+    if (done === 1 && days.find((day) => day.done)?.step === 'READ') return '모험 1을 마쳤어요.';
+    return `${COUNT[done] ?? done} 번의 모험을 마쳤어요.`;
+  }
+  const until = accessEndsOn ? `${monthDay(accessEndsOn)}까지` : '이용 기간 안에';
   if (done === 0) return '이번 주에는 아직 모험을 하지 않았어요. 열린 모험은 이용 기간 안에 언제든 할 수 있어요.';
   if (done >= days.length) return `${COUNT[done] ?? done} 번의 모험을 모두 마쳤어요.`;
-  if (done === 1) return '첫 번째 모험을 마쳤어요. 남은 모험은 주말에 이어 할 수 있어요.';
+  if (done === 1) {
+    const first = days.find((day) => day.done)?.step === 'READ' ? '모험 1을 마쳤어요.' : '한 번의 모험을 마쳤어요.';
+    return `${first} 남은 모험은 ${until} 이어 할 수 있어요.`;
+  }
   const missing = days.filter((day) => !day.done).map((day) => ADVENTURE_DAY[day.step].title);
   const names = missing.map((name, index) => (index < missing.length - 1 ? `${name}${endsWithBatchim(name) ? '과' : '와'}` : name)).join(' ');
   const last = missing[missing.length - 1];
-  return `${COUNT[done] ?? done} 번의 모험을 마쳤어요. ${names}${endsWithBatchim(last) ? '은' : '는'} 주말에 이어 할 수 있어요.`;
+  return `${COUNT[done] ?? done} 번의 모험을 마쳤어요. ${names}${endsWithBatchim(last) ? '은' : '는'} ${until} 이어 할 수 있어요.`;
 }
 
 function endsWithBatchim(word: string): boolean {
@@ -68,7 +88,8 @@ const MISSING: Record<AdventureStep, string> = {
 };
 
 /** 03 아이의 일주일 한 줄. 안 한 날은 이어 할 수 있다고, 마쳤는데 남긴 말이 없으면 그렇다고 쓴다. */
-export function timelineLine(day: ReportDay): { context: string; text: string; missing: boolean } {
+export function timelineLine(day: ReportDay, expired = false): { context: string; text: string; missing: boolean } {
+  if (!day.done && expired) return { context: '참여하지 않았어요', text: '이용 기간 안에 하지 않은 모험이에요', missing: true };
   if (!day.done) return { context: '아직 참여하지 않았어요', text: MISSING[day.step], missing: true };
   const text = day.step === 'CREATE' ? day.record.title ?? day.record.quote : day.record.quote;
   const context = day.record.context ?? (day.step === 'CREATE' && day.record.picked ? '두 그림 중에서 골랐어요' : CONTEXT[day.step]);

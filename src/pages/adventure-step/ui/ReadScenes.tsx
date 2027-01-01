@@ -4,14 +4,18 @@ import { View } from 'react-native';
 import type { ReadScreen } from '../model/flow';
 import { READING_QUESTIONS, withAnswer } from '../model/reading';
 import { ReadingQuestion, ReadingScene, READING_STORY_ID } from './ReadingScenes';
-import { Envelope, SunburstBackground, type SceneApi } from './scene-kit';
+import { Envelope, EnvelopeBackground, type SceneApi } from './scene-kit';
 import { A, Abs, adv, Background, Bubble, CenterRow, Crop, Img, MicPrompt, PrimaryCta, SecondaryButton, T, Title, usePx } from './stage';
 
-/** 월요일 그림책 세계(시안 MON-01 · 02 · 05 · 06 · 07 · 10 · 13 · 16). */
+/** 월요일 그림책 세계(시안 MON-01 · 01A · 01B · 02 · 05 · 06 · 07 · 10 · 13 · 16). */
 export function ReadScene({ screen, api }: { screen: ReadScreen; api: SceneApi }) {
   switch (screen) {
     case 'mon-01':
       return <Mon01 api={api} />;
+    case 'mon-01a':
+      return <Mon01Greet api={api} text={GREETINGS[0]} cta="좋아!" />;
+    case 'mon-01b':
+      return <Mon01Greet api={api} text={GREETINGS[1]} cta="표지 보러 가기" />;
     case 'mon-02':
       return <Mon02 api={api} />;
     case 'mon-05':
@@ -36,6 +40,28 @@ function Mon01({ api }: { api: SceneApi }) {
       <Img src={adv('mon-sign.png')} x={560} y={0} w={800} h={720} fit="contain" label="그림책 세계" />
       <CenterRow y={940}>
         <PrimaryCta label="모험 떠나기" onPress={() => api.go()} />
+      </CenterRow>
+    </>
+  );
+}
+
+/** MON-01A · 01B 큐돌이 첫인사. 시안 그대로 줄을 나눈다. */
+const GREETINGS = [
+  '안녕! 나는 그림책 모험대의\n대장, 큐돌이야! 그림책 친구들을\n만나고, 이야기도 만들어 보자.',
+  '그런데 오늘 만날 친구는\n조금 특별해. 겨울보다 여름에\n더 바쁜 눈사람이래!',
+] as const;
+
+/** MON-01A · 01B. 흐린 숲 위에 큐돌이 말풍선(590, 200 · 780 너비)과 축하 큐돌이(770, 556 · 370). */
+function Mon01Greet({ api, text, cta }: { api: SceneApi; text: string; cta: string }) {
+  return (
+    <>
+      <Background src={adv('mon-bg-forest.png')} blur={5} />
+      <Abs x={590} y={200} w={780}>
+        <Bubble speaker="qdori" text={text} tailX={330} />
+      </Abs>
+      <Img src={adv('qdori-celebrate.png')} x={770} y={556} w={370} h={370} fit="contain" label="큐돌이" />
+      <CenterRow y={940}>
+        <PrimaryCta label={cta} onPress={() => api.go()} />
       </CenterRow>
     </>
   );
@@ -132,13 +158,12 @@ function Mon05({ api }: { api: SceneApi }) {
 function Mon16({ api }: { api: SceneApi }) {
   return (
     <>
-      <SunburstBackground />
-      <Title title={`어? ${api.childName} 대원 앞으로 편지가 왔어!`} />
-      <Envelope x={118} y={328} childName={api.childName} />
-      <Abs x={1012} y={240} w={780}>
-        <Bubble speaker="qdori" text={'보낸 친구는 동글이네.\n무슨 이야기가 담겨 있을까?\n다음 모험에서 열어 보자!'} />
+      <EnvelopeBackground />
+      <Title title="동글이에게서 편지가 왔어!" />
+      <Envelope x={118} y={327.5} childName={api.childName} />
+      <Abs x={1012} y={361.5} w={780}>
+        <Bubble speaker="qdori" tail="none" text={`어? ${api.childName} 대원 앞으로 편지가 왔어\n보낸 친구는 동글이네.\n무슨 이야기가 담겨 있을까?\n다음 모험에서 같이 열어 보자!`} />
       </Abs>
-      <Img src={adv('qdori-celebrate.png')} x={1200} y={597} w={351} h={351} fit="contain" label="큐돌이" />
       <CenterRow y={930}>
         <PrimaryCta label="다음 모험에서 만나!" onPress={() => api.go()} />
       </CenterRow>

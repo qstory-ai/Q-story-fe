@@ -31,6 +31,8 @@ export type AdventureReport = {
   doneCount: number;
   insights: Record<string, unknown> | null;
   nextWeek: { week: number; opensOn: string } | null;
+  /** 이 가정의 마지막 이용일 'YYYY-MM-DD'(1월 4일 개통이면 2027-02-03). 예전 서버는 주지 않는다. */
+  accessEndsOn?: string | null;
 };
 
 export function fetchAdventureReport(token: string, childId: string, week: number, options?: RequestOptions): Promise<AdventureReport> {

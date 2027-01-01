@@ -7,10 +7,11 @@ import type { AdventurePhoto, AdventureStep, AdventureChatTurn } from '@/entitie
  */
 
 /**
- * 월요일. MON-06(1~3장 읽기) → MON-07(3장 끝 물어보기) → MON-10(4~8장, 처음에 대화 기록 알림) → MON-13(8장 끝 물어보기).
+ * 월요일. MON-01 간판 → MON-01A · 01B 큐돌이 첫인사 두 장(2027-01 추가) → MON-02 표지.
+ * MON-06(1~3장 읽기) → MON-07(3장 끝 물어보기) → MON-10(4~8장, 처음에 대화 기록 알림) → MON-13(8장 끝 물어보기).
  * mon-14는 9~13장 읽기다. 시안에 따로 그린 장이 없어서 MON-10과 같은 모습으로 읽고 MON-16으로 간다.
  */
-export type ReadScreen = 'mon-01' | 'mon-02' | 'mon-05' | 'mon-06' | 'mon-07' | 'mon-10' | 'mon-13' | 'mon-14' | 'mon-16';
+export type ReadScreen = 'mon-01' | 'mon-01a' | 'mon-01b' | 'mon-02' | 'mon-05' | 'mon-06' | 'mon-07' | 'mon-10' | 'mon-13' | 'mon-14' | 'mon-16';
 export type TalkScreen =
   | 'wed-00'
   | 'wed-01'
@@ -19,14 +20,15 @@ export type TalkScreen =
   | 'wed-04'
   | 'wed-07'
   | 'wed-08'
-  | 'wed-09'
   | 'wed-10'
   | 'wed-11'
   | 'wed-12';
 export type CreateScreen =
   | 'fri-00'
   | 'fri-01'
+  | 'fri-01a'
   | 'fri-02'
+  | 'fri-02b'
   | 'fri-03'
   | 'fri-05'
   | 'fri-06'
@@ -69,12 +71,14 @@ export function parseAdventureWeek(value: string | undefined): number | null {
 }
 
 const SCREENS: Record<AdventureStep, readonly AdventureScreen[]> = {
-  READ: ['mon-01', 'mon-02', 'mon-05', 'mon-06', 'mon-07', 'mon-10', 'mon-13', 'mon-14', 'mon-16', 'done'],
-  TALK: ['wed-00', 'wed-01', 'wed-02', 'wed-03', 'wed-04', 'wed-07', 'wed-08', 'wed-09', 'wed-10', 'wed-11', 'wed-12', 'done'],
+  READ: ['mon-01', 'mon-01a', 'mon-01b', 'mon-02', 'mon-05', 'mon-06', 'mon-07', 'mon-10', 'mon-13', 'mon-14', 'mon-16', 'done'],
+  TALK: ['wed-00', 'wed-01', 'wed-02', 'wed-03', 'wed-04', 'wed-07', 'wed-08', 'wed-10', 'wed-11', 'wed-12', 'done'],
   CREATE: [
     'fri-00',
     'fri-01',
+    'fri-01a',
     'fri-02',
+    'fri-02b',
     'fri-03',
     'fri-05',
     'fri-06',
@@ -101,7 +105,9 @@ export function isScreenOf(step: AdventureStep, screen: string | null | undefine
  * 버튼마다 가는 곳. 시안의 화살표를 옮겨 적었다.
  * - 수요일 사진첩(WED-07)에서 사진을 누르면 WED-08(여름휴가는 WED-09 두 컷), 도와줘 → WED-10, 동글이의 부탁 듣기 → WED-11이다.
  *   WED-08 · 09의 사진 더 볼래(more)는 사진첩으로 돌아가고, 보던 사진과 대화는 그대로 둔다.
- * - 금요일 FRI-02는 수요일에 나눈 이야기가 있을 때만 보인다. 없으면 FRI-01 다음이 바로 FRI-03이다.
+ * - 금요일 FRI-01 환영 → FRI-01A 동글이의 주문서. 그다음 수요일에 나눈 이야기가 있으면 FRI-02, 없으면 FRI-02B(동글이의 부탁)다.
+ *   FRI-02B 내가 말할래는 FRI-03, 같이 생각해 줘는 FRI-07로 간다.
+ * - FRI-08 고칠래(FRI-08A)는 아이가 고른 칸 하나만 비우고 그 칸 질문으로 간다. 나머지 칸은 그대로 두고, 다 채우면 FRI-08로 돌아온다.
  * - 금요일 설계 노트는 FRI-03(①) · FRI-05(②) · FRI-06(③)에서 한 칸씩 채운다. 한 화면이 시안의 묻기 · 듣는 중(FRI-04) · 맞장구 모습을 차례로 보인다.
  *   FRI-02 좋아, 이걸로!는 ① 칸을 채우고 FRI-05로 간다. FRI-07 도와줘는 비어 있던 칸을 채우고 그 칸 다음으로 간다.
  */
@@ -121,10 +127,14 @@ export const DESIGN_SCREENS = ['fri-03', 'fri-05', 'fri-06'] as const;
 export function nextScreen(
   screen: AdventureScreen,
   action: AdventureAction = 'next',
-  context: { hasTalkMemory?: boolean; helpSlot?: number; hasSummer?: boolean; designFull?: boolean } = {},
+  context: { hasTalkMemory?: boolean; helpSlot?: number; hasSummer?: boolean; hasPhoto?: boolean; designFull?: boolean; editSlot?: number } = {},
 ): AdventureScreen {
   switch (screen) {
     case 'mon-01':
+      return 'mon-01a';
+    case 'mon-01a':
+      return 'mon-01b';
+    case 'mon-01b':
       return 'mon-02';
     case 'mon-02':
       return 'mon-05';
@@ -154,24 +164,17 @@ export function nextScreen(
     case 'wed-04':
       return action === 'help' ? 'wed-10' : 'wed-07';
     case 'wed-07':
-      // 여름휴가 사진은 두 컷(WED-09)으로 바로 보여 준다. 다른 사진은 WED-08에서 동글이가 이야기한다.
+      // 사진 고르기(시안 WED-05A). 어떤 사진을 골라도 크게 보는 화면(WED-06)으로 간다.
       if (action === 'help') return 'wed-10';
-      if (action === 'photos') return 'wed-09';
-      return action === 'talk' ? 'wed-08' : 'wed-11';
+      return 'wed-08';
     case 'wed-08':
-      // 사진 더 볼래 → 사진첩, 그때 사진 보기 → 여름휴가 두 컷, 동글이의 부탁 듣기 → 부탁.
-      if (action === 'help') return 'wed-10';
-      if (action === 'more') return 'wed-07';
-      return action === 'photos' ? 'wed-09' : 'wed-11';
-    case 'wed-09':
-      if (action === 'help') return 'wed-10';
-      if (action === 'talk') return 'wed-08';
-      return action === 'more' ? 'wed-07' : 'wed-11';
+      // 크게 보는 화면(시안 WED-06 ~ 09). 다른 사진은 위쪽 탭에서 바로 바꾼다. 부탁 듣기 → 부탁.
+      return action === 'help' ? 'wed-10' : 'wed-11';
     case 'wed-10':
       // WED-04에서 도와줘로 와서 아직 여름 이야기를 안 했으면, 나도 말할래는 그 질문으로 돌아간다.
-      if (action === 'talk') return context.hasSummer === false ? 'wed-04' : 'wed-08';
-      if (action === 'photos') return 'wed-09';
-      return 'wed-07';
+      if (action === 'talk') return context.hasSummer === false ? 'wed-04' : context.hasPhoto === false ? 'wed-07' : 'wed-08';
+      // 사진 더 보기는 본 사진이 있으면 크게 보는 화면으로, 없으면 고르기로 간다.
+      return context.hasPhoto ? 'wed-08' : 'wed-07';
     case 'wed-11':
       return 'wed-12';
     case 'wed-12':
@@ -180,9 +183,13 @@ export function nextScreen(
     case 'fri-00':
       return 'fri-01';
     case 'fri-01':
-      return context.hasTalkMemory ? 'fri-02' : 'fri-03';
+      return 'fri-01a';
+    case 'fri-01a':
+      return context.hasTalkMemory ? 'fri-02' : 'fri-02b';
     case 'fri-02':
       return action === 'other' ? 'fri-03' : 'fri-05';
+    case 'fri-02b':
+      return action === 'help' ? 'fri-07' : 'fri-03';
     case 'fri-03':
       // 세 칸을 한 번에 다 말했으면 남은 질문을 건너뛰고 바로 확인(FRI-08)으로 간다.
       if (action === 'help') return 'fri-07';
@@ -195,10 +202,13 @@ export function nextScreen(
     case 'fri-07': {
       const slot = Math.min(2, Math.max(0, context.helpSlot ?? 0));
       if (action === 'talk') return DESIGN_SCREENS[slot];
+      // 고치던 칸을 그림 카드로 채웠으면 남은 칸은 이미 차 있으니 바로 설계 노트로 돌아간다.
+      if (context.editSlot != null) return 'fri-08';
       return slot === 2 ? 'fri-08' : DESIGN_SCREENS[slot + 1];
     }
     case 'fri-08':
-      return action === 'edit' ? 'fri-03' : 'fri-09';
+      if (action === 'edit') return DESIGN_SCREENS[Math.min(2, Math.max(0, context.editSlot ?? 0))];
+      return 'fri-09';
     case 'fri-09':
       return 'fri-10';
     case 'fri-10':
@@ -264,7 +274,7 @@ export const PHOTO_EPISODES: Record<Exclude<AdventurePhoto, 'birthday'>, string>
   icecream: '어떤 손님이 ‘눈사람 하나 주세요!’ 하는 거야.\n나를 데려가겠다는 줄 알았지 뭐야!',
   bingsu: '숟가락이 내 쪽으로 오는 거야!\n‘저는 빙수가 아니라 직원인데요!’ 하고 소리쳤지.',
   skate: '얼음을 쓸다가 꼬마 눈사람을 만들었어.\n친구들이 우르르 모여서 눈 오리도 만들고,\n한여름에 눈이 폴폴 내렸다니까!',
-  vacation: '나도 하루는 일을 쉬고 바다에 갔어.\n준비는 완벽했는데 말이야…….',
+  vacation: '이 얘긴 처음 들려주네. 나도 바다에 갔거든!\n튜브까지 챙겼는데, 트럭 문을 열자마자…',
 };
 
 /** 이미 들은 사진으로 돌아왔을 때. 처음부터 다시 말하지 않고 이어서 말한다. */
@@ -344,6 +354,10 @@ export type AdventureAnswers = {
   orderForm?: boolean;
   /** 금요일 작품이 동글이에게 배달됐는지(FRI-10 도착). */
   delivered?: boolean;
+  /** FRI-08A에서 고치려고 고른 칸. 그 칸을 다 채우고 FRI-08로 돌아오면 지운다. 서버에 보내지 않는다. */
+  editing?: number;
+  /** FRI-08A에서 고친 칸(바꿨어! 표시). 서버에 보내지 않는다. */
+  edited?: number[];
   /** 금요일 FRI-07에서 그림 카드로 고른 칸. */
   picked?: string[];
   /** 그날 오간 말. 리포트가 아이 말을 그대로 옮길 때 쓴다. */
@@ -450,8 +464,8 @@ export function recallLine(talk: TalkRecord): string | null {
   return null;
 }
 
-/** 수요일 기록이 아예 없을 때 금요일 첫 칸 질문. */
-export const NO_TALK_PROMPT = '동글이가 여름을 배달해 달라고\n부탁했어. 어떤 선물을 만들어\n주면 좋을까?';
+/** 수요일 기록이 아예 없을 때 금요일 첫 칸 질문. FRI-02B 카드 문구와 같다. */
+export const NO_TALK_PROMPT = '동글이가 여름을 배달해 달라고\n부탁했어. 어떤 선물을\n만들어 주면 좋을까?';
 
 /** 수요일 기록에서 금요일 FRI-02에 보여 줄 이야기. 없으면 null이고 FRI-03부터 시작한다. */
 export function talkMemory(payload: Record<string, unknown> | null | undefined): string | null {
@@ -462,8 +476,8 @@ export function talkMemory(payload: Record<string, unknown> | null | undefined):
 /* -------------------------------------------------------------- 완료 화면 */
 
 export const DONE_COPY: Record<AdventureStep, { title: string; subtitle: string }> = {
-  READ: { title: '모험 1 완료!', subtitle: '그림책을 끝까지 읽고 내 이야기도 들려줬어. 정말 멋져!' },
-  TALK: { title: '모험 2 완료!', subtitle: '동글이한테 내 여름을 알려 줬어. 네 이야기는 다음 모험에서 꼭 쓸게!' },
+  READ: { title: '첫 번째 모험 완료!', subtitle: '그림책을 끝까지 읽고 내 이야기도 들려줬어. 정말 멋져!' },
+  TALK: { title: '두 번째 모험 완료!', subtitle: '동글이한테 내 여름을 알려 줬어. 네 이야기는 다음 모험에서 꼭 쓸게!' },
   CREATE: { title: '첫 번째 모험 성공!', subtitle: '동글이에게 특별한 여름을 선물했어!' },
 };
 

@@ -50,6 +50,11 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/winter-prereg/guest', true],
   // 비회원 신청 내역 찾기(PRE-15). 이메일 인증 토큰을 확인해야 신청 여부를 알려 준다.
   ['POST v1/winter-prereg/guest/lookup', true],
+  // 비회원 조회 뒤 그 신청 전용 열쇠(guestKey)로 구매 안내 메일 끄기와 신청 취소.
+  ['POST v1/winter-prereg/guest/mail', true],
+  ['POST v1/winter-prereg/guest/cancel', true],
+  // 메일 하단 수신 거부 링크(/mail/unsubscribe). 로그인 없이 서명된 t로 끈다.
+  ['POST v1/mail/unsubscribe', true],
   // 모험대 1기 구매(BE winter-order) - 보호자 견적·내 주문·주문·취소·입금 정보·환불 요청·배송지. 12월 28일부터 /winter에서 쓴다.
   ['GET v1/winter-order/quote', true],
   ['GET v1/winter-order/me', true],

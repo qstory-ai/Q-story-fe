@@ -51,6 +51,7 @@ const JoinClassPage = page(() => import('@/pages/join-class'), 'JoinClassPage');
 const ClassSetupPage = page(() => import('@/pages/class-setup'), 'ClassSetupPage');
 const SignupPage = page(() => import('@/pages/signup'), 'SignupPage');
 const WinterPreregPage = page(() => import('@/pages/winter-prereg'), 'WinterPreregPage');
+const MailUnsubscribePage = page(() => import('@/pages/winter-prereg'), 'MailUnsubscribePage');
 const OrganizationSignupPage = page(() => import('@/pages/organization-signup'), 'OrganizationSignupPage');
 const ParentHomePage = page(() => import('@/pages/parent-home'), 'ParentHomePage');
 const ParentSaveTrialPage = page(() => import('@/pages/parent-save-trial'), 'ParentSaveTrialPage');
@@ -227,6 +228,8 @@ export function App() {
             <Route path="/signup" element={<SignupPage />} />
             {/* 겨울방학 그림책 모험대 1기 사전신청(12/28~1/11). 로그인 없이도 열린다. */}
             <Route path="/winter" element={<WinterPreregPage />} />
+            {/* 메일 하단 수신 거부 링크. 로그인 없이 서명(t)만으로 끈다. */}
+            <Route path="/mail/unsubscribe" element={<MailUnsubscribePage />} />
             <Route path="/organization" element={<OrganizationSignupPage />} />
             <Route path="/parent" element={<ParentHomePage />} />
             <Route path="/parent/save-trial" element={<ParentSaveTrialPage />} />

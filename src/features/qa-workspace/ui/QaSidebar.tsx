@@ -1,7 +1,7 @@
-import { BookOpen, Gift, Bug, ChevronDown, Contact, LayoutGrid, LogOut, MonitorPlay, Settings, ShieldCheck } from 'lucide-react';
+import { BookOpen, Compass, Gift, Bug, ChevronDown, Contact, LayoutGrid, LogOut, MonitorPlay, Settings, ShieldCheck } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '@/entities/auth';
-import { QA_TRIAL_DEFAULT_STORY_ID, qaPath } from '@/shared/qa';
+import { QA_ADVENTURE_STORY_ID, QA_TRIAL_DEFAULT_STORY_ID, qaPath } from '@/shared/qa';
 import { useQaAccess } from '../model/access-context';
 
 export function QaSidebar() {
@@ -15,6 +15,7 @@ export function QaSidebar() {
       <NavLink className={linkClass} to="/qa" end><LayoutGrid size={18} aria-hidden="true" />화면 QA</NavLink>
       {/* 로그인·회원가입과 앱 화면 둘러보기는 유저 플로우 단계로 합쳤다. 예전 /qa/ACCOUNT, /qa/APP 주소는 그대로 열린다. */}
       <NavLink className={linkClass} to={qaPath(QA_TRIAL_DEFAULT_STORY_ID, 'trial', 'log02')} state={{ qaReturnTo: '/qa' }}><Gift size={18} aria-hidden="true" />유저 플로우 (피그마)</NavLink>
+      <NavLink className={linkClass} to={qaPath(QA_ADVENTURE_STORY_ID, 'adventure', 'advHome')} state={{ qaReturnTo: '/qa' }}><Compass size={18} aria-hidden="true" />그림책 모험대</NavLink>
       <NavLink className={linkClass} to="/qa/issues"><Bug size={18} aria-hidden="true" />버그 제보 목록</NavLink>
       {canManageAccounts && <NavLink className={linkClass} to="/admin"><ShieldCheck size={18} aria-hidden="true" />관리자 화면</NavLink>}
     </nav>

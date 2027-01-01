@@ -24,7 +24,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  *
  * - 신청한 이메일로 인증번호(purpose winter-prereg)를 받고 6자리를 확인한다.
  * - 확인해서 받은 토큰으로 POST /v1/winter-prereg/guest/lookup을 부른다. 이메일만으로는 아무것도 알 수 없다.
- * - 토큰은 조회 한 번에 쓰고 없어진다. 신청이 있으면 onFound로 신청 내역(PRE-04B)을 넘긴다.
+ * - 토큰은 조회 한 번에 쓰고 없어진다. 신청이 있으면 onFound로 신청 내역(PRE-04B)과 guestKey를 넘긴다.
  * - 신청이 없으면 이 카드 자리에 "신청 내역이 없어요" 안내를 보인다.
  */
 export function WinterGuestLookup({
@@ -36,7 +36,8 @@ export function WinterGuestLookup({
 }: {
   preregOpen: boolean;
   saleOpen: boolean;
-  onFound: (application: WinterPreregApplication) => void;
+  /** guestKey는 이 신청의 메일 끄기·취소에 30분 동안 쓰는 열쇠다. 서버가 못 만들면 null. */
+  onFound: (application: WinterPreregApplication, guestKey: string | null) => void;
   onApply: () => void;
   onBuy: () => void;
 }) {
@@ -63,7 +64,8 @@ export function WinterGuestLookup({
     setError(null);
     lookupGuestWinterPrereg({ email: address, verificationToken: token })
       .then((result) => {
-        if (result.applied && result.application) onFound(result.application);
+        if (result.applied && result.application)
+          onFound(result.application, result.guestKey ?? null);
         else setNotFound(address);
       })
       .catch((failure) =>

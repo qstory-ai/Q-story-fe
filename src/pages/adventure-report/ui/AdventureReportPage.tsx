@@ -277,7 +277,7 @@ function ReportBody({
       </Section>
 
       <Section id="rpt-stats" num={2} title="이번 주 모험 기록" compact={compact}>
-        <Text style={styles.lead}>{reportSummaryLine(days)}</Text>
+        <Text style={styles.lead}>{reportSummaryLine(days, report.accessEndsOn)}</Text>
         <View style={[styles.stats, compact && styles.statsCompact]}>
           {reportStats(days).map((stat) => (
             <StatTile key={stat.key} stat={stat} compact={compact} />

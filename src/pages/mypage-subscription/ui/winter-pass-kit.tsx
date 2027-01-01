@@ -37,7 +37,7 @@ export function PassTicket({ pass }: { pass: MyWinterPass }) {
     ? { title: '이용 종료', big: `${summary.totalDays}일 완료`, note: '기록은 다시 볼 수 있어요' }
     : upcoming
       ? { title: '이용 전', big: `${summary.totalDays}일`, note: summary.untilLabel }
-      : { title: '이용 중', big: `${summary.daysLeft}일 남음`, note: summary.untilLabel };
+      : { title: '이용 중', big: summary.leftLabel, note: summary.untilLabel };
   const panelText = [ended && styles.panelTextEnded, premium && styles.panelTextPremium];
 
   return (

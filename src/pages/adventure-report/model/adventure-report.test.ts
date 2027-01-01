@@ -23,11 +23,12 @@ test('summary names the days still open', () => {
   const all = reportDays({ days: [day('READ', {}), day('TALK', {}), day('CREATE', {})] });
   assert.equal(reportSummaryLine(all), '세 번의 모험을 모두 마쳤어요.');
   const noTalk = reportDays({ days: [day('READ', {}), day('TALK', null, false), day('CREATE', {})] });
-  assert.equal(reportSummaryLine(noTalk), '두 번의 모험을 마쳤어요. 비밀 우체국은 주말에 이어 할 수 있어요.');
+  assert.equal(reportSummaryLine(noTalk, '2027-02-03'), '두 번의 모험을 마쳤어요. 비밀 우체국은 2월 3일까지 이어 할 수 있어요.');
   const mondayOnly = reportDays({ days: [day('READ', {}), day('TALK', null, false), day('CREATE', null, false)] });
-  assert.equal(reportSummaryLine(mondayOnly), '첫 번째 모험을 마쳤어요. 남은 모험은 주말에 이어 할 수 있어요.');
+  assert.equal(reportSummaryLine(mondayOnly, '2027-02-03'), '모험 1을 마쳤어요. 남은 모험은 2월 3일까지 이어 할 수 있어요.');
+  assert.equal(reportSummaryLine(mondayOnly), '모험 1을 마쳤어요. 남은 모험은 이용 기간 안에 이어 할 수 있어요.');
   const noCreate = reportDays({ days: [day('READ', {}), day('TALK', {}), day('CREATE', null, false)] });
-  assert.equal(reportSummaryLine(noCreate), '두 번의 모험을 마쳤어요. 상상력 연구소는 주말에 이어 할 수 있어요.');
+  assert.equal(reportSummaryLine(noCreate, '2027-02-10'), '두 번의 모험을 마쳤어요. 상상력 연구소는 2월 10일까지 이어 할 수 있어요.');
 });
 
 test('stats turn gray when nothing was recorded', () => {

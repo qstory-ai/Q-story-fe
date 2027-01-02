@@ -564,6 +564,8 @@
 .qa-shell .qa-mail-sent-subject { font-weight: 700; margin: 4px 0 8px; }
 .qa-shell .qa-mail-sent-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; margin: 0 0 12px; padding: 12px; background: white; border: 1px solid #e0e3ed; border-radius: 8px; font-size: 14px; line-height: 1.6; }
 .qa-shell .qa-mail-reuse-note { background: #eef4ff; border: 1px solid #c9d8f5; border-radius: 9px; padding: 10px 12px; font-size: 14px; }
+.qa-shell .qa-mail-log-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.qa-shell .qa-mail-log-search input { min-width: 240px; }
 
 /* 나란히 보기(/qa/split)와 다른 주소 확인 상태(/qa/bridge) */
 .qa-bridge-frame { position: absolute; width: 0; height: 0; border: 0; visibility: hidden; }

@@ -100,6 +100,7 @@ test('앱이 부르는 API 경로는 모두 프록시 허용 목록에 있다', 
 test('관리자 회원 메일 프록시는 화면이 쓰는 경로만 연다', async () => {
   const { isAllowedRoute } = await import(pathToFileURL(corePath).href);
   for (const route of ['GET v1/admin/mail/audience', 'POST v1/admin/mail/test', 'GET v1/admin/mail/campaigns', 'POST v1/admin/mail/campaigns',
+    'POST v1/admin/mail/send-log',
     'GET v1/admin/mail/templates/welcome', 'PUT v1/admin/mail/templates/welcome',
     'POST v1/admin/mail/templates/welcome/preview', 'POST v1/admin/mail/templates/welcome/test',
     'GET v1/admin/mail/saved-templates', 'POST v1/admin/mail/saved-templates',

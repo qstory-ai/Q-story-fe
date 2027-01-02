@@ -15,7 +15,7 @@ import {
   type NarrationSpeedKey,
 } from '@/features/narrate-story';
 
-import { buildReadingLines, lineDuration, READING_CHAPTERS, READING_QUESTIONS, withAnswer, type QuestionScreen, type ReadingLine, type ReadingScreen } from '../model/reading';
+import { buildReadingLines, lineDuration, READING_CHAPTERS, readingQuestion, withAnswer, type QuestionScreen, type ReadingLine, type ReadingScreen } from '../model/reading';
 import { GlowBuddy, QuestionCard, ReadingProgress, RecordNotice, SpeakerSubtitle, SubtitleShade } from './reading-kit';
 import { Dim, familiarName, type SceneApi } from './scene-kit';
 import { A, Abs, adv, Bubble, CenterRow, MicPrompt, PauseOverlay, PrimaryCta, SecondaryButton, TopBar, usePx } from './stage';
@@ -121,7 +121,7 @@ function ReadingLines({ pkg, screen, api }: { pkg: StoryRuntimePackage; screen: 
   // 지금 줄을 얼마나 읽었는지(0~1). 진행 막대가 줄 사이에서도 움직이게 한다.
   const [played, setPlayed] = useState<{ line: ReadingLine | null; value: number }>({ line: null, value: 0 });
   // 3장 끝 질문(MON-07)에 대답했을 때만 기억해 둔다고 말한다. 이어보기로 넘겼으면 띄우지 않는다.
-  const [notice, setNotice] = useState(() => screen === 'mon-10' && answeredQuestion(api.answers.turns, 'mon-07'));
+  const [notice, setNotice] = useState(() => screen === 'mon-10' && answeredQuestion(api.answers.turns, 'mon-07', api.childName));
   const [menuOpen, setMenuOpen] = useState(false);
   // 속도 · 글씨 크기는 동화 플레이어와 같은 저장값을 쓴다. 한쪽에서 고르면 다른 쪽도 그 값으로 연다.
   const [speed, setSpeed] = useState<NarrationSpeedKey>(loadNarrationSpeed);
@@ -440,10 +440,12 @@ const chrome = StyleSheet.create({
  * 방금 읽은 장의 마지막 그림 위에 어두운 막, 질문 카드, 이어보기, 마이크. 큐돌이는 강한 빛으로 멈춰 있다.
  * 마이크를 눌러 말하고 한 번 더 누르면 받아 적어 다음으로 넘어간다. 질문과 대답은 모험 기록(turns)에 남아 리포트 펼쳐 보기에 보인다.
  */
-export function ReadingQuestion({ screen, text, api }: { screen: QuestionScreen; text: string; api: SceneApi }) {
+export function ReadingQuestion({ screen, api }: { screen: QuestionScreen; api: SceneApi }) {
+  const text = readingQuestion(screen, calledName(api.childName));
+  const asked = questionText(screen, api.childName);
   const take = (value: string) => {
     const said = value.trim();
-    if (said) api.patch({ turns: withAnswer(api.answers.turns, READING_SCENE, questionText(screen), said) });
+    if (said) api.patch({ turns: withAnswer(api.answers.turns, READING_SCENE, asked, said) });
     api.go();
   };
   const story = useStory(api.storyId ?? READING_STORY_ID);
@@ -461,7 +463,7 @@ export function ReadingQuestion({ screen, text, api }: { screen: QuestionScreen;
       {/* 마이크가 안 되면 그 안내를 질문 자리에 잠깐 보인다. 다시 누르거나 넘어가면 질문으로 돌아온다. */}
       <QuestionCard text={api.notice ?? text} />
       <CenterRow y={600}>
-        <SecondaryButton label="글로 쓰기" tone="white" icon={adv('icon-pencil.svg')} onPress={() => api.write(questionText(screen), take)} />
+        <SecondaryButton label="글로 쓰기" tone="white" icon={adv('icon-pencil.svg')} onPress={() => api.write(asked, take)} />
         <SecondaryButton label="이어보기" tone="orange" icon={adv('icon-play-orange.svg')} onPress={() => api.go()} />
       </CenterRow>
       <MicPrompt x={888} y={783} label="눌러서 대답해줘!" labelColor={A.white} listening={api.listening} busy={api.busy} onPress={() => api.mic(take)} />
@@ -471,10 +473,14 @@ export function ReadingQuestion({ screen, text, api }: { screen: QuestionScreen;
 }
 
 const READING_SCENE = '그림책을 읽다가';
-const questionText = (screen: QuestionScreen) => READING_QUESTIONS[screen].replace(/\s*\n\s*/g, ' ');
+const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' ');
+// 아이를 고르기 전에는 childName이 '친구'로 온다. 그때는 "친구는"보다 "너는"으로 묻는다.
+const calledName = (childName: string) => (childName === '친구' ? null : familiarName(childName));
+const questionText = (screen: QuestionScreen, childName: string) => oneLine(readingQuestion(screen, calledName(childName)));
 
 /** 그 질문에 아이가 대답한 기록이 있는지. */
-function answeredQuestion(turns: SceneApi['answers']['turns'], screen: QuestionScreen) {
-  const asked = questionText(screen);
-  return (turns ?? []).some((turn, index, all) => turn.from === 'guide' && turn.text === asked && all[index + 1]?.from === 'child');
+function answeredQuestion(turns: SceneApi['answers']['turns'], screen: QuestionScreen, childName: string) {
+  // 이름을 넣기 전("너는")에 남긴 대답도 같은 질문으로 본다.
+  const asked = new Set([questionText(screen, childName), oneLine(readingQuestion(screen, null))]);
+  return (turns ?? []).some((turn, index, all) => turn.from === 'guide' && asked.has(turn.text) && all[index + 1]?.from === 'child');
 }

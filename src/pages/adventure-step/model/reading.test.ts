@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import type { GeneratedStoryContent } from '@/entities/story';
 
-import { buildReadingLines, chapterOf, lineDuration, speakerVariant, withAnswer } from './reading';
+import { buildReadingLines, chapterOf, lineDuration, readingQuestion, speakerVariant, withAnswer } from './reading';
 
 const content = JSON.parse(
   readFileSync(new URL('../../../../content/stories/snowman-summer/generated/generated-story-content.json', import.meta.url), 'utf-8'),
@@ -58,4 +58,10 @@ test('withAnswer: 같은 질문에 다시 답하면 앞의 답을 바꾸고 다�
     { scene: '표지', from: 'guide', text: 'Q1' },
     { scene: '표지', from: 'child', text: '다시 답' },
   ]);
+});
+
+test('큐돌이 질문은 "너는" 대신 아이를 부르는 이름으로 묻는다(피그마 MON-07)', () => {
+  assert.equal(readingQuestion('mon-07', '아름이'), '여름이는 벌써 생일이 기다려지나 봐!\n아름이는 생일날 뭐가 제일 기다려져?');
+  assert.equal(readingQuestion('mon-13', '하루'), '우와, 다들 신났네!\n하루는 눈이 오면 뭐 하고 놀아?');
+  assert.equal(readingQuestion('mon-07', '  '), '여름이는 벌써 생일이 기다려지나 봐!\n너는 생일날 뭐가 제일 기다려져?');
 });

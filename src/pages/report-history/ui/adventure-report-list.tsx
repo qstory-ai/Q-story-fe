@@ -324,7 +324,7 @@ function EmptyCard({ week, onStart }: { week: number; onStart: () => void }) {
     <View style={styles.empty}>
       <Image source={{ uri: QDORI }} style={styles.emptyArt} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no" />
       <Text style={styles.emptyTitle} accessibilityRole="header">이번 주에는 아직 떠난 모험이 없어요</Text>
-      <Text style={styles.emptyBody}>{`주말에 모험을 시작하면 ${week}주차 리포트가 만들어져요.`}</Text>
+      <Text style={styles.emptyBody}>{`모험을 시작하면 ${week}주차 리포트가 만들어져요.`}</Text>
       <View style={styles.emptyGap} />
       <CtaButton label="월요일 모험부터 시작하기" icon="book" center onPress={onStart} />
     </View>

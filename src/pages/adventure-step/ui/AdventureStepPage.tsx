@@ -6,6 +6,7 @@ import { childGivenName } from '@/shared/lib';
 import { KidScope, KidViewport } from '@/shared/ui';
 import { useAuth, useRoleGuard } from '@/entities/auth';
 import { useChildren } from '@/entities/child';
+import { PhoneScreenNotice } from '@/features/phone-screen-notice';
 import {
   adventureBookPath,
   adventureWeek,
@@ -644,6 +645,8 @@ export function AdventureStepPage() {
           {paused && !ownChrome ? <PauseOverlay onResume={() => setPaused(false)} onHome={home} /> : null}
           {resume.status === 'ask' ? <ResumeOverlay onContinue={() => continueDraft(resume.draft)} onRestart={restart} /> : null}
         </Stage>
+        {/* 휴대폰이면 패드를 권한다. 막지는 않는다(지명 01-02). */}
+        <PhoneScreenNotice />
       </KidScope>
     </KidViewport>
   );

@@ -497,8 +497,9 @@ function Fri08({ api }: { api: SceneApi }) {
           <Abs x={64} y={50} w={1130}>
             <T size={44}>{`${familiarName(api.childName)}가 만든 특별한 여름`}</T>
           </Abs>
-          <Abs x={64} y={544} w={1130}>
-            <T size={26} weight="b" color={A.purple600} lines={1}>
+          {/* 요약은 두 줄까지 보인다. 한 줄로 자르면 끝의 "이렇게 만들어서 보내 줄까?"가 안 보였다(2027-01-03 QA). */}
+          <Abs x={64} y={528} w={1130}>
+            <T size={24} lh={1.35} weight="b" color={A.purple600} lines={2}>
               {hint}
             </T>
           </Abs>

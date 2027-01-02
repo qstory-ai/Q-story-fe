@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { loadTextScale, nextTextScale, saveTextScale, textScaleFactor, textScaleLabel, type ReaderTextScaleKey } from '@/shared/lib';
 import { KidCircleButton, KidIcon, KidProgressBar, KidTopBar, kidAsset, kidColor, modalBackdropStyle, useKidScale } from '@/shared/ui';
+import { useAuth } from '@/entities/auth';
 import { loadStoryPackage, narrationUtteranceSlug, type StoryRuntimePackage } from '@/entities/story';
 import {
   loadNarrationSpeed,
@@ -29,10 +30,17 @@ const NOTICE_MS = 5000;
 
 type Loaded = { status: 'loading' } | { status: 'ready'; pkg: StoryRuntimePackage } | { status: 'failed' };
 
-/** 이번 주 동화 꾸러미. 동화 플레이어와 같은 loadStoryPackage라 한 번 받으면 다시 받지 않는다. */
+/**
+ * 이번 주 동화 꾸러미. 동화 플레이어와 같은 loadStoryPackage라 한 번 받으면 다시 받지 않는다.
+ * 로그인 상태를 읽는 중에는 받지 않는다. 토큰 없이 먼저 부르면 서버가 402로 막고 그대로 실패 화면이 남았다(2027-01-03 QA).
+ * 토큰이 바뀌면 다시 받는다. 실패는 캐시에 남지 않아서 다시 부르면 새로 받는다.
+ */
 function useStory(storyId: string): Loaded {
+  const { state } = useAuth();
+  const authKey = state.status === 'authenticated' ? state.token : state.status;
   const [loaded, setLoaded] = useState<{ id: string; value: Loaded }>({ id: storyId, value: { status: 'loading' } });
   useEffect(() => {
+    if (authKey === 'loading') return;
     let cancelled = false;
     loadStoryPackage(storyId).then(
       (pkg) => !cancelled && setLoaded({ id: storyId, value: { status: 'ready', pkg } }),
@@ -41,7 +49,7 @@ function useStory(storyId: string): Loaded {
     return () => {
       cancelled = true;
     };
-  }, [storyId]);
+  }, [storyId, authKey]);
   return loaded.id === storyId ? loaded.value : { status: 'loading' };
 }
 

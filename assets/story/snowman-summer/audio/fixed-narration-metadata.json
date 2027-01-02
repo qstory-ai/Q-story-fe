@@ -2,8 +2,8 @@
   "contentVersion": "sn50-v1",
   "model": "gemini-3.8-flash-tts",
   "castVersion": "sn-gemini-tts-cast-v1-qdori-fenrir",
-  "sourceDigest": "30fd8e2cefb0a7eb9eacd742257e4e0e3c0062c0291a53e3f05bd831fbf252b4",
-  "method": "speaker-continuous-take-split: 화자마다 줄을 이어 읽게 하고(나레이터는 10줄씩), 앞에 읽힌 지시문을 잘라 낸 뒤 받아 적기 경계 근처 무음에서 잘랐다. 의심 줄 9개는 대사만 넣어 한 줄씩 다시 받았다. -17 LUFS, 24kHz mono 96k mp3.",
+  "sourceDigest": "682bce3199dd2ba3c932e385c6a7c80f9c32318a9838847b7bcdc5ce513e4543",
+  "method": "speaker-continuous-take-split: ȭÀڸ¶´Ù ÁÙÀ» À̾î ÀаÔ Çϰí(³ª·¹ÀÌÅʹÂ 10Áپ¿), ¾տ¡ ÀÐÈù Áö½ù®À» À߶ó ³½ µÚ ¹޾Æ Àû±â °æ°è ±Ùó ¹«À½¿¡¼­ À߶ú´Ù. ÀǽÉ ÁÙ 9°³´Â ´ë»縸 ³־î ÇÑ Áپ¿ ´ٽÃ ¹޾ҴÙ. -17 LUFS, 24kHz mono 96k mp3.",
   "clips": [
     {
       "clipId": "c01-002",
@@ -489,13 +489,13 @@
       "clipId": "c03-020",
       "sceneId": "SN-C03",
       "speaker": "GUIDE",
-      "text": "“눈사람들도 일을 하러 간대! 그런데 이렇게 더워지는 날에 눈사람은 어디서 일할 수 있을까?”",
-      "fileName": "sn-guide-bb4a196b3107.mp3",
+      "text": "“여름이는 벌써 생일이 기다려지나 봐! 너는 생일날 뭐가 제일 기다려져?”",
+      "fileName": "sn-guide-c0bc7dbeb960.mp3",
       "model": "gemini-3.8-flash-tts",
       "voice": "Fenrir",
       "castVersion": "sn-gemini-tts-cast-v1-qdori-fenrir",
       "performanceProfile": "Qdori, a warm, playful Korean reading friend and storyteller for children. Keep the same bright, youthful Fenrir vocal identity in narration and conversation. Sound friendly and natural, never like an adult teacher.",
-      "byteSize": 83852
+      "byteSize": 70028
     },
     {
       "clipId": "c04-003",
@@ -1389,13 +1389,13 @@
       "clipId": "c08-025",
       "sceneId": "SN-C08",
       "speaker": "GUIDE",
-      "text": "“여름이는 생일에 동글이랑 눈놀이를 해 보고 싶다고 했잖아. 그런데 생일은 한여름이래. 어떻게 하면 둘이 같이 눈놀이를 할 수 있을까?”",
-      "fileName": "sn-guide-990c9517adbd.mp3",
+      "text": "“우와, 다들 신났네! 너는 눈이 오면 뭐 하고 놀아?”",
+      "fileName": "sn-guide-a6100b901ad5.mp3",
       "model": "gemini-3.8-flash-tts",
       "voice": "Fenrir",
       "castVersion": "sn-gemini-tts-cast-v1-qdori-fenrir",
       "performanceProfile": "Qdori, a warm, playful Korean reading friend and storyteller for children. Keep the same bright, youthful Fenrir vocal identity in narration and conversation. Sound friendly and natural, never like an adult teacher.",
-      "byteSize": 112940
+      "byteSize": 50732
     },
     {
       "clipId": "c09-003",

@@ -204,12 +204,12 @@ export function AdventureReportPage() {
                     </View>
                   </View>
                   <View style={styles.toc}>
-                    {TOC.map((item, index) => (item.id === 'rpt-talk' && !hasTalk ? null : (
+                    {TOC.filter((item) => item.id !== 'rpt-talk' || hasTalk).map((item, index) => (
                       <Pressable key={item.id} accessibilityRole="link" onPress={() => jump(item.id)} style={[styles.tocItem, active === item.id && styles.tocActive]}>
                         <Text style={[styles.tocNum, active === item.id && styles.tocTextActive]}>{String(index + 1).padStart(2, '0')}</Text>
                         <Text style={[styles.tocLabel, active === item.id && styles.tocTextActive]}>{item.id === 'rpt-book' ? bookLabel : item.label}</Text>
                       </Pressable>
-                    )))}
+                    ))}
                   </View>
                 </View>
               ) : null}

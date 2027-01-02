@@ -478,7 +478,7 @@ export function talkMemory(payload: Record<string, unknown> | null | undefined):
 export const DONE_COPY: Record<AdventureStep, { title: string; subtitle: string }> = {
   READ: { title: '첫 번째 모험 완료!', subtitle: '그림책을 끝까지 읽고 내 이야기도 들려줬어. 정말 멋져!' },
   TALK: { title: '두 번째 모험 완료!', subtitle: '동글이한테 내 여름을 알려 줬어. 네 이야기는 다음 모험에서 꼭 쓸게!' },
-  CREATE: { title: '첫 번째 모험 성공!', subtitle: '동글이에게 특별한 여름을 선물했어!' },
+  CREATE: { title: '세 번째 모험 완료!', subtitle: '동글이에게 특별한 여름을 선물했어!' },
 };
 
 /** 월요일 책을 동화 플레이어에서 읽으러 간 동안 표시(이야기를 못 불러왔을 때만). 돌아오면 MON-16부터 잇는다. */

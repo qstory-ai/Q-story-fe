@@ -108,6 +108,10 @@ export function AdventureReportList({ load, nickname, storyTitle, storyCover, wi
           ))}
         </ListCard>
       ) : null}
+      {/* 같은 요일 모험을 다시 하면 서버가 그 요일 기록을 새 것으로 덮어쓴다(지명 님 2027-01-02 회의). */}
+      {top?.kind === 'featured' || top?.kind === 'preparing' || top?.kind === 'complete' || list.past.length > 0 ? (
+        <Text style={styles.latestNote}>가장 최근 완료한 활동 기준으로 작성된 리포트예요. 같은 모험을 다시 하면 새 기록으로 바뀌어요.</Text>
+      ) : null}
     </>
   );
 }
@@ -430,6 +434,7 @@ const styles = StyleSheet.create({
   emptyBody: { ...RT.bodySRegular, color: RP.neutral700, textAlign: 'center' },
   emptyGap: { height: 8, width: 1 },
 
+  latestNote: { ...RT.bodySRegular, color: RP.neutral700, textAlign: 'center', paddingHorizontal: 20 },
   listCard: { backgroundColor: RP.white, borderRadius: 32, paddingTop: 40, paddingHorizontal: 44, paddingBottom: 44, gap: 20 },
   listCardNarrow: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 28 },
   listTitle: { fontSize: 26, lineHeight: 34, fontWeight: '700', color: RP.neutral900 },

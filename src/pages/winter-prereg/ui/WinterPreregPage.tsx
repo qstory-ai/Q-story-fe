@@ -39,6 +39,7 @@ import { WINTER_PRICES, WINTER_PRICE_ANCHOR, WinterDetail } from './WinterDetail
 import { Card, CardButton, CardTitle, NoticeCard, Row, Rows } from './winter-card';
 import { WINTER_CLOSED_NOTICE, WinterOrderArea, orderStartMode, useWinterOrder } from './WinterOrderCard';
 import { WinterGuestLookup } from './WinterGuestLookup';
+import { clearGuestDone, guestDoneUntil, peekGuestDone, updateGuestDoneApplication, writeGuestDone } from '../model/guest-done';
 import { EMPTY_DRAFT, GUEST_DRAFT_KEY, MEMBER_DRAFT_KEY, clearDraft, readDraft, writeDraft, type WinterApplyDraft } from '../model/apply-draft';
 import {
   WinterField,
@@ -151,7 +152,16 @@ export function WinterPreregPage() {
   // 방금 취소한 신청. 있으면 취소 완료(22567)를 보인다.
   const [cancelledState, setCancelledState] = useState<{ owner: string | null; application: WinterPreregApplication } | null>(null);
   const me = meState && meState.owner === owner ? meState : null;
-  const done = doneState && doneState.owner === owner ? doneState : null;
+  // 비회원이 같은 탭에서 방금 신청했거나 인증해서 찾은 신청이 있으면, 신청 내역 찾기를 열 때 인증 없이 완료 화면을 보인다.
+  // 다른 탭·다른 기기이거나 30분이 지나면 기억이 없어 인증번호를 다시 받는다(model/guest-done).
+  // 메일 설정을 바꾸거나 취소하면 저장된 값도 같이 바뀌거나 지워져서 다음 렌더에 그대로 반영된다.
+  const remembered = findView && state.status === 'anonymous' && !doneState ? peekGuestDone() : null;
+  const done =
+    doneState && doneState.owner === owner
+      ? doneState
+      : remembered
+        ? { owner: null, application: remembered.application, created: false, guest: true, lookup: true, guestKey: remembered.guestKey }
+        : null;
   const cancelled = cancelledState && cancelledState.owner === owner ? cancelledState.application : null;
   const setMe = (next: { applied: boolean; application: WinterPreregApplication | null }) => setMeState({ owner, ...next });
   const setCancelled = (next: WinterPreregApplication | null) => setCancelledState(next ? { owner, application: next } : null);
@@ -223,6 +233,8 @@ export function WinterPreregPage() {
     setDoneState({ owner, application, created, guest });
     setDoneMode('view');
     if (!guest) setMe({ applied: true, application });
+    // 비회원은 같은 탭에서 신청 내역 찾기를 다시 열면 인증 없이 이 화면을 본다(30분).
+    else writeGuestDone({ application, guestKey: null, until: guestDoneUntil(Date.now()) });
     scrollToId(TOP_ANCHOR, 'auto');
   };
 
@@ -230,12 +242,14 @@ export function WinterPreregPage() {
   const onMailChanged = (next: WinterPreregApplication) => {
     setDoneState((current) => (current && current.owner === owner ? { ...current, application: next } : current));
     setMe({ applied: true, application: next });
+    if (done?.guest) updateGuestDoneApplication(next);
     setDoneMode('view');
   };
 
   const application = done?.application ?? (view === 'applied' ? me?.application ?? null : null);
 
   const onCancelled = () => {
+    if (done?.guest) clearGuestDone();
     setCancelled(application);
     setDoneState(null);
     setDoneMode('view');
@@ -258,7 +272,8 @@ export function WinterPreregPage() {
     nextParams.set('view', 'find');
     navigate({ pathname, search: `?${nextParams.toString()}` }, { state: { winterApply: true } });
   };
-  const onFound = (found: WinterPreregApplication, guestKey: string | null) => {
+  const onFound = (found: WinterPreregApplication, guestKey: string | null, guestKeyExpiresAt: string | null) => {
+    writeGuestDone({ application: found, guestKey, until: guestDoneUntil(Date.now(), guestKeyExpiresAt) });
     setDoneState({ owner, application: found, created: false, guest: true, lookup: true, guestKey });
     setDoneMode('view');
     scrollToId(TOP_ANCHOR, 'auto');
@@ -293,6 +308,7 @@ export function WinterPreregPage() {
   // 비회원 열쇠가 지났거나 못 쓰면 인증부터 다시 하게 한다.
   const reverify = guestKey
     ? () => {
+        clearGuestDone();
         setDoneState(null);
         setDoneMode('view');
         goFind();

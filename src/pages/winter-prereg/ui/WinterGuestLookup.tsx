@@ -37,7 +37,7 @@ export function WinterGuestLookup({
   preregOpen: boolean;
   saleOpen: boolean;
   /** guestKey는 이 신청의 메일 끄기·취소에 30분 동안 쓰는 열쇠다. 서버가 못 만들면 null. */
-  onFound: (application: WinterPreregApplication, guestKey: string | null) => void;
+  onFound: (application: WinterPreregApplication, guestKey: string | null, guestKeyExpiresAt: string | null) => void;
   onApply: () => void;
   onBuy: () => void;
 }) {
@@ -65,7 +65,7 @@ export function WinterGuestLookup({
     lookupGuestWinterPrereg({ email: address, verificationToken: token })
       .then((result) => {
         if (result.applied && result.application)
-          onFound(result.application, result.guestKey ?? null);
+          onFound(result.application, result.guestKey ?? null, result.guestKeyExpiresAt ?? null);
         else setNotFound(address);
       })
       .catch((failure) =>

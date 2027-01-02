@@ -5,6 +5,7 @@ import { SafeAreaView, ThemeModeProvider } from '@/shared/ui';
 import type { StoryRuntimePackage } from '@/entities/story';
 import type { PlayEntrySource, PlaySetting } from '@/entities/play-session';
 import { CompletionSurveyModal } from '@/features/completion-survey-modal';
+import { PhoneScreenNotice } from '@/features/phone-screen-notice';
 import { TrialGuardianCodeScreen } from '@/features/parent-pin';
 import { StoryReadingGate } from '@/features/reading-flow';
 import { useQaRuntime, useQaSession } from '@/shared/qa';
@@ -38,6 +39,8 @@ export function OneStoryPage(props: Parameters<typeof StoryReader>[0]) {
   if (qa?.activity === 'reading') return <StoryReader {...props} />;
   return <StoryReadingGate storyId={props.storyPackage.storyId}>
     <StoryReader {...props} />
+    {/* 휴대폰이면 패드를 권한다. 막지는 않는다(지명 01-02). 체험 모드는 도서관 태블릿이라 뺀다. */}
+    {props.kiosk ? null : <PhoneScreenNotice />}
   </StoryReadingGate>;
 }
 

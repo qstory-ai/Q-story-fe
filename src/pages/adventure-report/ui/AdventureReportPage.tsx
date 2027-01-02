@@ -171,6 +171,8 @@ export function AdventureReportPage() {
         <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact]}>
           {`${childOwn(childName)} ${adventureOrdinal(weekNumber)} 그림책 모험`}
         </Text>
+        {/* 같은 요일 모험을 다시 하면 서버가 그 요일 기록을 새 것으로 덮어쓴다(지명 님 2027-01-02 회의). */}
+        {report ? <Text style={styles.note}>가장 최근 완료한 활동 기준으로 작성된 리포트예요. 같은 모험을 다시 하면 새 기록으로 바뀌어요.</Text> : null}
       </View>
     </View>
   );

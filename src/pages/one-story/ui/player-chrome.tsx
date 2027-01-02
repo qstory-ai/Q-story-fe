@@ -294,6 +294,7 @@ export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime;
   const speaker = sceneSpeakerStyle(
     isBranchPlaybackState ? captionSpeaker?.id : (captionSpeaker?.id ?? currentClip?.speakerId),
     captionSpeaker?.displayName,
+    runtime.scene?.id,
   );
 
   if (!isPlaybackDockState || !(currentClip || isBranchPlaybackState) || sceneEndActive) return null;
@@ -392,7 +393,7 @@ export function PlayerCaption({ runtime, dialogue }: { runtime: OneStoryRuntime;
                 ]}
               >
                 <Image
-                  source={{ uri: speaker.face.uri }}
+                  source={{ uri: 'kidImage' in speaker.face ? kidAsset(speaker.face.kidImage) : speaker.face.uri }}
                   accessibilityIgnoresInvertColors
                   style={[
                     chrome.speakerFace,

@@ -379,7 +379,7 @@ function ReportBody({
 
       <Section
         id="rpt-book"
-        num={6}
+        num={insights.talk ? 6 : 5}
         title={bookSectionTitle(book.kind)}
         compact={compact}
       >

@@ -2484,6 +2484,8 @@ records:
 
           \  5. skating-rink prop set (little snowman has a NAVY scarf)
 
+          \  6. the current version of THIS page: keep its composition, characters, poses, colors and background exactly; the only change is rink child 1's feet
+
 
           PAGE 26 of 50, 8장 한여름의 눈싸움. The page's story text (for understanding only, do NOT write it in the picture):
 
@@ -2521,7 +2523,7 @@ records:
 
           [인물] 스케이트장 아이 1 — 파란 헬멧, 민트 후드티
 
-          · 한 발은 검은 스케이트, 한 발은 양말. 절뚝절뚝 다가와 눈사람을 가리킴
+          · 두 발 모두 검은 스케이트를 신음. 뒤뚱뒤뚱 다가와 눈사람을 가리킴
 
 
           [인물] 스케이트장 아이 2 — 분홍 헬멧, 연보라 점퍼
@@ -2549,7 +2551,7 @@ records:
 
           다른 아이들: 신나서 앞다툼
 
-          · 짝짝이 발이 웃음 포인트('스케이트를 벗던 아이')
+          · 아이 1은 두 발 모두 스케이트를 신은 채로 걸어옴. 양말만 신은 발은 없음
 
           · 고요하던 p.25에서 갑자기 북적북적. 눈사람과 동글이 자리는 그대로 두고 아이들만 밀려오게
 
@@ -2567,12 +2569,12 @@ records:
           - 배경 B09: 뒤쪽 창이 비어 있음 → 여름 풍경을 더하기
 
 
-          RULES: No text, letters, numbers, signs or watermarks anywhere (sound effects, shop signs, the invitation and the truck lettering included; leave the truck's lettering area blank). The lower-center text-box area (x 17-83%, y 74-100%) holds only plain background such as snow, grass or floor: no faces, hands or key props there. Faces clean and smooth with no stray dark specks. Hands have five fingers and belong to visible characters; no extra limbs, no duplicated characters. Draw ONLY the characters that have a reference sheet attached for this page (plus unnamed background extras if the spec asks); never add any other character. Trucks drive toward the right. 16:9 landscape. Donggeuli has no feet, just a round snow base. Only Donggeuli wears the red bucket and the yellow scarf.",
+          RULES: No text, letters, numbers, signs or watermarks anywhere (sound effects, shop signs, the invitation and the truck lettering included; leave the truck's lettering area blank). The lower-center text-box area (x 17-83%, y 74-100%) holds only plain background such as snow, grass or floor: no faces, hands or key props there. Faces clean and smooth with no stray dark specks. Hands have five fingers and belong to visible characters; no extra limbs, no duplicated characters. Draw ONLY the characters that have a reference sheet attached for this page (plus unnamed background extras if the spec asks); never add any other character. Trucks drive toward the right. 16:9 landscape. Donggeuli has no feet, just a round snow base. Only Donggeuli wears the red bucket and the yellow scarf. FIX FOR THIS PAGE: rink child 1 (blue helmet, mint hoodie, center-left) wears a black ice skate on EACH foot - two skates, a matching pair, both clearly visible; no sock-only foot, no bare foot, no shoe. Everything else matches reference 6.",
         model: higgsfield:marketing-studio/image/flare (GPT Image 2.5 Flare),
-        inputHash: sha256:e1f274688e327a46f3c3ecf9c81e575cf887fc3e8dd5b651bff115d2837afdc4,
-        generatedAt: 2026-12-24T00:48:55.771Z,
+        inputHash: sha256:879f83eb6ae35891d51cdc4a6ce53358410180b12a415fb589227fc1c3e93382,
+        generatedAt: 2027-01-02T12:02:58.380Z,
         approvedBy: null,
-        note: "style-01 다시 그리기(후보 1). 참고 그림: Background_B09_실내 스케이트장_크레파스_4K.png, 동글이_4K.png, 스케이트장_아이_1_4K.png, 스케이트장 아이.png, elements_스케이트장 소품.png. 요청 01a2a584-eef4-71d6-a6c6-33e5426741b4, 2k/high. 원본 PNG sha256:0369f0856e14a29b… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256."
+        note: "style-01 다시 그리기(후보 1). 참고 그림: Background_B09_실내 스케이트장_크레파스_4K.png, 동글이_4K.png, 스케이트장_아이_1_4K.png, 스케이트장 아이.png, elements_스케이트장 소품.png. 요청 01a2a584-eef4-71d6-a6c6-33e5426741b4, 2k/high. 원본 PNG sha256:0369f0856e14a29b… 를 1920x1080 WebP로 맞춤. inputHash는 프롬프트 + 참고 그림 이름의 sha256. 2027-01-02 QA 카드(스케이트를 벗던 아이 발이 짝짝이라 어색함)로 아이 1이 두 발 모두 스케이트를 신도록 다시 그림(후보 1). 참고 그림은 위 다섯 장에 지금 p26(current-p26.png)을 더함. 요청 01a2d647-4f84-786f-9c1f-690cb77e0e7f, 2k/high. 원본 PNG sha256:b8e795804efa42d9… 를 1920x1080 WebP로 맞춤."
       },
     {
         assetSlug: p27-snow-toss,

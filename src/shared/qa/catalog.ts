@@ -226,7 +226,9 @@ const TRIAL_EXTRA_PAGES: QaAppCheckpoint[] = QA_PAGES_ACTIVITY.checkpoints
  * 로그인 없는 단계는 비회원, 보호자 단계는 공용 보호자 테스트 계정으로 본다.
  * 그 계정은 팀이 같이 쓰니 누가 신청해 두면 회원 폼 대신 신청 내역이 보인다.
  */
-const WINTER_LIVE_HINT = '실제로 신청·취소돼요. 운영서버면 운영 DB에 남아요. 확인한 뒤에는 취소해서 처음 상태로 돌려 주세요.';
+// 사전신청 폼과 신청 내역 찾기는 QA 화면 안에서 예시 모드로 열린다(winter-prereg/model/qa-sample.ts, 2027-01-02 지명 요청).
+const WINTER_SAMPLE_HINT = 'QA 화면에서는 칸이 미리 채워져 있고 저장하거나 메일을 보내지 않아요. 기간이 끝나도 폼부터 보여요.';
+const WINTER_SAMPLE_CODE_HINT = '인증번호 받기를 누르면 메일 없이 번호 칸에 123456이 들어가요. 000000은 인증번호 오류, 999999는 인증 시간 만료 카드를 보여 줘요.';
 const WINTER_ORDER_HINT = '실제 주문이 만들어져요. 운영서버(QA 사이트)에서는 운영 DB에 남으니 보기만 하고, 주문은 개발 서버(dev)에서 만들어 확인해 주세요.';
 const WINTER_PREREG_CHECKPOINTS: QaAppCheckpoint[] = [
   { id: 'winterWeb', group: '6 겨울 사전신청', label: '웹사이트 사전신청 버튼 · 비회원 → B 상세', url: `${QA_WEBSITE}?prereg=1`, hint: `${WEBSITE_HINT} 첫 화면 겨울방학 슬라이드의 사전신청 버튼을 누르면 B 상세(비회원)로 가요. prereg=1이라 12-28 전에도 신청 중 모습이에요.` },
@@ -235,17 +237,17 @@ const WINTER_PREREG_CHECKPOINTS: QaAppCheckpoint[] = [
   { id: 'winter02', group: '6 겨울 사전신청', label: 'B 프로그램 상세 · 비회원', url: '/winter', hint: '가격, 예시 카드, 자주 묻는 질문을 확인해요. 신청하기를 누르면 비회원 폼(C)으로 가요.' },
   { id: 'winter03', group: '6 겨울 사전신청', label: 'B 프로그램 상세 · 회원', url: '/winter', login: '보호자', hint: '이미 신청한 계정이면 맨 위에 "접수 완료" 배너가 보여요.' },
   { id: 'winter04', group: '6 겨울 사전신청', label: 'B-07 체험 후 돌아온 상세', url: '/winter?from=trial', hint: '체험 끝에서 들어온 경우의 배너예요. 아직 체험 화면에서 이 주소로 보내는 링크는 없어요.' },
-  { id: 'winter05', group: '6 겨울 사전신청', label: 'C 신청 폼 · 회원 → D 완료', url: '/winter?step=apply', login: '보호자', hint: `가입 이메일 옆에 "인증 완료"가 보여요. 필수 동의 전에는 버튼 아래에 이유가 떠요. ${WINTER_LIVE_HINT}` },
-  { id: 'winter06', group: '6 겨울 사전신청', label: 'C 신청 폼 · 비회원 이메일 인증 → 오류 카드', url: '/winter?step=apply', hint: `받을 수 있는 내 메일로 인증번호를 받아요. 일부러 틀린 번호를 넣으면 폼 대신 오류 카드가 보여요. ${WINTER_LIVE_HINT}` },
+  { id: 'winter05', group: '6 겨울 사전신청', label: 'C 신청 폼 · 회원 → D 완료', url: '/winter?step=apply', login: '보호자', hint: `가입 이메일 옆에 "인증 완료"가 보여요. 바로 사전 신청하기를 누르면 D 완료로 가고, 완료 화면의 안내 메일 설정과 취소도 화면에서만 바뀌어요. 동의를 풀면 버튼 아래에 이유가 떠요. ${WINTER_SAMPLE_HINT}` },
+  { id: 'winter06', group: '6 겨울 사전신청', label: 'C 신청 폼 · 비회원 이메일 인증 → 오류 카드', url: '/winter?step=apply', hint: `인증 전 → 인증번호 칸 → 인증 완료 → D 완료 순서로 눌러 봐요. ${WINTER_SAMPLE_CODE_HINT} ${WINTER_SAMPLE_HINT}` },
   { id: 'winter07', group: '6 겨울 사전신청', label: 'F 신청 내역 · 안내 메일 설정', url: '/winter?view=me', login: '보호자', hint: '신청하지 않은 계정이면 폼이 보여요. 먼저 C 회원 단계에서 신청해 주세요. 주문이 있어도 여기서는 신청 내역이 보여요. 안내 메일 받지 않기·그대로 받기를 눌러 봐요.' },
   { id: 'winter08', group: '6 겨울 사전신청', label: 'F 사전신청 취소 확인 · 취소 완료', url: '/winter?view=me', login: '보호자', hint: '취소는 한 번 더 물어요. 확인하면 실제로 취소되고 취소 완료 화면이 보여요.' },
-  { id: 'winter06b', group: '6 겨울 사전신청', label: 'PRE-09 비회원 인증 시간 만료', url: '/winter?step=apply', hint: `인증번호를 받고 10분이 지난 뒤 넣으면 만료 카드가 보여요(PRE-08 틀린 번호는 앞 단계). ${WINTER_LIVE_HINT}` },
+  { id: 'winter06b', group: '6 겨울 사전신청', label: 'PRE-09 비회원 인증 시간 만료', url: '/winter?step=apply', hint: `인증번호 받기를 누른 뒤 번호 칸에 999999를 넣고 인증하기를 누르면 만료 카드가 보여요(PRE-08 틀린 번호는 000000). ${WINTER_SAMPLE_HINT}` },
   { id: 'winter10', group: '6 겨울 사전신청', label: 'PAY-01·02 할인가로 구매하기 → 이용권 선택·주문 확인', url: '/winter?step=buy', login: '보호자', hint: `사전 신청 완료 화면(D)의 "할인가로 구매하기"와 같은 화면이에요. 기본형·프리미엄을 고르면 금액과 이용 기간이 바뀌어요. 1월 4일 전 주문은 이용 기간이 1월 4일부터예요. ${WINTER_ORDER_HINT}` },
   { id: 'winter11', group: '6 겨울 사전신청', label: '구매하기 · 비회원 → 로그인 안내', url: '/winter?step=buy', hint: '로그인하거나 가입하면 이 구매 화면으로 돌아와요.' },
   { id: 'winter12', group: '6 겨울 사전신청', label: 'PAY-03 입금 안내 · ORD-03 입금 문의 · ORD-04 입금 정보 보냄 · ORD-01 주문 취소', url: '/winter?step=buy', login: '보호자', hint: `주문하면 계좌, 통장에 적을 주문번호, 입금 기한, 입금 문의, 주문 취소가 보여요. 입금 문의를 보내면 ORD-04로 바뀌어요. 주문 취소는 한 번 더 물어요. ${WINTER_ORDER_HINT}` },
   { id: 'winter13', group: '6 겨울 사전신청', label: 'PAY-04 이용권 개통 · RFD-01·02 환불 요청', url: '/winter?step=buy', login: '보호자', hint: `관리자 화면 겨울 이용권에서 입금 확인을 누르면 개통 카드가 보여요. 환불 요청은 한 번 더 물어요. ${WINTER_ORDER_HINT}` },
   { id: 'winter14', group: '6 겨울 사전신청', label: 'ORD-02 입금 기한 지남', url: '/winter?step=buy', login: '보호자', hint: `입금 기한(24시간)이 지난 주문이 있어야 보여요. 관리자 화면에서 만료 처리한 주문으로 확인해요. 입금 문의하기를 누르면 ORD-03이 열려요. ${WINTER_ORDER_HINT}` },
-  { id: 'winter15', group: '6 겨울 사전신청', label: 'PRE-15 신청 내역 찾기 → PRE-04B 신청 내역 · 비회원', url: '/winter?view=find', hint: '신청한 이메일로 인증번호를 받아 6자리를 넣으면 신청 내역이 보여요. 신청이 없는 이메일이면 신청 내역이 없다고 안내해요. 신청 내역에서 안내 메일 받지 않기·그대로 받기와 사전신청 취소를 할 수 있어요. 메일을 꺼도 신청과 할인은 그대로고, 취소는 한 번 더 물어요. 30분이 지나면 다시 인증해야 해요. 비회원 사전신청 완료 메일의 신청 내역 보기 링크도 이 화면으로 와요.' },
+  { id: 'winter15', group: '6 겨울 사전신청', label: 'PRE-15 신청 내역 찾기 → PRE-04B 신청 내역 · 비회원', url: '/winter?view=find', hint: `이메일이 채워져 있어요. 인증번호 받기 → 인증하기를 누르면 메일 없이 예시 신청 내역(PRE-04B)이 보여요. 안내 메일 받지 않기·그대로 받기와 사전신청 취소도 화면에서만 바뀌어요. 실제 사이트에서는 신청한 이메일로 인증번호를 받고, 30분이 지나면 다시 인증해야 해요. 비회원 사전신청 완료 메일의 신청 내역 보기 링크도 이 화면으로 와요. ${WINTER_SAMPLE_CODE_HINT}` },
   { id: 'winter16', group: '6 겨울 사전신청', label: '메일 수신 거부 링크 · 로그인 없음', url: '/mail/unsubscribe', hint: '구매 안내 메일과 마케팅 메일 맨 아래 수신 거부 링크가 여는 화면이에요. 받는 분마다 서명이 붙은 링크라 QA에서 주소만 열면 "링크를 확인하지 못했어요" 안내가 보여요. 실제로 끄는 모습은 받은 메일의 링크로 확인해요. 사전신청 링크는 구매 안내 메일만 끄고 신청은 남아요.' },
   { id: 'winter09', group: '6 겨울 사전신청', label: 'A 완독 리포트 배너', url: '/reports', login: '보호자', hint: '독서 기록을 하나 열면 리포트 아래에 아이 이름과 책 표지가 들어간 배너가 보여요. 기록이 없는 계정이면 배너를 볼 수 없어요.' },
 ];

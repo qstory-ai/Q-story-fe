@@ -443,7 +443,7 @@ function ClassAndSubscriptionRow({
  */
 function WinterPassCard({ winter, onSubscription, onSchedule }: { winter: WinterHome; onSubscription: () => void; onSchedule?: () => void }) {
   const order = winter.kind === 'checking' ? winter.order : winter.pass.order;
-  // 입금 확인 중에는 이용 기간 요약이 없어 주문 날짜로 상품 이름(4주 기본형)만 만든다.
+  // 입금 확인 중에는 이용 기간 요약이 없어 주문 날짜로 상품 이름(기본형)만 만든다.
   const summary = winter.kind === 'checking' ? winterPassSummary(order, order.accessStartsOn) : winter.pass.summary;
   const premium = winter.kind === 'active' && order.product === 'PREMIUM';
   const chip: { label: string; tone: ChipTone | 'green' } =

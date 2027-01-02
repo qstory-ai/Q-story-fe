@@ -12,7 +12,7 @@ export type WinterPassState = 'upcoming' | 'active' | 'ended';
 
 export type WinterPassSummary = {
   state: WinterPassState;
-  /** "4주 기본형" */
+  /** "기본형". 이용 기간은 한 달이라 주 수를 붙이지 않는다. */
   productLabel: string;
   /** "2027. 1. 4 – 2. 3" */
   rangeLabel: string;
@@ -59,7 +59,7 @@ export function winterPassSummary(
   const daysLeft = state === 'upcoming' ? totalDays : totalDays - dayIndex;
   return {
     state,
-    productLabel: `${Math.round(totalDays / 7)}주 ${winterProductName(order.product)}`,
+    productLabel: winterProductName(order.product),
     rangeLabel: winterPassRange(order.accessStartsOn, order.accessEndsOn),
     untilLabel: `${monthDay(order.accessEndsOn)}까지`,
     totalDays,

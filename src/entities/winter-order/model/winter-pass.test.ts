@@ -9,7 +9,7 @@ const order = { product: 'BASIC', accessStartsOn: '2027-01-04', accessEndsOn: '2
 test('이용 중이면 며칠째인지와 남은 날을 센다(1월 4일 개통, 1월 7일: 2월 3일까지 · 27일 남음)', () => {
   const summary = winterPassSummary(order, '2027-01-07');
   assert.equal(summary.state, 'active');
-  assert.equal(summary.productLabel, '4주 기본형');
+  assert.equal(summary.productLabel, '기본형');
   assert.equal(summary.rangeLabel, '2027. 1. 4 – 2. 3');
   assert.equal(summary.untilLabel, '2월 3일까지');
   assert.equal(summary.totalDays, 31);
@@ -39,7 +39,7 @@ test('시작 전과 끝난 뒤를 가른다', () => {
 
 test('해가 바뀌는 기간은 끝 날짜에도 해를 쓴다', () => {
   assert.equal(winterPassRange('2026-12-28', '2027-01-24'), '2026. 12. 28 – 2027. 1. 24');
-  assert.equal(winterPassSummary({ ...order, product: 'PREMIUM' }, '2027-01-05').productLabel, '4주 프리미엄');
+  assert.equal(winterPassSummary({ ...order, product: 'PREMIUM' }, '2027-01-05').productLabel, '프리미엄');
 });
 
 test('끝난 뒤 남긴 것을 센다', () => {

@@ -581,7 +581,7 @@ function OrderForm({
       <View style={styles.order}>
         <OrderHead
           title="이용권을 골라 주세요"
-          subtitle={prices.some((item) => item.discount > 0) ? `${until} 입금한 주문에 사전 신청 할인가가 적용돼요.` : `${until} 주문과 입금을 마쳐 주세요.`}
+          subtitle={prices.some((item) => item.discount > 0) ? `${until} 주문하면 사전 신청 할인가가 적용돼요. 입금은 주문한 때부터 24시간 안에 해 주세요.` : `${until} 주문해 주세요. 입금은 주문한 때부터 24시간 안에 해 주세요.`}
           step={null}
         />
         {warning}
@@ -613,7 +613,7 @@ function OrderForm({
         main={
           <>
             <OrderBox>
-              <WinterChip label={`4주 ${name}`} tone="purple" />
+              <WinterChip label={name} tone="purple" />
               <View style={styles.gap4}>
                 <Text style={[t.label, styles.ink]}>그림책 모험대 1기 이용권</Text>
                 <Text style={[t.hint, styles.muted]}>{productDetail(price.product)}</Text>
@@ -767,7 +767,7 @@ function WaitingCard({
                   <Text style={[t.label, styles.ink]}>입금할 금액</Text>
                   <Text style={[lg ? ct(32, 42, '800') : ct(24, 32, '800'), styles.brand]}>{formatWon(order.amount)}</Text>
                 </View>
-                <InfoRow label="이용권" value={`그림책 모험대 1기 · 4주 ${winterProductName(order.product)}`} />
+                <InfoRow label="이용권" value={`그림책 모험대 1기 · ${winterProductName(order.product)}`} />
               </View>
               <Divider />
               <View style={styles.gap16}>
@@ -1019,7 +1019,7 @@ function PaidCard({
               <Text style={[lg ? ct(26, 36, '800') : ct(20, 28, '800'), styles.ink, styles.center]}>입금을 확인했어요</Text>
             </View>
             <View style={styles.gap16}>
-              <InfoRow label="이용권" value={`4주 ${winterProductName(order.product)}`} />
+              <InfoRow label="이용권" value={winterProductName(order.product)} />
               <InfoRow label="주문번호" value={order.orderNo} />
               <InfoRow label="이용 시작" value={formatWinterDotDate(startsOn)} />
               <InfoRow label="이용 종료" value={formatWinterDotDate(endsOn)} />
@@ -1246,9 +1246,9 @@ function OrderDetailCard({
   );
 }
 
-/** "BASIC" → "그림책 모험대 1기 · 4주 기본형" (피그마 PAY-03 이용권 칸) */
+/** "BASIC" → "그림책 모험대 1기 · 기본형" (피그마 PAY-03 이용권 칸) */
 function winterPassName(product: string): string {
-  return `그림책 모험대 1기 · 4주 ${winterProductName(product)}`;
+  return `그림책 모험대 1기 · ${winterProductName(product)}`;
 }
 
 function codeOf(failure: unknown): string | undefined {

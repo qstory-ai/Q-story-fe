@@ -279,6 +279,18 @@ export function WinterPreregPage() {
     scrollToId(TOP_ANCHOR, 'auto');
   };
   const goSignup = () => navigate(winterSignupPath(search));
+  // 판매 기간 비회원 신청 내역(PRE-16C)의 "할인가로 구매하기". 로그인하면 신청 내역 찾기 대신 구매 화면(step=buy)으로 돌아온다.
+  const guestToBuy = () => {
+    if (state.status === 'authenticated') {
+      setStep('buy');
+      return;
+    }
+    const next = new URLSearchParams(search);
+    next.delete('view');
+    next.delete('back');
+    next.set('step', 'buy');
+    navigate(winterLoginPath(`?${next.toString()}`));
+  };
   // 마감 카드(ERR-03)의 "이용권 확인하기". 비회원은 로그인한 뒤 구매 화면(step=buy)으로 돌아오고, 회원은 바로 구매 화면을 연다.
   // 구매 화면은 산 보호자에게 이용권을, 사지 않은 보호자에게 마감 안내를 보인다.
   const toPass = () => {
@@ -389,6 +401,7 @@ export function WinterPreregPage() {
     // 판매 기간이면 회원의 첫 버튼은 구매하기다(피그마 PRE-12). 그 밖에는 들어온 곳으로 돌아간다.
     let main = { label: '홈으로 돌아가기', onPress: goHome };
     if (saleOpen && memberDone) main = { label: '할인가로 구매하기', onPress: () => setStep('buy') };
+    else if (saleOpen) main = { label: '할인가로 구매하기', onPress: guestToBuy };
     else if (historyView && backTo === 'report') main = { label: '리포트로 돌아가기', onPress: goBack };
     card = (
       <DoneView
@@ -1053,7 +1066,7 @@ function BasicRows({ application }: { application: WinterPreregApplication }) {
 /**
  * 사전 신청 완료이자 신청 내역(피그마 PRE-03·03B·03C·04B·12).
  * 머리말, 오픈 안내 띠, 그 아래 왼쪽 신청 내역과 오른쪽 구매할 때 금액 두 칸이다.
- * - 판매 기간의 회원은 "지금 구매할 수 있어요"(PRE-12)이고 오른쪽 버튼이 구매 화면을 연다.
+ * - 판매 기간에는 "지금 구매할 수 있어요"(회원 PRE-12, 비회원 PRE-16C)이고 오른쪽 버튼이 구매 화면을 연다. 비회원은 로그인부터 한다.
  * - 방금 처음 신청했을 때만(created) 접수 확인 메일 안내를 보인다. 다시 열면 "사전 신청 내역이에요"다.
  * - 회원만 안내 메일 설정과 취소를 쓴다. 비회원은 /me와 취소 API가 없어 링크를 숨긴다.
  */
@@ -1080,7 +1093,8 @@ function DoneView({
 }) {
   const sale = useWinterWindow();
   const optIn = application.purchaseMailOptIn;
-  const buyNow = sale.open && member;
+  // 판매 기간이면 회원·비회원 모두 "지금 구매할 수 있어요"다(PRE-12, 비회원은 PRE-16C). 비회원 버튼은 로그인 뒤 구매 화면으로 간다.
+  const buyNow = sale.open;
   const openDay = formatWinterDay(sale.opensAt);
   const closeDay = formatWinterDay(sale.closesAt, 'close');
 
@@ -1095,7 +1109,7 @@ function DoneView({
       title: '그림책 모험대가 열렸어요!',
       sub: member
         ? `사전 신청 할인이 적용됐어요. ${closeDay} 23:59까지 구매하고, 구매한 때부터 24시간 안에 입금해 주세요.`
-        : '신청한 이메일로 로그인하거나 가입하면 할인가로 구매할 수 있어요.',
+        : `신청한 이메일로 로그인하거나 가입하면 할인이 적용돼요. ${closeDay} 23:59까지예요.`,
     };
   } else if (!member) {
     notice = { title: `${openDay}, 그림책 모험대가 열려요!`, sub: '신청한 이메일로 로그인하거나 가입하면 할인가로 구매할 수 있어요.' };

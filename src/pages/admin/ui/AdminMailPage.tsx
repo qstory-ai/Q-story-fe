@@ -1,11 +1,11 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AdminMailApiError, createMailEvent, deleteMailTemplate, fetchMailAudience, fetchWelcomeTemplate, listMailCampaigns, listMailEvents,
+  AdminMailApiError, createMailEvent, deleteMailTemplate, fetchMailAudience, fetchWelcomeTemplate, listMailCampaigns, listMailEvents, listMailSendLog,
   listMailTemplates, previewWelcomeMail, saveMailTemplate, saveWelcomeTemplate, sendTestMail, sendWelcomeTestMail, setMailEventEnabled,
   startMailCampaign, updateMailEvent,
   type MailAudience, type MailAudienceCounts, type MailCampaign, type MailEvent, type MailEventPeriod, type MailEventPrice, type MailEventScheduleItem,
-  type MailSavedTemplate,
+  type MailSavedTemplate, type MailSendLogEntry,
   type TestTarget, type WelcomeContent, type WelcomeEdition, type WelcomePreview, type WelcomeTemplate,
 } from '@/entities/admin-mail';
 import { useAuth } from '@/entities/auth';
@@ -353,6 +353,49 @@ function CampaignHistory({ token, version, onReuse }: { token: string; version: 
       <thead><tr><th scope="col">보낸 때</th><th scope="col">받는 사람</th><th scope="col">제목</th><th scope="col">결과</th><th scope="col">내용</th></tr></thead>
       <tbody>{items.map(item => <CampaignRow key={item.id} item={item} open={open === item.id}
         onToggle={() => setOpen(value => value === item.id ? '' : item.id)} onReuse={() => onReuse(item)} />)}</tbody>
+    </table></div>)}
+  </section>;
+}
+
+function recipientLabel(item: MailSendLogEntry) {
+  if (item.userId) return item.userName ? `${item.userName} (${item.email ?? '이메일 없음'})` : item.email ?? '탈퇴 전 계정';
+  if (item.preregId) return item.email ? `비회원 사전 신청 (${item.email})` : '비회원 사전 신청';
+  return '계정 없음';
+}
+
+/** 메일 한 통마다 누구에게 어떤 제목이 갔는지. 주소는 저장하지 않고 계정이나 사전 신청에 이어 둔 기록이다. */
+function MailSendLogPanel({ token }: { token: string }) {
+  const [items, setItems] = useState<MailSendLogEntry[] | null>(null);
+  const [draft, setDraft] = useState('');
+  const [query, setQuery] = useState('');
+  const [error, setError] = useState('');
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    listMailSendLog(token, query, controller.signal).then(value => { setItems(value); setError(''); })
+      .catch(cause => { if (!controller.signal.aborted) setError(message(cause, '보낸 메일 기록을 불러오지 못했어요.')); });
+    return () => controller.abort();
+  }, [token, query, tick]);
+
+  return <section>
+    <div className="qa-section-heading"><h2>보낸 메일 기록</h2><button onClick={() => setTick(value => value + 1)}>새로고침</button></div>
+    <p>가입 인증, 사전 신청, 구매 안내, 홍보 메일처럼 서버가 보낸 메일이 한 통씩 남아요. 최근 200통까지 보이고 1년이 지나면 지워져요.</p>
+    <form className="qa-mail-log-search" onSubmit={event => { event.preventDefault(); setItems(null); setQuery(draft.trim()); }}>
+      <label htmlFor="qa-mail-log-q">이메일 또는 아이디</label>
+      <input id="qa-mail-log-q" value={draft} onChange={event => setDraft(event.target.value)} placeholder="비우면 전체" />
+      <button type="submit">찾기</button>
+      {query && <button type="button" onClick={() => { setItems(null); setDraft(''); setQuery(''); }}>전체 보기</button>}
+    </form>
+    {error && <p role="alert">{error}</p>}
+    {!items && !error && <p role="status">불러오고 있어요…</p>}
+    {items && (!items.length ? <p>{query ? '이 사람에게 보낸 메일 기록이 없어요.' : '아직 남은 기록이 없어요.'}</p> : <div className="qa-table-wrap"><table className="qa-accounts-table">
+      <thead><tr><th scope="col">보낸 때</th><th scope="col">받는 사람</th><th scope="col">제목</th><th scope="col">결과</th></tr></thead>
+      <tbody>{items.map(item => <tr key={item.id}>
+        <td>{date(item.sentAt)}</td>
+        <td>{recipientLabel(item)}</td>
+        <td>{item.subject}</td>
+        <td>{item.status === 'SENT' ? '보냄' : `실패${item.error ? ` (${item.error})` : ''}`}</td>
+      </tr>)}</tbody>
     </table></div>)}
   </section>;
 }
@@ -842,7 +885,7 @@ function WelcomeEditor({ token, teamAddress }: { token: string; teamAddress: str
 }
 
 function MailWorkspace({ token }: { token: string }) {
-  const [tab, setTab] = useState<'campaign' | 'welcome' | 'system' | 'notice'>('campaign');
+  const [tab, setTab] = useState<'campaign' | 'welcome' | 'system' | 'notice' | 'log'>('campaign');
   const [counts, setCounts] = useState<MailAudienceCounts | null>(null);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
@@ -870,8 +913,9 @@ function MailWorkspace({ token }: { token: string }) {
       <button aria-pressed={tab === 'welcome'} onClick={() => setTab('welcome')}>가입 안내 메일</button>
       <button aria-pressed={tab === 'system'} onClick={() => setTab('system')}>자동 메일</button>
       <button aria-pressed={tab === 'notice'} onClick={() => setTab('notice')}>앱 알림</button>
+      <button aria-pressed={tab === 'log'} onClick={() => setTab('log')}>보낸 메일 기록</button>
     </div>
-    {tab === 'notice' ? <AppNoticePanel token={token} /> : <>
+    {tab === 'log' ? <MailSendLogPanel token={token} /> : tab === 'notice' ? <AppNoticePanel token={token} /> : <>
     {error && <p role="alert">{error}</p>}
     {counts && !counts.mailEnabled && <p role="alert">이 서버는 메일 설정이 없어 보낼 수 없어요.</p>}
     {tab === 'welcome' ? <WelcomeEditor token={token} teamAddress={counts?.teamAddress ?? null} />

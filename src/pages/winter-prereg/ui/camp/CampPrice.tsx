@@ -22,7 +22,7 @@ export function CampPrice({ phone, sale, applied, onApply }: { phone: boolean; s
           해 두세요
         </Text>
         <Text style={[pick(phone, ct(24, 34, '700'), ct(15, 22, '700')), styles.ink, styles.center]}>
-          {sale ? '1월 11일까지 4주 이용권을 구매할 수 있어요' : '4주 이용권 사전 신청은 무료예요'}
+          {sale ? '1월 11일까지 모험대 이용권을 구매할 수 있어요' : '모험대 이용권 사전 신청은 무료예요'}
         </Text>
       </View>
 

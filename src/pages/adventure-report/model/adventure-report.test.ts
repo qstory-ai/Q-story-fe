@@ -49,8 +49,8 @@ test('stats turn gray when nothing was recorded', () => {
 
 test('missing days use the figma copy', () => {
   const days = reportDays({ days: [day('READ', {}), day('TALK', null, false), day('CREATE', null, false)] });
-  assert.deepEqual(timelineLine(days[1]), { context: '아직 참여하지 않았어요', text: '주말에 동글이의 편지를 열어 볼 수 있어요', missing: true });
-  assert.equal(timelineLine(days[2]).text, '주말에 동글이의 여름을 만들 수 있어요');
+  assert.deepEqual(timelineLine(days[1]), { context: '아직 참여하지 않았어요', text: '동글이가 보낸 편지를 열어 볼 수 있어요', missing: true });
+  assert.equal(timelineLine(days[2]).text, '동글이에게 선물할 여름을 만들 수 있어요');
   assert.deepEqual(reportBookState(days), { kind: 'filling', next: 'TALK' });
 });
 
@@ -120,6 +120,6 @@ test('이용 기간이 끝난 뒤 리포트는 참여를 권하지 않고 한 �
 
 test('이용 기간이 끝나면 안 한 날 줄에 주말 안내 대신 하지 않았다고만 쓴다', () => {
   const [missing] = reportDays({ days: [day('TALK', null, false)] });
-  assert.equal(timelineLine(missing).text, '주말에 동글이의 편지를 열어 볼 수 있어요');
+  assert.equal(timelineLine(missing).text, '동글이가 보낸 편지를 열어 볼 수 있어요');
   assert.deepEqual(timelineLine(missing, true), { context: '참여하지 않았어요', text: '이용 기간 안에 하지 않은 모험이에요', missing: true });
 });

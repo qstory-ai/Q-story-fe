@@ -67,7 +67,7 @@ export function WinterAppliedDetail({ phone, onBack }: { phone: boolean; onBack?
       </View>
 
       <View style={[styles.price, phone && styles.pricePhone]}>
-        <Text accessibilityRole="header" aria-level={2} style={[pick(phone, ct(32, 42, '800'), ct(21, 29, '800')), styles.ink]}>1월 4주 이용권 할인가</Text>
+        <Text accessibilityRole="header" aria-level={2} style={[pick(phone, ct(32, 42, '800'), ct(21, 29, '800')), styles.ink]}>1기 이용권 할인가</Text>
         <View style={[styles.priceRow, phone && styles.column]}>
           {(['BASIC', 'PREMIUM'] as const).map((key) => {
             const item = WINTER_PRICES[key];

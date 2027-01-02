@@ -63,9 +63,9 @@ const SUMMARY_ARROW: Record<AdventureStep, string> = { READ: C.skyblue600, TALK:
 const TOC = [
   { id: 'rpt-scene', label: '이번 주 아이의 한 장면' },
   { id: 'rpt-stats', label: '이번 주 모험 기록' },
-  { id: 'rpt-week', label: '아이의 일주일' },
-  { id: 'rpt-insight', label: '큐돌이가 발견한 생각' },
-  { id: 'rpt-talk', label: '이번 주말에 나눌 이야기' },
+  { id: 'rpt-week', label: '우리 아이의 일주일' },
+  { id: 'rpt-insight', label: '큐돌이가 발견한 우리 아이의 생각' },
+  { id: 'rpt-talk', label: '우리 아이와 나눠 볼 이야기' },
   { id: 'rpt-book', label: '모험록에 담겼어요' },
 ] as const;
 
@@ -290,7 +290,7 @@ function ReportBody({
         </View>
       </Section>
 
-      <Section id="rpt-week" num={3} title="아이의 일주일" compact={compact}>
+      <Section id="rpt-week" num={3} title="우리 아이의 일주일" compact={compact}>
         <View>
           {days.map((day, index) => (
             <TimelineRow
@@ -308,7 +308,7 @@ function ReportBody({
         </View>
       </Section>
 
-      <Section id="rpt-insight" num={4} title="큐돌이가 발견한 생각" compact={compact}>
+      <Section id="rpt-insight" num={4} title="큐돌이가 발견한 우리 아이의 생각" compact={compact}>
         {insights.observations.length ? (
           <>
             <View style={[styles.pair, styles.pairInsight, compact && styles.pairStacked]}>
@@ -334,13 +334,13 @@ function ReportBody({
         ) : (
           <View style={styles.pending}>
             <Text style={styles.pendingTitle}>큐돌이가 이번 주 이야기를 정리하고 있어요</Text>
-            <Text style={styles.note}>아이가 한 말과 작품은 위의 ‘아이의 일주일’에서 먼저 볼 수 있어요.</Text>
+            <Text style={styles.note}>아이가 한 말과 작품은 위의 ‘우리 아이의 일주일’에서 먼저 볼 수 있어요.</Text>
           </View>
         )}
       </Section>
 
       {insights.talk ? (
-        <Section id="rpt-talk" num={5} title="이번 주말, 이렇게 이야기해 보세요" compact={compact}>
+        <Section id="rpt-talk" num={5} title="우리 아이와 나눠 볼 이야기" compact={compact}>
           <View style={[styles.talk, compact && styles.talkCompact]}>
             <View style={styles.talkText}>
               <Text style={styles.talkChip}>오늘 건네 볼 한마디</Text>

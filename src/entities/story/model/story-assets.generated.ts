@@ -69,7 +69,7 @@ export const STORY_IMAGE_ASSETS_BY_ID: Readonly<Record<string, Readonly<Record<s
     "p23-ice-sweeping": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p23-ice-sweeping-s1.webp" },
     "p24-snowball": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p24-snowball-s1.webp" },
     "p25-tiny-snowman": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p25-tiny-snowman-s1.webp" },
-    "p26-kids-gather": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p26-kids-gather-s1.webp" },
+    "p26-kids-gather": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p26-kids-gather-s2.webp" },
     "p27-snow-toss": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p27-snow-toss-s1.webp" },
     "p28-summer-snow": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p28-summer-snow-s1.webp" },
     "p29-invitation-found": { uri: "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-images/snowman-summer/illustrations/sn50-p29-invitation-found-s1.webp" },

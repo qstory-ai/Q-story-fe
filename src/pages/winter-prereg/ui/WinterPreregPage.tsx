@@ -34,6 +34,7 @@ import {
 } from '@/entities/winter-prereg';
 import { WINTER_ORDER_CLOSES_AT, WINTER_ORDER_OPENS_AT, formatWinterDay, winterSaleOpen } from '@/entities/winter-order';
 import { normalizeEmail, useEmailVerification } from '@/features/onboarding';
+import { isQaAccountSandbox, qaSandboxParam } from '@/shared/qa';
 
 import { WINTER_PRICES, WINTER_PRICE_ANCHOR, WinterDetail } from './WinterDetail';
 import { Card, CardButton, CardTitle, NoticeCard, Row, Rows } from './winter-card';
@@ -41,6 +42,8 @@ import { WINTER_CLOSED_NOTICE, WinterOrderArea, orderStartMode, useWinterOrder }
 import { WinterGuestLookup } from './WinterGuestLookup';
 import { clearGuestDone, guestDoneUntil, peekGuestDone, updateGuestDoneApplication, writeGuestDone } from '../model/guest-done';
 import { EMPTY_DRAFT, GUEST_DRAFT_KEY, MEMBER_DRAFT_KEY, clearDraft, readDraft, writeDraft, type WinterApplyDraft } from '../model/apply-draft';
+import { QA_SAMPLE_GUEST_EMAIL, qaSampleApplication, qaSampleDraft, winterQaSample, type WinterQaSample } from '../model/qa-sample';
+import { useQaVerification } from './qa-verification';
 import {
   WinterField,
   WinterLink,
@@ -114,6 +117,10 @@ export function WinterPreregPage() {
   // buy는 구매 카드다. 사전 신청 완료 화면의 "할인가로 구매하기"가 연다. 그 밖의 신청 단계는 사전 신청 폼이다.
   const buying = !historyView && stepParam === 'buy';
   const step: 'detail' | 'apply' = historyView || findView || stepParam === 'apply' || buying ? 'apply' : 'detail';
+  // 관리자 QA iframe 안에서만 켜지는 예시 모드(model/qa-sample.ts). 폼을 채워 두고 서버에 저장하거나 메일을 보내지 않는다.
+  const [qaSample] = useState(() => winterQaSample(isQaAccountSandbox(), qaSandboxParam('qaSample')));
+  // 예시 모드의 신청 단계는 기간이나 이미 한 신청, 주문과 상관없이 폼부터 보인다.
+  const sampleApply = Boolean(qaSample) && stepParam === 'apply' && !historyView && !findView;
   const pushedApply = Boolean((location.state as { winterApply?: boolean } | null)?.winterApply);
   const setStep = (next: 'detail' | 'apply' | 'buy') => {
     const nextParams = new URLSearchParams(search);
@@ -146,6 +153,8 @@ export function WinterPreregPage() {
     lookup?: boolean;
     /** 비회원 조회로 받은 신청 전용 열쇠(30분). 있으면 로그인 없이 메일 끄기와 취소를 할 수 있다. */
     guestKey?: string | null;
+    /** QA 예시 모드에서 저장하지 않고 만든 신청. 메일 설정과 취소도 화면 안에서만 바뀐다. */
+    sample?: boolean;
   } | null>(null);
   // 완료 카드에서 연 하위 화면. 메일 설정(22621)과 취소 확인(22513)은 카드 자리를 통째로 바꾼다.
   const [doneMode, setDoneMode] = useState<'view' | 'mail' | 'confirm'>('view');
@@ -160,7 +169,7 @@ export function WinterPreregPage() {
     doneState && doneState.owner === owner
       ? doneState
       : remembered
-        ? { owner: null, application: remembered.application, created: false, guest: true, lookup: true, guestKey: remembered.guestKey }
+        ? { owner: null, application: remembered.application, created: false, guest: true, lookup: true, guestKey: remembered.guestKey, sample: false }
         : null;
   const cancelled = cancelledState && cancelledState.owner === owner ? cancelledState.application : null;
   const setMe = (next: { applied: boolean; application: WinterPreregApplication | null }) => setMeState({ owner, ...next });
@@ -214,24 +223,29 @@ export function WinterPreregPage() {
   const order = useWinterOrder(meToken);
   const saleOpen = winterSaleOpen(order.quote);
   const hasOrder = Boolean(order.mine?.order);
-  const orderMode = buying || (!historyView && hasOrder);
+  const orderMode = buying || (!historyView && hasOrder && !sampleApply);
 
   const phase = status ? winterPreregPhase(status) : null;
   // 상세 화면을 구매용으로 보일지. 주문이 있거나, 사전 신청이 끝나고 판매 중이면(1/4~1/11) 버튼과 문구를 구매로 바꾼다.
   // 사전 신청 기간에 판매가 열려 있는 QA 계정은 사전 신청 화면을 그대로 본다.
   const saleDetail = hasOrder || (saleOpen && phase !== 'open');
-  const view = selectWinterPreregView({
+  let view = selectWinterPreregView({
     auth: state.status,
     phase,
     applied: meToken ? (me ? me.applied : null) : false,
     guestVerificationAvailable: status?.guestVerificationAvailable ?? false,
     parent: parent && !forbidden,
   });
+  if (sampleApply && state.status === 'authenticated') view = parent && !forbidden ? 'member-form' : 'not-parent';
+  else if (sampleApply && state.status === 'anonymous') view = 'guest-form';
 
-  const onSubmitted = (application: WinterPreregApplication, created: boolean, guest: boolean) => {
-    if (created) void trackWinterPreregSubmitted();
-    setDoneState({ owner, application, created, guest });
+  const onSubmitted = (application: WinterPreregApplication, created: boolean, guest: boolean, sample = false) => {
+    setDoneState({ owner, application, created, guest, sample });
     setDoneMode('view');
+    scrollToId(TOP_ANCHOR, 'auto');
+    // 예시 신청은 통계, 신청 내역, 비회원 기억에 남기지 않는다.
+    if (sample) return;
+    if (created) void trackWinterPreregSubmitted();
     if (!guest) setMe({ applied: true, application });
     // 비회원은 같은 탭에서 신청 내역 찾기를 다시 열면 인증 없이 이 화면을 본다(30분).
     else writeGuestDone({ application, guestKey: null, until: guestDoneUntil(Date.now()) });
@@ -241,6 +255,8 @@ export function WinterPreregPage() {
   // 완료 화면에서 안내 메일 수신을 바꾸면 화면에 든 신청도 같이 바꾼다.
   const onMailChanged = (next: WinterPreregApplication) => {
     setDoneState((current) => (current && current.owner === owner ? { ...current, application: next } : current));
+    setDoneMode('view');
+    if (done?.sample) return;
     setMe({ applied: true, application: next });
     if (done?.guest) updateGuestDoneApplication(next);
     setDoneMode('view');
@@ -249,7 +265,7 @@ export function WinterPreregPage() {
   const application = done?.application ?? (view === 'applied' ? me?.application ?? null : null);
 
   const onCancelled = () => {
-    if (done?.guest) clearGuestDone();
+    if (done?.guest && !done.sample) clearGuestDone();
     setCancelled(application);
     setDoneState(null);
     setDoneMode('view');
@@ -273,8 +289,9 @@ export function WinterPreregPage() {
     navigate({ pathname, search: `?${nextParams.toString()}` }, { state: { winterApply: true } });
   };
   const onFound = (found: WinterPreregApplication, guestKey: string | null, guestKeyExpiresAt: string | null) => {
-    writeGuestDone({ application: found, guestKey, until: guestDoneUntil(Date.now(), guestKeyExpiresAt) });
-    setDoneState({ owner, application: found, created: false, guest: true, lookup: true, guestKey });
+    const sample = Boolean(qaSample);
+    if (!sample) writeGuestDone({ application: found, guestKey, until: guestDoneUntil(Date.now(), guestKeyExpiresAt) });
+    setDoneState({ owner, application: found, created: false, guest: true, lookup: true, guestKey, sample });
     setDoneMode('view');
     scrollToId(TOP_ANCHOR, 'auto');
   };
@@ -308,7 +325,13 @@ export function WinterPreregPage() {
   const guestKey = guestDone ? done?.guestKey ?? null : null;
   // 메일 설정·취소를 어떻게 부를지. 회원은 로그인 토큰, 비회원 조회는 신청 전용 열쇠를 쓴다. 둘 다 없으면 링크를 숨긴다.
   let manage: { saveMail: (optIn: boolean) => Promise<WinterPreregMe>; cancel: () => Promise<void> } | null = null;
-  if (token && !guestDone) {
+  const sampleDone = done?.sample ? done.application : null;
+  if (sampleDone) {
+    manage = {
+      saveMail: async (optIn) => ({ applied: true, application: { ...sampleDone, purchaseMailOptIn: optIn } }),
+      cancel: async () => {},
+    };
+  } else if (token && !guestDone) {
     const memberToken = token;
     manage = { saveMail: (optIn) => updateMyWinterPreregMail(memberToken, optIn), cancel: () => cancelMyWinterPrereg(memberToken) };
   } else if (guestKey) {
@@ -418,6 +441,7 @@ export function WinterPreregPage() {
   } else if (findView && !member) {
     card = (
       <WinterGuestLookup
+        sample={qaSample}
         preregOpen={phase === 'open'}
         saleOpen={saleOpen}
         onFound={onFound}
@@ -475,7 +499,8 @@ export function WinterPreregPage() {
       <MemberForm
         email={state.user.email ?? state.user.loginId}
         token={state.token}
-        onSubmitted={(next, isNew) => onSubmitted(next, isNew, false)}
+        sample={qaSample}
+        onSubmitted={(next, isNew) => onSubmitted(next, isNew, false, Boolean(qaSample))}
         onClosed={loadStatus}
         onForbidden={() => setForbidden(true)}
       />
@@ -490,7 +515,13 @@ export function WinterPreregPage() {
   } else {
     layout = 'wide';
     card = (
-      <GuestForm phone={phone} onSubmitted={(next, isNew) => onSubmitted(next, isNew, true)} onClosed={loadStatus} onFind={goFind} />
+      <GuestForm
+        phone={phone}
+        sample={qaSample}
+        onSubmitted={(next, isNew) => onSubmitted(next, isNew, true, Boolean(qaSample))}
+        onClosed={loadStatus}
+        onFind={goFind}
+      />
     );
   }
 
@@ -757,12 +788,15 @@ function ConsentSheet({ onClose }: { onClose: () => void }) {
 function MemberForm({
   email,
   token,
+  sample,
   onSubmitted,
   onClosed,
   onForbidden,
 }: {
   email: string;
   token: string;
+  /** QA 예시 모드. 칸을 채워 두고 신청해도 저장하지 않는다. */
+  sample: WinterQaSample | null;
   onSubmitted: (application: WinterPreregApplication, created: boolean) => void;
   onClosed: () => void;
   /** 서버가 보호자 계정이 아니라고 막았을 때(403 FORBIDDEN). */
@@ -770,6 +804,7 @@ function MemberForm({
 }) {
   // 상세에 갔다 와도 고른 값이 남게 탭에 적어 둔다. 다른 계정 값이 섞이지 않게 로그인 이메일이 같을 때만 쓴다.
   const [draft] = useState(() => {
+    if (sample) return qaSampleDraft(sample, email);
     const saved = readDraft(MEMBER_DRAFT_KEY);
     return saved.email === email ? saved : undefined;
   });
@@ -779,6 +814,7 @@ function MemberForm({
   const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
+    if (sample) return;
     writeDraft(MEMBER_DRAFT_KEY, {
       ...EMPTY_DRAFT,
       email,
@@ -786,9 +822,13 @@ function MemberForm({
       privacy: choices.privacy,
       mail: choices.mail,
     });
-  }, [email, choices.product, choices.privacy, choices.mail]);
+  }, [sample, email, choices.product, choices.privacy, choices.mail]);
 
   const submit = async () => {
+    if (sample) {
+      onSubmitted(qaSampleApplication({ email, product: choices.product, mail: choices.mail, member: true }), true);
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
@@ -849,19 +889,23 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** 비회원 이메일 인증. 인증번호를 받아 확인한 토큰으로 신청한다. 가입한 이메일도 받는다(BE #384). */
 function GuestForm({
   phone,
+  sample,
   onSubmitted,
   onClosed,
   onFind,
 }: {
   phone: boolean;
+  /** QA 예시 모드. 인증과 신청을 서버 없이 화면 안에서만 넘긴다. */
+  sample: WinterQaSample | null;
   onSubmitted: (application: WinterPreregApplication, created: boolean) => void;
   onClosed: () => void;
   onFind: () => void;
 }) {
   // 상세에 갔다 오거나 뒤로 가기로 돌아와도 적던 이메일·인증·동의가 남게 탭에 적어 둔 값으로 시작한다.
-  const [draft] = useState(() => readDraft(GUEST_DRAFT_KEY));
+  const [draft] = useState(() => (sample ? qaSampleDraft(sample, QA_SAMPLE_GUEST_EMAIL) : readDraft(GUEST_DRAFT_KEY)));
   const [email, setEmail] = useState(draft.email);
-  const verification = useEmailVerification(email, { purpose: 'winter-prereg', enabled: true, initial: draft });
+  const liveVerification = useEmailVerification(email, { purpose: 'winter-prereg', enabled: true, initial: draft });
+  const verification = useQaVerification(liveVerification, email, Boolean(sample));
   const choices = useApplyChoices(draft);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -875,6 +919,7 @@ function GuestForm({
 
   const { sentTo, verifiedEmail, token: verifiedToken, resendUntil } = verification.snapshot;
   useEffect(() => {
+    if (sample) return;
     writeDraft(GUEST_DRAFT_KEY, {
       email,
       product: choices.product,
@@ -885,10 +930,14 @@ function GuestForm({
       token: verifiedToken,
       resendUntil,
     });
-  }, [email, choices.product, choices.privacy, choices.mail, sentTo, verifiedEmail, verifiedToken, resendUntil]);
+  }, [sample, email, choices.product, choices.privacy, choices.mail, sentTo, verifiedEmail, verifiedToken, resendUntil]);
 
   const submit = async () => {
     if (!verification.token) return;
+    if (sample) {
+      onSubmitted(qaSampleApplication({ email: normalizeEmail(email), product: choices.product, mail: choices.mail, member: false }), true);
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {

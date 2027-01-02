@@ -9,6 +9,14 @@ import {
 } from "@/entities/winter-prereg";
 import { normalizeEmail, useEmailVerification } from "@/features/onboarding";
 
+import {
+  QA_SAMPLE_GUEST_EMAIL,
+  QA_SAMPLE_EXPIRED_CODE,
+  QA_SAMPLE_WRONG_CODE,
+  qaSampleApplication,
+  type WinterQaSample,
+} from "../model/qa-sample";
+import { useQaVerification } from "./qa-verification";
 import { Card, CardButton, CardTitle, NoticeCard } from "./winter-card";
 import {
   WinterField,
@@ -26,14 +34,18 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * - 확인해서 받은 토큰으로 POST /v1/winter-prereg/guest/lookup을 부른다. 이메일만으로는 아무것도 알 수 없다.
  * - 토큰은 조회 한 번에 쓰고 없어진다. 신청이 있으면 onFound로 신청 내역(PRE-04B)과 guestKey를 넘긴다.
  * - 신청이 없으면 이 카드 자리에 "신청 내역이 없어요" 안내를 보인다.
+ * - QA 예시 모드(model/qa-sample.ts)에서는 이메일을 채워 두고 인증과 조회를 서버 없이 넘긴다.
+ *   인증을 마치면 예시 신청 내역을, ?qaSample=none이면 신청이 없다는 안내를 보인다.
  */
 export function WinterGuestLookup({
+  sample = null,
   preregOpen,
   saleOpen,
   onFound,
   onApply,
   onBuy,
 }: {
+  sample?: WinterQaSample | null;
   preregOpen: boolean;
   saleOpen: boolean;
   /** guestKey는 이 신청의 메일 끄기·취소에 30분 동안 쓰는 열쇠다. 서버가 못 만들면 null. */
@@ -42,11 +54,18 @@ export function WinterGuestLookup({
   onBuy: () => void;
 }) {
   const t = useWinterText();
-  const [email, setEmail] = useState("");
-  const verification = useEmailVerification(email, {
+  const [email, setEmail] = useState(
+    sample && !sample.empty ? QA_SAMPLE_GUEST_EMAIL : ""
+  );
+  const liveVerification = useEmailVerification(email, {
     purpose: "winter-prereg",
     enabled: true,
   });
+  const verification = useQaVerification(
+    liveVerification,
+    email,
+    Boolean(sample)
+  );
   const [looking, setLooking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState<string | null>(null);
@@ -57,7 +76,8 @@ export function WinterGuestLookup({
   const { token } = verification;
 
   useEffect(() => {
-    if (!token || usedToken.current === token) return;
+    // 예시 모드는 서버를 부르지 않는다. 결과는 show가 바로 넘긴다.
+    if (sample || !token || usedToken.current === token) return;
     usedToken.current = token;
     const address = normalizeEmail(email);
     setLooking(true);
@@ -88,6 +108,20 @@ export function WinterGuestLookup({
   const show = () => {
     if (verification.code.length !== 6) return;
     void verification.confirm();
+    if (!sample || verification.code === QA_SAMPLE_WRONG_CODE || verification.code === QA_SAMPLE_EXPIRED_CODE) return;
+    const address = normalizeEmail(email);
+    if (sample.none) setNotFound(address);
+    else
+      onFound(
+        qaSampleApplication({
+          email: address,
+          product: "BASIC",
+          mail: true,
+          member: false,
+        }),
+        null,
+        null
+      );
   };
   const restart = () => {
     setNotFound(null);

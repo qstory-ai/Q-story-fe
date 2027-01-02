@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "generatedAt": "2027-01-02T16:10:29.282Z",
+  "repos": [
+    {
+      "id": "fe",
+      "label": "웹 화면(FE)",
+      "github": "qstory-ai/Q-story-fe",
+      "dev": {
+        "branch": "develop",
+        "sha": "9fc4840",
+        "date": "2027-01-03T01:09:58+09:00",
+        "subject": "Merge pull request #669 from qstory-ai/fix/adventure-report-toc-num"
+      },
+      "prod": {
+        "branch": "main",
+        "sha": "a5e76de",
+        "date": "2027-01-02T21:14:36+09:00",
+        "subject": "Merge pull request #667 from qstory-ai/release/sn-p26-skates"
+      },
+      "devOnly": [
+        {
+          "sha": "9fc4840",
+          "date": "2027-01-03T01:09:58+09:00",
+          "pr": 669,
+          "title": "fix(adventure): 리포트 목차 번호 건너뜀",
+          "lines": 2,
+          "files": [
+            "src/pages/adventure-report/ui/AdventureReportPage.tsx"
+          ]
+        },
+        {
+          "sha": "5921f91",
+          "date": "2027-01-03T01:02:28+09:00",
+          "pr": 668,
+          "title": "fix(adventure): FRI-08 요약 두 줄, 독서 화면 토큰 대기, 리포트 번호",
+          "lines": 14,
+          "files": [
+            "src/pages/adventure-report/ui/AdventureReportPage.tsx",
+            "src/pages/adventure-step/ui/CreateScenes.tsx",
+            "src/pages/adventure-step/ui/ReadingScenes.tsx"
+          ]
+        },
+        {
+          "sha": "4df4ea0",
+          "date": "2026-12-02T21:44:11+09:00",
+          "pr": 253,
+          "title": "관리자 QA: 책·활동·중간 단계 바로가기",
+          "lines": 1,
+          "files": [
+            "vite.config.ts"
+          ]
+        }
+      ],
+      "prodOnly": [
+        {
+          "sha": "84866c7",
+          "date": "2026-12-31T22:06:45+09:00",
+          "pr": 620,
+          "title": "release: 모험대 리포트 6일 차 문구, 기간 끝난 뒤 서재, 준비 중 주차",
+          "lines": 2,
+          "files": [
+            "src/pages/adventure-report/ui/AdventureReportPage.tsx"
+          ]
+        },
+        {
+          "sha": "e0e0115",
+          "date": "2026-12-31T14:55:00+09:00",
+          "pr": 610,
+          "title": "릴리스: 겨울 모험대 피그마 화면, 월수금 시안·기록 보완, 홈서재·리포트·마이페이지 재대조",
+          "lines": 4,
+          "files": [
+            "src/pages/adventure-step/ui/CreateScenes.tsx",
+            "src/pages/adventure-step/ui/ReadingScenes.tsx"
+          ]
+        },
+        {
+          "sha": "3ede65e",
+          "date": "2026-12-29T09:50:46+09:00",
+          "pr": 589,
+          "title": "release: 모험대 화면 전체, 랜딩·사전 신청·구매 피그마 수정, 리포트 목록, 관리자 메일 (#567, #582, #584, #586, #585, #587, #588, #485, #463, #583)",
+          "lines": 1,
+          "files": [
+            "src/pages/adventure-report/ui/AdventureReportPage.tsx"
+          ]
+        },
+        {
+          "sha": "c55d476",
+          "date": "2026-12-03T16:52:10+09:00",
+          "pr": 312,
+          "title": "release: QA 도구와 운영 QA 주소, QA 기록 통계 제외 운영 반영",
+          "lines": 1,
+          "files": [
+            "vite.config.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "be",
+      "label": "서버(BE)",
+      "github": "qstory-ai/Q-story-be",
+      "dev": {
+        "branch": "develop",
+        "sha": "89814c8",
+        "date": "2027-01-02T19:10:25+09:00",
+        "subject": "가입 메일 겨울 블록에 구매 단계 추가 (#462)"
+      },
+      "prod": {
+        "branch": "main",
+        "sha": "28854d4",
+        "date": "2027-01-02T19:12:01+09:00",
+        "subject": "release: 가입 메일 겨울 블록 구매 단계 (#462) (#463)"
+      },
+      "devOnly": [
+        {
+          "sha": "be2fa51",
+          "date": "2026-12-02T23:57:22+09:00",
+          "pr": 192,
+          "title": "feat: QA 버그 제보·체크리스트·개인 화면 저장 API",
+          "lines": 39,
+          "files": [
+            "src/main/resources/db/schema/131-qa-toolkit.sql"
+          ]
+        }
+      ],
+      "prodOnly": []
+    }
+  ]
+}

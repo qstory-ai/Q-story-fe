@@ -20,8 +20,11 @@ export type SceneSpeakerStyle = {
  * - frame: 얼굴을 자르는 칸. 왼쪽 아래만 bottomLeftRadius로 둥글게 자른다.
  * - image: frame 안에서 그림이 놓이는 자리. 없으면 frame을 꽉 채운다. flip이면 좌우를 뒤집는다(시안이 뒤집어 둔 그림).
  */
-export type SpeakerFace = {
-  uri: string;
+export type SpeakerFace = (
+  | { uri: string }
+  // 아이 화면 공용 그림(public/kid) 이름. 실제 주소는 화면에서 kidAsset으로 바꾼다. shared/ui를 여기서 부르면 node 테스트가 react-native를 읽다 멈춘다.
+  | { kidImage: string }
+) & {
   frame: { left: number; bottom: number; width: number; height: number; bottomLeftRadius: number };
   image?: { left: number; bottom: number; width: number; height: number; flip?: boolean };
 };
@@ -47,6 +50,8 @@ const pink = { 100: '#ffe0e8', 700: '#bc3857' };
 const orange = { 100: '#ffe5d4', 700: '#b84e0d' };
 const skyblue = { 100: '#ddf1ff', 700: '#2f7cb0' };
 const neutral = { 200: '#e8e2ee', 700: '#5a5062' };
+// 모험대 얼굴 칸은 neutral 100을 쓴다.
+const snNeutral = { 100: '#f3f0f7', 700: neutral[700] };
 
 const SCENE_SPEAKERS: Record<string, SceneSpeakerStyle> = {
   'SLEEP-SPK-DANI': {
@@ -78,9 +83,70 @@ const SCENE_SPEAKERS: Record<string, SceneSpeakerStyle> = {
   'HG-SPK-OLD_WOMAN': { displayName: '할머니', color: neutral[700], tint: neutral[200], face: hgFace('witch', 233) },
 };
 
-/** 지금 줄을 말하는 화자의 자막 바 꾸밈. 이름은 이야기 데이터에 있는 이름을 먼저 쓴다. */
-export function sceneSpeakerStyle(speakerId: string | null | undefined, displayName?: string | null): SceneSpeakerStyle | null {
-  const found = speakerId ? SCENE_SPEAKERS[speakerId] : undefined;
+/**
+ * 눈사람은 여름에 뭘 할까? 얼굴은 모험대 읽기 화면(adventure-step reading-kit SPEAKER_VARIANTS)과 같은 그림·자리를 쓴다.
+ * 칸은 196×243이고 그림은 214 정사각형을 칸 안에서 x만큼 옮겨 둔다.
+ */
+const snFace = (name: string, x: number): SpeakerFace => ({
+  kidImage: `adventure/speakers/${name}.png`,
+  frame: { left: 6, bottom: 6, width: 196, height: 243, bottomLeftRadius: 42 },
+  image: { left: x, bottom: 0, width: 214, height: 214 },
+});
+
+const sn = (displayName: string, tone: { 100: string; 700: string }, face?: SpeakerFace): SceneSpeakerStyle => ({
+  displayName,
+  color: tone[700],
+  tint: tone[100],
+  ...(face ? { face } : {}),
+});
+
+/** 장(SN-C05의 5)에 따라 옷차림·인물이 바뀐다. 장을 모르면 기본 모습을 쓴다. 모험대 speakerVariant와 같은 규칙이다. */
+function snowmanSpeaker(speakerId: string, chapter: number | null): SceneSpeakerStyle | null {
+  const ch = chapter ?? 0;
+  switch (speakerId) {
+    case 'SN-SPK-DONGGLE':
+      if (chapter !== null && ch <= 2) return sn('동글이', skyblue, snFace('donggle-noscarf', -28.26));
+      if (ch === 5 || ch === 6) return sn('동글이', skyblue, snFace('donggle-apron', -32.54));
+      if (ch === 12) return sn('동글이', skyblue, snFace('donggle-partyhat', -23.98));
+      return sn('동글이', skyblue, snFace('donggle', -26.12));
+    case 'SN-SPK-YEOREUM':
+      return chapter !== null && ch <= 3
+        ? sn('여름이', pink, snFace('yeoreum-winter', -9))
+        : sn('여름이', pink, snFace('yeoreum', -10.07));
+    case 'SN-SPK-MOM':
+      return sn('여름이 엄마', orange, snFace('mom', -11.14));
+    case 'SN-SPK-DRIVER':
+      return sn('트럭 운전사', green, snFace('driver', -11.14));
+    case 'SN-SPK-KID':
+      if (ch === 4) return sn('아이들', orange, snFace('icecream-customer', -13.28));
+      if (ch === 6) return sn('아이들', green, snFace('bingsu-kid', -11.14));
+      if (ch === 8) return sn('아이들', green, snFace('rink-kid-1', -9));
+      // 10장 친구들은 모험대에서 세 얼굴을 겹쳐 그린다. 여기서는 이름표와 색만 바꾼다.
+      return sn('아이들', green);
+    case 'SN-SPK-STAFF':
+      return ch === 7 ? sn('가게 직원', snNeutral, snFace('rink-staff', -9)) : sn('가게 직원', orange, snFace('bingsu-staff', -9));
+    case 'SN-SPK-CUSTOMER':
+      return ch === 6 ? sn('손님들', pink, snFace('bingsu-grandma', -9)) : sn('손님들', snNeutral, snFace('bingsu-man', -11.14));
+    default:
+      return null;
+  }
+}
+
+const chapterOf = (sceneId: string | null | undefined) => {
+  const match = sceneId ? /-C(\d{2})\b/.exec(sceneId) : null;
+  return match ? Number(match[1]) : null;
+};
+
+/**
+ * 지금 줄을 말하는 화자의 자막 바 꾸밈. 이름은 이야기 데이터에 있는 이름을 먼저 쓴다.
+ * sceneId는 장마다 얼굴이 바뀌는 이야기(눈사람)에서만 쓴다.
+ */
+export function sceneSpeakerStyle(
+  speakerId: string | null | undefined,
+  displayName?: string | null,
+  sceneId?: string | null,
+): SceneSpeakerStyle | null {
+  const found = speakerId ? (SCENE_SPEAKERS[speakerId] ?? snowmanSpeaker(speakerId, chapterOf(sceneId))) : undefined;
   if (!found) return null;
   const name = displayName?.trim();
   return name ? { ...found, displayName: name } : found;

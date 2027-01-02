@@ -125,20 +125,20 @@
       "SN-Q-A": {
         "slot": "A",
         "sceneId": "SN-C03",
-        "summary": "봄이 오자 동글이가 눈사람 친구들과 트럭을 타고 일하러 떠났다. 어디서 일하는지는 아직 모른다. 아이에게 더워지는 날 눈사람이 일할 수 있는 곳을 상상해 보게 한다. 정답은 없다.",
+        "summary": "여름이가 한여름 생일 초대장을 건넸고, 동글이는 초대장을 목도리 안쪽에 넣고 트럭을 타고 떠났다. 아이에게 생일날 제일 기다려지는 것을 묻는다(케이크, 선물, 초대하고 싶은 친구, 가족과 보낸 생일). 아이의 기대를 들어 주고 여름이의 소원은 밝히지 않는다. 동글이도 생일에 오냐고 물으면 여름이 생일은 아주 더운 날이라 동글이가 어떻게 할지 나도 궁금하다고만 한다.",
         "primarySpeakerId": "SN-SPK-GUIDE",
         "allowedSpeakerIds": [
           "SN-SPK-GUIDE"
         ],
         "sttKeywords": [
+          "생일",
+          "케이크",
+          "선물",
+          "친구",
+          "초",
+          "파티",
           "동글이",
-          "눈사람",
-          "일",
-          "냉장고",
-          "아이스크림",
-          "얼음",
-          "트럭",
-          "겨울"
+          "여름이"
         ],
         "defaultFallbackFamilyId": null,
         "defaultRejoinAt": "SN-C04-ICECREAM-SHOP",
@@ -155,20 +155,20 @@
       "SN-Q-B": {
         "slot": "B",
         "sceneId": "SN-C08",
-        "summary": "동글이가 스케이트장 얼음 가루로 아이들과 한여름 눈놀이를 했다. 생일에도 눈이 오면 좋겠다는 말을 듣고 여름이의 초대장을 다시 꺼냈다. 아이에게 한여름 생일에 둘이 같이 눈놀이를 할 방법을 묻는다.",
+        "summary": "동글이가 스케이트장 얼음 가루로 아이들과 한여름 눈놀이를 했다. 생일에도 눈이 오면 좋겠다는 말을 듣고 여름이의 초대장을 다시 꺼냈다. 아이에게 눈이 오면 뭐 하고 노는지 묻는다(눈싸움, 눈사람 만들기, 눈썰매, 가족과 보낸 겨울). 눈놀이 경험이 없다면 지금 저 친구들이랑 같이 놀 수 있다면 뭐 하고 싶은지 바꿔 묻는다.",
         "primarySpeakerId": "SN-SPK-GUIDE",
         "allowedSpeakerIds": [
           "SN-SPK-GUIDE"
         ],
         "sttKeywords": [
-          "동글이",
-          "여름이",
-          "생일",
+          "눈싸움",
+          "눈사람",
+          "눈썰매",
           "눈",
-          "얼음 가루",
-          "트럭",
-          "배달",
-          "초대장"
+          "아빠",
+          "엄마",
+          "동글이",
+          "얼음 가루"
         ],
         "defaultFallbackFamilyId": null,
         "defaultRejoinAt": "SN-C09-SPECIAL-DELIVERY",
@@ -2042,9 +2042,9 @@
     {
       "slug": "c03-020",
       "category": "NARRATION",
-      "file": "audio/sn-guide-bb4a196b3107.mp3",
-      "integrity": "sha256-MWGjRzdMCaSHvi5a4NHRwVxET5se3WfFjFB+YXf1cUI=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/snowman-summer/audio/sn-guide-bb4a196b3107.mp3"
+      "file": "audio/sn-guide-c0bc7dbeb960.mp3",
+      "integrity": "sha256-TWw0/OYW1j66529g7bEoXroxsKveIapl8zrgpZZuRTg=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/snowman-summer/audio/sn-guide-c0bc7dbeb960.mp3"
     },
     {
       "slug": "c04-003",
@@ -2567,9 +2567,9 @@
     {
       "slug": "c08-025",
       "category": "NARRATION",
-      "file": "audio/sn-guide-990c9517adbd.mp3",
-      "integrity": "sha256-Lvf7TaTCv1HRA6e6O1U340G6t52PNtRfdNPrQeF6HZE=",
-      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/snowman-summer/audio/sn-guide-990c9517adbd.mp3"
+      "file": "audio/sn-guide-a6100b901ad5.mp3",
+      "integrity": "sha256-DNk548KvBzLgvMYlLhhysKlSc9CYMPowq4URiCo8LFA=",
+      "url": "https://kbghxgejrkebdhjwizbr.supabase.co/storage/v1/object/public/qstory-story-audio/snowman-summer/audio/sn-guide-a6100b901ad5.mp3"
     },
     {
       "slug": "c09-003",
@@ -3712,5 +3712,5 @@
       }
     }
   },
-  "sourceDigest": "b562df6f61af375c535612263e1849c4d69860dba72a16b31137bfa31900cbf0"
+  "sourceDigest": "288264cc5499ca0bb8f0c89408cc1a1c642d9067da1411a692230515411f7ea9"
 }

@@ -4,15 +4,16 @@ routePromptVersion: QSTORY_ROUTE_PROMPT_V7_COVERAGE
 routePolicyVersion: qstory-route-policy-v3-coverage
 responseTextNormalizationVersion: qstory-ko-response-normalizer-v2
 # 노션 "월요일 독서 중 큐돌이 개입 기획": 개입은 둘, 모두 대화만 한다(행동 분기·실시간 분기 없음).
-# A는 3장 끝(p10 뒤), B는 동글이가 초대장을 다시 꺼낸 8장 끝(p29 뒤). B의 답은 후속 활동에 쓴다.
+# A는 3장 끝(p10 뒤), B는 동글이가 초대장을 다시 꺼낸 8장 끝(p29 뒤).
+# 질문은 1주차 기획서 3-2(2027-01 기준): A는 아이의 생일 이야기, B는 아이의 눈놀이 이야기.
 anchors:
   SN-Q-A:
     slot: A
     sceneId: SN-C03
-    summary: 봄이 오자 동글이가 눈사람 친구들과 트럭을 타고 일하러 떠났다. 어디서 일하는지는 아직 모른다. 아이에게 더워지는 날 눈사람이 일할 수 있는 곳을 상상해 보게 한다. 정답은 없다.
+    summary: 여름이가 한여름 생일 초대장을 건넸고, 동글이는 초대장을 목도리 안쪽에 넣고 트럭을 타고 떠났다. 아이에게 생일날 제일 기다려지는 것을 묻는다(케이크, 선물, 초대하고 싶은 친구, 가족과 보낸 생일). 아이의 기대를 들어 주고 여름이의 소원은 밝히지 않는다. 동글이도 생일에 오냐고 물으면 여름이 생일은 아주 더운 날이라 동글이가 어떻게 할지 나도 궁금하다고만 한다.
     primarySpeakerId: SN-SPK-GUIDE
     allowedSpeakerIds: [SN-SPK-GUIDE]
-    sttKeywords: [동글이, 눈사람, 일, 냉장고, 아이스크림, 얼음, 트럭, 겨울]
+    sttKeywords: [생일, 케이크, 선물, 친구, 초, 파티, 동글이, 여름이]
     defaultFallbackFamilyId: null
     defaultRejoinAt: SN-C04-ICECREAM-SHOP
     liveBranchGeneration: false
@@ -22,10 +23,10 @@ anchors:
   SN-Q-B:
     slot: B
     sceneId: SN-C08
-    summary: 동글이가 스케이트장 얼음 가루로 아이들과 한여름 눈놀이를 했다. 생일에도 눈이 오면 좋겠다는 말을 듣고 여름이의 초대장을 다시 꺼냈다. 아이에게 한여름 생일에 둘이 같이 눈놀이를 할 방법을 묻는다.
+    summary: 동글이가 스케이트장 얼음 가루로 아이들과 한여름 눈놀이를 했다. 생일에도 눈이 오면 좋겠다는 말을 듣고 여름이의 초대장을 다시 꺼냈다. 아이에게 눈이 오면 뭐 하고 노는지 묻는다(눈싸움, 눈사람 만들기, 눈썰매, 가족과 보낸 겨울). 눈놀이 경험이 없다면 지금 저 친구들이랑 같이 놀 수 있다면 뭐 하고 싶은지 바꿔 묻는다.
     primarySpeakerId: SN-SPK-GUIDE
     allowedSpeakerIds: [SN-SPK-GUIDE]
-    sttKeywords: [동글이, 여름이, 생일, 눈, 얼음 가루, 트럭, 배달, 초대장]
+    sttKeywords: [눈싸움, 눈사람, 눈썰매, 눈, 아빠, 엄마, 동글이, 얼음 가루]
     defaultFallbackFamilyId: null
     defaultRejoinAt: SN-C09-SPECIAL-DELIVERY
     liveBranchGeneration: false

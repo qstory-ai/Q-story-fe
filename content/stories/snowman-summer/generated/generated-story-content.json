@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "source": {
     "package": "content/stories/snowman-summer",
-    "digest": "b562df6f61af375c535612263e1849c4d69860dba72a16b31137bfa31900cbf0"
+    "digest": "288264cc5499ca0bb8f0c89408cc1a1c642d9067da1411a692230515411f7ea9"
   },
   "story": {
     "id": "SN",
@@ -651,7 +651,7 @@
           "visualId": "SN-VIS-C03-04",
           "speaker": "GUIDE",
           "role": "QUESTION_INVITE:A",
-          "text": "“눈사람들도 일을 하러 간대! 그런데 이렇게 더워지는 날에 눈사람은 어디서 일할 수 있을까?”"
+          "text": "“여름이는 벌써 생일이 기다려지나 봐! 너는 생일날 뭐가 제일 기다려져?”"
         },
         {
           "kind": "interaction",
@@ -1862,7 +1862,7 @@
           "visualId": "SN-VIS-C08-05",
           "speaker": "GUIDE",
           "role": "QUESTION_INVITE:B",
-          "text": "“여름이는 생일에 동글이랑 눈놀이를 해 보고 싶다고 했잖아. 그런데 생일은 한여름이래. 어떻게 하면 둘이 같이 눈놀이를 할 수 있을까?”"
+          "text": "“우와, 다들 신났네! 너는 눈이 오면 뭐 하고 놀아?”"
         },
         {
           "kind": "interaction",

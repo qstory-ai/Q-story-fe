@@ -85,6 +85,8 @@ const ALLOWED_ROUTES = new Map([
   ['POST v1/admin/mail/test', true],
   ['GET v1/admin/mail/campaigns', true],
   ['POST v1/admin/mail/campaigns', true],
+  // 메일 한 통마다 누구에게 어떤 제목이 갔는지(BE 207). 찾을 이메일은 주소에 남지 않게 본문(q)으로 보낸다.
+  ['POST v1/admin/mail/send-log', true],
   // 회원 메일 저장한 템플릿 - 이름·받는 사람·제목·본문만 오간다. 지우기는 아래 UUID 경로.
   ['GET v1/admin/mail/saved-templates', true],
   ['POST v1/admin/mail/saved-templates', true],

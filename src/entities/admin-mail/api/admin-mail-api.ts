@@ -118,6 +118,25 @@ export function listMailCampaigns(token: string, signal?: AbortSignal) {
   return requestJson<MailCampaign[], AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/campaigns', { method: 'GET', signal, cache: 'no-store' }, options(token));
 }
 
+/**
+ * 메일 한 통 보낸 기록(BE 207 mail_send_log). 서버는 받는 주소를 저장하지 않고 계정·사전신청 id만 남긴다.
+ * email은 그 계정이나 신청에 지금 있는 주소이고, 둘 다 없으면(팀 주소 시험 메일 등) null이다.
+ */
+export type MailSendLogEntry = {
+  id: number; sentAt: string; subject: string; status: 'SENT' | 'FAILED'; error: string | null;
+  userId: string | null; userName: string | null; email: string | null; preregId: string | null;
+};
+
+/**
+ * 최근 200통. query에 이메일이나 아이디를 넣으면 그 사람에게 간 메일만 온다.
+ * 이메일이 주소(접속 기록)에 남지 않도록 POST 본문으로 보낸다.
+ */
+export function listMailSendLog(token: string, query: string, signal?: AbortSignal) {
+  return requestJson<MailSendLogEntry[], AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/send-log', {
+    method: 'POST', signal, cache: 'no-store', body: JSON.stringify({ q: query.trim() }),
+  }, options(token));
+}
+
 export function listMailTemplates(token: string, signal?: AbortSignal) {
   return requestJson<MailSavedTemplate[], AdminMailApiError>(AdminMailApiError, '/v1/admin/mail/saved-templates', { method: 'GET', signal, cache: 'no-store' }, options(token));
 }

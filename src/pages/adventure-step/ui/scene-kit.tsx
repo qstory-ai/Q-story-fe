@@ -340,7 +340,7 @@ const TICKET_STAMP: Record<AdventureStep, { bg: string; border: string; icon: st
 
 /**
  * 모험 티켓(공용 컴포넌트 3045:23463, 1160×248). 왼쪽 분홍 머리에 주차, 오른쪽에 월 · 수 · 금 도장.
- * 마친 모험은 요일 색 도장에 체크, 아직이면 점선 동그라미에 요일 글자.
+ * 마친 모험은 요일 색 도장에 체크, 아직이면 점선 동그라미에 자물쇠(시안 4229:21409).
  */
 export function AdventureTicket({ x, y, week, done }: { x: number; y: number; week: number; done: ReadonlySet<AdventureStep> }) {
   const px = usePx();
@@ -368,9 +368,7 @@ export function AdventureTicket({ x, y, week, done }: { x: number; y: number; we
               </View>
             ) : (
               <View style={[stageStyles.center, { width: px(136), height: px(136), borderRadius: px(68), borderWidth: Math.max(1.5, px(4)), borderStyle: 'dashed', borderColor: A.neutral300, backgroundColor: A.neutral50 }]}>
-                <T size={48} color={A.neutral600}>
-                  {ADVENTURE_DAY[step].short}
-                </T>
+                <Pic src={adv('ticket-stamp-lock.svg')} x={40} y={31} w={48.23} h={63.3} />
               </View>
             )}
             <T size={28} weight={stamped ? 'eb' : 'b'} color={stamped ? A.neutral900 : A.neutral600}>

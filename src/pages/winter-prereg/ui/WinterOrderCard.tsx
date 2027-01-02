@@ -236,7 +236,7 @@ export function WinterOrderArea({
       <Single>
         <NoticeCard
           title={day ? `${day}부터 구매할 수 있어요` : '곧 구매할 수 있어요'}
-          body={day ? `${day} 0시에 이 화면에서 4주 이용권을 구매할 수 있어요.` : '구매가 열리면 이 화면에서 4주 이용권을 구매할 수 있어요.'}
+          body={day ? `${day} 0시에 이 화면에서 모험대 이용권을 구매할 수 있어요.` : '구매가 열리면 이 화면에서 모험대 이용권을 구매할 수 있어요.'}
         />
       </Single>
     );
@@ -615,7 +615,7 @@ function OrderForm({
             <OrderBox>
               <WinterChip label={`4주 ${name}`} tone="purple" />
               <View style={styles.gap4}>
-                <Text style={[t.label, styles.ink]}>그림책 모험대 1기 4주 이용권</Text>
+                <Text style={[t.label, styles.ink]}>그림책 모험대 1기 이용권</Text>
                 <Text style={[t.hint, styles.muted]}>{productDetail(price.product)}</Text>
               </View>
               <Rows>

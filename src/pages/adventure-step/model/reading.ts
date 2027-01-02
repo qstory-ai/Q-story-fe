@@ -36,13 +36,23 @@ export function isReadingScreen(screen: string): screen is ReadingScreen {
   return screen in READING_CHAPTERS;
 }
 
-/** 시안 MON-07 · MON-13 큐돌이가 물어보기. 시안에 없는 장에는 질문을 만들지 않는다. */
-export const READING_QUESTIONS = {
-  'mon-07': '여름이는 벌써 생일이 기다려지나 봐!\n너는 생일날 뭐가 제일 기다려져?',
-  'mon-13': '우와, 다들 신났네!\n너는 눈이 오면 뭐 하고 놀아?',
+/**
+ * 시안 MON-07 · MON-13 큐돌이가 물어보기. 시안에 없는 장에는 질문을 만들지 않는다.
+ * "너는" 대신 아이를 부르는 이름("아름이는", "하루는")을 넣는다(피그마 MON-07 수정, 2027-01-02).
+ * nickname은 받침 있는 이름에 '이'를 붙인 부르는 이름(childNickname)이라 늘 '는'이 붙는다.
+ */
+const READING_QUESTION_TEXT = {
+  'mon-07': (nickname: string) => `여름이는 벌써 생일이 기다려지나 봐!\n${nickname}는 생일날 뭐가 제일 기다려져?`,
+  'mon-13': (nickname: string) => `우와, 다들 신났네!\n${nickname}는 눈이 오면 뭐 하고 놀아?`,
 } as const;
 
-export type QuestionScreen = keyof typeof READING_QUESTIONS;
+export type QuestionScreen = keyof typeof READING_QUESTION_TEXT;
+
+/** 질문 카드 글. 이름을 모르면 "너는"으로 묻는다. */
+export function readingQuestion(screen: QuestionScreen, nickname: string | null | undefined): string {
+  const name = nickname?.trim();
+  return name ? READING_QUESTION_TEXT[screen](name) : READING_QUESTION_TEXT[screen]('너');
+}
 
 /** 장면 id(SN-C04)에서 장 번호(4). 모르는 모양이면 0. */
 export function chapterOf(sceneId: string): number {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import type { ReadScreen } from '../model/flow';
-import { READING_QUESTIONS, withAnswer } from '../model/reading';
+import { withAnswer } from '../model/reading';
 import { ReadingQuestion, ReadingScene, READING_STORY_ID } from './ReadingScenes';
 import { Envelope, EnvelopeBackground, type SceneApi } from './scene-kit';
 import { A, Abs, adv, Background, Bubble, CenterRow, Crop, Img, MicPrompt, PrimaryCta, SecondaryButton, T, Title, usePx } from './stage';
@@ -26,7 +26,7 @@ export function ReadScene({ screen, api }: { screen: ReadScreen; api: SceneApi }
       return <ReadingScene key={screen} screen={screen} api={api} />;
     case 'mon-07':
     case 'mon-13':
-      return <ReadingQuestion key={screen} screen={screen} text={READING_QUESTIONS[screen]} api={api} />;
+      return <ReadingQuestion key={screen} screen={screen} api={api} />;
     case 'mon-16':
       return <Mon16 api={api} />;
   }

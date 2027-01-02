@@ -79,6 +79,8 @@ export type SceneApi = {
   onChapter?: (chapter: number) => void;
   home: () => void;
   pause: () => void;
+  /** 일시정지를 푼다. 독서 중 화면이 스스로 그린 재생 버튼 · 메뉴 닫기가 쓴다. */
+  resume: () => void;
 };
 
 /** 부르는 이름. 이아름 → 아름이, 김서아 → 서아(shared/lib childNickname). */

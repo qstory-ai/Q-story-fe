@@ -82,9 +82,9 @@ const CONTEXT: Record<AdventureStep, string> = {
 };
 
 const MISSING: Record<AdventureStep, string> = {
-  READ: '주말에 그림책을 펼쳐 볼 수 있어요',
-  TALK: '주말에 동글이의 편지를 열어 볼 수 있어요',
-  CREATE: '주말에 동글이의 여름을 만들 수 있어요',
+  READ: '그림책을 펼쳐 볼 수 있어요',
+  TALK: '동글이가 보낸 편지를 열어 볼 수 있어요',
+  CREATE: '동글이에게 선물할 여름을 만들 수 있어요',
 };
 
 /** 03 아이의 일주일 한 줄. 안 한 날은 이어 할 수 있다고, 마쳤는데 남긴 말이 없으면 그렇다고 쓴다. */

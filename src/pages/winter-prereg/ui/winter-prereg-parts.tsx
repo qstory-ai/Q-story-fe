@@ -413,13 +413,13 @@ export function DonePriceCard({ product, button, links }: { product: PassKey; bu
   return (
     <View style={styles.gap16}>
       <PanelCard title="구매할 때 금액" pad="summary">
-        <InfoRow label={`4주 ${item.name}`} value={item.regular} tone="strike" />
+        <InfoRow label={item.name} value={item.regular} tone="strike" />
         <InfoRow label="사전 신청 할인" value={`-${item.off}`} tone="pink" />
         <Divider />
         <TotalRow label="할인가" value={item.prereg} />
         {close ? (
           <View style={styles.pinkBox}>
-            <Text style={[f(lg, [17, 26, '700'], [14, 21, '700']), styles.red, styles.center]}>{`${close} 23:59까지 입금하면 이 가격이에요`}</Text>
+            <Text style={[f(lg, [17, 26, '700'], [14, 21, '700']), styles.red, styles.center]}>{`${close} 23:59까지 구매하면 이 가격이에요\n구매한 때부터 24시간 안에 입금해 주세요`}</Text>
           </View>
         ) : null}
         <PanelButton label={button.label} onPress={button.onPress} />
